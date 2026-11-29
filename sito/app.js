@@ -376,7 +376,7 @@ function mostraContenuti(dati) {
   $("filtro-tipo").innerHTML = FILTRI_TIPO.map(([v, t]) => chip("tipo", v, t)).join("");
   $("contenuti").innerHTML = mods
     .map((m) => {
-      const suoi = contenuti.map((c, i) => [c, i]).filter(([c]) => c.mod === m.id);
+      const suoi = contenuti.map((c, i) => [c, i]).filter(([c]) => c.mod === m.id && !c.dentro); // i proiettili stanno nel loro oggetto
       return `<section class="mod" data-mod="${esc(m.id)}" aria-labelledby="mod-${esc(m.id)}">
         <div class="mod-testa">
           <div><h3 id="mod-${esc(m.id)}">${esc(m.nome)}</h3>
@@ -446,7 +446,7 @@ async function apriVisore() {
   return visore;
 }
 const stato = (testo) => ($("visore-stato").textContent = testo);
-const trova = (id) => DATI?.contenuti.find((x) => x.id === id);
+const trova = (id, tipo) => DATI?.contenuti.find((x) => x.id === id && (!tipo || x.tipo === tipo));
 
 // Cosa mostrare nel visore per un contenuto, secondo le scelte (vista, aspetto, animazione).
 async function scenaDi(c, scelte = {}) {
@@ -465,11 +465,12 @@ async function scenaDi(c, scelte = {}) {
   // oggetto
   const p = c.posato;
   const vista = scelte.vista || (p ? "posato" : "icona");
+  if (vista === "volo" && trova(c.inVolo, "entita")) return scenaDi(trova(c.inVolo, "entita"));
   if (p && vista === "altare" && p.geoSulBlocco) return { scena: { geo: p.geoSulBlocco, texture: p.texture } };
   if (p && vista === "posato") {
-    if (p.tipo === "entita" && trova(p.entita)) return scenaDi(trova(p.entita), scelte);
+    if (p.tipo === "entita" && trova(p.entita, "entita")) return scenaDi(trova(p.entita, "entita"), scelte);
     if (p.geo) return { scena: { geo: p.geo, texture: p.texture } };
-    if (trova(p.blocco)) return scenaDi(trova(p.blocco), scelte);
+    if (trova(p.blocco, "blocco")) return scenaDi(trova(p.blocco, "blocco"), scelte);
   }
   return { scena: { geo: await v.geoOggetto(c.texture), texture: c.texture } };
 }
@@ -487,18 +488,20 @@ async function apriContenuto(c, scelte = {}) {
   const mod = DATI?.mods.find((m) => m.id === c.mod);
   // Scelte possibili per questo contenuto.
   const html = [];
-  if (c.tipo === "oggetto" && c.posato) {
-    const voci = [["posato", c.posato.tipo === "entita" ? "Posato (com'è nel mondo)" : c.posato.geoSulBlocco ? "Posato (solo l'oggetto)" : "Posato"]];
-    if (c.posato.geoSulBlocco) voci.push(["altare", /altare/i.test(c.posato.nomeBlocco || "") ? "Sull'altare" : "Sul blocco"]);
+  if (c.tipo === "oggetto" && (c.posato || c.inVolo)) {
+    const voci = [];
+    if (c.posato) voci.push(["posato", c.posato.tipo === "entita" ? "Posato (com'è nel mondo)" : c.posato.geoSulBlocco ? "Posato (solo l'oggetto)" : "Posato"]);
+    if (c.posato?.geoSulBlocco) voci.push(["altare", /altare/i.test(c.posato.nomeBlocco || "") ? "Sull'altare" : "Sul blocco"]);
     voci.push(["icona", "Icona (in mano)"]);
-    html.push(selettore("scelta-vista", "Vista", voci, scelte.vista || "posato"));
+    if (c.inVolo) voci.push(["volo", "In volo (quando lo lanci)"]);
+    html.push(selettore("scelta-vista", "Vista", voci, scelte.vista || voci[0][0]));
   }
   if (c.tipo === "entita" && c.aspetti && Object.keys(c.aspetti).length > 1)
     html.push(selettore("scelta-aspetto", "Aspetto", Object.keys(c.aspetti).map((k) => [k, k.replace(/_/g, " ")]), scelte.aspetto || Object.keys(c.aspetti)[0]));
   const anim = c.tipo === "entita" && c.modello && !c.sprite ? Object.keys(c.modello.animazioni || {}).filter((a) => !(c.modello.sempre || []).includes(a)) : [];
   if (anim.length) html.push(selettore("scelta-animazione", "Animazione", [["", "Nessuna (posa normale)"], ...anim.map((a) => [a, a.replace(/_/g, " ")])], scelte.animazione || ""));
-  const blocco = c.tipo === "blocco" || (c.tipo === "oggetto" && scelte.vista !== "icona" && scelte.vista !== "altare" && c.posato?.tipo === "blocco" && !c.posato.geo && trova(c.posato.blocco));
-  const bloccoDati = c.tipo === "blocco" ? c : blocco ? trova(c.posato.blocco) : null;
+  const blocco = c.tipo === "blocco" || (c.tipo === "oggetto" && (scelte.vista || "posato") === "posato" && c.posato?.tipo === "blocco" && !c.posato.geo && trova(c.posato.blocco, "blocco"));
+  const bloccoDati = c.tipo === "blocco" ? c : blocco ? trova(c.posato.blocco, "blocco") : null;
   if (bloccoDati) {
     const voci = sceltaAttrezzi(bloccoDati);
     html.push(selettore("scelta-attrezzo", "Attrezzo", voci.map((a) => [String(a.velocita), a.nome]), String(scelte.velocita || 1)));
@@ -518,6 +521,7 @@ async function apriContenuto(c, scelte = {}) {
   if (c.autori?.length) righe.push(["Fatto da", esc(c.autori.join(", "))]);
   if (c.modificato) righe.push(["Ultima modifica", data(c.modificato)]);
   if (c.tipo === "entita") righe.push(["Genere", esc(GENERI[c.genere] || c.genere || "")]);
+  if (c.inVolo) righe.push(["Si lancia", "sì: in volo diventa un proiettile (vista \"In volo\")"]);
   if (c.posato) righe.push(["Si posa", c.posato.tipo === "entita" ? "come entità nel mondo" : `su ${esc(c.posato.nomeBlocco || c.posato.blocco)}`]);
   if (bloccoDati) {
     righe.push(["Rottura", '<span id="f-tempo"></span>']);
@@ -611,7 +615,8 @@ function preparaVisore() {
   };
   // Link diretto a un contenuto: ...#contenuto=vamp:vino_rito
   const daLink = decodeURIComponent(location.hash.match(/^#contenuto=(.+)$/)?.[1] || "");
-  if (daLink && trova(daLink)) apriContenuto(trova(daLink));
+  const daAprire = DATI?.contenuti.find((x) => x.id === daLink && !x.dentro);
+  if (daAprire) apriContenuto(daAprire);
 }
 
 // ---------- avvio ----------

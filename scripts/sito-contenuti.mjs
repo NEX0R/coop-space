@@ -356,6 +356,7 @@ export async function leggiContenuti(root, addon) {
         nomeEn,
         texture: tex?.sito || null,
         posato: piazza ? { blocco: typeof piazza === "string" ? piazza : piazza?.name } : evoca ? { entita: evoca } : config.anteprime?.[id] || null,
+        lancia: comp["minecraft:projectile"]?.projectile_entity || null,
         modello: null,
         ...crediti([rel(f), tex?.repo, fs.existsSync(path.join(rp, "attachables", `${id.split(":")[1]}.json`)) ? rel(path.join(rp, "attachables", `${id.split(":")[1]}.json`)) : null]),
         controlli: [controllo("nome italiano", nomeIt), controllo("nome inglese", nomeEn), controllo("icona", tex)],
@@ -397,6 +398,15 @@ export async function leggiContenuti(root, addon) {
       const e = entitaPer.get(c.posato.entita);
       c.posato = e ? { tipo: "entita", entita: e.id } : null;
     }
+  }
+
+  // ----- proiettili: come in Minecraft, si vedono dentro l'oggetto che li lancia ("In volo"),
+  // non come contenuti a parte (nel gioco l'entità in volo non compare in nessun menu) -----
+  for (const c of contenuti) {
+    if (c.tipo !== "oggetto") continue;
+    const e = c.lancia && contenuti.find((x) => x.tipo === "entita" && x.id === c.lancia);
+    if (e) { c.inVolo = e.id; e.dentro = c.id; }
+    delete c.lancia;
   }
 
   // ----- modelli e animazioni del gioco base (es. il pipistrello usa quello di Minecraft) -----
