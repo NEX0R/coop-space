@@ -33,6 +33,7 @@ Si fanno in ordine. Le istruzioni passo per passo sono in `README.md`, sezione "
 
 ## In corso
 
+- [ ] Sito dei contenuti: filtro per mod, download separati, schede con autori e date, anteprime come nel gioco, rottura dei blocchi con crepe e suoni originali, entità in 3D. **Chi:** Nexor
 
 ## Fatto
 
