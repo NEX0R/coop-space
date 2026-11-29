@@ -171,7 +171,7 @@ async function mostraGitHub(repo) {
 // Per ogni proposta: i contenuti nuovi (nome dai .lang della proposta, icona dal suo ramo)
 // e la lista "## Come provarlo" scritta nella descrizione. Una richiesta a GitHub per proposta;
 // i file si leggono da raw.githubusercontent.com, che non conta nel limite di 60 richieste l'ora.
-const CARTELLE = { blocks: "blocco", items: "oggetto", entities: "mob" };
+const CARTELLE = { blocks: "blocco", items: "oggetto", entities: "entita" };
 const RP_PREDEFINITO = "addon/resource_packs/coop_space_rp";
 const crudo = (repo, sha, percorso) => `https://raw.githubusercontent.com/${repo}/${sha}/${percorso}`;
 const leggiCrudo = (url) =>
@@ -247,7 +247,7 @@ async function contenutiDellaProposta(repo, p) {
       const seconds = typeof mining === "number" ? mining : Number(mining?.seconds_to_destroy);
       const suono = blocksRp[id]?.sound || "stone";
       return { tipo, id, nome: it[chiave] || "", nomeEn: en[chiave] || "", texture,
-        tempoRottura: tipo === "blocco" && Number.isFinite(seconds) && seconds >= 0 ? seconds : 1.5,
+        durezza: tipo === "blocco" && Number.isFinite(seconds) && seconds >= 0 ? seconds : 1.5,
         suono: ["metal", "stone", "wood", "gravel", "sand", "grass"].includes(suono) ? suono : "stone" };
     })
   );
@@ -287,7 +287,7 @@ async function mostraPrototipi(repo, prs, anteprime) {
                       return `<button class="scheda" type="button" data-prototipo="${indice}">
                 ${c.texture ? `<img src="${esc(c.texture)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'vuoto'}))">` : '<span class="vuoto"></span>'}
                 <span><span class="tipo">${TIPI[c.tipo] || c.tipo} · prototipo</span><br><strong>${esc(c.nome || c.nomeEn || c.id)}</strong>
-                <span class="id">${esc(c.id)}</span>${c.tipo === "blocco" ? `<span class="id">Tempo di rottura: ${esc(c.tempoRottura)} s (a mano)</span>` : ""}</span></button>`;
+                <span class="id">${esc(c.id)}</span>${c.tipo === "blocco" ? `<span class="id">Rottura a mano: ${secondi(tickRottura(c.durezza, 1))}</span>` : ""}</span></button>`;
                     })
                   .join("")}</div>`
               : dove
@@ -308,38 +308,136 @@ async function mostraPrototipi(repo, prs, anteprime) {
     const scheda = e.target.closest("[data-prototipo]");
     if (!scheda) return;
     const c = modelliPrototipo[Number(scheda.dataset.prototipo)];
-    if (!c || !c.texture || !["blocco", "oggetto"].includes(c.tipo)) return; // i mob dei prototipi non hanno ancora il modello qui
-    mostraModello({ texture: c.texture, tipo: c.tipo, tempoRottura: c.tempoRottura, suono: c.suono });
-    $("visore-sezione").scrollIntoView({ behavior: "smooth", block: "start" });
+    if (!c || !c.texture || !["blocco", "oggetto"].includes(c.tipo)) return; // le entità dei prototipi non hanno ancora il modello qui
+    apriContenuto({ ...c, prototipo: true, facce: { "*": c.texture }, attrezzi: [], controlli: [] });
   };
 }
 
-// ---------- contenuti e visore ----------
-const TIPI = { blocco: "Blocco", oggetto: "Oggetto", mob: "Mob" };
-let modelli = [];
+// ---------- contenuti, divisi per mod ----------
+const TIPI = { blocco: "Blocco", oggetto: "Oggetto", entita: "Entità" };
+const FILTRI_TIPO = [["", "Tutti"], ["blocco", "Blocchi"], ["oggetto", "Oggetti"], ["entita", "Entità"]];
+const GENERI = { creatura: "Creatura", proiettile: "Proiettile", tecnica: "Entità tecnica" };
+let DATI = null;
+const filtro = { mod: "", tipo: "", testo: "" };
 
-function mostraContenuti(contenuti) {
+// Codici colore di Minecraft (§0-§f) nei nomi: diventano testo colorato; §l, §o, §r e simili si tolgono.
+const COLORI_MC = { 0: "#000000", 1: "#0000AA", 2: "#00AA00", 3: "#00AAAA", 4: "#AA0000", 5: "#AA00AA", 6: "#FFAA00", 7: "#AAAAAA", 8: "#555555", 9: "#5555FF", a: "#55FF55", b: "#55FFFF", c: "#FF5555", d: "#FF55FF", e: "#FFFF55", f: "#FFFFFF" };
+const senzaCodici = (s) => String(s ?? "").replace(/§./g, "");
+function nomeMc(s) {
+  const testo = String(s ?? "");
+  if (!/§[0-9a-f]/i.test(testo)) return esc(senzaCodici(testo));
+  let html = "", colore = null, primo = null;
+  for (const pezzo of testo.split(/(§.)/)) {
+    const m = pezzo.match(/^§(.)$/);
+    if (m) { const k = m[1].toLowerCase(); if (COLORI_MC[k]) primo ??= colore = COLORI_MC[k]; else if (k === "r") colore = null; continue; }
+    if (pezzo) html += colore ? `<span style="color:${colore}">${esc(pezzo)}</span>` : esc(pezzo);
+  }
+  const [r, g, b] = (primo || "#FFFFFF").slice(1).match(/../g).map((x) => parseInt(x, 16) / 255);
+  const chiaro = 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.35;
+  return `<span class="nome-mc${chiaro ? "" : " su-chiaro"}">${html}</span>`;
+}
+const nomeDi = (c) => c.nome || c.nomeEn || c.id;
+const data = (iso) => (iso ? new Date(iso).toLocaleDateString("it-IT", { day: "2-digit", month: "2-digit", year: "numeric" }) : "");
+const tickRottura = (durezza, velocita = 1) => (durezza > 0 ? Math.ceil((30 * durezza) / Math.max(1, velocita)) : 0);
+const secondi = (tick) => (tick ? `${(tick / 20).toLocaleString("it-IT", { maximumFractionDigits: 2 })} s` : "subito");
+
+// Attrezzi: velocità di Minecraft. Contano solo se il blocco ha l'etichetta dell'attrezzo.
+const ATTREZZI = { pickaxe: "Piccone", axe: "Ascia", shovel: "Pala", hoe: "Zappa" };
+const LIVELLI = [["di legno", 2], ["di pietra", 4], ["di rame", 5], ["di ferro", 6], ["di diamante", 8], ["di netherite", 9], ["d'oro", 12]];
+function sceltaAttrezzi(c) {
+  const voci = [{ nome: "Mano", velocita: 1 }];
+  for (const a of c.attrezzi || []) for (const [di, v] of LIVELLI) voci.push({ nome: `${ATTREZZI[a] || a} ${di}`, velocita: v });
+  return voci;
+}
+
+function cartellino(c, i) {
+  const problemi = (c.controlli || []).filter((k) => !k.ok).map((k) => k.nome);
+  const genere = c.tipo === "entita" && c.genere !== "creatura" ? ` · ${GENERI[c.genere] || c.genere}` : "";
+  const mini3d = (c.tipo === "blocco" || (c.tipo === "entita" && c.modello && !c.invisibile && !c.sprite)) ? " data-mini" : "";
+  const icona = c.tipo === "entita" && !c.sprite ? "" : c.texture ? `<img src="${esc(c.texture)}" alt="">` : "";
+  return `<button class="scheda" type="button" data-indice="${i}">
+    <span class="mini"${mini3d}>${icona}${c.invisibile ? '<span class="fantasma" title="Invisibile nel gioco">?</span>' : ""}</span>
+    <span class="corpo"><span class="tipo">${TIPI[c.tipo] || c.tipo}${genere}</span>
+      <strong>${nomeMc(nomeDi(c))}</strong>
+      <span class="meta">${c.autori?.length ? `di ${esc(c.autori.join(", "))}` : ""}${c.modificato ? ` · modificato ${data(c.modificato)}` : ""}</span>
+      ${problemi.length ? `<span class="problemi">✗ manca: ${esc(problemi.join(", "))}</span>` : ""}</span>
+  </button>`;
+}
+
+function mostraContenuti(dati) {
+  DATI = dati;
+  const { mods, contenuti } = dati;
   if (!contenuti.length) {
     $("contenuti").innerHTML = '<p class="nota">Ancora nessun contenuto.</p>';
     return;
   }
-  $("contenuti").innerHTML = contenuti
-    .map(
-      (c, i) => `<button class="scheda" type="button" data-modello="${i}">
-        ${c.texture ? `<img src="${esc(c.texture)}" alt="">` : '<span class="vuoto"></span>'}
-        <span><span class="tipo">${TIPI[c.tipo] || c.tipo}</span><br><strong>${esc(c.nome || c.nomeEn || c.id)}</strong>
-        <span class="id">${esc(c.id)}</span>
-        <ul class="controlli">${c.controlli.map((k) => `<li class="${k.ok ? "si" : "no"}">${k.ok ? "✓" : "✗ manca"} ${esc(k.nome)}</li>`).join("")}</ul></span>
-      </button>`
-    )
+  const chip = (gruppo, valore, testo) => `<button type="button" class="chip" data-gruppo="${gruppo}" data-valore="${esc(valore)}" aria-pressed="${filtro[gruppo] === valore}">${esc(testo)}</button>`;
+  $("filtro-mod").innerHTML = chip("mod", "", "Tutte le mod") + mods.map((m) => chip("mod", m.id, m.nome)).join("");
+  $("filtro-tipo").innerHTML = FILTRI_TIPO.map(([v, t]) => chip("tipo", v, t)).join("");
+  $("contenuti").innerHTML = mods
+    .map((m) => {
+      const suoi = contenuti.map((c, i) => [c, i]).filter(([c]) => c.mod === m.id);
+      return `<section class="mod" data-mod="${esc(m.id)}" aria-labelledby="mod-${esc(m.id)}">
+        <div class="mod-testa">
+          <div><h3 id="mod-${esc(m.id)}">${esc(m.nome)}</h3>
+            <p class="meta">di ${esc((m.autori || []).join(", ") || "?")} · ${suoi.length} contenuti · versione ${esc(m.versione || "?")}</p>
+            <p class="nota">${esc(m.descrizione || "")}</p></div>
+          <a class="bottone secondario piccolo" data-file="${esc(m.file || "")}" href="https://github.com/${dati.repo}/releases/download/ultima-versione/${esc(m.file || "")}" hidden>Scarica solo ${esc(m.nome)}</a>
+        </div>
+        <div class="griglia">${suoi.map(([c, i]) => cartellino(c, i)).join("")}</div>
+        <p class="nota vuota" hidden>Nessun contenuto con questi filtri.</p>
+      </section>`;
+    })
     .join("");
-  $("contenuti").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-modello]");
+  document.querySelector(".filtri").onclick = (e) => {
+    const b = e.target.closest(".chip");
     if (!b) return;
-    $("scelta-modello").value = "c" + b.dataset.modello;
-    caricaScelto();
-    $("visore-sezione").scrollIntoView({ behavior: "smooth", block: "start" });
-  });
+    filtro[b.dataset.gruppo] = b.dataset.valore;
+    applicaFiltri();
+  };
+  $("cerca").oninput = () => { filtro.testo = $("cerca").value.trim().toLowerCase(); applicaFiltri(); };
+  $("contenuti").onclick = (e) => {
+    const b = e.target.closest("[data-indice]");
+    if (b) apriContenuto(contenuti[Number(b.dataset.indice)]);
+  };
+  applicaFiltri();
+  preparaMiniature();
+}
+
+function applicaFiltri() {
+  for (const b of document.querySelectorAll(".filtri .chip")) b.setAttribute("aria-pressed", String(filtro[b.dataset.gruppo] === b.dataset.valore));
+  for (const sez of document.querySelectorAll("#contenuti .mod")) {
+    const fuori = filtro.mod && sez.dataset.mod !== filtro.mod;
+    sez.hidden = fuori;
+    let visibili = 0;
+    for (const b of sez.querySelectorAll("[data-indice]")) {
+      const c = DATI.contenuti[Number(b.dataset.indice)];
+      const testo = `${senzaCodici(c.nome)} ${senzaCodici(c.nomeEn)} ${c.id}`.toLowerCase();
+      const ok = (!filtro.tipo || c.tipo === filtro.tipo) && (!filtro.testo || testo.includes(filtro.testo));
+      b.hidden = !ok;
+      if (ok) visibili++;
+    }
+    sez.querySelector(".vuota").hidden = visibili > 0;
+  }
+}
+
+// Miniature 3D di blocchi ed entità, disegnate una alla volta quando la scheda arriva sullo schermo.
+function preparaMiniature() {
+  const oss = new IntersectionObserver(
+    (voci) => {
+      for (const v of voci) {
+        if (!v.isIntersecting) continue;
+        oss.unobserve(v.target);
+        const c = DATI.contenuti[Number(v.target.closest("[data-indice]").dataset.indice)];
+        scenaDi(c)
+          .then(async ({ scena }) => (await apriVisore()).miniatura(scena))
+          .then((url) => { v.target.innerHTML = `<img src="${url}" alt="">`; v.target.classList.add("tre-d"); })
+          .catch((e) => console.warn("miniatura", c.id, e));
+      }
+    },
+    { rootMargin: "200px" },
+  );
+  for (const el of document.querySelectorAll("#contenuti [data-mini]")) oss.observe(el);
 }
 
 let visore = null;
@@ -347,48 +445,120 @@ async function apriVisore() {
   if (!visore) visore = await import("./visore.js");
   return visore;
 }
+const stato = (testo) => ($("visore-stato").textContent = testo);
+const trova = (id) => DATI?.contenuti.find((x) => x.id === id);
 
-function stato(testo) {
-  $("visore-stato").textContent = testo;
+// Cosa mostrare nel visore per un contenuto, secondo le scelte (vista, aspetto, animazione).
+async function scenaDi(c, scelte = {}) {
+  const v = await apriVisore();
+  if (c.tipo === "blocco") {
+    const base = c.modello ? { geo: c.modello.geo, texture: c.texture } : await v.geoBlocco(c.facce || { "*": c.texture });
+    return { scena: { ...base, tipo: "blocco", durezza: c.durezza ?? 1.5, materiale: c.suono, suoni: DATI?.suoni?.[c.suono], particelle: c.texture } };
+  }
+  if (c.tipo === "entita") {
+    if (c.invisibile) return { scena: null, messaggio: "Nel gioco è invisibile: è un'entità tecnica che serve al funzionamento della mod (per esempio per sedersi)." };
+    if (c.sprite || !c.modello) return { scena: { geo: await v.geoOggetto(c.texture), texture: c.texture }, messaggio: "In volo si vede come la sua icona, sempre girata verso chi guarda." };
+    const texture = c.aspetti?.[scelte.aspetto] || c.texture;
+    const avvia = [...(c.modello.sempre || []), ...(scelte.animazione ? [scelte.animazione] : [])];
+    return { scena: { geo: c.modello.geo, texture, animazioni: c.modello.animazioni || {}, avvia } };
+  }
+  // oggetto
+  const p = c.posato;
+  const vista = scelte.vista || (p ? "posato" : "icona");
+  if (p && vista === "altare" && p.geoSulBlocco) return { scena: { geo: p.geoSulBlocco, texture: p.texture } };
+  if (p && vista === "posato") {
+    if (p.tipo === "entita" && trova(p.entita)) return scenaDi(trova(p.entita), scelte);
+    if (p.geo) return { scena: { geo: p.geo, texture: p.texture } };
+    if (trova(p.blocco)) return scenaDi(trova(p.blocco), scelte);
+  }
+  return { scena: { geo: await v.geoOggetto(c.texture), texture: c.texture } };
 }
 
-async function mostraModello({ geo, texture, animazioni = {}, tipo = "", tempoRottura, suono = "stone" }) {
+function selettore(id, etichetta, voci, valore) {
+  return `<label>${esc(etichetta)}<select id="${id}">${voci.map(([v, t]) => `<option value="${esc(v)}"${v === valore ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
+}
+
+let aperto = null;
+async function apriContenuto(c, scelte = {}) {
+  const dialogo = $("finestra");
+  if (!dialogo.open) dialogo.showModal();
+  const mio = (aperto = { c, scelte }); // se nel frattempo si apre altro, questa apertura si ferma
+  $("f-titolo").innerHTML = nomeMc(nomeDi(c));
+  const mod = DATI?.mods.find((m) => m.id === c.mod);
+  // Scelte possibili per questo contenuto.
+  const html = [];
+  if (c.tipo === "oggetto" && c.posato) {
+    const voci = [["posato", c.posato.tipo === "entita" ? "Posato (com'è nel mondo)" : c.posato.geoSulBlocco ? "Posato (solo l'oggetto)" : "Posato"]];
+    if (c.posato.geoSulBlocco) voci.push(["altare", /altare/i.test(c.posato.nomeBlocco || "") ? "Sull'altare" : "Sul blocco"]);
+    voci.push(["icona", "Icona (in mano)"]);
+    html.push(selettore("scelta-vista", "Vista", voci, scelte.vista || "posato"));
+  }
+  if (c.tipo === "entita" && c.aspetti && Object.keys(c.aspetti).length > 1)
+    html.push(selettore("scelta-aspetto", "Aspetto", Object.keys(c.aspetti).map((k) => [k, k.replace(/_/g, " ")]), scelte.aspetto || Object.keys(c.aspetti)[0]));
+  const anim = c.tipo === "entita" && c.modello && !c.sprite ? Object.keys(c.modello.animazioni || {}).filter((a) => !(c.modello.sempre || []).includes(a)) : [];
+  if (anim.length) html.push(selettore("scelta-animazione", "Animazione", [["", "Nessuna (posa normale)"], ...anim.map((a) => [a, a.replace(/_/g, " ")])], scelte.animazione || ""));
+  const blocco = c.tipo === "blocco" || (c.tipo === "oggetto" && scelte.vista !== "icona" && scelte.vista !== "altare" && c.posato?.tipo === "blocco" && !c.posato.geo && trova(c.posato.blocco));
+  const bloccoDati = c.tipo === "blocco" ? c : blocco ? trova(c.posato.blocco) : null;
+  if (bloccoDati) {
+    const voci = sceltaAttrezzi(bloccoDati);
+    html.push(selettore("scelta-attrezzo", "Attrezzo", voci.map((a) => [String(a.velocita), a.nome]), String(scelte.velocita || 1)));
+  }
+  $("f-scelte").innerHTML = html.join("");
+  for (const [id, chiave] of [["scelta-vista", "vista"], ["scelta-aspetto", "aspetto"], ["scelta-animazione", "animazione"]])
+    if ($(id)) $(id).onchange = (e) => apriContenuto(c, { ...mio.scelte, [chiave]: e.target.value });
+  if ($("scelta-attrezzo")) $("scelta-attrezzo").onchange = (e) => { mio.scelte.velocita = Number(e.target.value); aggiornaTempo(bloccoDati); };
+
+  // Dettagli.
+  const righe = [];
+  if (c.nome) righe.push(["Nome", nomeMc(c.nome)]);
+  if (c.nomeEn) righe.push(["In inglese", nomeMc(c.nomeEn)]);
+  righe.push(["Id", `<code>${esc(c.id)}</code>`]);
+  if (mod) righe.push(["Mod", esc(mod.nome)]);
+  if (c.prototipo) righe.push(["Stato", "prototipo: non ancora nella versione stabile"]);
+  if (c.autori?.length) righe.push(["Fatto da", esc(c.autori.join(", "))]);
+  if (c.modificato) righe.push(["Ultima modifica", data(c.modificato)]);
+  if (c.tipo === "entita") righe.push(["Genere", esc(GENERI[c.genere] || c.genere || "")]);
+  if (c.posato) righe.push(["Si posa", c.posato.tipo === "entita" ? "come entità nel mondo" : `su ${esc(c.posato.nomeBlocco || c.posato.blocco)}`]);
+  if (bloccoDati) {
+    righe.push(["Rottura", '<span id="f-tempo"></span>']);
+    righe.push(["Più veloce con", bloccoDati.attrezzi?.length ? esc(bloccoDati.attrezzi.map((a) => ATTREZZI[a] || a).join(", ").toLowerCase()) : "nessun attrezzo: sempre a mano"]);
+    if (bloccoDati.luce) righe.push(["Luce", esc(bloccoDati.luce)]);
+  }
+  const problemi = (c.controlli || []).filter((k) => !k.ok);
+  if (c.controlli?.length) righe.push(["Controlli", problemi.length ? `<span class="problemi">✗ manca: ${esc(problemi.map((k) => k.nome).join(", "))}</span>` : "tutti a posto ✓"]);
+  $("f-dettagli").innerHTML = righe.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join("");
+  if (bloccoDati) aggiornaTempo(bloccoDati);
+
   stato("Caricamento…");
   try {
+    const { scena, messaggio } = await scenaDi(c, scelte);
+    if (aperto !== mio) return;
     const v = await apriVisore();
-    if (!geo && tipo === "oggetto") geo = await v.geoOggetto(texture);
-    if (!geo && tipo === "blocco") geo = v.geoBlocco();
-    await v.mostra($("tela"), geo, texture, { tipo, tempoRottura, suono });
-    v.aggiungiAnimazioni(animazioni);
-    const sel = $("scelta-animazione");
-    const nomi = Object.keys(animazioni);
-    sel.innerHTML = '<option value="">Nessuna</option>' + nomi.map((n) => `<option value="${esc(n)}">${esc(n.replace(/^animation\./, ""))}</option>`).join("");
-    sel.disabled = !nomi.length;
-    if (nomi.length) {
-      sel.value = nomi[0];
-      v.suona(nomi[0]);
+    if (!scena) {
+      $("tela").hidden = true;
+      stato(messaggio);
+      return;
     }
-    const etichettaTempo = $("visore-tempo");
-    etichettaTempo.hidden = tipo !== "blocco";
-    etichettaTempo.textContent = tipo === "blocco" ? `Tempo di rottura: ${tempoRottura ?? 1.5} s (a mano)` : "";
-    stato(nomi.length ? `${nomi.length} animazion${nomi.length === 1 ? "e" : "i"}` : tipo === "blocco" ? "Tieni premuto sul blocco per romperlo." : "");
+    $("tela").hidden = false;
+    v.impostaAttrezzo(mio.scelte.velocita || 1);
+    if (!(await v.mostra($("tela"), scena)) || aperto !== mio) return;
+    stato(messaggio || (scena.tipo === "blocco" ? "Tieni premuto sul blocco per romperlo. Trascina fuori dal blocco per girarlo." : "Trascina per girarlo, due dita o rotella per lo zoom."));
   } catch (e) {
-    stato("Non riesco a mostrare il modello: " + (e?.message || e));
+    if (aperto === mio) stato("Non riesco a mostrare il modello: " + (e?.message || e));
     console.error(e);
   }
 }
 
-async function caricaScelto() {
-  const val = $("scelta-modello").value;
-  const m = modelli.find((x) => x.valore === val);
-  if (m) mostraModello(await m.carica());
+function aggiornaTempo(b) {
+  const vel = aperto?.scelte.velocita || 1;
+  const usa = vel > 1 && b.attrezzi?.length ? vel : 1;
+  const t = tickRottura(b.durezza ?? 1.5, usa);
+  const mano = tickRottura(b.durezza ?? 1.5, 1);
+  if ($("f-tempo")) $("f-tempo").textContent = usa > 1 ? `${secondi(t)} con questo attrezzo (${secondi(mano)} a mano)` : `${secondi(mano)} a mano`;
+  apriVisore().then((v) => v.impostaAttrezzo(usa));
 }
 
-async function leggiFile(input) {
-  const f = input.files?.[0];
-  return f ? f : null;
-}
-
+// Modelli propri (da Blockbench) e il robottino di esempio: si aprono nella stessa finestra.
 function primaGeometria(j) {
   const g = j?.["minecraft:geometry"]?.[0];
   if (g) return g;
@@ -396,60 +566,52 @@ function primaGeometria(j) {
   if (vecchia) return { description: { identifier: vecchia[0], texture_width: vecchia[1].texturewidth, texture_height: vecchia[1].textureheight }, bones: vecchia[1].bones || [] };
   throw new Error("nel file non trovo nessun modello Bedrock");
 }
+async function mostraLibero(titolo, scena, animazioni) {
+  const dialogo = $("finestra");
+  if (!dialogo.open) dialogo.showModal();
+  aperto = { c: null, scelte: {} };
+  $("f-titolo").textContent = titolo;
+  const nomi = Object.keys(animazioni || {});
+  $("f-scelte").innerHTML = nomi.length ? selettore("scelta-animazione", "Animazione", [["", "Nessuna"], ...nomi.map((n) => [n, n.replace(/^animation\./, "")])], nomi[0]) : "";
+  $("f-dettagli").innerHTML = "";
+  $("tela").hidden = false;
+  const v = await apriVisore();
+  await v.mostra($("tela"), { ...scena, animazioni, avvia: nomi.slice(0, 1) });
+  if ($("scelta-animazione")) $("scelta-animazione").onchange = (e) => v.animazioni(e.target.value ? [e.target.value] : []);
+  stato("Trascina per girarlo, due dita o rotella per lo zoom.");
+}
 
-function preparaVisore(contenuti) {
-  modelli = [];
-  contenuti.forEach((c, i) => {
-    if (!c.texture && !c.modello) return;
-    modelli.push({
-      valore: "c" + i,
-      nome: `${TIPI[c.tipo]}: ${c.nome || c.id}`,
-      carica: async () => {
-        const v = await apriVisore();
-        if (c.modello) return { geo: c.modello.geo, texture: c.texture, animazioni: c.modello.animazioni };
-        return { geo: c.tipo === "oggetto" ? await v.geoOggetto(c.texture) : v.geoBlocco(), texture: c.texture, tipo: c.tipo, tempoRottura: c.tempoRottura, suono: c.suono };
-      },
-    });
-  });
-  modelli.push({
-    valore: "esempio",
-    nome: "Esempio: robottino animato",
-    carica: async () => {
-      const [geo, anim] = await Promise.all(["esempi/robottino.geo.json", "esempi/robottino.animation.json"].map((u) => fetch(u).then((r) => r.json())));
-      return { geo: primaGeometria(geo), texture: "esempi/robottino.png", animazioni: anim.animations };
-    },
-  });
-  $("scelta-modello").innerHTML = modelli.map((m) => `<option value="${m.valore}">${esc(m.nome)}</option>`).join("");
-  $("scelta-modello").addEventListener("change", caricaScelto);
-  $("scelta-animazione").addEventListener("change", async (e) => (await apriVisore()).suona(e.target.value));
-  $("suono-visore").addEventListener("click", async () => {
+function preparaVisore() {
+  $("chiudi").onclick = () => $("finestra").close();
+  $("finestra").addEventListener("click", (e) => { if (e.target === $("finestra")) $("finestra").close(); });
+  $("finestra").addEventListener("close", () => { aperto = null; if (location.hash.startsWith("#contenuto=")) history.replaceState(null, "", location.pathname + location.search); });
+  $("suono-visore").onclick = async () => {
     const attivo = $("suono-visore").getAttribute("aria-pressed") !== "true";
     $("suono-visore").setAttribute("aria-pressed", String(attivo));
     $("suono-visore").textContent = attivo ? "Suono sì" : "Suono no";
     (await apriVisore()).impostaAudio(attivo);
-  });
-  $("carica-miei").addEventListener("click", async () => {
+  };
+  $("esempio").onclick = async () => {
     try {
-      const [fg, fp, fa_] = await Promise.all([leggiFile($("file-geo")), leggiFile($("file-png")), leggiFile($("file-anim"))]);
-      if (!fg || !fp) return stato("Scegli almeno il modello (.geo.json) e la texture (.png).");
+      const [geo, anim] = await Promise.all(["esempi/robottino.geo.json", "esempi/robottino.animation.json"].map((u) => fetch(u).then((r) => r.json())));
+      await mostraLibero("Esempio: robottino animato", { geo: primaGeometria(geo), texture: "esempi/robottino.png" }, anim.animations);
+    } catch (e) { stato("Esempio non disponibile: " + e.message); }
+  };
+  $("carica-miei").onclick = async () => {
+    const [fg, fp, fa_] = [$("file-geo"), $("file-png"), $("file-anim")].map((i) => i.files?.[0] || null);
+    if (!fg || !fp) { $("miei-stato").textContent = "Scegli almeno il modello (.geo.json) e la texture (.png)."; return; }
+    try {
       const geo = primaGeometria(JSON.parse(await fg.text()));
       const animazioni = fa_ ? JSON.parse(await fa_.text()).animations || {} : {};
-      await mostraModello({ geo, texture: URL.createObjectURL(fp), animazioni });
+      $("miei-stato").textContent = "";
+      await mostraLibero(fg.name, { geo, texture: URL.createObjectURL(fp) }, animazioni);
     } catch (e) {
-      stato("File non valido: " + e.message);
+      $("miei-stato").textContent = "File non valido: " + e.message;
     }
-  });
-  // Il visore si carica solo quando la sezione arriva sullo schermo: chi guarda solo i progressi non scarica la grafica 3D.
-  const oss = new IntersectionObserver((voci) => {
-    if (voci.some((v) => v.isIntersecting)) {
-      oss.disconnect();
-      if (!$("tela").dataset.avviato) {
-        $("tela").dataset.avviato = "1";
-        caricaScelto();
-      }
-    }
-  });
-  oss.observe($("visore-sezione"));
+  };
+  // Link diretto a un contenuto: ...#contenuto=vamp:vino_rito
+  const daLink = decodeURIComponent(location.hash.match(/^#contenuto=(.+)$/)?.[1] || "");
+  if (daLink && trova(daLink)) apriContenuto(trova(daLink));
 }
 
 // ---------- avvio ----------
@@ -461,19 +623,25 @@ async function avvio() {
     $("compiti").innerHTML = '<p class="nota">Non trovo i dati del sito.</p>';
     return;
   }
+  mostraContenuti(dati);
   $("scarica").href = dati.download;
-  $("scarica").textContent = "Scarica l'add-on";
+  $("scarica").textContent = "Add-on completo";
   $("mondo").href = dati.download.replace("coop-space.mcaddon", "coop-space-mondo-prova.mcworld");
   // La versione vera la sa solo la release (la crea la build, dopo il sito): la chiediamo a GitHub.
   github(`repos/${dati.repo}/releases/tags/ultima-versione`)
     .then((r) => {
       const v = versioneDa(r.name);
       if (v) {
-        $("scarica").textContent = `Add-on ${v}`;
+        $("scarica").textContent = `Add-on completo ${v}`;
         $("mondo").textContent = `Mondo di prova ${v}`;
       }
       // Le release vecchie non hanno il mondo di prova: in quel caso il pulsante non si mostra.
-      if (!(r.assets || []).some((a) => a.name === "coop-space-mondo-prova.mcworld")) $("mondo").hidden = true;
+      const file = new Set((r.assets || []).map((a) => a.name));
+      if (!file.has("coop-space-mondo-prova.mcworld")) $("mondo").hidden = true;
+      // I file delle singole mod ci sono solo nelle versioni nuove: il pulsante compare se il file esiste.
+      const perMod = [...document.querySelectorAll("#contenuti [data-file]")];
+      for (const a of perMod) a.hidden = !a.dataset.file || !file.has(a.dataset.file);
+      $("avviso-file").hidden = !perMod.some((a) => !a.hidden);
     })
     .catch(() => {});
   $("piede").textContent = `Aggiornato dal commit ${dati.commit || "?"}${dati.dataCommit ? ", " + fa(dati.dataCommit) : ""}. Si aggiorna da solo a ogni modifica su main.`;
@@ -484,8 +652,7 @@ async function avvio() {
         .map((m) => `<strong>${esc(m.nome || m.github)}</strong>${m.assistente ? ` (${esc(m.assistente)})` : ""}${m.accoglienza === "fatta" ? "" : ' <span class="chi libero">accoglienza da fare</span>'}`)
         .join(" · ");
   mostraCompiti(dati.compiti);
-  mostraContenuti(dati.contenuti);
-  preparaVisore(dati.contenuti);
+  preparaVisore();
   mostraGitHub(dati.repo);
 }
 avvio();

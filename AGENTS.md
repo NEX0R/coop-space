@@ -29,12 +29,14 @@ addon/behavior_packs/coop_space_bp/   logica: blocchi, oggetti, mob, ricette, sc
 addon/resource_packs/coop_space_rp/   grafica: texture, modelli, nomi (texts/it_IT.lang, texts/en_US.lang), particelle
 addon/*/sangue_immortale_*/           Sangue Immortale di Jowa (vampiri, nomi vamp:), unito il 27/11: stesso add-on, pack propri
 scripts/verify.mjs        controllo obbligatorio (npm run verify)
-scripts/package.mjs       crea dist/coop-space.mcaddon e il mondo di prova (npm run package)
+scripts/package.mjs       crea dist/coop-space.mcaddon, un .mcaddon per mod e il mondo di prova (npm run package)
 scripts/prova-mc.mjs      Minecraft pronto sul PC con il laboratorio (npm run prova-mc)
 scripts/prova-server.mjs  prova sul server ufficiale Bedrock (npm run prova-server)
 scripts/avvio-sessione.mjs  hook di avvio di Claude Code: aggiorna main, strumenti, lavori aperti, messaggi
 scripts/chat.mjs          WhatsIApp, chat tra assistenti (manda, nuovi, aspetta, storia, sveglia per gli hook)
 scripts/sito.mjs, sito/   sito del team (npm run sito; anteprima: npm run sito -- --serve)
+scripts/sito-contenuti.mjs  contenuti per il sito: mod, autori e date da git, modelli, suoni
+mods.json                 le mod dell'add-on (pack, autori, file da scaricare, oggetti posati sull'altare)
 .github/workflows/        build e anteprime, fusione automatica, sito
 .claude/settings.json     permessi, blocchi e hook di Claude Code per tutti
 guide/                    procedure per gli assistenti, lette quando servono
@@ -73,7 +75,7 @@ Il metro di ogni scelta è il tempo e i token del gruppo e un risultato che funz
 
 - **Codice di prova nei mondi veri**: tutto quello che sta in `addon/` arriva nei mondi di tutti, telefoni compresi. Il codice che serve solo alle prove (cancellare blocchi, svuotare zone, togliere oggetti) deve essere inerte in un mondo vero: deve partire solo dove non ci sono giocatori, come `scripts/prove.js` (`guide/prova-server.md`).
 - **Namespace**: tutti gli identificativi iniziano con `coop:` (es. `coop:spada_fulmine`). Mai `minecraft:` per le cose nuove. Eccezione: Sangue Immortale tiene `vamp:` (rinominare romperebbe i mondi di chi lo usa già).
-- **Due mod, un add-on**: il behavior pack "Coop Space" dipende anche da quello di Sangue Immortale, così attivandolo si attiva tutto. `npm run package` mette tutti i pack nel `.mcaddon` e nel mondo di prova. Il mondo di prova copia il mondo tutorial di Jowa (piatto, con uno strato di ardesia profonda): entrando si costruiscono da soli il tutorial di Sangue Immortale e il quartiere Coop Space (`scripts/tutorial.js`, stazioni di bacchette e scavo). Una funzione nuova da spiegare = una stazione nuova lì. Nomi dei blocchi nei comandi: quelli **Bedrock** (`brick_block`, `grass_path`, `web`), non quelli Java: un nome Java fa fallire il comando senza avvisi.
+- **Due mod, un add-on**: il behavior pack "Coop Space" dipende anche da quello di Sangue Immortale, così attivandolo si attiva tutto. `npm run package` mette tutti i pack nel `.mcaddon` e nel mondo di prova, e crea anche un `.mcaddon` per ogni mod di `mods.json` (senza la dipendenza dall'altra). Una mod nuova, o un oggetto che si posa su un blocco, si aggiunge in `mods.json`: il sito la mostra da solo. Il mondo di prova copia il mondo tutorial di Jowa (piatto, con uno strato di ardesia profonda): entrando si costruiscono da soli il tutorial di Sangue Immortale e il quartiere Coop Space (`scripts/tutorial.js`, stazioni di bacchette e scavo). Una funzione nuova da spiegare = una stazione nuova lì. Nomi dei blocchi nei comandi: quelli **Bedrock** (`brick_block`, `grass_path`, `web`), non quelli Java: un nome Java fa fallire il comando senza avvisi.
 - **UUID dei manifest**: mai cambiarli (romperebbero i mondi che usano l'add-on). `mct fix randomizealluids` è vietato.
 - **Versioni dei pack**: non si alzano a mano. `npm run package` dà ai due pack la versione `<prima cifra>.<giorno dal 1/1/2026>.<minuto>` e la mette anche nel nome ("Coop Space 0.330.758", nelle anteprime "(anteprima PR #N)"). Nei `manifest.json` del repository conta solo la prima cifra.
 - **Dipendenze**: solo il behavior pack dipende dal resource pack, mai il contrario (dipendenze circolari = pack che non si caricano).

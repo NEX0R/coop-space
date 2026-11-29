@@ -1,56 +1,81 @@
-// Visore 3D: modelli Bedrock, oggetti a rilievo e prova di rottura dei blocchi.
+// Visore 3D del sito: modelli Bedrock (bridge-model-viewer), blocchi con le loro facce,
+// oggetti a rilievo, miniature per le schede e prova di rottura fedele a Minecraft
+// (tempi in tick, crepe e suoni originali letti dai server di Mojang, particelle come nel gioco).
 import { StandaloneModelViewer, Model } from "bridge-model-viewer";
-import { Color, Mesh, BoxGeometry, PlaneGeometry, CanvasTexture, MeshBasicMaterial } from "three";
+import {
+  AddEquation, AmbientLight, Box3, BufferAttribute, Color, CustomBlending, DirectionalLight, DoubleSide, DstColorFactor,
+  Matrix3, Matrix4, Mesh, MeshBasicMaterial, NearestFilter, PerspectiveCamera, PlaneGeometry, Raycaster, RepeatWrapping,
+  Scene, Sphere, SrcColorFactor, TextureLoader, CanvasTexture, Vector2, Vector3, WebGLRenderer,
+} from "three";
+
+const TICK = 50; // ms: Minecraft fa 20 tick al secondo
+const BLOCCO = 16; // unità del modello in un blocco
+const CREPE_URL = (n) => `https://raw.githubusercontent.com/Mojang/bedrock-samples/main/resource_pack/textures/environment/destroy_stage_${n}.png`;
 
 let viewer = null;
-let crepe = [];
-let frammenti = [];
-let rotturaTimer = null;
-let animazioneFrammenti = 0;
-let audio = null;
+let viewerPronto = null;
+let sequenza = 0;
 let audioAttivo = true;
+let pulizia = []; // funzioni da chiamare quando si cambia modello
 const cacheOggetti = new Map();
 
+// ---------- utilità ----------
 function dimensioni(box) { return { width: Math.max(1, box.clientWidth), height: Math.max(1, box.clientHeight) }; }
 function coloreSfondo(box) { return new Color(getComputedStyle(box).backgroundColor || "#cfd8dc"); }
-
-export async function mostra(canvas, geo, textureUrl, opzioni = {}) {
-  fermaRottura();
-  pulisciEffetti();
-  canvas.onpointerdown = canvas.onpointermove = canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = canvas.oncontextmenu = null;
-  canvas.classList.remove("visore-rottura");
-  const box = canvas.parentElement;
-  if (!viewer) {
-    viewer = new StandaloneModelViewer(canvas, geo, textureUrl, { ...dimensioni(box), antialias: true });
-    await viewer.loadedModel;
-    new ResizeObserver(() => { Object.assign(viewer.options, dimensioni(box)); viewer.onResize(); }).observe(box);
-  } else {
-    const vecchio = viewer.model;
-    viewer.scene.remove(vecchio.getGroup());
-    vecchio.dispose();
-    const nuovo = new Model(geo, textureUrl);
-    await nuovo.create();
-    viewer.model = nuovo;
-    viewer.scene.add(nuovo.getGroup());
-  }
-  viewer.scene.background = coloreSfondo(box);
-  viewer.positionCamera(1.25);
-  viewer.requestRendering();
-  window.__visore = viewer;
-  if (opzioni.tipo === "blocco") preparaRottura(canvas, { ...opzioni, textureUrl });
-}
 
 function immagine(url) {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error("non riesco a leggere la texture"));
+    img.onerror = () => reject(new Error("non riesco a leggere la texture " + url));
     img.src = url;
   });
 }
 
-// Un cubo per texel opaco; i lati usano il texel confinante come colore del bordo.
+// Luce come in Minecraft: sopra piena, i lati più scuri (1 / 0,8 / 0,6), sotto 0,5.
+function luci(scena) {
+  for (const l of [...scena.children]) if (l.isAmbientLight || l.isDirectionalLight) scena.remove(l);
+  scena.add(new AmbientLight(0xffffff, 0.5));
+  const sole = new DirectionalLight(0xffffff, 0.59);
+  sole.position.set(0.2, 1, 0.6);
+  scena.add(sole);
+}
+
+// Camera puntata sul centro del modello, dal lato in alto a destra davanti (come l'icona di un blocco).
+function inquadra(camera, controls, oggetto, margine = 1.1) {
+  oggetto.updateMatrixWorld(true);
+  const box = new Box3().setFromObject(oggetto);
+  if (box.isEmpty()) box.set(new Vector3(-8, 0, -8), new Vector3(8, 16, 8));
+  const centro = box.getCenter(new Vector3());
+  const raggio = Math.max(1, box.getBoundingSphere(new Sphere()).radius);
+  const fov = (camera.fov * Math.PI) / 180;
+  const fovO = 2 * Math.atan(Math.tan(fov / 2) * camera.aspect);
+  const distanza = (raggio * margine) / Math.sin(Math.min(fov, fovO) / 2);
+  camera.position.copy(centro).addScaledVector(new Vector3(1, 0.8, 1).normalize(), distanza);
+  camera.near = distanza / 100;
+  camera.far = distanza * 10;
+  camera.lookAt(centro);
+  camera.updateProjectionMatrix();
+  if (controls) {
+    controls.target.copy(centro);
+    controls.update();
+  }
+}
+
+function liberaModello(model) {
+  if (!model) return;
+  const materiali = new Set();
+  model.getGroup().traverse((o) => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material) materiali.add(o.material);
+  });
+  for (const m of materiali) { m.map?.dispose(); m.dispose(); }
+  model.dispose();
+}
+
+// ---------- geometrie pronte ----------
+// Oggetto a rilievo: un cubetto per ogni pixel opaco dell'icona, come gli oggetti tenuti in mano.
 export async function geoOggetto(textureUrl) {
   if (cacheOggetti.has(textureUrl)) return cacheOggetti.get(textureUrl);
   const img = await immagine(textureUrl);
@@ -59,178 +84,431 @@ export async function geoOggetto(textureUrl) {
   const ctx = c.getContext("2d", { willReadFrequently: true });
   ctx.drawImage(img, 0, 0);
   const dati = ctx.getImageData(0, 0, c.width, c.height);
+  const opaco = (x, y) => x >= 0 && y >= 0 && x < c.width && y < c.height && dati.data[(y * c.width + x) * 4 + 3] >= 8;
   const sx = 16 / c.width, sy = 16 / c.height;
   const uv = (x, y) => ({ uv: [x, y], uv_size: [1, 1] });
   const cubes = [];
   for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
-    if (dati.data[(y * c.width + x) * 4 + 3] < 8) continue;
-    const vicino = (xx, yy) => {
-      xx = Math.max(0, Math.min(c.width - 1, xx)); yy = Math.max(0, Math.min(c.height - 1, yy));
-      return uv(dati.data[(yy * c.width + xx) * 4 + 3] >= 8 ? xx : x, dati.data[(yy * c.width + xx) * 4 + 3] >= 8 ? yy : y);
-    };
+    if (!opaco(x, y)) continue;
+    const lato = (xx, yy) => (opaco(xx, yy) ? uv(xx, yy) : uv(x, y));
     cubes.push({
       origin: [-8 + x * sx, (c.height - y - 1) * sy, -0.5], size: [sx, sy, 1],
-      uv: { north: uv(x, y), south: uv(x, y), east: vicino(x + 1, y), west: vicino(x - 1, y), up: vicino(x, y - 1), down: vicino(x, y + 1) },
+      uv: { north: uv(x, y), south: uv(x, y), east: lato(x + 1, y), west: lato(x - 1, y), up: lato(x, y - 1), down: lato(x, y + 1) },
     });
   }
-  const geo = { description: { identifier: "geometry.coop.oggetto", texture_width: c.width, texture_height: c.height }, bones: [{ name: "oggetto", pivot: [0, 8, 0], rotation: [0, 0, -12], cubes }] };
+  const geo = { description: { identifier: "geometry.coop.oggetto", texture_width: c.width, texture_height: c.height }, bones: [{ name: "oggetto", pivot: [0, 8, 0], cubes }] };
   cacheOggetti.set(textureUrl, geo);
   return geo;
 }
 
-export function geoBlocco() {
-  const faccia = { uv: [0, 0], uv_size: [16, 16] };
-  const uv = { north: faccia, south: faccia, east: faccia, west: faccia, up: faccia, down: faccia };
-  return { description: { identifier: "geometry.coop.blocco", texture_width: 16, texture_height: 16 }, bones: [{ name: "blocco", pivot: [0, 0, 0], cubes: [{ origin: [-8, 0, -8], size: [16, 16, 16], uv }] }] };
-}
-
-function generaCrepe(stage) {
-  const c = document.createElement("canvas"); c.width = c.height = 128;
+// Cubo pieno con una texture per faccia: le sei facce finiscono in un'unica immagine (atlante).
+const FACCE = ["north", "south", "east", "west", "up", "down"];
+export async function geoBlocco(facce) {
+  const urls = FACCE.map((f) => facce?.[f] || facce?.["*"] || Object.values(facce || {})[0]);
+  const img = await Promise.all(urls.map(immagine));
+  const lato = Math.max(16, ...img.map((i) => i.naturalWidth));
+  const c = document.createElement("canvas");
+  c.width = lato * 6; c.height = lato;
   const ctx = c.getContext("2d");
-  ctx.strokeStyle = "rgba(20,17,15,.9)"; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.lineJoin = "round";
-  // Percorsi frastagliati indipendenti, progressivamente rivelati nelle dieci fasi.
-  const percorsi = [
-    [[64,64],[54,53],[59,43],[46,31],[48,17]], [[54,53],[39,55],[30,46],[18,49],[9,43]],
-    [[59,43],[74,39],[81,28],[96,25],[105,13]], [[39,55],[36,70],[23,78],[20,94],[8,104]],
-    [[64,64],[73,72],[70,88],[84,98],[86,116]], [[74,39],[71,24],[79,16]],
-    [[36,70],[49,81],[45,95],[57,107]], [[81,28],[94,39],[108,37],[119,47]],
-    [[70,88],[61,99],[65,114]], [[23,78],[12,70],[8,61]],
-  ];
-  const count = Math.ceil(percorsi.length * stage / 10);
-  for (let i = 0; i < count; i++) {
-    const p = percorsi[i]; ctx.beginPath(); ctx.moveTo(...p[0]);
-    for (let j = 1; j < p.length; j++) ctx.lineTo(...p[j]);
-    ctx.stroke();
+  ctx.imageSmoothingEnabled = false;
+  img.forEach((i, n) => ctx.drawImage(i, 0, 0, i.naturalWidth, Math.min(i.naturalHeight, i.naturalWidth), n * lato, 0, lato, lato));
+  const uv = Object.fromEntries(FACCE.map((f, n) => [f, { uv: [n * 16, 0], uv_size: [16, 16] }]));
+  return {
+    geo: { description: { identifier: "geometry.coop.blocco", texture_width: 96, texture_height: 16 }, bones: [{ name: "blocco", pivot: [0, 0, 0], cubes: [{ origin: [-8, 0, -8], size: [16, 16, 16], uv }] }] },
+    texture: c.toDataURL("image/png"),
+  };
+}
+
+// ---------- visore principale ----------
+// scena: { geo, texture, tipo, animazioni, avvia: [id], durezza, velocita, suoni: {rompi, colpo}, materiale, particelle: url }
+export async function mostra(canvas, scena) {
+  const mio = ++sequenza;
+  for (const f of pulizia.splice(0)) f();
+  const box = canvas.parentElement;
+  if (!viewer) {
+    viewer = new StandaloneModelViewer(canvas, scena.geo, scena.texture, { ...dimensioni(box), antialias: true });
+    viewer.camera.fov = 40;
+    luci(viewer.scene);
+    viewer.positionCamera = () => inquadra(viewer.camera, viewer.controls, viewer.model.getGroup());
+    viewerPronto = viewer.loadedModel;
+    await viewerPronto;
+    new ResizeObserver(() => { Object.assign(viewer.options, dimensioni(box)); viewer.onResize(); }).observe(box);
+  } else {
+    await viewerPronto;
+    const nuovo = new Model(scena.geo, scena.texture);
+    await nuovo.create();
+    if (mio !== sequenza) { liberaModello(nuovo); return false; }
+    const vecchio = viewer.model;
+    viewer.scene.remove(vecchio.getGroup());
+    liberaModello(vecchio);
+    viewer.model = nuovo;
+    viewer.scene.add(nuovo.getGroup());
   }
-  return new CanvasTexture(c);
+  if (mio !== sequenza) return false;
+  viewer.model.getGroup().rotation.set(0, Math.PI, 0);
+  viewer.scene.background = coloreSfondo(box);
+  Object.assign(viewer.options, dimensioni(box));
+  viewer.onResize(); // dimensioni + inquadratura
+  for (const [id, dati] of Object.entries(scena.animazioni || {})) viewer.model.animator.addAnimation(id, dati);
+  if (scena.avvia?.length) animazioni(scena.avvia);
+  if (scena.tipo === "blocco") preparaRottura(box, scena);
+  viewer.requestRendering();
+  window.__visore = viewer;
+  return true;
 }
 
-const texCrepe = [];
-function crepaFase(n) {
-  return (texCrepe[n] ??= generaCrepe(n));
-}
-
-function preparaCrepe() {
-  const group = viewer.getModel().getGroup();
-  const orientamenti = [
-    [[0,8,8.08],[0,0,0]], [[0,8,-8.08],[0,Math.PI,0]],
-    [[8.08,8,0],[0,Math.PI/2,0]], [[-8.08,8,0],[0,-Math.PI/2,0]],
-    [[0,16.08,0],[-Math.PI/2,0,0]], [[0,-0.08,0],[Math.PI/2,0,0]],
-  ];
-  crepe = orientamenti.map(([pos, rot]) => {
-    const material = new MeshBasicMaterial({ map: crepaFase(1), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
-    const mesh = new Mesh(new PlaneGeometry(16, 16), material);
-    mesh.position.set(...pos); mesh.rotation.set(...rot); mesh.visible = false; group.add(mesh); return mesh;
-  });
-}
-
-function contextAudio() {
-  if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
-  if (audio.state === "suspended") audio.resume();
-  return audio;
-}
-
-function colpo(materiale, rottura = false) {
-  if (!audioAttivo) return;
-  const a = contextAudio(), t = a.currentTime;
-  const fruscio = ["gravel", "sand", "grass"].includes(materiale) || materiale === "stone";
-  const metal = materiale === "metal";
-  const osc = a.createOscillator(), gain = a.createGain();
-  osc.type = metal ? "triangle" : "sine";
-  osc.frequency.setValueAtTime(metal ? (rottura ? 920 : 620) : materiale === "wood" ? 110 : 75, t);
-  if (rottura && metal) osc.frequency.exponentialRampToValueAtTime(1400, t + .18);
-  if (fruscio) {
-    const n = a.createBuffer(1, Math.floor(a.sampleRate * .11), a.sampleRate), d = n.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
-    const src = a.createBufferSource(), filtro = a.createBiquadFilter(); src.buffer = n; filtro.type = "lowpass"; filtro.frequency.value = materiale === "stone" ? 360 : 1300;
-    gain.gain.setValueAtTime(rottura ? .24 : .12, t); gain.gain.exponentialRampToValueAtTime(.001, t + .11);
-    src.connect(filtro).connect(gain).connect(a.destination); src.start(t); return;
-  }
-  gain.gain.setValueAtTime(rottura ? .22 : .12, t); gain.gain.exponentialRampToValueAtTime(.001, t + (rottura ? .22 : .08));
-  osc.connect(gain).connect(a.destination); osc.start(t); osc.stop(t + (rottura ? .23 : .09));
-  if (metal && rottura) { const o = a.createOscillator(), g = a.createGain(); o.type = "sine"; o.frequency.value = 1470; g.gain.setValueAtTime(.08,t); g.gain.exponentialRampToValueAtTime(.001,t+.3); o.connect(g).connect(a.destination); o.start(t); o.stop(t+.31); }
-}
-
-function pulisciEffetti() {
+// Avvia queste animazioni (le altre si fermano) e reinquadra il modello nella nuova posa.
+export function animazioni(ids = []) {
   if (!viewer) return;
-  for (const m of crepe) { m.parent?.remove(m); m.geometry.dispose(); m.material.dispose(); } // le texture delle crepe restano per il prossimo blocco
-  crepe = [];
-  for (const m of frammenti) { m.parent?.remove(m); m.geometry.dispose(); m.material.dispose(); }
-  frammenti = []; cancelAnimationFrame(animazioneFrammenti);
-}
-
-function fermaRottura() { clearInterval(rotturaTimer); rotturaTimer = null; }
-
-function preparaRottura(canvas, { tempoRottura = 1.5, suono = "stone", textureUrl } = {}) {
-  const gruppo = viewer.getModel().getGroup();
-  preparaCrepe();
-  canvas.classList.add("visore-rottura");
-  canvas.oncontextmenu = (e) => e.preventDefault();
-  let premuto = false, iniziato = 0, ultimoColpo = 0, rotto = false, partenza = null;
-  const tempo = Math.max(0, Number(tempoRottura) || 0) * 1000;
-  let faseAttuale = -1;
-  const fase = (n) => {
-    if (n === faseAttuale) return;
-    faseAttuale = n;
-    crepe.forEach((m) => { m.material.map = crepaFase(Math.max(1, n)); m.material.needsUpdate = true; m.visible = n > 0; });
-    viewer.requestRendering();
-  };
-  const scompari = async () => {
-    if (rotto) return; rotto = true; fermaRottura();
-    gruppo.visible = false; fase(0); colpo(suono, true);
-    // Piccoli frammenti colorati, creati localmente e senza risorse di Minecraft.
-    const root = viewer.scene;
-    let tinta = suono === "metal" ? 0xb5a57a : suono === "wood" ? 0x80603e : 0x8b8b85;
-    try {
-      const img = await immagine(textureUrl);
-      const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
-      const ctx = c.getContext("2d", { willReadFrequently: true }); ctx.drawImage(img, 0, 0);
-      const d = ctx.getImageData(0, 0, c.width, c.height).data; let r = 0, g = 0, b = 0, n = 0;
-      for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 20) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
-      if (n) tinta = (Math.round(r/n) << 16) | (Math.round(g/n) << 8) | Math.round(b/n);
-    } catch {}
-    for (let i = 0; i < 9; i++) {
-      const m = new Mesh(new BoxGeometry(1.3, 1.3, 1.3), new MeshBasicMaterial({ color: new Color(tinta).offsetHSL(0, 0, (Math.random() - .5) * .18) }));
-      m.position.set((Math.random()-.5)*10, 5+Math.random()*7, (Math.random()-.5)*10); root.add(m);
-      m.userData.vel = [(Math.random()-.5)*.18, Math.random()*.16, (Math.random()-.5)*.18]; frammenti.push(m);
-    }
-    const inizio = performance.now();
-    const muovi = (ora) => {
-      for (const m of frammenti) { m.position.x += m.userData.vel[0]; m.position.y += m.userData.vel[1]; m.position.z += m.userData.vel[2]; m.userData.vel[1] -= .012; }
-      viewer.requestRendering();
-      if (ora - inizio < 650) animazioneFrammenti = requestAnimationFrame(muovi);
-    };
-    animazioneFrammenti = requestAnimationFrame(muovi);
-    setTimeout(() => { for (const m of frammenti) { root.remove(m); m.geometry.dispose(); m.material.dispose(); } frammenti = []; gruppo.visible = true; rotto = false; viewer.requestRendering(); }, 1000);
-  };
-  const giu = (e) => {
-    if (premuto || rotto) return; e.preventDefault(); premuto = true; partenza = [e.clientX, e.clientY]; iniziato = performance.now(); ultimoColpo = iniziato;
-    canvas.setPointerCapture?.(e.pointerId); contextAudio(); colpo(suono);
-    fase(1);
-    rotturaTimer = setInterval(() => {
-      if (!premuto || rotto) return;
-      const trascorso = performance.now() - iniziato;
-      const n = Math.min(10, Math.max(1, Math.ceil(trascorso / Math.max(1, tempo) * 10)));
-      fase(n);
-      if (performance.now() - ultimoColpo >= 250) { colpo(suono); ultimoColpo = performance.now(); }
-      viewer.requestRendering();
-      if (trascorso >= tempo) scompari();
-    }, 40);
-  };
-  const su = () => { premuto = false; fermaRottura(); if (!rotto) fase(0); };
-  // Se il dito si sposta, si sta girando il modello: niente rottura.
-  const muovi = (e) => { if (premuto && partenza && Math.hypot(e.clientX - partenza[0], e.clientY - partenza[1]) > 10) su(); };
-  canvas.onpointerdown = giu; canvas.onpointermove = muovi; canvas.onpointerup = su; canvas.onpointercancel = su; canvas.onlostpointercapture = su;
+  const model = viewer.getModel();
+  const animator = model.animator;
+  animator.pauseAll();
+  for (const osso of model.getBoneMap().values()) {
+    const r = osso.userData.defaultRotation, p = osso.userData.defaultPosition;
+    if (!Array.isArray(r) || !Array.isArray(p)) { animator.setupDefaultBonePoses(); break; }
+  }
+  for (const osso of model.getBoneMap().values()) {
+    osso.rotation.fromArray(osso.userData.defaultRotation);
+    osso.position.fromArray(osso.userData.defaultPosition);
+    osso.scale.set(1, 1, 1);
+  }
+  for (const id of ids) if (animator.animations.has(id)) animator.play(id);
+  if (model.shouldTick) model.tick();
+  inquadra(viewer.camera, viewer.controls, model.getGroup());
   viewer.requestRendering();
 }
 
 export function impostaAudio(attivo) { audioAttivo = attivo; }
-export function aggiungiAnimazioni(animazioni) { const animator = viewer.getModel().animator; for (const [id, dati] of Object.entries(animazioni)) animator.addAnimation(id, dati); }
-export function suona(id) {
-  const animator = viewer.getModel().animator; animator.pauseAll();
-  for (const osso of viewer.getModel().getBoneMap().values()) {
-    if (osso.userData.defaultRotation) osso.rotation.fromArray(osso.userData.defaultRotation);
-    if (osso.userData.defaultPosition) osso.position.fromArray(osso.userData.defaultPosition);
+
+let velocitaAttuale = 1;
+export function impostaAttrezzo(velocita) { velocitaAttuale = Math.max(1, Number(velocita) || 1); }
+
+// Tick per rompere un blocco: ceil(30 × durezza / velocità attrezzo); 0 = subito.
+export function tickRottura(durezza, velocita = 1) {
+  return durezza > 0 ? Math.ceil((30 * durezza) / Math.max(1, velocita)) : 0;
+}
+
+// ---------- crepe ----------
+const loader = new TextureLoader();
+let crepe = null; // Promise<Texture[]>
+function texCrepe() {
+  crepe ??= Promise.all(
+    Array.from({ length: 10 }, (_, n) =>
+      new Promise((ok) => loader.load(CREPE_URL(n), ok, undefined, () => ok(crepaDisegnata(n)))),
+    ),
+  ).then((lista) => {
+    for (const t of lista) { t.magFilter = t.minFilter = NearestFilter; t.wrapS = t.wrapT = RepeatWrapping; t.needsUpdate = true; }
+    return lista;
+  });
+  return crepe;
+}
+// Riserva se i server di Mojang non rispondono: crepe disegnate a mano.
+function crepaDisegnata(fase) {
+  const c = document.createElement("canvas"); c.width = c.height = 16;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "rgba(0,0,0,.75)";
+  let x = 8, y = 8, seme = 7;
+  const caso = () => ((seme = (seme * 9301 + 49297) % 233280) / 233280);
+  for (let i = 0; i < (fase + 1) * 5; i++) { ctx.fillRect(x, y, 1, 1); x = (x + Math.round(caso() * 2 - 1) + 16) % 16; y = (y + Math.round(caso() * 2 - 1) + 16) % 16; }
+  return new CanvasTexture(c);
+}
+
+// Copia di ogni pezzo del modello con le coordinate della texture proiettate sulla faccia:
+// le crepe coprono tutto il modello, non solo un cubo, come nel gioco.
+function preparaCrepe(gruppo) {
+  gruppo.updateMatrixWorld(true);
+  const inversa = new Matrix4().copy(gruppo.matrixWorld).invert();
+  const materiale = new MeshBasicMaterial({
+    transparent: true, depthWrite: false, alphaTest: 0.1, side: DoubleSide,
+    blending: CustomBlending, blendEquation: AddEquation, blendSrc: DstColorFactor, blendDst: SrcColorFactor,
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4,
+  });
+  const pezzi = [];
+  gruppo.traverse((o) => o.isMesh && !o.userData.crepa && pezzi.push(o));
+  const strati = pezzi.map((m) => {
+    const rel = new Matrix4().multiplyMatrices(inversa, m.matrixWorld);
+    const nm = new Matrix3().getNormalMatrix(rel);
+    const g = m.geometry.clone();
+    const pos = g.attributes.position, nor = g.attributes.normal;
+    const uv = new Float32Array(pos.count * 2);
+    const p = new Vector3(), n = new Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      p.fromBufferAttribute(pos, i).applyMatrix4(rel);
+      n.fromBufferAttribute(nor, i).applyMatrix3(nm);
+      const x = p.x + 8, y = p.y, z = p.z + 8;
+      const [ax, ay, az] = [Math.abs(n.x), Math.abs(n.y), Math.abs(n.z)];
+      const [u, v] = ax >= ay && ax >= az ? [z, y] : ay >= az ? [x, z] : [x, y];
+      uv[i * 2] = u / BLOCCO; uv[i * 2 + 1] = v / BLOCCO;
+    }
+    g.setAttribute("uv", new BufferAttribute(uv, 2));
+    const s = new Mesh(g, materiale);
+    s.userData.crepa = true; s.visible = false; s.renderOrder = 1;
+    m.add(s);
+    return s;
+  });
+  let attuale = -1;
+  return {
+    async fase(n) {
+      if (n === attuale) return;
+      attuale = n;
+      if (n < 0) { strati.forEach((s) => (s.visible = false)); return; }
+      const t = (await texCrepe())[Math.min(9, n)];
+      if (attuale !== n) return;
+      if (materiale.map !== t) { const prima = !materiale.map; materiale.map = t; if (prima) materiale.needsUpdate = true; }
+      strati.forEach((s) => (s.visible = true));
+      viewer?.requestRendering();
+    },
+    libera() { strati.forEach((s) => { s.parent?.remove(s); s.geometry.dispose(); }); materiale.dispose(); },
+  };
+}
+
+// ---------- suoni ----------
+let audioCtx = null;
+function contesto() {
+  audioCtx ??= new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+const caso = (a, b) => a + Math.random() * (b - a);
+
+// File originali sul server di Mojang. Si suonano con <audio> (il server non permette fetch da altri siti).
+function suona(def, materiale, rottura) {
+  if (!audioAttivo) return;
+  const finto = () => suonoFinto(materiale, rottura);
+  if (!def?.file?.length) return finto();
+  const a = new Audio(def.file[Math.floor(Math.random() * def.file.length)]);
+  a.preservesPitch = a.mozPreservesPitch = a.webkitPreservesPitch = false;
+  const [min, max] = def.tono || [1, 1];
+  a.playbackRate = Math.min(4, Math.max(0.25, caso(min, max)));
+  a.volume = Math.min(1, Math.max(0, def.volume ?? 1));
+  a.play().catch(finto);
+}
+function precarica(def) { for (const f of def?.file || []) { const a = new Audio(); a.preload = "auto"; a.src = f; } }
+
+// Suoni imitati, se quelli veri non si possono suonare (niente rete, o formato non letto dal browser).
+function suonoFinto(materiale, rottura = false) {
+  const a = contesto(), t = a.currentTime;
+  const metal = materiale === "metal";
+  const fruscio = ["gravel", "sand", "grass", "stone"].includes(materiale);
+  const gain = a.createGain();
+  if (fruscio) {
+    const n = a.createBuffer(1, Math.floor(a.sampleRate * 0.11), a.sampleRate), d = n.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    const src = a.createBufferSource(), filtro = a.createBiquadFilter();
+    src.buffer = n; filtro.type = "lowpass"; filtro.frequency.value = materiale === "stone" ? 360 : 1300;
+    gain.gain.setValueAtTime(rottura ? 0.24 : 0.12, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+    src.connect(filtro).connect(gain).connect(a.destination); src.start(t);
+    return;
   }
-  if (id) animator.play(id); viewer.requestRendering();
+  const osc = a.createOscillator();
+  osc.type = metal ? "triangle" : "sine";
+  osc.frequency.setValueAtTime(metal ? (rottura ? 920 : 620) : materiale === "wood" ? 110 : 75, t);
+  gain.gain.setValueAtTime(rottura ? 0.22 : 0.12, t); gain.gain.exponentialRampToValueAtTime(0.001, t + (rottura ? 0.22 : 0.08));
+  osc.connect(gain).connect(a.destination); osc.start(t); osc.stop(t + (rottura ? 0.23 : 0.09));
+}
+
+// ---------- particelle (come TerrainParticle di Minecraft) ----------
+async function preparaParticelle(url) {
+  const img = await immagine(url);
+  const c = document.createElement("canvas");
+  c.width = img.naturalWidth; c.height = img.naturalHeight;
+  const ctx = c.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0);
+  const alfa = ctx.getImageData(0, 0, c.width, c.height).data;
+  const tex = new CanvasTexture(c);
+  tex.magFilter = tex.minFilter = NearestFilter;
+  // Colore × 0,6 come nel gioco.
+  const materiale = new MeshBasicMaterial({ map: tex, color: new Color(0.6, 0.6, 0.6), alphaTest: 0.1, side: DoubleSide, transparent: true });
+  const W = c.width, H = c.height, ritaglio = Math.max(1, Math.min(4, W / 4));
+  // Un ritaglio 4×4 a caso della texture, scegliendo una zona non trasparente.
+  const uvCaso = () => {
+    let x = 0, y = 0;
+    for (let t = 0; t < 12; t++) {
+      x = Math.floor(Math.random() * (W - ritaglio + 1)); y = Math.floor(Math.random() * (H - ritaglio + 1));
+      if (alfa[((y + Math.floor(ritaglio / 2)) * W + x + Math.floor(ritaglio / 2)) * 4 + 3] > 25) break;
+    }
+    return [x / W, 1 - (y + ritaglio) / H, (x + ritaglio) / W, 1 - y / H];
+  };
+  return { materiale, uvCaso, libera() { tex.dispose(); materiale.dispose(); } };
+}
+
+function nuovaParticella(sistema, scena, pos, vel, scala = 1) {
+  // quadSize di Minecraft: 0,1 × (0,5..1) blocchi di mezzo lato → lato 1,6..3,2 unità.
+  const lato = 0.2 * (Math.random() * 0.5 + 0.5) * BLOCCO * scala;
+  const g = new PlaneGeometry(lato, lato);
+  const [u0, v0, u1, v1] = sistema.uvCaso();
+  g.setAttribute("uv", new BufferAttribute(new Float32Array([u0, v1, u1, v1, u0, v0, u1, v0]), 2));
+  const m = new Mesh(g, sistema.materiale);
+  m.position.copy(pos);
+  scena.add(m);
+  return { m, pos: pos.clone(), prima: pos.clone(), vel, eta: 0, vita: Math.floor(4 / (Math.random() * 0.9 + 0.1)), lato };
+}
+
+// Velocità iniziale di Particle(x, y, z, xa, ya, za): spinta + caso, normalizzata (blocchi/tick).
+function velocita(xa, ya, za) {
+  let x = xa + (Math.random() * 2 - 1) * 0.4, y = ya + (Math.random() * 2 - 1) * 0.4, z = za + (Math.random() * 2 - 1) * 0.4;
+  const f = (Math.random() + Math.random() + 1) * 0.15, l = Math.hypot(x, y, z) || 1;
+  x = (x / l) * f * 0.4; y = (y / l) * f * 0.4 + 0.1; z = (z / l) * f * 0.4;
+  return new Vector3(x, y, z);
+}
+
+// ---------- prova di rottura ----------
+function preparaRottura(box, scena) {
+  const gruppo = viewer.getModel().getGroup();
+  const crepeModello = preparaCrepe(gruppo);
+  const suoni = scena.suoni || {};
+  precarica(suoni.colpo); precarica(suoni.rompi);
+  let sistema = null;
+  const sistemaPronto = preparaParticelle(scena.particelle || scena.texture).then((s) => (sistema = s)).catch(() => null);
+  const particelle = [];
+  const raggio = new Raycaster();
+  let premuto = false, rotto = false, ticks = 0, totali = 0, faccia = null, raf = 0, ultimo = 0, accumulo = 0, ricompari = 0;
+
+  const scatola = () => new Box3().setFromObject(gruppo);
+  const colpisci = (e) => {
+    const r = viewer.canvasElement.getBoundingClientRect();
+    raggio.setFromCamera(new Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), viewer.camera);
+    const hit = raggio.intersectObject(gruppo, true).find((h) => h.object.isMesh && !h.object.userData.crepa);
+    if (!hit) return null;
+    const n = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
+    const asse = Math.abs(n.x) >= Math.abs(n.y) && Math.abs(n.x) >= Math.abs(n.z) ? "x" : Math.abs(n.y) >= Math.abs(n.z) ? "y" : "z";
+    return { asse, segno: Math.sign(n[asse]) || 1 };
+  };
+
+  const particellaScavo = () => {
+    if (!sistema || !faccia) return;
+    const b = scatola(), d = b.getSize(new Vector3()), u = 0.1 * BLOCCO;
+    const p = new Vector3(caso(b.min.x + u, b.max.x - u), caso(b.min.y + u, b.max.y - u), caso(b.min.z + u, b.max.z - u));
+    p[faccia.asse] = faccia.segno > 0 ? b.max[faccia.asse] + u : b.min[faccia.asse] - u;
+    if (d[faccia.asse] <= 0) return;
+    const v = velocita(0, 0, 0);
+    v.x *= 0.2; v.y = (v.y - 0.1) * 0.2 + 0.1; v.z *= 0.2; // setPower(0.2)
+    particelle.push(nuovaParticella(sistema, viewer.scene, p, v.multiplyScalar(BLOCCO), 0.6));
+  };
+
+  const rompi = () => {
+    rotto = true; premuto = false;
+    crepeModello.fase(-1);
+    suona(suoni.rompi, scena.materiale, true);
+    const b = scatola(), d = b.getSize(new Vector3());
+    gruppo.visible = false;
+    if (sistema) {
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) {
+        const fx = (i + 0.5) / 4, fy = (j + 0.5) / 4, fz = (k + 0.5) / 4;
+        const p = new Vector3(b.min.x + fx * d.x, b.min.y + fy * d.y, b.min.z + fz * d.z);
+        particelle.push(nuovaParticella(sistema, viewer.scene, p, velocita(fx - 0.5, fy - 0.5, fz - 0.5).multiplyScalar(BLOCCO)));
+      }
+    }
+    ricompari = 24; // dopo poco più di un secondo il blocco torna, per riprovare
+    avvia();
+  };
+
+  const tickGioco = () => {
+    if (premuto && !rotto) {
+      if (ticks % 4 === 0) suona(suoni.colpo, scena.materiale, false);
+      ticks++;
+      particellaScavo();
+      crepeModello.fase(Math.floor((ticks / totali) * 10) - 1);
+      if (ticks >= totali) rompi();
+    }
+    const suolo = scatola().min.y;
+    for (let i = particelle.length - 1; i >= 0; i--) {
+      const p = particelle[i];
+      p.prima.copy(p.pos);
+      if (p.eta++ >= p.vita) { viewer.scene.remove(p.m); p.m.geometry.dispose(); particelle.splice(i, 1); continue; }
+      p.vel.y -= 0.04 * BLOCCO;
+      p.pos.add(p.vel);
+      let aTerra = false;
+      if (p.pos.y - p.lato / 2 <= suolo && p.vel.y < 0) { p.pos.y = suolo + p.lato / 2; p.vel.y = 0; aTerra = true; }
+      p.vel.multiplyScalar(0.98);
+      if (aTerra) { p.vel.x *= 0.7; p.vel.z *= 0.7; }
+    }
+    if (ricompari > 0 && --ricompari === 0) { gruppo.visible = true; rotto = false; }
+  };
+
+  const ciclo = (ora) => {
+    accumulo += Math.min(500, ora - ultimo); ultimo = ora;
+    while (accumulo >= TICK) { tickGioco(); accumulo -= TICK; }
+    const t = accumulo / TICK;
+    for (const p of particelle) { p.m.position.lerpVectors(p.prima, p.pos, t); p.m.quaternion.copy(viewer.camera.quaternion); }
+    viewer.requestRendering();
+    raf = premuto || particelle.length || ricompari > 0 ? requestAnimationFrame(ciclo) : 0;
+  };
+  const avvia = () => { if (!raf) { ultimo = performance.now(); accumulo = 0; raf = requestAnimationFrame(ciclo); } };
+
+  const giu = (e) => {
+    if (premuto || rotto || (e.pointerType === "mouse" && e.button !== 0)) return;
+    const f = colpisci(e);
+    if (!f) return; // fuori dal blocco: si gira il modello
+    e.stopPropagation(); e.preventDefault(); // il blocco non gira mentre si scava
+    contesto();
+    faccia = f; premuto = true; ticks = 0;
+    totali = tickRottura(scena.durezza ?? 1.5, velocitaAttuale);
+    if (totali === 0) { rompi(); return; }
+    tickGioco(); // il primo colpo parte subito
+    avvia();
+  };
+  const su = () => { if (!premuto) return; premuto = false; ticks = 0; crepeModello.fase(-1); viewer.requestRendering(); };
+  box.addEventListener("pointerdown", giu, true);
+  window.addEventListener("pointerup", su);
+  window.addEventListener("pointercancel", su);
+  box.oncontextmenu = (e) => e.preventDefault();
+  box.classList.add("visore-rottura");
+
+  pulizia.push(() => {
+    box.removeEventListener("pointerdown", giu, true);
+    window.removeEventListener("pointerup", su);
+    window.removeEventListener("pointercancel", su);
+    box.oncontextmenu = null;
+    box.classList.remove("visore-rottura");
+    cancelAnimationFrame(raf);
+    for (const p of particelle) { viewer.scene.remove(p.m); p.m.geometry.dispose(); }
+    particelle.length = 0;
+    crepeModello.libera();
+    sistemaPronto.then((s) => s?.libera());
+    gruppo.visible = true;
+  });
+}
+
+// ---------- miniature per le schede ----------
+let rendererMini = null;
+const codaMini = [];
+let occupato = false;
+const LATO_MINI = 128;
+
+export function miniatura(scena) {
+  return new Promise((ok, ko) => { codaMini.push({ scena, ok, ko }); prossimaMini(); });
+}
+async function prossimaMini() {
+  if (occupato) return;
+  const lavoro = codaMini.shift();
+  if (!lavoro) return;
+  occupato = true;
+  try { lavoro.ok(await disegnaMini(lavoro.scena)); } catch (e) { lavoro.ko(e); }
+  occupato = false;
+  prossimaMini();
+}
+async function disegnaMini({ geo, texture, animazioni: anim = {}, avvia = [] }) {
+  if (!rendererMini) {
+    rendererMini = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    rendererMini.setPixelRatio(1);
+    rendererMini.setSize(LATO_MINI, LATO_MINI, false);
+    rendererMini.setClearColor(0x000000, 0);
+  }
+  const model = new Model(geo, texture);
+  await model.create();
+  const scena = new Scene();
+  luci(scena);
+  const gruppo = model.getGroup();
+  gruppo.rotation.set(0, Math.PI, 0);
+  scena.add(gruppo);
+  for (const [id, dati] of Object.entries(anim)) model.animator.addAnimation(id, dati);
+  for (const id of avvia) if (model.animator.animations.has(id)) model.animator.play(id);
+  if (model.shouldTick) model.tick();
+  const camera = new PerspectiveCamera(30, 1, 0.1, 1000);
+  inquadra(camera, null, gruppo, 1.0);
+  rendererMini.render(scena, camera);
+  const url = rendererMini.domElement.toDataURL("image/png");
+  liberaModello(model);
+  return url;
 }
