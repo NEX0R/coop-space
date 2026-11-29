@@ -227,6 +227,10 @@ async function main() {
   } else if (comando === "sveglia") {
     // Hook di Claude Code con asyncRewake (SessionStart e Stop): gira in sottofondo senza costare token.
     // Uno solo per sessione (file di guardia accanto a quello dei letti); se si apre un'altra sessione, passa a lei.
+    // Senza interfaccia (claude -p, script) nessuno può essere svegliato e l'attesa bloccherebbe la sessione:
+    // si esce subito. Segnali letti dall'ambiente degli hook il 29/11: SESSION_ATTENDED 0 con -p, 1 dal terminale.
+    const att = process.env.CLAUDE_CODE_SESSION_ATTENDED;
+    if (att === "0" || (att === undefined && process.env.CLAUDE_CODE_ENTRYPOINT === "sdk-cli")) process.exit(0);
     const sessione = (await ingressoHook()).session_id || "manuale";
     const guardia = `${fileStato()}.sveglia`;
     const g = leggiJson(guardia);
