@@ -35,6 +35,7 @@ Si fanno in ordine. Le istruzioni passo per passo sono in `README.md`, sezione "
 
 ## Fatto
 
+- [x] Sito in diretta: proposte e prototipi si aggiornano da soli mentre la pagina è aperta (un controllo ogni 2 minuti, solo con la pagina in vista; pausa automatica vicino al limite di 60 letture l'ora di GitHub). Le spunte di "Come provarlo" restano; quando una proposta entra nella versione stabile compare l'invito a ricaricare. **Chi:** Nexor
 - [x] Sito dei contenuti più fedele al gioco: contenuti divisi per mod (Coop Space, Sangue Immortale) con filtri per mod e tipo e ricerca; "Scarica solo…" per ogni mod oltre all'add-on completo (`npm run package` crea un `.mcaddon` per mod da `mods.json`); schede con miniatura 3D, nome con i colori del gioco, chi ci ha lavorato e data dell'ultima modifica; finestra 3D con luci come nel gioco, oggetti "posati" (il calice sull'altare), aspetti e animazioni delle entità; rottura dei blocchi con i tempi veri (attrezzo a scelta), crepe, suoni e particelle originali di Minecraft. **Chi:** Nexor
 
 - [x] Copia di riserva di ogni versione: a ogni fusione, oltre a "Ultima versione", resta per sempre la release "Versione <numero> (copia di riserva)" con add-on e mondo di prova. Sul PC `npm run prova-mc` salva anche una copia del laboratorio prima di aggiornarlo e non chiude più Minecraft con qualcuno dentro. **Chi:** Nexor
