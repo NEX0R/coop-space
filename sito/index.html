@@ -24,11 +24,11 @@
     <div class="riga">
       <div>
         <h1>Coop Space</h1>
-        <p class="sotto" id="sottotitolo">Add-on per Minecraft Bedrock, fatti in tre con l'IA</p>
+        <p class="sotto" id="sottotitolo">Add-on per Minecraft Bedrock, fatti insieme con l'IA</p>
       </div>
       <div class="azioni">
         <a class="bottone" id="mondo" href="#" title="Mondo piatto in creativa con l'add-on già attivo: aprilo con Minecraft chiuso">Mondo di prova</a>
-        <a class="bottone secondario" id="scarica" href="#" title="Per i tuoi mondi: poi attiva &quot;Coop Space&quot; nei Pacchetti comportamento">Scarica l'add-on</a>
+        <a class="bottone secondario" id="scarica" href="#" title="Tutte e due le mod in un file, per i tuoi mondi: poi attiva &quot;Coop Space&quot; nei Pacchetti comportamento">Add-on completo</a>
       </div>
     </div>
   </header>
@@ -65,44 +65,52 @@
 
     <section aria-labelledby="t-contenuti">
       <h2 id="t-contenuti">Contenuti dell'add-on</h2>
-      <p class="nota">Tutto quello che c'è nell'add-on, con i controlli di base. Tocca un contenuto per vederlo in 3D.</p>
-      <div class="griglia" id="contenuti"></div>
+      <p class="nota">Divisi per mod, con chi li ha fatti e quando sono cambiati l'ultima volta. Tocca un contenuto per vederlo in 3D: i blocchi si possono anche rompere, come nel gioco.</p>
+      <p class="nota avviso-file" id="avviso-file" hidden>Per scaricare scegli <strong>un solo file</strong>: "Add-on completo" (in alto) contiene già tutte e due le mod; "Scarica solo…" serve a chi ne vuole una sola.</p>
+      <div class="filtri">
+        <div class="chips" id="filtro-mod" role="group" aria-label="Mod"></div>
+        <div class="chips" id="filtro-tipo" role="group" aria-label="Tipo"></div>
+        <label class="cerca">Cerca <input type="search" id="cerca" placeholder="nome o id" autocomplete="off"></label>
+      </div>
+      <div id="contenuti"></div>
       <h3>Prototipi: non ancora nella versione stabile</h3>
       <p class="nota">Contenuti delle proposte aperte. Si provano con il loro mondo di prova; quando qualcuno preme "Ready for review" nella proposta, entrano nella versione stabile e passano qui sopra.</p>
       <div id="prototipi"><p class="nota">Caricamento…</p></div>
     </section>
 
-    <section aria-labelledby="t-visore" id="visore-sezione">
-      <h2 id="t-visore">Visore 3D</h2>
-      <div class="visore">
-        <div>
-          <div class="tela" id="tela-box">
-            <canvas id="tela" aria-label="Modello 3D"></canvas>
-            <p class="avviso" id="visore-stato">Scegli un modello.</p>
-          </div>
-          <p class="nota" id="visore-tempo" hidden></p>
-        </div>
-        <div class="comandi">
-          <label>Modello
-            <select id="scelta-modello"></select>
-          </label>
-          <label>Animazione
-            <select id="scelta-animazione" disabled><option value="">Nessuna</option></select>
-          </label>
-          <p class="nota">Trascina per ruotare, due dita o rotella per lo zoom.</p>
-          <button class="bottone secondario piccolo" id="suono-visore" type="button" aria-pressed="true">Suono sì</button>
-          <details>
-            <summary>Prova un tuo modello</summary>
-            <p class="nota">Esporta da <a href="https://web.blockbench.net" target="_blank" rel="noopener">Blockbench</a> (progetto "Bedrock Entity") il modello <code>.geo.json</code>, la texture <code>.png</code> e, se vuoi, le animazioni <code>.animation.json</code>. Restano sul tuo dispositivo: non vengono caricati da nessuna parte.</p>
-            <label>Modello (.geo.json) <input type="file" id="file-geo" accept=".json"></label>
-            <label>Texture (.png) <input type="file" id="file-png" accept="image/png"></label>
-            <label>Animazioni (facoltativo) <input type="file" id="file-anim" accept=".json"></label>
-            <button class="bottone piccolo" id="carica-miei" type="button">Mostra</button>
-          </details>
-        </div>
+    <section aria-labelledby="t-tuoi">
+      <h2 id="t-tuoi">Prova un tuo modello</h2>
+      <p class="nota">Esporta da <a href="https://web.blockbench.net" target="_blank" rel="noopener">Blockbench</a> (progetto "Bedrock Entity") il modello <code>.geo.json</code>, la texture <code>.png</code> e, se vuoi, le animazioni <code>.animation.json</code>. Restano sul tuo dispositivo: non vengono caricati da nessuna parte.</p>
+      <div class="comandi tuoi">
+        <label>Modello (.geo.json) <input type="file" id="file-geo" accept=".json"></label>
+        <label>Texture (.png) <input type="file" id="file-png" accept="image/png"></label>
+        <label>Animazioni (facoltativo) <input type="file" id="file-anim" accept=".json"></label>
       </div>
+      <div class="azioni">
+        <button class="bottone piccolo" id="carica-miei" type="button">Mostra il mio modello</button>
+        <button class="bottone secondario piccolo" id="esempio" type="button">Guarda un esempio animato</button>
+      </div>
+      <p class="nota" id="miei-stato"></p>
     </section>
   </main>
+
+  <dialog id="finestra" aria-labelledby="f-titolo">
+    <div class="finestra-testa">
+      <h2 id="f-titolo"></h2>
+      <button class="chiudi" id="chiudi" type="button" aria-label="Chiudi">✕</button>
+    </div>
+    <div class="visore">
+      <div class="tela" id="tela-box">
+        <canvas id="tela" aria-label="Modello 3D"></canvas>
+        <p class="avviso" id="visore-stato"></p>
+      </div>
+      <div class="comandi">
+        <div id="f-scelte"></div>
+        <button class="bottone secondario piccolo" id="suono-visore" type="button" aria-pressed="true">Suono sì</button>
+        <dl class="dettagli" id="f-dettagli"></dl>
+      </div>
+    </div>
+  </dialog>
 
   <footer>
     <p id="piede"></p>

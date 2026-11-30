@@ -33,8 +33,9 @@ Si fanno in ordine. Le istruzioni passo per passo sono in `README.md`, sezione "
 
 ## In corso
 
-
 ## Fatto
+
+- [x] Sito dei contenuti più fedele al gioco: contenuti divisi per mod (Coop Space, Sangue Immortale) con filtri per mod e tipo e ricerca; "Scarica solo…" per ogni mod oltre all'add-on completo (`npm run package` crea un `.mcaddon` per mod da `mods.json`); schede con miniatura 3D, nome con i colori del gioco, chi ci ha lavorato e data dell'ultima modifica; finestra 3D con luci come nel gioco, oggetti "posati" (il calice sull'altare), aspetti e animazioni delle entità; rottura dei blocchi con i tempi veri (attrezzo a scelta), crepe, suoni e particelle originali di Minecraft. **Chi:** Nexor
 
 - [x] Copia di riserva di ogni versione: a ogni fusione, oltre a "Ultima versione", resta per sempre la release "Versione <numero> (copia di riserva)" con add-on e mondo di prova. Sul PC `npm run prova-mc` salva anche una copia del laboratorio prima di aggiornarlo e non chiude più Minecraft con qualcuno dentro. **Chi:** Nexor
 - [x] Coop Space e Sangue Immortale (la mod dei vampiri di Jowa) uniti in un solo add-on: attivando "Coop Space" arrivano anche i vampiri; nomi `vamp:` e codici dei pack di Jowa invariati, così i suoi mondi continuano a funzionare. Il mondo di prova è una copia del suo mondo tutorial: si costruiscono da soli la piazza dei vampiri con le 8 stazioni e, a est, il quartiere Coop Space con 4 stazioni (bacchette, menu della bacchetta, scavo multiplo, forme dello scavo) con cartelli, casse e prove pronte. Corretti nella mod di Jowa: 23 oggetti "potere/caccia" che la prova scambiava per scartati, ricette con uno sblocco non più valido, blocchi dei villaggi con nomi Java (comignoli, strade, pedane, meloni, ragnatele, cespugli secchi mai comparsi). **Chi:** Nexor

@@ -84,6 +84,28 @@ const packs = manifest.map((m) => ({
 }));
 writeFileSync(out, scriviZip(packs.flatMap((p) => vociDi(p.cartella, `${p.nome}/`))));
 
+// Un .mcaddon anche per ogni mod di mods.json (solo i suoi pack), per chi ne vuole una sola.
+// Nella copia del manifest si tolgono le dipendenze dai pack di altre mod (il BP di Coop Space dipende
+// da quello di Sangue Immortale): altrimenti Minecraft non attiverebbe la mod da sola. UUID invariati.
+const fileMods = [];
+for (const mod of JSON.parse(readFileSync(join(root, "mods.json"), "utf8")).mods) {
+  const suoi = packs.filter((p) => p.nome === mod.behavior_pack || p.nome === mod.resource_pack);
+  if (!mod.file || suoi.length < 2) continue;
+  const uuidSuoi = new Set(suoi.map((p) => p.uuid));
+  const tuttiUuid = new Set(packs.map((p) => p.uuid));
+  const voci = suoi.flatMap((p) =>
+    vociDi(p.cartella, `${p.nome}/`).map((v) => {
+      if (v.nome !== `${p.nome}/manifest.json`) return v;
+      const m = JSON.parse(v.dati.toString("utf8"));
+      m.dependencies = (m.dependencies || []).filter((d) => !d.uuid || !tuttiUuid.has(d.uuid) || uuidSuoi.has(d.uuid));
+      return { nome: v.nome, dati: Buffer.from(JSON.stringify(m, null, 2) + "\n", "utf8") };
+    }),
+  );
+  const file = join(dist, mod.file);
+  writeFileSync(file, scriviZip(voci));
+  fileMods.push(file);
+}
+
 // Mondo di prova: copia del mondo tutorial di Sangue Immortale (vedi sistemaLevelDat), con i trucchi attivi e tutti i pack già attivati dentro.
 // Aprendolo non si deve scegliere nessun pacchetto: è il modo più sicuro per provare, su PC e telefono.
 // Lo esporta Creator Tools; noi cambiamo il nome e spegniamo l'esperimento "Beta API" (gametest),
@@ -166,4 +188,5 @@ for (const [tipo, chiave] of [["behavior_packs", "behavior"], ["resource_packs",
 writeFileSync(mondo, scriviZip(voci));
 
 console.log(`\nPronto: ${out} (versione ${versione})`);
+for (const f of fileMods) console.log(`Pronto: ${f} (una mod sola)`);
 console.log(`Pronto: ${mondo} (mondo "${nomeMondo}")`);

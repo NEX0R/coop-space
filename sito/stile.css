@@ -82,11 +82,39 @@ section { background: var(--superficie); border: 1px solid var(--bordo); border-
 .scheda img, .scheda .vuoto { width: 48px; height: 48px; image-rendering: pixelated; flex: none; border-radius: 4px; background: var(--tela); }
 .scheda .tipo { font-size: 0.8rem; color: var(--tenue); text-transform: uppercase; letter-spacing: 0.04em; }
 .scheda .id { font-size: 0.85rem; color: var(--tenue); overflow-wrap: anywhere; }
+.scheda .corpo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.scheda .mini { position: relative; flex: none; width: 64px; height: 64px; border-radius: 8px; background: var(--tela); display: grid; place-items: center; overflow: hidden; }
+.scheda .mini img { width: 48px; height: 48px; background: none; }
+.scheda .mini.tre-d img { width: 64px; height: 64px; image-rendering: auto; }
+.scheda .fantasma { font-size: 1.6rem; color: var(--tenue); }
+.problemi { color: var(--rosso); font-size: 0.85rem; }
+.nome-mc { background: #1b0f24; border-radius: 4px; padding: 0 6px; display: inline-block; font-weight: 600; }
+.nome-mc.su-chiaro { background: #ece6da; }
+.filtri { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 8px 0 4px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: inherit; font-size: 0.9rem; border: 1px solid var(--bordo); background: var(--superficie); color: var(--testo); border-radius: 16px; padding: 4px 12px; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--verde); border-color: var(--verde); color: #fff; }
+.cerca { font-size: 0.9rem; color: var(--tenue); }
+.cerca input { font: inherit; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--bordo); background: var(--superficie); color: var(--testo); margin-left: 4px; }
+.mod { border: 0; border-top: 1px solid var(--bordo); border-radius: 0; padding: 12px 0 4px; margin: 12px 0 0; }
+.mod-testa { display: flex; gap: 12px; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; margin-bottom: 8px; }
+.mod-testa h3 { margin: 0; font-size: 1.15rem; }
+.mod-testa .nota { margin: 2px 0 0; }
+.avviso-file { border-left: 3px solid var(--verde); padding-left: 8px; }
+dialog#finestra { width: min(980px, 96vw); max-height: 94vh; border: 1px solid var(--bordo); border-radius: 12px; background: var(--superficie); color: var(--testo); padding: 12px 16px 16px; }
+dialog#finestra::backdrop { background: rgba(0, 0, 0, 0.55); }
+.finestra-testa { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+.finestra-testa h2 { margin: 0; font-size: 1.2rem; }
+.chiudi { font: inherit; font-size: 1.2rem; background: none; border: 1px solid var(--bordo); color: var(--testo); border-radius: 8px; width: 40px; height: 40px; cursor: pointer; flex: none; }
+.dettagli { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 12px 0 0; font-size: 0.92rem; }
+.dettagli dt { color: var(--tenue); }
+.dettagli dd { margin: 0; overflow-wrap: anywhere; }
+.tuoi { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
 .controlli { margin: 6px 0 0; padding: 0; list-style: none; font-size: 0.85rem; }
 .controlli .no { color: var(--rosso); }
 .visore { display: grid; grid-template-columns: 1fr; gap: 12px; }
 @media (min-width: 760px) { .visore { grid-template-columns: 2fr 1fr; } }
-.tela { position: relative; background: var(--tela); border-radius: 10px; aspect-ratio: 4 / 3; overflow: hidden; touch-action: none; }
+.tela { position: relative; align-self: start; background: var(--tela); border-radius: 10px; aspect-ratio: 4 / 3; overflow: hidden; touch-action: none; }
 .tela canvas { width: 100%; height: 100%; display: block; }
 .avviso { position: absolute; inset: auto 0 0 0; margin: 0; padding: 8px 12px; font-size: 0.9rem; color: var(--tenue); }
 .comandi label { display: block; margin-bottom: 10px; font-size: 0.95rem; }
