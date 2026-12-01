@@ -54,9 +54,18 @@ npm ci                      # se node_modules/ manca
 git merge origin/main       # mai rebase, mai push --force
 ```
 
-- Conflitti: tieni le righe di tutti e due (vedi il passo 5 del giro di lavoro in `AGENTS.md`). Se per risolverne uno
-  devi **scegliere tra due idee** (due valori diversi della stessa cosa, due versioni della stessa funzione) e non
-  solo unire: `git merge --abort`, non spingere niente, commenta "Serve una persona" con le due versioni a confronto.
+- Conflitti: **unisci**, non scegliere. Quasi sempre le due parti fanno cose diverse nello stesso punto (una aggiunge
+  un'opzione, l'altra la lettura a pagine; una aggiunge una regola, l'altra un'altra): tieni tutte e due le cose
+  funzionanti, anche se devi riscrivere un po' le righe per farle stare insieme. Se una parte ha rinominato o spostato
+  qualcosa che l'altra usa, adegua l'altra al nome nuovo.
+  Fermati solo se le due parti **si contraddicono** (la stessa impostazione con due valori diversi, una cancella
+  quello che l'altra modifica, due regole opposte): allora `git merge --abort`, non spingere niente, commenta
+  "Serve una persona" con le due versioni a confronto e il tuo consiglio.
+- I file dell'elenco "Mai" si toccano solo per **unire** testi già scritti da altri in un conflitto, e solo
+  `AGENTS.md`; se il conflitto è nei workflow, in `team.json`, in `package.json`/`package-lock.json` o in questo
+  file, fermati come sopra.
+- Se hai toccato file `.js`/`.mjs` controlla che si leggano: `node --check <file>` (per `sito/app.js`:
+  `node --input-type=module --check < sito/app.js`); se hai toccato `sito/`, anche `npm run sito`.
 - Build rossa: leggi l'errore, correggilo con la modifica **più piccola** possibile.
 - Poi `npm run verify`: 0 errori e 0 avvisi. Se non ci arrivi, non spingere: commenta con l'errore esatto.
 - `git push origin <ramo>` (normale). Se il push viene rifiutato perché il ramo è cambiato nel frattempo, non
@@ -70,6 +79,7 @@ esito di `npm run verify`, e la riga "Chi riprende questo ramo: prima `git pull`
 ### Mai
 
 - Toccare `main`, fondere, togliere la bozza, cambiare titolo o etichette, cancellare rami.
-- Modificare `.github/workflows/`, `team.json`, `package.json`, `package-lock.json`, `AGENTS.md`, questo file.
+- Modificare `.github/workflows/`, `team.json`, `package.json`, `package-lock.json`, `AGENTS.md`, questo file
+  (unica eccezione: unire `AGENTS.md` in un conflitto, vedi sopra).
 - Aggiungere ad `addon/` codice che modifica il mondo (sezione "Codice di prova nei mondi veri" di `AGENTS.md`).
 - Inventare contenuti: ripari, non migliori.
