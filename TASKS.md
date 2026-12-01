@@ -33,6 +33,7 @@ Si fanno in ordine. Le istruzioni passo per passo sono in `README.md`, sezione "
 
 ## In corso
 
+- [ ] Progetti personali visibili a tutti: pull request in bozza con l'etichetta `personale` (titolo "Progetto di <soprannome>: <nome>") che il sito mostra con il mondo di prova, che non si fondono mai da sole e che chiunque può copiare o, su richiesta, unire all'add-on; `npm run importa` porta un `.mcaddon` in un progetto personale. **Chi:** Nexor
 ## Fatto
 
 - [x] Sito dei contenuti più fedele al gioco: contenuti divisi per mod (Coop Space, Sangue Immortale) con filtri per mod e tipo e ricerca; "Scarica solo…" per ogni mod oltre all'add-on completo (`npm run package` crea un `.mcaddon` per mod da `mods.json`); schede con miniatura 3D, nome con i colori del gioco, chi ci ha lavorato e data dell'ultima modifica; finestra 3D con luci come nel gioco, oggetti "posati" (il calice sull'altare), aspetti e animazioni delle entità; rottura dei blocchi con i tempi veri (attrezzo a scelta), crepe, suoni e particelle originali di Minecraft. **Chi:** Nexor
