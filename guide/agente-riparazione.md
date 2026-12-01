@@ -73,7 +73,7 @@ git merge origin/main       # mai rebase, mai push --force
 
 ### 4. Lascia il commento
 
-`gh api repos/NEX0R/coop-space/issues/<N>/comments -f body=@<file>` con: cosa era rotto, cosa hai cambiato (file),
+`gh api repos/NEX0R/coop-space/issues/<N>/comments -F body=@<file>` (con `-F` maiuscola: `-f` manda il nome del file invece del testo; controlla che il commento pubblicato inizi con `<!-- agente-riparazione -->`) con: cosa era rotto, cosa hai cambiato (file),
 esito di `npm run verify`, e la riga "Chi riprende questo ramo: prima `git pull`." Firma: "— agente di riparazione (Claude)".
 
 ### Mai
