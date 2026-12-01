@@ -31,6 +31,7 @@ Le parole che vedrai e che gli assistenti useranno con te.
 | **Mondo di prova** | Il mondo tutorial: piatto, in sopravvivenza, con l'add-on già attivo. Entrando si costruiscono da soli il tutorial dei vampiri e il quartiere Coop Space (bacchette e scavo). Da aprire sul telefono. |
 | **Laboratorio** | Sul PC: il mondo "Coop Space - laboratorio", sempre lo stesso. A ogni prova l'assistente ci mette dentro la versione nuova e apre Minecraft; quello che hai costruito resta. |
 | **Prototipo** | Una cosa nuova ancora in prova (in una proposta aperta). Nel sito ha un gruppo tutto suo. |
+| **Progetto personale** | Una proposta tua che resta separata dall'add-on: tutti la vedono nel sito e la provano con il suo mondo di prova, ma non entra mai da sola nella versione stabile. Chiunque può copiarla ("prendi il progetto #N"); quando volete, l'assistente la unisce all'add-on ("unisci il progetto #N"). Se fai mod per conto tuo, dai il tuo `.mcaddon` al tuo assistente e lui ne fa un progetto personale. |
 | **Come provarlo** | La lista di 4-6 controlli da fare nel gioco, scritta in ogni proposta (la vedi anche nel sito). |
 | **Ready for review** | Il pulsante, nella pagina della proposta, che vuol dire "l'ho provata, va bene": la proposta entra da sola nella versione stabile. |
 | **Versione stabile** | Quello che è già approvato. Nel sito: "Ultima versione". |

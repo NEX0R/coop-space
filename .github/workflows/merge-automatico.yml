@@ -1,6 +1,7 @@
 # Merge automatico: una pull request si fonde da sola in main quando
 #   - non è più in bozza (qualcuno ha premuto "Ready for review"),
 #   - il titolo non inizia con "In corso",
+#   - non è un progetto personale (etichetta "personale" o titolo "Progetto di …"): quelli non si fondono mai da soli,
 #   - il controllo "build" dell'ultimo commit è verde.
 # Togliere la bozza è quindi il "sì, fondila": lo fa la persona dopo aver provato l'anteprima.
 #
@@ -63,6 +64,9 @@ jobs:
           STATO=$(jq -r .state <<<"$DATI"); BOZZA=$(jq -r .draft <<<"$DATI"); BASE=$(jq -r .base.ref <<<"$DATI")
           TITOLO=$(jq -r .title <<<"$DATI"); SHA=$(jq -r .head.sha <<<"$DATI"); RAMO=$(jq -r .head.ref <<<"$DATI")
           if [ "$STATO" != "open" ] || [ "$BASE" != "main" ]; then nota "La pull request #$NUMERO non è aperta verso main: niente da fare."; exit 0; fi
+          # Progetto personale: si vede nel sito ma non si fonde mai da solo (guide/progetti-personali.md).
+          PERSONALE=$(jq -r '([.labels[].name] | index("personale")) != null or (.title | test("^progetto di "; "i"))' <<<"$DATI")
+          if [ "$PERSONALE" = "true" ]; then nota "La pull request #$NUMERO è un progetto personale: non la fondo mai da solo. Per unirla all'add-on si toglie l'etichetta \"personale\" e si cambia il titolo (guide/progetti-personali.md)."; exit 0; fi
           if [ "$BOZZA" = "true" ]; then nota "La pull request #$NUMERO è in bozza: non la fondo. Si fonderà quando qualcuno preme Ready for review."; exit 0; fi
           case "$TITOLO" in
             "In corso"*|"in corso"*) nota "La pull request #$NUMERO ha ancora il titolo \"In corso\": non la fondo."; exit 0 ;;
