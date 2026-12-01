@@ -106,7 +106,7 @@ async function mostraRichieste(repo) {
 async function mostraGitHub(repo) {
   mostraRichieste(repo);
   try {
-    const prs = await github(`repos/${repo}/pulls?state=open&per_page=10`);
+    const prs = await github(`repos/${repo}/pulls?state=open&per_page=30`);
     // Fuori dall'if: serve anche ai prototipi più sotto (prima era dentro l'else e i prototipi davano errore).
     let anteprime = new Map();
     if (!prs.length) {
@@ -140,7 +140,7 @@ async function mostraGitHub(repo) {
             const anteprima = anteprime.has(`anteprima-pr-${p.number}`)
               ? ` <a class="stato ok" href="https://github.com/${repo}/releases/download/anteprima-pr-${p.number}/coop-space-mondo-prova.mcworld">mondo di prova ${esc(anteprime.get(`anteprima-pr-${p.number}`) || "")}</a> <a class="stato ok" href="https://github.com/${repo}/releases/download/anteprima-pr-${p.number}/coop-space.mcaddon">add-on</a>`
               : "";
-            return `<li><a href="${esc(p.html_url)}" target="_blank" rel="noopener">#${p.number} ${esc(p.title)}</a> ${stato}${anteprima}
+            return `<li><a href="${esc(p.html_url)}" target="_blank" rel="noopener">#${p.number} ${esc(p.title)}</a>${personale(p) !== null ? ' <span class="etichetta">personale</span>' : ""} ${stato}${anteprima}
               <div class="meta">di ${esc(p.user.login)} · aperta ${fa(p.created_at)}${p.draft ? " · bozza" : ""}${prima ? ` · da fondere dopo la #${prima.number}` : ""}</div></li>`;
           })
           .join("") +
@@ -150,6 +150,7 @@ async function mostraGitHub(repo) {
   } catch (e) {
     $("pr").innerHTML = `<p class="nota">Non riesco a leggere GitHub: ${esc(e.message)}.</p>`;
     $("prototipi").innerHTML = `<p class="nota">Non riesco a leggere GitHub: ${esc(e.message)}.</p>`;
+    $("personali").innerHTML = `<p class="nota">Non riesco a leggere GitHub: ${esc(e.message)}.</p>`;
   }
   try {
     const commits = await github(`repos/${repo}/commits?sha=main&per_page=6`);
@@ -204,7 +205,13 @@ function righeLang(file) {
 }
 
 async function contenutiDellaProposta(repo, p) {
-  const files = await github(`repos/${repo}/pulls/${p.number}/files?per_page=100`);
+  // Una mod importata può avere più di 100 file (Katana 146): si leggono fino a 3 pagine.
+  const files = [];
+  for (let pagina = 1; pagina <= 3; pagina++) {
+    const parte = await github(`repos/${repo}/pulls/${p.number}/files?per_page=100&page=${pagina}`);
+    files.push(...parte);
+    if (parte.length < 100) break;
+  }
   const nuovi = files.filter((f) => f.status === "added" && /^addon\/behavior_packs\/[^/]+\/(blocks|items|entities)\/.+\.json$/.test(f.filename));
   if (!nuovi.length) return [];
   const lang = (nome) => righeLang(files.find((f) => f.filename.endsWith(`/texts/${nome}.lang`)));
@@ -253,16 +260,42 @@ async function contenutiDellaProposta(repo, p) {
   );
 }
 
+// Progetto personale (guide/progetti-personali.md): etichetta "personale" o titolo "Progetto di <soprannome>: …".
+// Restituisce il soprannome ("" se il titolo non lo dice), oppure null se è una proposta normale.
+function personale(p) {
+  const m = String(p.title || "").match(/^progetto di ([^\s:]+)/i);
+  if (m) return m[1];
+  return (p.labels || []).some((l) => l.name === "personale") ? "" : null;
+}
+
 async function mostraPrototipi(repo, prs, anteprime) {
-  const proposte = prs.filter((p) => anteprime.has(`anteprima-pr-${p.number}`)).sort((a, b) => b.number - a.number);
+  const ordina = (a, b) => b.number - a.number;
+  const proposte = prs.filter((p) => personale(p) === null && anteprime.has(`anteprima-pr-${p.number}`)).sort(ordina);
+  const personali = prs.filter((p) => personale(p) !== null).sort(ordina);
+  const modelliPrototipo = [];
+  const apri = (e) => {
+    const scheda = e.target.closest("[data-prototipo]");
+    if (!scheda) return;
+    const c = modelliPrototipo[Number(scheda.dataset.prototipo)];
+    if (!c || !c.texture || !["blocco", "oggetto"].includes(c.tipo)) return; // le entità dei prototipi non hanno ancora il modello qui
+    apriContenuto({ ...c, prototipo: true, facce: { "*": c.texture }, attrezzi: [], controlli: [] });
+  };
+  $("prototipi").onclick = apri;
+  $("personali").onclick = apri;
+  await Promise.all([
+    disegnaProposte($("prototipi"), repo, proposte, anteprime, modelliPrototipo, "Nessun prototipo da provare, per ora."),
+    disegnaProposte($("personali"), repo, personali, anteprime, modelliPrototipo, "Nessun progetto personale, per ora."),
+  ]);
+}
+
+async function disegnaProposte(dove, repo, proposte, anteprime, modelliPrototipo, vuoto) {
   if (!proposte.length) {
-    $("prototipi").innerHTML = '<p class="nota">Nessun prototipo da provare, per ora.</p>';
+    dove.innerHTML = `<p class="nota">${vuoto}</p>`;
     return;
   }
   const contenuti = await Promise.all(proposte.map((p) => contenutiDellaProposta(repo, p).catch(() => null)));
-  const modelliPrototipo = [];
   const visti = new Set(); // se due proposte portano lo stesso contenuto, si mostra nella più recente
-  $("prototipi").innerHTML = proposte
+  dove.innerHTML = proposte
     .map((p, i) => {
       const tutti = contenuti[i] || [];
       const doppi = tutti.filter((c) => visti.has(c.id));
@@ -271,11 +304,17 @@ async function mostraPrototipi(repo, prs, anteprime) {
       const prove = comeProvarlo(p.body);
       const base = `https://github.com/${repo}/releases/download/anteprima-pr-${p.number}`;
       const inCorso = /^in corso/i.test(p.title);
+      const autore = personale(p);
+      const pronta = anteprime.has(`anteprima-pr-${p.number}`);
       return `<article class="prototipo">
         <div><a href="${esc(p.html_url)}" target="_blank" rel="noopener"><strong>#${p.number} ${esc(p.title)}</strong></a>
-          <span class="stato attesa">${inCorso ? "in lavorazione" : "da provare"}</span></div>
-        <div class="meta">di ${esc(p.user.login)} · aggiornata ${fa(p.updated_at)} · versione ${esc(anteprime.get(`anteprima-pr-${p.number}`) || "?")}</div>
-        <p class="azioni"><a class="stato ok" href="${base}/coop-space-mondo-prova.mcworld">Mondo di prova</a> <a class="stato ok" href="${base}/coop-space.mcaddon">Add-on</a></p>
+          <span class="stato attesa">${autore !== null ? "progetto personale" : inCorso ? "in lavorazione" : "da provare"}</span></div>
+        <div class="meta">di ${esc(autore || p.user.login)} · aggiornato ${fa(p.updated_at)}${pronta ? ` · versione ${esc(anteprime.get(`anteprima-pr-${p.number}`) || "?")}` : ""}</div>
+        ${
+          pronta
+            ? `<p class="azioni"><a class="stato ok" href="${base}/coop-space-mondo-prova.mcworld">Mondo di prova</a> <a class="stato ok" href="${base}/coop-space.mcaddon">Add-on</a></p>`
+            : '<p class="nota">Mondo di prova non ancora pronto: arriva pochi minuti dopo l\'ultimo caricamento, se il progetto cambia l\'add-on.</p>'
+        }
         ${
           contenuti[i] === null
             ? '<p class="nota">Non riesco a leggere i contenuti di questa proposta.</p>'
@@ -304,13 +343,6 @@ async function mostraPrototipi(repo, prs, anteprime) {
       </article>`;
     })
     .join("");
-  $("prototipi").onclick = (e) => {
-    const scheda = e.target.closest("[data-prototipo]");
-    if (!scheda) return;
-    const c = modelliPrototipo[Number(scheda.dataset.prototipo)];
-    if (!c || !c.texture || !["blocco", "oggetto"].includes(c.tipo)) return; // le entità dei prototipi non hanno ancora il modello qui
-    apriContenuto({ ...c, prototipo: true, facce: { "*": c.texture }, attrezzi: [], controlli: [] });
-  };
 }
 
 // ---------- contenuti, divisi per mod ----------
