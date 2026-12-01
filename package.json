@@ -10,7 +10,8 @@
     "skills": "mct skills",
     "sito": "node scripts/sito.mjs",
     "prova-server": "node scripts/prova-server.mjs",
-    "prova-mc": "node scripts/prova-mc.mjs"
+    "prova-mc": "node scripts/prova-mc.mjs",
+    "importa": "node scripts/importa.mjs"
   },
   "devDependencies": {
     "@minecraft/creator-tools": "0.21.0",

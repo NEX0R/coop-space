@@ -44,11 +44,20 @@ jobs:
       - name: Installa gli strumenti
         run: npm ci
 
-      - name: Verifica e crea il .mcaddon
+      - name: Nome dell'anteprima
+        if: github.event_name == 'pull_request'
         env:
-          # Nelle anteprime il nome del pacchetto in Minecraft diventa "Coop Space BP <versione> (anteprima PR #N)".
-          # Tra virgolette: in YAML " #" senza virgolette inizierebbe un commento e romperebbe l'espressione.
-          COOP_ETICHETTA: "${{ github.event_name == 'pull_request' && format('anteprima PR #{0}', github.event.pull_request.number) || '' }}"
+          NUMERO: ${{ github.event.pull_request.number }}
+          # Il titolo lo scrive chiunque: passa da una variabile e si tengono solo lettere, cifre e spazi.
+          TITOLO: ${{ github.event.pull_request.title }}
+        run: |
+          # Nelle anteprime il nome del pacchetto in Minecraft diventa "Coop Space BP <versione> (anteprima PR #N)";
+          # nei progetti personali ("Progetto di Jowa: Katana") diventa "(progetto di Jowa)".
+          CHI=$(printf '%s' "$TITOLO" | sed -nE 's/^[Pp]rogetto di ([[:alnum:]_.-]{1,30}).*/\1/p')
+          if [ -n "$CHI" ]; then ETICHETTA="progetto di $CHI"; else ETICHETTA="anteprima PR #$NUMERO"; fi
+          echo "COOP_ETICHETTA=$ETICHETTA" >> "$GITHUB_ENV"
+
+      - name: Verifica e crea il .mcaddon
         run: npm run package
 
       - name: Prova sul server ufficiale Bedrock
@@ -91,7 +100,7 @@ jobs:
             exit 0
           fi
           VERSIONE=$(node -e "const fs=require('fs'),p='out/pacchetto/behavior_packs/';const d=fs.readdirSync(p)[0];console.log(JSON.parse(fs.readFileSync(p+d+'/manifest.json','utf8')).header.version.join('.'))")
-          NOTE="Anteprima della pull request #$NUMERO, versione $VERSIONE (commit ${COMMIT::7}). Per provarla: scarica coop-space-mondo-prova.mcworld (mondo già pronto, add-on attivo) oppure coop-space.mcaddon (poi attiva \"Coop Space\" nei Pacchetti comportamento di un mondo nuovo), e aprilo con Minecraft chiuso. Si cancella da sola quando la pull request viene chiusa."
+          NOTE="Anteprima della pull request #$NUMERO ($COOP_ETICHETTA), versione $VERSIONE (commit ${COMMIT::7}). Per provarla: scarica coop-space-mondo-prova.mcworld (mondo già pronto, add-on attivo) oppure coop-space.mcaddon (poi attiva \"Coop Space\" nei Pacchetti comportamento di un mondo nuovo), e aprilo con Minecraft chiuso. Si cancella da sola quando la pull request viene chiusa."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/*.mcaddon dist/coop-space-mondo-prova.mcworld --clobber
             gh release edit "$TAG" --title "Anteprima PR #$NUMERO ($VERSIONE)" --notes "$NOTE"
