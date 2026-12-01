@@ -27,7 +27,8 @@
       "behavior_pack": "katana_bp",
       "resource_pack": "katana_rp",
       "file": "katana.mcaddon",
-      "autori": ["Jowa"]
+      "autori": ["Jowa"],
+      "importata": ["6b2766e"]
     }
   ],
   "anteprime": {
