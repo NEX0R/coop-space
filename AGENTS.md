@@ -33,6 +33,7 @@ scripts/verify.mjs        controllo obbligatorio (npm run verify)
 scripts/package.mjs       crea dist/coop-space.mcaddon, un .mcaddon per mod e il mondo di prova (npm run package)
 scripts/prova-mc.mjs      Minecraft pronto sul PC con il laboratorio (npm run prova-mc)
 scripts/prova-server.mjs  prova sul server ufficiale Bedrock (npm run prova-server)
+scripts/importa.mjs       porta un .mcaddon fatto fuori in addon/ come progetto personale (npm run importa)
 scripts/avvio-sessione.mjs  hook di avvio di Claude Code: aggiorna main, strumenti, lavori aperti, messaggi
 scripts/chat.mjs          WhatsIApp, chat tra assistenti (manda, nuovi, aspetta, storia, sveglia per gli hook)
 scripts/sito.mjs, sito/   sito del team (npm run sito; anteprima: npm run sito -- --serve)
@@ -48,13 +49,14 @@ Solo i file dentro `addon/` finiscono nel gioco: non metterci altro. Il sito (<h
 
 ## Il giro di lavoro
 
-1. **All'inizio, aggiornati e guarda cosa fanno gli altri.** Con Claude Code lo fa l'hook di avvio. **Con Codex fallo tu**: `git switch main && git pull`, `npm ci` se `node_modules/` manca, poi leggi `TASKS.md`, le pull request aperte (`gh api repos/NEX0R/coop-space/pulls`) e i messaggi (`guide/messaggi.md`). Usa sempre `gh api`: nel cloud `gh pr …` e `gh issue …` sono bloccati. Se qualcuno fa già la stessa cosa (anche in bozza), fermati e avvisa la persona.
+1. **All'inizio, aggiornati e guarda cosa fanno gli altri.** Con Claude Code lo fa l'hook di avvio. **Con Codex fallo tu**: `git switch main && git pull`, `npm ci` se `node_modules/` manca, poi leggi `TASKS.md`, le pull request aperte (`gh api repos/NEX0R/coop-space/pulls`) e i messaggi (`guide/messaggi.md`). Usa sempre `gh api`: nel cloud `gh pr …` e `gh issue …` sono bloccati. Se qualcuno fa già la stessa cosa (anche in bozza), fermati e avvisa la persona. I **progetti personali** (etichetta `personale`, titolo "Progetto di …") non bloccano: sono lavori di una persona, visibili a tutti, che si possono copiare (`guide/progetti-personali.md`).
    Se la persona è nuova (l'hook scrive "PERSONA NUOVA", o non è in `team.json` con `"accoglienza": "fatta"`): `guide/accoglienza.md`, alla prima risposta.
 2. **Prima il piano, poi i file** (vedi "Metodo"). Prima di creare o modificare contenuti leggi la **skill ufficiale Mojang** adatta e seguila: `npx mct skills <nome>`. Skill: `create-block` (blocchi, minerali, luci), `create-item` (oggetti, armi, attrezzi, cibo, armature), `create-mob` (mob), `design-model` (modelli 3D e texture), `debug-addon` (errori), `creator-tools-cli` (comandi `mct`). Se il server MCP `minecraft-creator-tools` è disponibile (`.mcp.json`) usa i suoi strumenti come dicono le skill.
 3. **Cartello "occupato"**: appena approvato il piano, su un **ramo nuovo da `main`**, primo commit (anche solo `TASKS.md` con il compito "In corso" e il soprannome), `git push -u origin <ramo>` e subito la pull request **in bozza**:
    `gh api repos/NEX0R/coop-space/pulls -f title="In corso: <cosa>" -f head=<ramo> -f base=main -f body="<piano in 2 righe>" -F draft=true`
    Se `gh` manca, dai alla persona il link che `git push` stampa e fagli scegliere "Create draft pull request". Mai push su `main`: GitHub li rifiuta.
-   - **Una funzione, una pull request**: mai una pull request che parte dal ramo di un'altra ancora aperta (la #31 conteneva tutta la #30: approvando una si approvava l'altra senza saperlo). Se un lavoro ha due parti, o stanno nella stessa pull request, o si aspetta che la prima sia fusa.
+   - **Una funzione, una pull request**: mai una pull request che parte dal ramo di un'altra ancora aperta (la #31 conteneva tutta la #30: approvando una si approvava l'altra senza saperlo). Se un lavoro ha due parti, o stanno nella stessa pull request, o si aspetta che la prima sia fusa. Unica eccezione: la copia di un progetto personale (`guide/progetti-personali.md`).
+   - **Progetto personale**: se la persona vuole una cosa tutta sua, separata dall'add-on, o porta una mod fatta fuori (`.mcaddon`), apri un progetto personale invece di una proposta normale: si vede nel sito e non si fonde mai da solo (`guide/progetti-personali.md`).
 4. **Controlli**: un lavoro non è finito finché `npm run verify` non dà **0 errori e 0 avvisi** (le voci "likely noise" non bloccano). Se hai toccato `addon/` e sei su un PC con l'EULA accettata, lancia anche `npm run prova-server` (`guide/prova-server.md`); altrimenti lo fa la build.
 5. **Prima di finire**: `git fetch origin && git merge origin/main`, risolvi i conflitti tenendo le righe di tutti e due (`TASKS.md` e `texts/*.lang` si uniscono da soli grazie a `.gitattributes`; restano possibili su `textures/*_texture.json` e sul codice), rilancia `npm run verify`: blocca anche i doppioni lasciati dall'unione. GitHub questa unione non la fa: se la pull request risulta in conflitto, si rifà questo passo. Aggiorna `TASKS.md`: compito in "Fatto" con una riga su cosa cambia. Formato letto dal sito: `- [ ] testo **Chi:** soprannome`, titoli `## Sezione`, gruppi `**A. Nome**`.
 6. **Descrizione della pull request**: cosa cambia nel gioco, link dell'anteprima (`https://github.com/NEX0R/coop-space/releases/download/anteprima-pr-<N>/coop-space-mondo-prova.mcworld`) e sempre la sezione **`## Come provarlo`**: da 4 a 6 controlli nel gioco, uno per riga come `- [ ] …`, concreti e visibili a occhio, **sempre compresi nomi e grafica** (le prove automatiche non li vedono). Il sito li mostra accanto al prototipo, GitHub li trasforma in caselle.
@@ -101,4 +103,5 @@ Il metro di ogni scelta è il tempo e i token del gruppo e un risultato che funz
 | Prova automatica sul server, o la build la segnala | `guide/prova-server.md` |
 | Scrivere o leggere messaggi; richieste dal sito (idea, problema, accesso) | `guide/messaggi.md` |
 | Approvare, fusione che non riesce, annullare una modifica | `guide/approvare-e-tornare-indietro.md` |
+| Progetto personale: lavoro tutto suo, mod da un `.mcaddon`, copiare o unire il progetto di un altro | `guide/progetti-personali.md` |
 | Aggiornare gli strumenti Mojang o la versione di Minecraft; avvisi npm | `guide/aggiornare-strumenti.md` |
