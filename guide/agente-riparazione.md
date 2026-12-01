@@ -7,7 +7,8 @@ a ogni avvio, quindi per cambiare il suo comportamento si cambia questo file con
 
 ## Per le persone
 
-- Parte da solo dopo un push su `main` o quando una build finisce rossa. Se non c'è niente da riparare, si ferma subito.
+- Parte da solo dopo ogni push su `main` (i conflitti nascono lì) e ogni mattina alle 8 (per le build rosse: GitHub
+  non sa far partire un agente quando una build finisce rossa). Se non c'è niente da riparare, si ferma subito.
 - Lavora solo sulle pull request **in bozza** (compresi i progetti personali). Non fonde mai niente e non toglie mai
   la bozza: approvare resta vostro.
 - Quando ripara lascia un commento nella pull request con cosa era rotto e cosa ha cambiato.
