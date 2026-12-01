@@ -33,6 +33,8 @@ Si fanno in ordine. Le istruzioni passo per passo sono in `README.md`, sezione "
 
 ## In corso
 
+- [ ] Katana (la mod di Jowa) nel repository come mod a sé stante, dal suo file .mcaddon 0.15.6: pack propri, nomi `katana:` e codici dei pack invariati; tolta la dipendenza della grafica dalla logica, script su `@minecraft/server` 2.11.0, ricetta della Katana di ferro in diagonale (prima era uguale alla spada di ferro). **Chi:** Nexor
+
 ## Fatto
 
 - [x] Sito dei contenuti più fedele al gioco: contenuti divisi per mod (Coop Space, Sangue Immortale) con filtri per mod e tipo e ricerca; "Scarica solo…" per ogni mod oltre all'add-on completo (`npm run package` crea un `.mcaddon` per mod da `mods.json`); schede con miniatura 3D, nome con i colori del gioco, chi ci ha lavorato e data dell'ultima modifica; finestra 3D con luci come nel gioco, oggetti "posati" (il calice sull'altare), aspetti e animazioni delle entità; rottura dei blocchi con i tempi veri (attrezzo a scelta), crepe, suoni e particelle originali di Minecraft. **Chi:** Nexor

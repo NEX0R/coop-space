@@ -1,0 +1,61 @@
+{
+ "format_version": "1.8.0",
+ "render_controllers": {
+  "controller.render.katana.katana": {
+   "arrays": {
+    "geometries": {
+     "Array.geo": [
+      "Geometry.default",
+      "Geometry.fodero_pieno",
+      "Geometry.fodero_vuoto",
+      "Geometry.vuota"
+     ]
+    },
+    "textures": {
+     "Array.tex": [
+      "Texture.default",
+      "Texture.sole"
+     ]
+    }
+   },
+   "geometry": "Array.geo[c.item_slot == 'off_hand' ? (c.is_first_person ? 3 : (variable.sfoderata ? 2 : 1)) : 0]",
+   "materials": [
+    {
+     "*": "query.is_enchanted ? Material.enchanted : Material.default"
+    }
+   ],
+   "textures": [
+    "Array.tex[0]",
+    "Texture.enchanted"
+   ]
+  },
+  "controller.render.katana.tecnica": {
+   "arrays": {
+    "geometries": {
+     "Array.geo": [
+      "Geometry.default",
+      "Geometry.fodero_pieno",
+      "Geometry.fodero_vuoto",
+      "Geometry.vuota"
+     ]
+    },
+    "textures": {
+     "Array.tex": [
+      "Texture.default",
+      "Texture.sole"
+     ]
+    }
+   },
+   "geometry": "Array.geo[0]",
+   "materials": [
+    {
+     "*": "query.is_enchanted ? Material.enchanted : Material.default"
+    }
+   ],
+   "textures": [
+    "Array.tex[variable.sole]",
+    "Texture.enchanted"
+   ]
+  }
+ }
+}

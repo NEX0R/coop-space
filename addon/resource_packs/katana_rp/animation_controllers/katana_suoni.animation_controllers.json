@@ -1,0 +1,27 @@
+{
+ "format_version": "1.10.0",
+ "animation_controllers": {
+  "controller.animation.katana.suoni": {
+   "initial_state": "riposo",
+   "states": {
+    "riposo": {
+     "transitions": [
+      {
+       "colpo": "variable.katana_inizio"
+      }
+     ]
+    },
+    "colpo": {
+     "animations": [
+      "katana_suono_colpo"
+     ],
+     "transitions": [
+      {
+       "riposo": "query.any_animation_finished"
+      }
+     ]
+    }
+   }
+  }
+ }
+}

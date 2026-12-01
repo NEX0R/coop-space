@@ -1,0 +1,17 @@
+{
+ "format_version": "1.8.0",
+ "render_controllers": {
+  "controller.render.katana.ali": {
+   "geometry": "Geometry.katana_ali",
+   "materials": [
+    {
+     "*": "Material.katana_ali"
+    }
+   ],
+   "textures": [
+    "Texture.katana_ali"
+   ],
+   "ignore_lighting": true
+  }
+ }
+}

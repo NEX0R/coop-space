@@ -1,0 +1,45 @@
+{
+ "format_version": "1.8.0",
+ "render_controllers": {
+  "controller.render.katana.scia": {
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "arrays": {
+    "textures": {
+     "Array.tex": [
+      "Texture.default",
+      "Texture.sole"
+     ]
+    }
+   },
+   "textures": [
+    "Array.tex[q.property('katana:sole') ? 1 : 0]"
+   ],
+   "ignore_lighting": true
+  },
+  "controller.render.katana.segno": {
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "arrays": {
+    "textures": {
+     "Array.tex": [
+      "Texture.default",
+      "Texture.scelto"
+     ]
+    }
+   },
+   "textures": [
+    "Array.tex[q.property('katana:scelto') ? 1 : 0]"
+   ],
+   "ignore_lighting": true
+  }
+ }
+}

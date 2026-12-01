@@ -160,9 +160,24 @@ if (!existsSync(summary)) {
 // Prima il resoconto leggibile, poi i conteggi in JSON per decidere.
 spawnSync(process.execPath, [summary, addonDir], { stdio: "inherit" });
 const j = spawnSync(process.execPath, [summary, addonDir, "--json"], { encoding: "utf8" });
+// Avvisi Mojang accettati di proposito: ognuno con codice, file e motivo. Lo stesso avviso in un altro file blocca ancora.
+const AVVISI_ACCETTATI = [
+  {
+    codice: "STRICT",
+    file: "/behavior_packs/katana_bp/entities/corvo.json",
+    motivo: "il corvo di Katana è un pappagallo addomesticato che si posa sulla spalla: in Minecraft solo i pappagalli lo fanno, quindi serve runtime_identifier minecraft:parrot",
+  },
+];
 let counts;
 try {
-  counts = JSON.parse(j.stdout).counts;
+  const risultato = JSON.parse(j.stdout);
+  counts = risultato.counts;
+  for (const w of risultato.warnings || []) {
+    const a = AVVISI_ACCETTATI.find((x) => x.codice === w.generatorId && x.file === w.path);
+    if (!a) continue;
+    counts.warnings -= w.count || 1;
+    console.log(`  Avviso accettato (${w.generatorId}, ${w.path}): ${a.motivo}.`);
+  }
 } catch {
   console.error("  Il validatore non ha prodotto un risultato leggibile (codice " + j.status + ").");
   process.exit(2);

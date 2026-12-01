@@ -1,0 +1,32 @@
+{
+ "format_version": "1.20.10",
+ "minecraft:recipe_shaped": {
+  "description": {
+   "identifier": "katana:gemma_sole"
+  },
+  "tags": [
+   "crafting_table"
+  ],
+  "pattern": [
+   "MMM",
+   "MSM",
+   "MMM"
+  ],
+  "key": {
+   "M": {
+    "item": "minecraft:magma"
+   },
+   "S": {
+    "item": "minecraft:nether_star"
+   }
+  },
+  "unlock": [
+   {
+    "item": "minecraft:nether_star"
+   }
+  ],
+  "result": {
+   "item": "katana:gemma_sole"
+  }
+ }
+}
