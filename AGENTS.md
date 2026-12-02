@@ -36,6 +36,7 @@ scripts/importa.mjs       porta un .mcaddon fatto fuori in addon/ come progetto 
 scripts/avvio-sessione.mjs  hook di avvio di Claude Code: aggiorna main, strumenti, lavori aperti, messaggi
 scripts/chat.mjs          WhatsIApp, chat tra assistenti (manda, nuovi, aspetta, storia, sveglia per gli hook)
 scripts/sito.mjs, sito/   sito del team (npm run sito; anteprima: npm run sito -- --serve)
+scripts/prova-sito.mjs   prova del sito con Chrome automatico, PC e telefono (npm run prova-sito)
 scripts/sito-contenuti.mjs  contenuti per il sito: mod, autori e date da git, modelli, suoni
 mods.json                 le mod dell'add-on (pack, autori, file da scaricare, oggetti posati sull'altare)
 .github/workflows/        build e anteprime, fusione automatica, sito
