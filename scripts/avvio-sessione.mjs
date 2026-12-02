@@ -146,7 +146,7 @@ async function lavoriAperti() {
   if (rami.length) voci.push(`- Rami senza pull request: ${rami.join(", ")}`);
   if (messaggi.length) righe.push(`MESSAGGI DEL TEAM${chi ? ` PER ${chi}` : ""} (riferiscili all'utente con parole semplici e chiedi se rispondere; vedi guide/messaggi.md):\n${messaggi.join("\n")}`);
   if (personali.length) righe.push(`Progetti personali (visibili a tutti nel sito, non si fondono da soli; non bloccano un lavoro simile, ma se la persona vuole fare la stessa cosa proponi di copiarne uno o di chiedere all'autore con WhatsIApp; vedi guide/progetti-personali.md):\n${personali.join("\n")}`);
-  righe.push(voci.length ? `Lavori aperti su GitHub (prima di iniziare controlla che nessuno stia già facendo la stessa cosa):\n${voci.join("\n")}` : "Nessun lavoro aperto su GitHub.");
+  righe.push(voci.length ? `Lavori aperti su GitHub (se qualcuno fa già la stessa cosa, proponi di unirsi al suo lavoro: AGENTS.md, "Lavorare insieme"):\n${voci.join("\n")}` : "Nessun lavoro aperto su GitHub.");
 }
 
 // ---------- 4. chi sta lavorando e accoglienza ----------
