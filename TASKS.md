@@ -33,7 +33,6 @@ Si fanno in ordine. Le istruzioni passo per passo sono in `README.md`, sezione "
 
 ## In corso
 
-
 ## Fatto
 
 - [x] Sito in stile Minecraft: testata con erba e terra, riquadri come l'inventario, pulsanti come il menu di Bedrock, carattere a pixel nei titoli, sfondo di pietra (chiaro) o ardesia profonda (scuro). Adesivi con le icone vere delle mod (bacchette, anelli, icone dei pack, prototipi come la Katana con "nuovo!") nei margini del PC o nella striscia "Ultime novità" del telefono, scelti dalle ultime modifiche e alternando le mod; toccandoli si apre il visore 3D. Prova: `npm run prova-sito` (Chrome automatico, PC e telefono). **Chi:** Nexor
