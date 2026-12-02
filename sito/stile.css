@@ -1,111 +1,201 @@
+/* Stile Minecraft: riquadri come l'inventario, pulsanti come il menu di Bedrock, sfondo a blocchi.
+   Tema chiaro = pietra, tema scuro = ardesia profonda (segue il telefono). Le tessere a pixel sono SVG qui sotto. */
 :root {
-  --sfondo: #f4f1ea;
-  --superficie: #ffffff;
-  --testo: #1f2328;
-  --tenue: #5b6470;
-  --bordo: #ddd6c8;
+  --tessera-pietra: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%23a9a9a9'/%3E%3Crect x='0' y='0' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='3' y='0' width='1' height='1' fill='%238f8f8f'/%3E%3Crect x='4' y='0' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='6' y='0' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='7' y='0' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='9' y='0' width='1' height='1' fill='%238f8f8f'/%3E%3Crect x='12' y='0' width='1' height='1' fill='%238f8f8f'/%3E%3Crect x='1' y='1' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='2' y='1' width='1' height='1' fill='%238f8f8f'/%3E%3Crect x='3' y='1' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='4' y='1' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='6' y='1' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='9' y='1' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='11' y='1' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='14' y='1' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='15' y='1' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='0' y='2' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='1' y='2' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='2' y='2' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='3' y='2' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='7' y='2' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='10' y='2' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='12' y='2' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='13' y='2' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='0' y='3' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='3' y='3' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='4' y='3' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='6' y='3' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='7' y='3' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='9' y='3' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='12' y='3' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='2' y='4' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='5' y='4' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='6' y='4' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='7' y='4' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='8' y='4' width='1' height='1' fill='%238f8f8f'/%3E%3Crect x='12' y='4' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='13' y='4' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='0' y='5' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='3' y='5' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='4' y='5' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='10' y='5' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='12' y='5' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='14' y='5' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='15' y='5' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='2' y='6' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='6' y='6' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='11' y='6' width='1' height='1' fill='%238f8f8f'/%3E%3Crect x='13' y='6' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='14' y='6' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='15' y='6' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='0' y='7' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='1' y='7' width='1' height='1' fill='%238f8f8f'/%3E%3Crect x='6' y='7' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='8' y='7' width='1' height='1' fill='%238f8f8f'/%3E%3Crect x='9' y='7' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='11' y='7' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='13' y='7' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='14' y='7' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='1' y='8' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='2' y='8' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='3' y='8' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='9' y='8' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='10' y='8' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='12' y='8' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='15' y='8' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='0' y='9' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='1' y='9' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='2' y='9' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='4' y='9' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='6' y='9' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='9' y='9' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='11' y='9' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='14' y='9' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='0' y='10' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='1' y='10' width='1' height='1' fill='%238f8f8f'/%3E%3Crect x='3' y='10' width='1' height='1' fill='%238f8f8f'/%3E%3Crect x='5' y='10' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='6' y='10' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='8' y='10' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='9' y='10' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='10' y='10' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='12' y='10' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='15' y='10' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='0' y='11' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='2' y='11' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='7' y='11' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='8' y='11' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='9' y='11' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='12' y='11' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='1' y='12' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='2' y='12' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='4' y='12' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='6' y='12' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='8' y='12' width='1' height='1' fill='%238f8f8f'/%3E%3Crect x='12' y='12' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='14' y='12' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='5' y='13' width='1' height='1' fill='%238f8f8f'/%3E%3Crect x='12' y='13' width='1' height='1' fill='%238f8f8f'/%3E%3Crect x='13' y='13' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='14' y='13' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='1' y='14' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='2' y='14' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='5' y='14' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='6' y='14' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='12' y='14' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='13' y='14' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='14' y='14' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='0' y='15' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='3' y='15' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='6' y='15' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='7' y='15' width='1' height='1' fill='%238f8f8f'/%3E%3Crect x='8' y='15' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='9' y='15' width='1' height='1' fill='%239c9c9c'/%3E%3Crect x='10' y='15' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='12' y='15' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='14' y='15' width='1' height='1' fill='%23b6b6b6'/%3E%3Crect x='15' y='15' width='1' height='1' fill='%238f8f8f'/%3E%3C/svg%3E");
+  --tessera-ardesia: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%232c2c31'/%3E%3Crect x='0' y='0' width='1' height='1' fill='%233c3c43'/%3E%3Crect x='1' y='0' width='1' height='1' fill='%2334343a'/%3E%3Crect x='2' y='0' width='1' height='1' fill='%2326262b'/%3E%3Crect x='4' y='0' width='1' height='1' fill='%2326262b'/%3E%3Crect x='6' y='0' width='1' height='1' fill='%2326262b'/%3E%3Crect x='8' y='0' width='1' height='1' fill='%233c3c43'/%3E%3Crect x='10' y='0' width='1' height='1' fill='%2334343a'/%3E%3Crect x='11' y='0' width='1' height='1' fill='%2334343a'/%3E%3Crect x='15' y='0' width='1' height='1' fill='%2326262b'/%3E%3Crect x='4' y='1' width='1' height='1' fill='%2334343a'/%3E%3Crect x='5' y='1' width='1' height='1' fill='%2334343a'/%3E%3Crect x='6' y='1' width='1' height='1' fill='%233c3c43'/%3E%3Crect x='8' y='1' width='1' height='1' fill='%2334343a'/%3E%3Crect x='9' y='1' width='1' height='1' fill='%2326262b'/%3E%3Crect x='10' y='1' width='1' height='1' fill='%2326262b'/%3E%3Crect x='12' y='1' width='1' height='1' fill='%2326262b'/%3E%3Crect x='13' y='1' width='1' height='1' fill='%2326262b'/%3E%3Crect x='4' y='2' width='1' height='1' fill='%2326262b'/%3E%3Crect x='5' y='2' width='1' height='1' fill='%233c3c43'/%3E%3Crect x='6' y='2' width='1' height='1' fill='%2326262b'/%3E%3Crect x='7' y='2' width='1' height='1' fill='%2326262b'/%3E%3Crect x='8' y='2' width='1' height='1' fill='%2334343a'/%3E%3Crect x='9' y='2' width='1' height='1' fill='%233c3c43'/%3E%3Crect x='10' y='2' width='1' height='1' fill='%233c3c43'/%3E%3Crect x='11' y='2' width='1' height='1' fill='%2326262b'/%3E%3Crect x='12' y='2' width='1' height='1' fill='%2326262b'/%3E%3Crect x='0' y='3' width='1' height='1' fill='%233c3c43'/%3E%3Crect x='1' y='3' width='1' height='1' fill='%2326262b'/%3E%3Crect x='4' y='3' width='1' height='1' fill='%2334343a'/%3E%3Crect x='5' y='3' width='1' height='1' fill='%2334343a'/%3E%3Crect x='6' y='3' width='1' height='1' fill='%2326262b'/%3E%3Crect x='7' y='3' width='1' height='1' fill='%2334343a'/%3E%3Crect x='11' y='3' width='1' height='1' fill='%2326262b'/%3E%3Crect x='12' y='3' width='1' height='1' fill='%2326262b'/%3E%3Crect x='14' y='3' width='1' height='1' fill='%2326262b'/%3E%3Crect x='2' y='4' width='1' height='1' fill='%2334343a'/%3E%3Crect x='3' y='4' width='1' height='1' fill='%233c3c43'/%3E%3Crect x='7' y='4' width='1' height='1' fill='%2334343a'/%3E%3Crect x='8' y='4' width='1' height='1' fill='%2334343a'/%3E%3Crect x='12' y='4' width='1' height='1' fill='%2326262b'/%3E%3Crect x='14' y='4' width='1' height='1' fill='%2326262b'/%3E%3Crect x='15' y='4' width='1' height='1' fill='%233c3c43'/%3E%3Crect x='1' y='5' width='1' height='1' fill='%2326262b'/%3E%3Crect x='2' y='5' width='1' height='1' fill='%233c3c43'/%3E%3Crect x='3' y='5' width='1' height='1' fill='%233c3c43'/%3E%3Crect x='4' y='5' width='1' height='1' fill='%2326262b'/%3E%3Crect x='5' y='5' width='1' height='1' fill='%2326262b'/%3E%3Crect x='6' y='5' width='1' height='1' fill='%2326262b'/%3E%3Crect x='7' y='5' width='1' height='1' fill='%2334343a'/%3E%3Crect x='8' y='5' width='1' height='1' fill='%2326262b'/%3E%3Crect x='9' y='5' width='1' height='1' fill='%2326262b'/%3E%3Crect x='10' y='5' width='1' height='1' fill='%2334343a'/%3E%3Crect x='11' y='5' width='1' height='1' fill='%2326262b'/%3E%3Crect x='14' y='5' width='1' height='1' fill='%233c3c43'/%3E%3Crect x='15' y='5' width='1' height='1' fill='%2334343a'/%3E%3Crect x='0' y='6' width='1' height='1' fill='%233c3c43'/%3E%3Crect x='1' y='6' width='1' height='1' fill='%2326262b'/%3E%3Crect x='3' y='6' width='1' height='1' fill='%2326262b'/%3E%3Crect x='5' y='6' width='1' height='1' fill='%233c3c43'/%3E%3Crect x='6' y='6' width='1' height='1' fill='%2326262b'/%3E%3Crect x='8' y='6' width='1' height='1' fill='%233c3c43'/%3E%3Crect x='9' y='6' width='1' height='1' fill='%2326262b'/%3E%3Crect x='11' y='6' width='1' height='1' fill='%2334343a'/%3E%3Crect x='15' y='6' width='1' height='1' fill='%2326262b'/%3E%3Crect x='0' y='7' width='1' height='1' fill='%2334343a'/%3E%3Crect x='2' y='7' width='1' height='1' fill='%2326262b'/%3E%3Crect x='3' y='7' width='1' height='1' fill='%2326262b'/%3E%3Crect x='4' y='7' width='1' height='1' fill='%2326262b'/%3E%3Crect x='9' y='7' width='1' height='1' fill='%2326262b'/%3E%3Crect x='13' y='7' width='1' height='1' fill='%2334343a'/%3E%3Crect x='14' y='7' width='1' height='1' fill='%2326262b'/%3E%3Crect x='15' y='7' width='1' height='1' fill='%2334343a'/%3E%3Crect x='0' y='8' width='1' height='1' fill='%2334343a'/%3E%3Crect x='1' y='8' width='1' height='1' fill='%233c3c43'/%3E%3Crect x='3' y='8' width='1' height='1' fill='%233c3c43'/%3E%3Crect x='7' y='8' width='1' height='1' fill='%2326262b'/%3E%3Crect x='12' y='8' width='1' height='1' fill='%233c3c43'/%3E%3Crect x='13' y='8' width='1' height='1' fill='%2326262b'/%3E%3Crect x='14' y='8' width='1' height='1' fill='%2326262b'/%3E%3Crect x='0' y='9' width='1' height='1' fill='%2326262b'/%3E%3Crect x='4' y='9' width='1' height='1' fill='%2326262b'/%3E%3Crect x='6' y='9' width='1' height='1' fill='%2326262b'/%3E%3Crect x='7' y='9' width='1' height='1' fill='%2334343a'/%3E%3Crect x='8' y='9' width='1' height='1' fill='%2326262b'/%3E%3Crect x='9' y='9' width='1' height='1' fill='%2326262b'/%3E%3Crect x='0' y='10' width='1' height='1' fill='%2326262b'/%3E%3Crect x='4' y='10' width='1' height='1' fill='%2334343a'/%3E%3Crect x='8' y='10' width='1' height='1' fill='%233c3c43'/%3E%3Crect x='9' y='10' width='1' height='1' fill='%2334343a'/%3E%3Crect x='12' y='10' width='1' height='1' fill='%2334343a'/%3E%3Crect x='15' y='10' width='1' height='1' fill='%233c3c43'/%3E%3Crect x='0' y='11' width='1' height='1' fill='%233c3c43'/%3E%3Crect x='2' y='11' width='1' height='1' fill='%2334343a'/%3E%3Crect x='3' y='11' width='1' height='1' fill='%2326262b'/%3E%3Crect x='4' y='11' width='1' height='1' fill='%2334343a'/%3E%3Crect x='5' y='11' width='1' height='1' fill='%2326262b'/%3E%3Crect x='6' y='11' width='1' height='1' fill='%2326262b'/%3E%3Crect x='8' y='11' width='1' height='1' fill='%2334343a'/%3E%3Crect x='11' y='11' width='1' height='1' fill='%233c3c43'/%3E%3Crect x='12' y='11' width='1' height='1' fill='%233c3c43'/%3E%3Crect x='0' y='12' width='1' height='1' fill='%2326262b'/%3E%3Crect x='1' y='12' width='1' height='1' fill='%2326262b'/%3E%3Crect x='3' y='12' width='1' height='1' fill='%2326262b'/%3E%3Crect x='4' y='12' width='1' height='1' fill='%2334343a'/%3E%3Crect x='5' y='12' width='1' height='1' fill='%2326262b'/%3E%3Crect x='6' y='12' width='1' height='1' fill='%2334343a'/%3E%3Crect x='7' y='12' width='1' height='1' fill='%2326262b'/%3E%3Crect x='10' y='12' width='1' height='1' fill='%2334343a'/%3E%3Crect x='15' y='12' width='1' height='1' fill='%2334343a'/%3E%3Crect x='0' y='13' width='1' height='1' fill='%2334343a'/%3E%3Crect x='1' y='13' width='1' height='1' fill='%2326262b'/%3E%3Crect x='2' y='13' width='1' height='1' fill='%2326262b'/%3E%3Crect x='3' y='13' width='1' height='1' fill='%2334343a'/%3E%3Crect x='5' y='13' width='1' height='1' fill='%2334343a'/%3E%3Crect x='6' y='13' width='1' height='1' fill='%2326262b'/%3E%3Crect x='10' y='13' width='1' height='1' fill='%2326262b'/%3E%3Crect x='12' y='13' width='1' height='1' fill='%2326262b'/%3E%3Crect x='13' y='13' width='1' height='1' fill='%233c3c43'/%3E%3Crect x='5' y='14' width='1' height='1' fill='%2326262b'/%3E%3Crect x='8' y='14' width='1' height='1' fill='%2326262b'/%3E%3Crect x='10' y='14' width='1' height='1' fill='%2326262b'/%3E%3Crect x='11' y='14' width='1' height='1' fill='%233c3c43'/%3E%3Crect x='12' y='14' width='1' height='1' fill='%2334343a'/%3E%3Crect x='13' y='14' width='1' height='1' fill='%2326262b'/%3E%3Crect x='15' y='14' width='1' height='1' fill='%2326262b'/%3E%3Crect x='0' y='15' width='1' height='1' fill='%2326262b'/%3E%3Crect x='1' y='15' width='1' height='1' fill='%2326262b'/%3E%3Crect x='2' y='15' width='1' height='1' fill='%2326262b'/%3E%3Crect x='3' y='15' width='1' height='1' fill='%2326262b'/%3E%3Crect x='9' y='15' width='1' height='1' fill='%233c3c43'/%3E%3Crect x='11' y='15' width='1' height='1' fill='%2334343a'/%3E%3Crect x='12' y='15' width='1' height='1' fill='%2334343a'/%3E%3Crect x='14' y='15' width='1' height='1' fill='%2326262b'/%3E%3C/svg%3E");
+  --tessera-terra: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%23866043'/%3E%3Crect x='1' y='0' width='1' height='1' fill='%23593d29'/%3E%3Crect x='2' y='0' width='1' height='1' fill='%239b7653'/%3E%3Crect x='3' y='0' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='4' y='0' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='5' y='0' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='9' y='0' width='1' height='1' fill='%23593d29'/%3E%3Crect x='12' y='0' width='1' height='1' fill='%239b7653'/%3E%3Crect x='14' y='0' width='1' height='1' fill='%23593d29'/%3E%3Crect x='15' y='0' width='1' height='1' fill='%239b7653'/%3E%3Crect x='0' y='1' width='1' height='1' fill='%239b7653'/%3E%3Crect x='3' y='1' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='9' y='1' width='1' height='1' fill='%239b7653'/%3E%3Crect x='10' y='1' width='1' height='1' fill='%23593d29'/%3E%3Crect x='15' y='1' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='0' y='2' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='1' y='2' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='3' y='2' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='6' y='2' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='9' y='2' width='1' height='1' fill='%239b7653'/%3E%3Crect x='2' y='3' width='1' height='1' fill='%239b7653'/%3E%3Crect x='3' y='3' width='1' height='1' fill='%239b7653'/%3E%3Crect x='4' y='3' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='7' y='3' width='1' height='1' fill='%23593d29'/%3E%3Crect x='10' y='3' width='1' height='1' fill='%239b7653'/%3E%3Crect x='11' y='3' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='12' y='3' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='15' y='3' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='1' y='4' width='1' height='1' fill='%239b7653'/%3E%3Crect x='2' y='4' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='3' y='4' width='1' height='1' fill='%239b7653'/%3E%3Crect x='5' y='4' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='7' y='4' width='1' height='1' fill='%23593d29'/%3E%3Crect x='8' y='4' width='1' height='1' fill='%239b7653'/%3E%3Crect x='9' y='4' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='10' y='4' width='1' height='1' fill='%23593d29'/%3E%3Crect x='12' y='4' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='2' y='5' width='1' height='1' fill='%239b7653'/%3E%3Crect x='3' y='5' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='5' y='5' width='1' height='1' fill='%23593d29'/%3E%3Crect x='6' y='5' width='1' height='1' fill='%239b7653'/%3E%3Crect x='7' y='5' width='1' height='1' fill='%239b7653'/%3E%3Crect x='10' y='5' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='11' y='5' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='13' y='5' width='1' height='1' fill='%239b7653'/%3E%3Crect x='0' y='6' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='15' y='6' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='2' y='7' width='1' height='1' fill='%239b7653'/%3E%3Crect x='3' y='7' width='1' height='1' fill='%23593d29'/%3E%3Crect x='4' y='7' width='1' height='1' fill='%239b7653'/%3E%3Crect x='6' y='7' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='8' y='7' width='1' height='1' fill='%239b7653'/%3E%3Crect x='9' y='7' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='10' y='7' width='1' height='1' fill='%239b7653'/%3E%3Crect x='0' y='8' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='1' y='8' width='1' height='1' fill='%239b7653'/%3E%3Crect x='2' y='8' width='1' height='1' fill='%239b7653'/%3E%3Crect x='4' y='8' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='6' y='8' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='11' y='8' width='1' height='1' fill='%239b7653'/%3E%3Crect x='13' y='8' width='1' height='1' fill='%239b7653'/%3E%3Crect x='14' y='8' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='15' y='8' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='2' y='9' width='1' height='1' fill='%239b7653'/%3E%3Crect x='8' y='9' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='15' y='9' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='0' y='10' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='2' y='10' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='3' y='10' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='5' y='10' width='1' height='1' fill='%239b7653'/%3E%3Crect x='6' y='10' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='8' y='10' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='10' y='10' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='11' y='10' width='1' height='1' fill='%23593d29'/%3E%3Crect x='12' y='10' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='14' y='10' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='15' y='10' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='1' y='11' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='2' y='11' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='4' y='11' width='1' height='1' fill='%239b7653'/%3E%3Crect x='6' y='11' width='1' height='1' fill='%239b7653'/%3E%3Crect x='7' y='11' width='1' height='1' fill='%239b7653'/%3E%3Crect x='9' y='11' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='10' y='11' width='1' height='1' fill='%23593d29'/%3E%3Crect x='0' y='12' width='1' height='1' fill='%239b7653'/%3E%3Crect x='1' y='12' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='2' y='12' width='1' height='1' fill='%23593d29'/%3E%3Crect x='3' y='12' width='1' height='1' fill='%23593d29'/%3E%3Crect x='4' y='12' width='1' height='1' fill='%23593d29'/%3E%3Crect x='5' y='12' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='6' y='12' width='1' height='1' fill='%23593d29'/%3E%3Crect x='8' y='12' width='1' height='1' fill='%23593d29'/%3E%3Crect x='10' y='12' width='1' height='1' fill='%239b7653'/%3E%3Crect x='11' y='12' width='1' height='1' fill='%239b7653'/%3E%3Crect x='12' y='12' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='13' y='12' width='1' height='1' fill='%239b7653'/%3E%3Crect x='14' y='12' width='1' height='1' fill='%239b7653'/%3E%3Crect x='1' y='13' width='1' height='1' fill='%239b7653'/%3E%3Crect x='2' y='13' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='4' y='13' width='1' height='1' fill='%23593d29'/%3E%3Crect x='5' y='13' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='8' y='13' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='11' y='13' width='1' height='1' fill='%239b7653'/%3E%3Crect x='14' y='13' width='1' height='1' fill='%239b7653'/%3E%3Crect x='15' y='13' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='3' y='14' width='1' height='1' fill='%239b7653'/%3E%3Crect x='9' y='14' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='10' y='14' width='1' height='1' fill='%239b7653'/%3E%3Crect x='12' y='14' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='13' y='14' width='1' height='1' fill='%239b7653'/%3E%3Crect x='15' y='14' width='1' height='1' fill='%239b7653'/%3E%3Crect x='5' y='15' width='1' height='1' fill='%23593d29'/%3E%3Crect x='6' y='15' width='1' height='1' fill='%23593d29'/%3E%3Crect x='10' y='15' width='1' height='1' fill='%239b7653'/%3E%3Crect x='11' y='15' width='1' height='1' fill='%239b7653'/%3E%3Crect x='12' y='15' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='15' y='15' width='1' height='1' fill='%239b7653'/%3E%3C/svg%3E");
+  --tessera-erba: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 6' shape-rendering='crispEdges'%3E%3Crect width='16' height='6' fill='%235d9c3a'/%3E%3Crect x='0' y='0' width='1' height='1' fill='%234a8a2a'/%3E%3Crect x='3' y='0' width='1' height='1' fill='%2379c05a'/%3E%3Crect x='4' y='0' width='1' height='1' fill='%2379c05a'/%3E%3Crect x='5' y='0' width='1' height='1' fill='%2379c05a'/%3E%3Crect x='6' y='0' width='1' height='1' fill='%2379c05a'/%3E%3Crect x='7' y='0' width='1' height='1' fill='%2379c05a'/%3E%3Crect x='10' y='0' width='1' height='1' fill='%234a8a2a'/%3E%3Crect x='13' y='0' width='1' height='1' fill='%2379c05a'/%3E%3Crect x='14' y='0' width='1' height='1' fill='%234a8a2a'/%3E%3Crect x='15' y='0' width='1' height='1' fill='%234a8a2a'/%3E%3Crect x='0' y='1' width='1' height='1' fill='%234a8a2a'/%3E%3Crect x='1' y='1' width='1' height='1' fill='%234a8a2a'/%3E%3Crect x='2' y='1' width='1' height='1' fill='%234a8a2a'/%3E%3Crect x='3' y='1' width='1' height='1' fill='%2379c05a'/%3E%3Crect x='4' y='1' width='1' height='1' fill='%234a8a2a'/%3E%3Crect x='8' y='1' width='1' height='1' fill='%234a8a2a'/%3E%3Crect x='9' y='1' width='1' height='1' fill='%2379c05a'/%3E%3Crect x='12' y='1' width='1' height='1' fill='%2379c05a'/%3E%3Crect x='15' y='1' width='1' height='1' fill='%234a8a2a'/%3E%3Crect x='0' y='2' width='1' height='1' fill='%234a8a2a'/%3E%3Crect x='1' y='2' width='1' height='1' fill='%234a8a2a'/%3E%3Crect x='7' y='2' width='1' height='1' fill='%234a8a2a'/%3E%3Crect x='8' y='2' width='1' height='1' fill='%234a8a2a'/%3E%3Crect x='15' y='2' width='1' height='1' fill='%234a8a2a'/%3E%3Crect x='1' y='3' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='2' y='3' width='1' height='1' fill='%23866043'/%3E%3Crect x='3' y='3' width='1' height='1' fill='%234a8a2a'/%3E%3Crect x='4' y='3' width='1' height='1' fill='%23866043'/%3E%3Crect x='5' y='3' width='1' height='1' fill='%23866043'/%3E%3Crect x='6' y='3' width='1' height='1' fill='%2379c05a'/%3E%3Crect x='7' y='3' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='8' y='3' width='1' height='1' fill='%23866043'/%3E%3Crect x='10' y='3' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='11' y='3' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='13' y='3' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='14' y='3' width='1' height='1' fill='%23866043'/%3E%3Crect x='15' y='3' width='1' height='1' fill='%2379c05a'/%3E%3Crect x='0' y='4' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='1' y='4' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='2' y='4' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='3' y='4' width='1' height='1' fill='%23866043'/%3E%3Crect x='4' y='4' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='5' y='4' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='6' y='4' width='1' height='1' fill='%23866043'/%3E%3Crect x='7' y='4' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='8' y='4' width='1' height='1' fill='%23866043'/%3E%3Crect x='9' y='4' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='10' y='4' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='11' y='4' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='12' y='4' width='1' height='1' fill='%23866043'/%3E%3Crect x='13' y='4' width='1' height='1' fill='%23866043'/%3E%3Crect x='14' y='4' width='1' height='1' fill='%23866043'/%3E%3Crect x='15' y='4' width='1' height='1' fill='%23866043'/%3E%3Crect x='0' y='5' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='1' y='5' width='1' height='1' fill='%23866043'/%3E%3Crect x='2' y='5' width='1' height='1' fill='%23866043'/%3E%3Crect x='3' y='5' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='4' y='5' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='5' y='5' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='6' y='5' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='7' y='5' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='8' y='5' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='9' y='5' width='1' height='1' fill='%23866043'/%3E%3Crect x='10' y='5' width='1' height='1' fill='%23866043'/%3E%3Crect x='11' y='5' width='1' height='1' fill='%23866043'/%3E%3Crect x='12' y='5' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='13' y='5' width='1' height='1' fill='%23866043'/%3E%3Crect x='14' y='5' width='1' height='1' fill='%236c4d36'/%3E%3Crect x='15' y='5' width='1' height='1' fill='%236c4d36'/%3E%3C/svg%3E");
+  --pixel: "Pixelify Sans", ui-monospace, Consolas, monospace;
+  --sfondo: #a9a9a9;
+  --tessera-sfondo: var(--tessera-pietra);
+  --superficie: #c6c6c6;
+  --scheda: #d6d6d6;
+  --slot: #8b8b8b;
+  --testo: #1e1e1f;
+  --tenue: #45484c;
+  --bordo: #8b8b8b;
+  --contorno: #1e1e1f;
+  --luce: #ffffff;
+  --ombra: #555555;
   --verde: #3c8527;
-  --verde-testo: #2c6a1b;
-  --rosso: #b3261e;
-  --giallo: #9a6700;
-  --accento-sfondo: #e7f2e2;
-  --tela: #cfd8dc;
+  --verde-scuro: #1d4d13;
+  --verde-testo: #1f5a12;
+  --grigio-bottone: #d0d1d4;
+  --grigio-bottone-ombra: #58585a;
+  --grigio-bottone-testo: #1e1e1f;
+  --rosso: #8e1c16;
+  --giallo: #6b4a00;
+  --accento-sfondo: #b8d8ad;
+  --tela: #a7b4ba;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --sfondo: #16181b;
-    --superficie: #1f2226;
-    --testo: #e6e8eb;
-    --tenue: #9aa4af;
-    --bordo: #33383e;
-    --verde: #5fb049;
-    --verde-testo: #7fcf68;
-    --rosso: #f2867f;
-    --giallo: #e3b341;
-    --accento-sfondo: #1f3320;
-    --tela: #2a3036;
+    --sfondo: #2c2c31;
+    --tessera-sfondo: var(--tessera-ardesia);
+    --superficie: #313233;
+    --scheda: #3c3d3f;
+    --slot: #1e1e1f;
+    --testo: #eceef0;
+    --tenue: #b4b8bd;
+    --bordo: #1e1e1f;
+    --contorno: #0c0c0d;
+    --luce: #5a5b5d;
+    --ombra: #1b1b1c;
+    --verde: #3c8527;
+    --verde-scuro: #1d4d13;
+    --verde-testo: #86d36b;
+    --grigio-bottone: #48494a;
+    --grigio-bottone-ombra: #1e1e1f;
+    --grigio-bottone-testo: #ffffff;
+    --rosso: #ff8a80;
+    --giallo: #f0c050;
+    --accento-sfondo: #1f3a19;
+    --tela: #24292e;
     color-scheme: dark;
   }
 }
 * { box-sizing: border-box; }
+html { overflow-x: clip; }
 body {
   margin: 0;
-  background: var(--sfondo);
+  position: relative;
+  background: var(--sfondo) var(--tessera-sfondo) 0 0 / 64px 64px;
   color: var(--testo);
   font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 a { color: var(--verde-testo); }
-code { font-family: ui-monospace, Consolas, monospace; font-size: 0.9em; background: var(--accento-sfondo); padding: 0 4px; border-radius: 4px; overflow-wrap: anywhere; }
-.testata { background: var(--superficie); border-bottom: 1px solid var(--bordo); }
+code { font-family: ui-monospace, Consolas, monospace; font-size: 0.9em; background: var(--accento-sfondo); padding: 0 4px; overflow-wrap: anywhere; }
+h1, h2, h3, .bottone, .chip, .stato, .striscia-titolo, .numero b, .scheda .tipo, .sezione-compiti > summary, details summary { font-family: var(--pixel); }
+
+/* ---------- testata: erba sopra, terra sotto ---------- */
+.testata {
+  background: var(--tessera-erba) 0 0 / 64px 24px repeat-x, #866043 var(--tessera-terra) 0 0 / 64px 64px;
+  border-bottom: 4px solid var(--contorno);
+  padding-top: 18px;
+  color: #fff;
+}
 .riga { max-width: 960px; margin: 0 auto; padding: 16px; display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
-h1 { margin: 0; font-size: 1.6rem; }
-h2 { font-size: 1.25rem; margin: 0 0 8px; }
-h3 { font-size: 1rem; margin: 20px 0 8px; }
+h1 { margin: 0; font-size: 2.4rem; line-height: 1.1; letter-spacing: 0.02em; text-shadow: 3px 3px 0 #3f2a1c; }
+h2 { font-size: 1.45rem; margin: 0 0 8px; line-height: 1.2; }
+h3 { font-size: 1.12rem; margin: 20px 0 8px; }
 .sotto, .nota { color: var(--tenue); margin: 0 0 12px; font-size: 0.95rem; }
-main { max-width: 960px; margin: 0 auto; padding: 0 16px; }
-section { background: var(--superficie); border: 1px solid var(--bordo); border-radius: 12px; padding: 16px; margin: 16px 0; }
-.bottone { display: inline-block; background: var(--verde); color: #fff; text-decoration: none; font-weight: 600; padding: 10px 16px; border-radius: 8px; border: 0; cursor: pointer; font-size: 1rem; }
+.testata .sotto { color: #f3e9dc; text-shadow: 1px 1px 0 #3f2a1c; margin: 4px 0 0; }
+.testata .solo-mod .nota { color: #f3e9dc; text-shadow: 1px 1px 0 #3f2a1c; }
+
+/* ---------- riquadri come l'inventario ---------- */
+main { max-width: 960px; margin: 0 auto; padding: 0 16px; position: relative; z-index: 1; }
+section {
+  background: var(--superficie);
+  border: 3px solid var(--contorno);
+  box-shadow: inset 3px 3px 0 var(--luce), inset -3px -3px 0 var(--ombra), 4px 4px 0 rgba(0, 0, 0, 0.25);
+  padding: 18px;
+  margin: 20px 0;
+}
+section > h2 { text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.12); }
+
+/* ---------- pulsanti come il menu di Bedrock ---------- */
+.bottone {
+  display: inline-block; background: var(--verde); color: #fff; text-decoration: none; font-weight: 600;
+  padding: 9px 16px 13px; border: 2px solid var(--contorno); border-radius: 0; cursor: pointer; font-size: 1.05rem; line-height: 1.2;
+  box-shadow: inset 0 -4px 0 var(--verde-scuro), inset 2px 2px 0 rgba(255, 255, 255, 0.28);
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.35);
+}
+.bottone:hover, .bottone:focus-visible { background: #2f7a1c; outline: none; }
+.bottone:active { transform: translateY(2px); box-shadow: inset 0 -2px 0 var(--verde-scuro), inset 2px 2px 0 rgba(255, 255, 255, 0.2); }
+.bottone.secondario {
+  background: var(--grigio-bottone); color: var(--grigio-bottone-testo); text-shadow: none;
+  box-shadow: inset 0 -4px 0 var(--grigio-bottone-ombra), inset 2px 2px 0 rgba(255, 255, 255, 0.45);
+}
+.bottone.secondario:hover, .bottone.secondario:focus-visible { filter: brightness(1.08); }
+.bottone.piccolo { padding: 5px 12px 9px; font-size: 0.95rem; margin-top: 8px; }
 .azioni { display: flex; flex-wrap: wrap; gap: 8px; }
-.etichetta { font-size: 0.8rem; border-radius: 10px; padding: 0 8px; margin-left: 4px; border: 1px solid var(--bordo); color: var(--tenue); white-space: nowrap; }
-.bottone.piccolo { padding: 6px 12px; font-size: 0.9rem; margin-top: 8px; }
-.bottone.secondario { background: transparent; color: var(--verde-testo); border: 2px solid var(--verde); }
+.solo-mod { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
+.solo-mod .nota { margin: 0; }
+.solo-mod .bottone.piccolo { margin-top: 0; }
+@media (max-width: 600px) { .solo-mod { justify-content: flex-start; } h1 { font-size: 2rem; } }
+.etichetta { font-size: 0.8rem; padding: 0 8px; margin-left: 4px; border: 2px solid var(--bordo); color: var(--tenue); white-space: nowrap; }
 [hidden] { display: none !important; }
+
+/* ---------- numeri e barra dell'esperienza ---------- */
 .numeri { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-bottom: 16px; }
-.numero { border: 1px solid var(--bordo); border-radius: 10px; padding: 10px 12px; }
-.numero b { display: block; font-size: 1.5rem; }
+.numero { background: var(--scheda); border: 2px solid var(--contorno); box-shadow: inset 2px 2px 0 var(--luce), inset -2px -2px 0 var(--ombra); padding: 10px 12px; }
+.numero b { display: block; font-size: 1.6rem; line-height: 1.2; }
 .numero span { color: var(--tenue); font-size: 0.9rem; }
-.barra { height: 8px; background: var(--bordo); border-radius: 4px; overflow: hidden; margin-top: 6px; }
-.barra i { display: block; height: 100%; background: var(--verde); }
+.barra { height: 12px; background: #1e1e1f; border: 2px solid #000; margin-top: 6px; overflow: hidden; }
+.barra i { display: block; height: 100%; background: linear-gradient(#b5ff6b 0 30%, #80ff20 30% 70%, #4caf1a 70%); }
+
+/* ---------- compiti ---------- */
 .sezione-compiti { margin-top: 12px; }
-.sezione-compiti > summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+.sezione-compiti > summary { cursor: pointer; font-weight: 600; padding: 6px 0; font-size: 1.05rem; }
 .gruppo { margin: 8px 0 4px; font-weight: 600; color: var(--tenue); font-size: 0.95rem; }
-.compito { display: flex; gap: 10px; padding: 6px 0; border-top: 1px solid var(--bordo); }
+.compito { display: flex; gap: 10px; padding: 6px 0; border-top: 2px solid var(--bordo); }
 .compito:first-child { border-top: 0; }
-.spunta { flex: none; width: 20px; height: 20px; border-radius: 5px; border: 2px solid var(--bordo); margin-top: 2px; display: grid; place-items: center; font-size: 13px; }
-.compito.fatto .spunta { background: var(--verde); border-color: var(--verde); color: #fff; }
+.spunta { flex: none; width: 20px; height: 20px; background: var(--slot); border: 2px solid var(--contorno); margin-top: 2px; display: grid; place-items: center; font-size: 13px; color: #fff; }
+.compito.fatto .spunta { background: var(--verde); }
 .compito.fatto .testo { color: var(--tenue); }
-.chi { display: inline-block; font-size: 0.8rem; background: var(--accento-sfondo); color: var(--verde-testo); border-radius: 10px; padding: 0 8px; margin-left: 6px; }
-.chi.libero { background: transparent; border: 1px dashed var(--bordo); color: var(--tenue); }
+.chi { display: inline-block; font-size: 0.8rem; background: var(--accento-sfondo); color: var(--verde-testo); padding: 0 8px; margin-left: 6px; }
+.chi.libero { background: transparent; border: 2px dashed var(--bordo); color: var(--tenue); }
 .note { margin: 4px 0 0; padding-left: 18px; color: var(--tenue); font-size: 0.9rem; }
 .elenco { list-style: none; margin: 0; padding: 0; }
-.elenco li { padding: 8px 0; border-top: 1px solid var(--bordo); overflow-wrap: anywhere; }
+.elenco li { padding: 8px 0; border-top: 2px solid var(--bordo); overflow-wrap: anywhere; }
 .elenco li:first-child { border-top: 0; }
 .meta { color: var(--tenue); font-size: 0.85rem; }
-.stato { font-size: 0.8rem; font-weight: 600; border-radius: 10px; padding: 0 8px; margin-left: 4px; white-space: nowrap; }
-.stato.ok { color: var(--verde-testo); background: var(--accento-sfondo); }
-.stato.ko { color: var(--rosso); border: 1px solid var(--rosso); }
-.stato.attesa { color: var(--giallo); border: 1px solid var(--giallo); }
+.stato { font-size: 0.85rem; font-weight: 600; padding: 0 8px; margin-left: 4px; white-space: nowrap; }
+.stato.ok { color: var(--verde-testo); background: var(--accento-sfondo); border: 2px solid var(--verde); }
+.stato.ko { color: var(--rosso); border: 2px solid var(--rosso); }
+.stato.attesa { color: var(--giallo); border: 2px solid var(--giallo); }
+
+/* ---------- schede dei contenuti, con la casella dell'inventario ---------- */
 .griglia { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
-.scheda { border: 1px solid var(--bordo); border-radius: 10px; padding: 12px; display: flex; gap: 12px; text-align: left; background: var(--superficie); color: inherit; font: inherit; cursor: pointer; width: 100%; }
-.scheda:hover, .scheda:focus-visible { border-color: var(--verde); outline: none; }
-.scheda img, .scheda .vuoto { width: 48px; height: 48px; image-rendering: pixelated; flex: none; border-radius: 4px; background: var(--tela); }
-.scheda .tipo { font-size: 0.8rem; color: var(--tenue); text-transform: uppercase; letter-spacing: 0.04em; }
+.scheda {
+  border: 2px solid var(--contorno); border-radius: 0; padding: 10px; display: flex; gap: 12px; text-align: left;
+  background: var(--scheda); color: inherit; font: inherit; cursor: pointer; width: 100%;
+  box-shadow: inset 2px 2px 0 var(--luce), inset -2px -2px 0 var(--ombra);
+}
+.scheda:hover, .scheda:focus-visible { outline: 3px solid #fff; outline-offset: -5px; }
+.scheda img, .scheda .vuoto { width: 48px; height: 48px; image-rendering: pixelated; flex: none; background: var(--slot); }
+.scheda .tipo { font-size: 0.85rem; color: var(--tenue); text-transform: uppercase; letter-spacing: 0.04em; }
 .scheda .id { font-size: 0.85rem; color: var(--tenue); overflow-wrap: anywhere; }
 .scheda .corpo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.scheda .mini { position: relative; flex: none; width: 64px; height: 64px; border-radius: 8px; background: var(--tela); display: grid; place-items: center; overflow: hidden; }
+.scheda .mini {
+  position: relative; flex: none; width: 64px; height: 64px; background: var(--slot); display: grid; place-items: center; overflow: hidden;
+  box-shadow: inset 2px 2px 0 #373737, inset -2px -2px 0 #ffffff;
+}
+@media (prefers-color-scheme: dark) { .scheda .mini { box-shadow: inset 2px 2px 0 #000, inset -2px -2px 0 #4a4b4d; } }
 .scheda .mini img { width: 48px; height: 48px; background: none; }
 .scheda .mini.tre-d img { width: 64px; height: 64px; image-rendering: auto; }
-.scheda .fantasma { font-size: 1.6rem; color: var(--tenue); }
+.scheda .fantasma { font-size: 1.6rem; color: #ddd; }
 .problemi { color: var(--rosso); font-size: 0.85rem; }
-.nome-mc { background: #1b0f24; border-radius: 4px; padding: 0 6px; display: inline-block; font-weight: 600; }
-.nome-mc.su-chiaro { background: #ece6da; }
+.nome-mc { background: #1b0f24; color: #fff; padding: 0 6px; display: inline-block; font-weight: 600; border: 2px solid #2a0f5c; }
+.nome-mc.su-chiaro { background: #ece6da; color: #1e1e1f; border-color: #b9b2a5; }
 .filtri { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 8px 0 4px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { font: inherit; font-size: 0.9rem; border: 1px solid var(--bordo); background: var(--superficie); color: var(--testo); border-radius: 16px; padding: 4px 12px; cursor: pointer; }
-.chip[aria-pressed="true"] { background: var(--verde); border-color: var(--verde); color: #fff; }
+.chip {
+  font-size: 0.95rem; border: 2px solid var(--contorno); background: var(--grigio-bottone); color: var(--grigio-bottone-testo); border-radius: 0; padding: 3px 12px 6px; cursor: pointer;
+  box-shadow: inset 0 -3px 0 var(--grigio-bottone-ombra), inset 2px 2px 0 rgba(255, 255, 255, 0.4);
+}
+.chip[aria-pressed="true"] { background: var(--verde); color: #fff; box-shadow: inset 0 -3px 0 var(--verde-scuro), inset 2px 2px 0 rgba(255, 255, 255, 0.25); }
 .cerca { font-size: 0.9rem; color: var(--tenue); }
-.cerca input { font: inherit; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--bordo); background: var(--superficie); color: var(--testo); margin-left: 4px; }
-.mod { border: 0; border-top: 1px solid var(--bordo); border-radius: 0; padding: 12px 0 4px; margin: 12px 0 0; }
+.cerca input, .comandi select, .comandi input {
+  font: inherit; padding: 4px 8px; border-radius: 0; border: 2px solid var(--contorno); background: var(--slot); color: #fff; margin-left: 4px;
+}
+.cerca input::placeholder { color: #d8d8d8; }
+.mod { border: 0; border-top: 3px solid var(--bordo); box-shadow: none; padding: 14px 0 4px; margin: 14px 0 0; background: none; }
 .mod-testa { display: flex; gap: 12px; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; margin-bottom: 8px; }
-.mod-testa h3 { margin: 0; font-size: 1.15rem; }
+.mod-testa h3 { margin: 0; font-size: 1.3rem; }
 .mod-testa .nota { margin: 2px 0 0; }
-.avviso-file { border-left: 3px solid var(--verde); padding-left: 8px; }
-dialog#finestra { width: min(980px, 96vw); max-height: 94vh; border: 1px solid var(--bordo); border-radius: 12px; background: var(--superficie); color: var(--testo); padding: 12px 16px 16px; }
-dialog#finestra::backdrop { background: rgba(0, 0, 0, 0.55); }
+.avviso-file { border-left: 4px solid var(--verde); padding-left: 8px; }
+
+/* ---------- finestra 3D ---------- */
+dialog#finestra {
+  width: min(980px, 96vw); max-height: 94vh; border: 3px solid var(--contorno); border-radius: 0; background: var(--superficie); color: var(--testo); padding: 12px 16px 16px;
+  box-shadow: inset 3px 3px 0 var(--luce), inset -3px -3px 0 var(--ombra);
+}
+dialog#finestra::backdrop { background: rgba(0, 0, 0, 0.6); }
 .finestra-testa { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
-.finestra-testa h2 { margin: 0; font-size: 1.2rem; }
-.chiudi { font: inherit; font-size: 1.2rem; background: none; border: 1px solid var(--bordo); color: var(--testo); border-radius: 8px; width: 40px; height: 40px; cursor: pointer; flex: none; }
+.finestra-testa h2 { margin: 0; font-size: 1.3rem; }
+.chiudi { font: inherit; font-size: 1.2rem; background: var(--grigio-bottone); border: 2px solid var(--contorno); color: var(--grigio-bottone-testo); border-radius: 0; width: 40px; height: 40px; cursor: pointer; flex: none; box-shadow: inset 0 -3px 0 var(--grigio-bottone-ombra); }
 .dettagli { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 12px 0 0; font-size: 0.92rem; }
 .dettagli dt { color: var(--tenue); }
 .dettagli dd { margin: 0; overflow-wrap: anywhere; }
@@ -114,20 +204,54 @@ dialog#finestra::backdrop { background: rgba(0, 0, 0, 0.55); }
 .controlli .no { color: var(--rosso); }
 .visore { display: grid; grid-template-columns: 1fr; gap: 12px; }
 @media (min-width: 760px) { .visore { grid-template-columns: 2fr 1fr; } }
-.tela { position: relative; align-self: start; background: var(--tela); border-radius: 10px; aspect-ratio: 4 / 3; overflow: hidden; touch-action: none; }
+.tela { position: relative; align-self: start; background: var(--tela); border: 2px solid var(--contorno); aspect-ratio: 4 / 3; overflow: hidden; touch-action: none; }
 .tela canvas { width: 100%; height: 100%; display: block; }
 .avviso { position: absolute; inset: auto 0 0 0; margin: 0; padding: 8px 12px; font-size: 0.9rem; color: var(--tenue); }
 .comandi label { display: block; margin-bottom: 10px; font-size: 0.95rem; }
-.comandi select, .comandi input { display: block; width: 100%; margin-top: 4px; font: inherit; padding: 6px; border-radius: 6px; border: 1px solid var(--bordo); background: var(--superficie); color: var(--testo); }
+.comandi select, .comandi input { display: block; width: 100%; margin: 4px 0 0; padding: 6px; }
 details summary { cursor: pointer; font-weight: 600; margin: 4px 0 8px; }
-footer { max-width: 960px; margin: 0 auto; padding: 8px 16px 32px; color: var(--tenue); font-size: 0.9rem; }
-.prototipo { border: 1px dashed var(--bordo); border-radius: 10px; padding: 12px; margin: 0 0 12px; }
+footer { max-width: 960px; margin: 0 auto; padding: 8px 16px 32px; color: #fff; font-size: 0.9rem; position: relative; z-index: 1; text-shadow: 1px 1px 0 #000; }
+footer a { color: #b5ff6b; }
+.prototipo { background: var(--scheda); border: 2px dashed var(--contorno); padding: 12px; margin: 0 0 12px; }
 .prototipo .azioni { margin: 8px 0; }
 .prototipo .scheda { cursor: pointer; }
-.prototipo .scheda:hover { border-color: var(--verde); }
 .prototipo summary { cursor: pointer; font-weight: 600; margin-top: 8px; }
 .visore-rottura { touch-action: none; user-select: none; }
 .prova { list-style: none; margin: 6px 0 0; padding: 0; }
 .prova li { padding: 4px 0; }
 .prova label { display: flex; gap: 8px; align-items: flex-start; }
-.prova input { margin-top: 4px; flex: none; }
+.prova input { margin-top: 4px; flex: none; accent-color: var(--verde); }
+
+/* ---------- adesivi delle mod (sito/adesivi.js) ---------- */
+.adesivi { position: absolute; top: 0; left: 0; width: 100%; height: 0; z-index: 0; }
+.adesivo {
+  --lato: 72px;
+  position: absolute; width: var(--lato); height: var(--lato); padding: 0; border: 0; background: none; cursor: pointer;
+  transform: rotate(var(--giro, 0deg)); transition: transform 0.15s;
+}
+.adesivo img {
+  width: 100%; height: 100%; display: block; image-rendering: pixelated; object-fit: contain;
+  animation: ondeggia 6s ease-in-out var(--ritardo, 0s) infinite;
+  /* bordo bianco che segue la forma del disegno, come uno sticker ritagliato */
+  filter: drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff) drop-shadow(3px 4px 2px rgba(0, 0, 0, 0.4));
+}
+.adesivo.pack img { border: 4px solid #fff; background: #fff; filter: drop-shadow(3px 4px 2px rgba(0, 0, 0, 0.4)); }
+.adesivo:hover, .adesivo:focus-visible { transform: rotate(0deg) scale(1.15); outline: none; z-index: 2; }
+.adesivo:hover img, .adesivo:focus-visible img { animation-play-state: paused; }
+.adesivo:focus-visible img { filter: drop-shadow(3px 0 0 #ffeb3b) drop-shadow(-3px 0 0 #ffeb3b) drop-shadow(0 3px 0 #ffeb3b) drop-shadow(0 -3px 0 #ffeb3b); }
+.adesivo .nuovo {
+  position: absolute; right: -10px; top: -8px; font: 700 0.75rem/1 var(--pixel); color: #3a2a00; background: #ffeb3b;
+  border: 2px solid #3a2a00; padding: 2px 4px 3px; transform: rotate(14deg); white-space: nowrap;
+}
+@keyframes ondeggia {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  50% { transform: rotate(3deg) translateY(-5px); }
+}
+.striscia { max-width: 960px; margin: 0 auto; padding: 12px 16px 0; position: relative; z-index: 1; }
+.striscia-titolo { margin: 0; color: #fff; font-size: 1.05rem; text-shadow: 2px 2px 0 #000; }
+.striscia .fila { display: flex; gap: 22px; overflow-x: auto; overscroll-behavior-x: contain; padding: 14px 10px 16px; scrollbar-width: thin; }
+.striscia .adesivo { position: relative; flex: none; --lato: 76px; }
+@media (prefers-reduced-motion: reduce) {
+  .adesivo img { animation: none; }
+  .bottone:active { transform: none; }
+}
