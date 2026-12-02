@@ -18,18 +18,38 @@ export function casuale(seme) {
 export const semeDelGiorno = (d = new Date()) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
 
 // Voce di un adesivo: { chiave, tipo: "pack" | "contenuto" | "prototipo", nome, texture, mod, data, voce }
-export function scegliAdesivi({ mods = [], contenuti = [], prototipi = [], seme = 1, massimo = 40 } = {}) {
+// Famiglia di un contenuto: la prima parola del nome ("vamp:anello_lapis" -> "anello").
+export const famiglia = (id) => String(id).split(":").pop().split("_")[0];
+// Stesso ordine, ma la stessa famiglia non si ripete di fila: un giro per famiglia (sette bacchette
+// una dopo l'altra sembrano doppioni).
+export function sparpaglia(lista) {
+  const gruppi = new Map();
+  for (const c of lista) {
+    const f = famiglia(c.id);
+    if (!gruppi.has(f)) gruppi.set(f, []);
+    gruppi.get(f).push(c);
+  }
+  const fuori = [];
+  for (let i = 0; fuori.length < lista.length; i++) for (const g of gruppi.values()) if (i < g.length) fuori.push(g[i]);
+  return fuori;
+}
+
+export function scegliAdesivi({ mods = [], contenuti = [], prototipi = [], seme = 1, massimo = 90 } = {}) {
   const rnd = casuale(seme);
   const mescola = (lista) => lista.map((x) => [rnd(), x]).sort((a, b) => a[0] - b[0]).map(([, x]) => x);
   const adatto = (c) => c && c.texture && (c.tipo === "oggetto" || c.tipo === "blocco") && !c.dentro;
+  // Niente doppioni: né lo stesso contenuto né la stessa immagine (impronta = file uguale, da scripts/sito.mjs).
   const visti = new Set();
-  const nuovo = (chiave) => !visti.has(chiave) && visti.add(chiave);
+  const nuovo = (...chiavi) => {
+    if (chiavi.some((k) => visti.has(k))) return false;
+    for (const k of chiavi) visti.add(k);
+    return true;
+  };
+  const unico = (c) => nuovo(c.id, `img:${c.impronta || c.texture}`);
 
   // 1. prototipi e progetti personali: dal più aggiornato
-  const proto = prototipi
-    .filter(adatto)
-    .sort((a, b) => String(b.aggiornato || "").localeCompare(String(a.aggiornato || "")))
-    .filter((c) => nuovo(c.id))
+  const proto = sparpaglia(prototipi.filter(adatto).sort((a, b) => String(b.aggiornato || "").localeCompare(String(a.aggiornato || ""))))
+    .filter(unico)
     .map((c) => ({ chiave: c.id, tipo: "prototipo", nome: c.nome || c.nomeEn || c.id, texture: c.texture, mod: "", data: c.aggiornato || "", voce: c }));
 
   // 2. per ogni mod: l'icona del pack, poi i contenuti dal più recente (a parità di data, a sorte)
@@ -41,9 +61,9 @@ export function scegliAdesivi({ mods = [], contenuti = [], prototipi = [], seme 
       if (!perData.has(k)) perData.set(k, []);
       perData.get(k).push(c);
     }
-    const ordinati = [...perData.keys()].sort().reverse().flatMap((k) => mescola(perData.get(k)));
+    const ordinati = [...perData.keys()].sort().reverse().flatMap((k) => sparpaglia(mescola(perData.get(k))));
     const lista = ordinati
-      .filter((c) => nuovo(c.id))
+      .filter(unico)
       .map((c) => ({ chiave: c.id, tipo: "contenuto", nome: c.nome || c.nomeEn || c.id, texture: c.texture, mod: m.id, data: c.modificato || "", voce: c }));
     if (m.rp && nuovo(`pack:${m.id}`)) lista.unshift({ chiave: `pack:${m.id}`, tipo: "pack", nome: m.nome, texture: `rp/${m.rp}/pack_icon.png`, mod: m.id, data: "", voce: m });
     return lista;
@@ -70,7 +90,7 @@ function etichetta(a) {
 }
 
 function adesivo(a, i, rnd, extra = "") {
-  const giro = ((rnd() * 2 - 1) * 12).toFixed(1);
+  const giro = ((rnd() * 2 - 1) * 10).toFixed(1);
   const ritardo = (rnd() * -6).toFixed(2);
   return `<button type="button" class="adesivo${a.tipo === "pack" ? " pack" : ""}" data-adesivo="${i}" title="${esc(etichetta(a))}"
     style="--giro:${giro}deg;--ritardo:${ritardo}s;${extra}"><img src="${esc(a.texture)}" alt="${esc(a.nome)}" loading="lazy" decoding="async">${
@@ -90,8 +110,8 @@ function disegna() {
   const striscia = document.getElementById("striscia");
   const rnd = casuale(seme + 1);
 
-  // Striscia (telefono e finestre strette): i primi 16, in fila.
-  striscia.querySelector(".fila").innerHTML = scelti.slice(0, 16).map((a, i) => adesivo(a, i, rnd)).join("");
+  // Striscia (telefono e finestre strette): i primi 30, in fila.
+  striscia.querySelector(".fila").innerHTML = scelti.slice(0, 30).map((a, i) => adesivo(a, i, rnd)).join("");
   striscia.hidden = margine >= MARGINE_MINIMO || !scelti.length;
 
   if (margine < MARGINE_MINIMO) {
@@ -100,24 +120,29 @@ function disegna() {
     return;
   }
   document.body.classList.add("con-margini");
-  // Margini: dall'altezza della testata fino in fondo alla pagina, un adesivo ogni 200-300 px, lati alterni.
+  // Margini: dalla testata fino in fondo alla pagina. Adesivi grandi quanto il margine permette;
+  // nei margini larghi (schermi grandi) più colonne per lato. Ogni adesivo va nella colonna più in alto
+  // di un lato; i lati si alternano a coppie (S D D S), così le due mod finiscono su tutti e due i lati.
   const main = document.querySelector("main");
   const inizio = main.offsetTop + 8;
   const fine = main.offsetTop + main.offsetHeight - 80;
-  const lato = Math.min(104, Math.max(56, Math.round(margine * 0.42)));
+  const lato = Math.min(150, Math.max(72, Math.round(margine * 0.68)));
+  const perLato = Math.max(1, Math.min(3, Math.floor((margine - 16) / (lato + 40))));
+  const largaCorsia = (margine - 16) / perLato;
+  const corsie = [];
+  for (const s of [0, 1]) for (let k = 0; k < perLato; k++) corsie.push({ s, k, y: inizio + (s * 0.5 + k * 0.3) * lato });
   const html = [];
-  let y = [inizio, inizio + 130];
   for (let i = 0; i < scelti.length; i++) {
-    const s = i % 2; // 0 sinistra, 1 destra
-    if (y[s] > fine) {
-      if (y[1 - s] > fine) break;
-      continue;
-    }
-    const spazio = margine - lato - 24;
-    const x = 12 + Math.round(rnd() * Math.max(0, spazio - 12));
-    const left = s === 0 ? x : larghezza - margine + 12 + (spazio - x);
-    html.push(adesivo(scelti[i], i, rnd, `left:${left}px;top:${Math.round(y[s])}px;--lato:${lato}px;`));
-    y[s] += 200 + rnd() * 110;
+    const s = [0, 1, 1, 0][i % 4];
+    const libere = corsie.filter((c) => c.s === s && c.y <= fine);
+    const tutte = libere.length ? libere : corsie.filter((c) => c.y <= fine);
+    if (!tutte.length) break;
+    const c = tutte.reduce((m, x) => (x.y < m.y ? x : m));
+    const gioco = Math.max(0, largaCorsia - lato - 24);
+    const x = 12 + c.k * largaCorsia + Math.round(rnd() * gioco);
+    const left = c.s === 0 ? x : larghezza - x - lato;
+    html.push(adesivo(scelti[i], i, rnd, `left:${Math.round(left)}px;top:${Math.round(c.y)}px;--lato:${lato}px;`));
+    c.y += lato * 1.25 + rnd() * lato * 0.6;
   }
   strato.innerHTML = html.join("");
 }

@@ -37,6 +37,8 @@ const contenuti = [
   c("a", "a:freccia", "oggetto", "2026-12-01", { dentro: "a:arco" }),
   c("b", "b:uno", "oggetto", "2026-11-27"),
   c("b", "b:due", "oggetto", "2026-11-27"),
+  c("b", "b:fiala", "oggetto", "2026-01-01", { impronta: "uguale" }),
+  c("b", "b:potere_sangue", "oggetto", "2026-01-01", { impronta: "uguale" }),
 ];
 const proto = [
   { id: "k:katana", tipo: "oggetto", texture: "x/katana.png", aggiornato: "2026-12-01T10:00:00Z" },
@@ -53,6 +55,12 @@ await prova("niente entità, contenuti senza icona o dentro un altro", () => ass
 await prova("stesso giorno, stesso ordine", () => assert.deepEqual(scegliAdesivi({ mods, contenuti, prototipi: proto, seme: 20261202 }).map((a) => a.chiave), chiavi));
 await prova("rispetta il massimo", () => assert.equal(scegliAdesivi({ mods, contenuti, massimo: 3 }).length, 3));
 await prova("nessun doppione", () => assert.equal(new Set(chiavi).size, chiavi.length));
+await prova("la stessa immagine una volta sola", () => assert.equal(chiavi.filter((k) => ["b:fiala", "b:potere_sangue"].includes(k)).length, 1));
+const famiglie = [1, 2, 3, 4].map((n) => c("a", `a:bacchetta_${n}`, "oggetto", "2026-11-26")).concat([1, 2].map((n) => c("a", `a:anello_${n}`, "oggetto", "2026-11-26")));
+await prova("la stessa famiglia non si ripete di fila", () => {
+  const f = scegliAdesivi({ mods: [mods[0]], contenuti: famiglie, seme: 5 }).slice(1).map((a) => a.chiave.split(":")[1].split("_")[0]);
+  for (let k = 1; k < 4; k++) assert.notEqual(f[k], f[k - 1], f.join(" "));
+});
 
 // ---------- 2. il sito vero, nel browser ----------
 console.log("Il sito nel browser:");
@@ -102,9 +110,10 @@ async function pagina(opzioni) {
     const main = document.querySelector("main").getBoundingClientRect();
     const testata = document.querySelector(".testata").getBoundingClientRect();
     const ad = [...document.querySelectorAll("#adesivi .adesivo")].map((a) => a.getBoundingClientRect());
-    return { main: { left: main.left, right: main.right }, fondoTestata: testata.bottom + scrollY, ad: ad.map((r) => ({ left: r.left, right: r.right, top: r.top + scrollY })), striscia: !document.getElementById("striscia").hidden, larga: document.documentElement.scrollWidth > innerWidth };
+    return { main: { left: main.left, right: main.right }, fondoTestata: testata.bottom + scrollY, ad: ad.map((r) => ({ left: r.left, right: r.right, top: r.top + scrollY })), img: [...document.querySelectorAll("#adesivi img")].map((i) => i.getAttribute("src")), lato: document.querySelector("#adesivi .adesivo")?.offsetWidth || 0, striscia: !document.getElementById("striscia").hidden, larga: document.documentElement.scrollWidth > innerWidth };
   });
-  await prova("PC: almeno 8 adesivi nei margini", () => assert.ok(misure.ad.length >= 8, `sono ${misure.ad.length}`));
+  await prova("PC: almeno 30 adesivi nei margini, grandi almeno 100 px", () => assert.ok(misure.ad.length >= 30 && misure.lato >= 100, `sono ${misure.ad.length}, lato ${misure.lato}`));
+  await prova("PC: nessuna immagine ripetuta", () => assert.equal(new Set(misure.img).size, misure.img.length));
   await prova("PC: nessun adesivo sopra il testo", () => assert.ok(misure.ad.every((r) => r.right <= misure.main.left || r.left >= misure.main.right)));
   await prova("PC: nessun adesivo sopra la testata", () => assert.ok(misure.ad.every((r) => r.top >= misure.fondoTestata)));
   await prova("PC: adesivi su tutti e due i lati", () => assert.ok(misure.ad.some((r) => r.right <= misure.main.left) && misure.ad.some((r) => r.left >= misure.main.right)));
@@ -132,7 +141,7 @@ async function pagina(opzioni) {
     neiMargini: document.querySelectorAll("#adesivi .adesivo").length,
     larga: document.documentElement.scrollWidth > innerWidth,
   }));
-  await prova("Telefono: striscia \"Ultime novità\" con almeno 8 adesivi", () => assert.ok(m.striscia && m.nellaStriscia >= 8, JSON.stringify(m)));
+  await prova("Telefono: striscia \"Ultime novità\" con almeno 20 adesivi", () => assert.ok(m.striscia && m.nellaStriscia >= 20, JSON.stringify(m)));
   await prova("Telefono: niente adesivi nei margini", () => assert.equal(m.neiMargini, 0));
   await prova("Telefono: la pagina non scorre di lato", () => assert.ok(!m.larga));
   await p.screenshot({ path: path.join(foto, "telefono.png") });
