@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import http from "node:http";
 import { execSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { leggiContenuti } from "./sito-contenuti.mjs";
 
@@ -79,6 +80,11 @@ async function costruisci() {
   const { mods, contenuti, suoni } = await leggiContenuti(root, addon);
   const versione = mods[0]?.versione || "";
   for (const m of mods) fs.cpSync(path.join(addon, "resource_packs", m.rp), path.join(out, "rp", m.rp), { recursive: true });
+  // Impronta dell'immagine: due contenuti con la stessa icona non diventano due adesivi uguali (sito/adesivi.js).
+  for (const c of contenuti) {
+    const file = c.texture && path.join(out, c.texture);
+    if (file && fs.existsSync(file)) c.impronta = createHash("sha1").update(fs.readFileSync(file)).digest("hex").slice(0, 12);
+  }
   const dati = {
     repo: REPO,
     generato: new Date().toISOString(),
