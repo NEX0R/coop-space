@@ -1,7 +1,7 @@
 {
   "format_version": 2,
   "header": {
-    "name": "Golem Operai 1.0.0 §6(RP)",
+    "name": "Golem Operai 1.0.0 \u00a76(RP)",
     "description": "pack.description",
     "uuid": "b6361bcd-fbbf-4153-a3fd-82306959db3b",
     "version": [
@@ -19,16 +19,6 @@
     {
       "type": "resources",
       "uuid": "4d93b8aa-7c83-4c2c-ba14-df8d97fb3818",
-      "version": [
-        1,
-        0,
-        0
-      ]
-    }
-  ],
-  "dependencies": [
-    {
-      "uuid": "b6763386-53e9-46ea-9967-95a6a9360b0c",
       "version": [
         1,
         0,

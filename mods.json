@@ -29,12 +29,15 @@
     {
       "id": "golem_operai",
       "nome": "Golem Operai",
-      "descrizione": "pack.description",
+      "descrizione": "Il golem di rame diventa operaio con un attrezzo: boscaiolo, minatore, spalatore, contadino e guardia, con la cassa di rame e la guida.",
       "behavior_pack": "golem_operai_bp",
       "resource_pack": "golem_operai_rp",
       "file": "golem-operai.mcaddon",
       "autori": [
         "Jowa"
+      ],
+      "importata": [
+        "907b323"
       ]
     }
   ],
