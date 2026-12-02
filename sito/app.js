@@ -69,13 +69,16 @@ function mostraCompiti(sezioni) {
 }
 
 // ---------- GitHub in diretta (con 3 minuti di cache: GitHub concede 60 richieste l'ora) ----------
-async function github(percorso) {
-  const chiave = "gh:" + percorso;
+// fresco: salta la cache (lo usa l'aggiornamento in diretta); chiave: per legare la cache a un commit preciso.
+const limite = { resta: null, reset: 0 }; // letture rimaste a questa connessione, e quando si azzerano
+async function github(percorso, { fresco = false, chiave = "gh:" + percorso } = {}) {
   try {
     const c = JSON.parse(localStorage.getItem(chiave) || "null");
-    if (c && Date.now() - c.t < 180000) return c.d;
+    if (!fresco && c && Date.now() - c.t < 180000) return c.d;
   } catch {}
   const r = await fetch("https://api.github.com/" + percorso, { headers: { Accept: "application/vnd.github+json" } });
+  const resta = r.headers.get("x-ratelimit-remaining");
+  if (resta !== null) Object.assign(limite, { resta: Number(resta), reset: Number(r.headers.get("x-ratelimit-reset")) * 1000 });
   if (!r.ok) throw new Error(r.status === 403 ? "troppe richieste a GitHub, riprova tra un po'" : "GitHub ha risposto " + r.status);
   const d = await r.json();
   try {
@@ -129,10 +132,10 @@ function pulsantiMod(base, file, classe) {
     .join(" ");
 }
 
-async function mostraGitHub(repo) {
+async function mostraGitHub(repo, fresco = false) {
   mostraRichieste(repo);
   try {
-    const prs = await github(`repos/${repo}/pulls?state=open&per_page=30`);
+    const prs = await github(`repos/${repo}/pulls?state=open&per_page=30`, { fresco });
     // Fuori dall'if: serve anche ai prototipi più sotto (prima era dentro l'else e i prototipi davano errore).
     let anteprime = new Map();
     if (!prs.length) {
@@ -147,7 +150,7 @@ async function mostraGitHub(repo) {
               .catch(() => null)
           )
         ),
-        github(`repos/${repo}/releases?per_page=100`)
+        github(`repos/${repo}/releases?per_page=100`, { fresco })
           .then((r) => {
             for (const x of r) FILE_RELEASE.set(x.tag_name, (x.assets || []).map((a) => a.name));
             return new Map(r.map((x) => [x.tag_name, versioneDa(x.name)]));
@@ -175,7 +178,7 @@ async function mostraGitHub(repo) {
           .join("") +
         "</ul>";
     }
-    mostraPrototipi(repo, prs, anteprime);
+    await mostraPrototipi(repo, prs, anteprime);
   } catch (e) {
     $("pr").innerHTML = `<p class="nota">Non riesco a leggere GitHub: ${esc(e.message)}.</p>`;
     $("prototipi").innerHTML = `<p class="nota">Non riesco a leggere GitHub: ${esc(e.message)}.</p>`;
@@ -237,7 +240,7 @@ async function contenutiDellaProposta(repo, p) {
   // Una mod importata può avere più di 100 file (Katana 146): si leggono fino a 3 pagine.
   const files = [];
   for (let pagina = 1; pagina <= 3; pagina++) {
-    const parte = await github(`repos/${repo}/pulls/${p.number}/files?per_page=100&page=${pagina}`);
+    const parte = await github(`repos/${repo}/pulls/${p.number}/files?per_page=100&page=${pagina}`, { chiave: `gh:files:${p.head.sha}:${pagina}` });
     files.push(...parte);
     if (parte.length < 100) break;
   }
@@ -327,6 +330,9 @@ async function disegnaProposte(dove, repo, proposte, anteprime, modelliPrototipo
     return;
   }
   const contenuti = await Promise.all(proposte.map((p) => contenutiDellaProposta(repo, p).catch(() => null)));
+  // Le spunte già messe in "Come provarlo" restano anche quando la sezione si aggiorna in diretta.
+  const voce = (i) => i.closest("[data-pr]").dataset.pr + "|" + i.parentElement.textContent.trim();
+  const spuntate = new Set([...document.querySelectorAll("#prototipi [data-pr] input:checked")].map(voce));
   const visti = new Set(); // se due proposte portano lo stesso contenuto, si mostra nella più recente
   dove.innerHTML = proposte
     .map((p, i) => {
@@ -339,7 +345,7 @@ async function disegnaProposte(dove, repo, proposte, anteprime, modelliPrototipo
       const inCorso = /^in corso/i.test(p.title);
       const autore = personale(p);
       const pronta = anteprime.has(`anteprima-pr-${p.number}`);
-      return `<article class="prototipo">
+      return `<article class="prototipo" data-pr="${p.number}">
         <div><a href="${esc(p.html_url)}" target="_blank" rel="noopener"><strong>#${p.number} ${esc(p.title)}</strong></a>
           <span class="stato attesa">${autore !== null ? "progetto personale" : inCorso ? "in lavorazione" : "da provare"}</span></div>
         <div class="meta">di ${esc(autore || p.user.login)} · aggiornato ${fa(p.updated_at)}${pronta ? ` · versione ${esc(anteprime.get(`anteprima-pr-${p.number}`) || "?")}` : ""}</div>
@@ -376,6 +382,7 @@ async function disegnaProposte(dove, repo, proposte, anteprime, modelliPrototipo
       </article>`;
     })
     .join("");
+  for (const i of document.querySelectorAll("#prototipi [data-pr] input")) i.checked = spuntate.has(voce(i));
 }
 
 // ---------- contenuti, divisi per mod ----------
@@ -737,6 +744,47 @@ async function avvio() {
         .join(" · ");
   mostraCompiti(dati.compiti);
   preparaVisore();
-  mostraGitHub(dati.repo);
+  await mostraGitHub(dati.repo);
+  diretta(dati.repo);
+}
+
+// ---------- in diretta ----------
+// Ogni 2 minuti, se la pagina è in vista, una sola lettura: gli ultimi lavori di GitHub Actions. Quando uno
+// finisce (anteprima pubblicata, proposta aperta o cambiata, fusione) si rileggono proposte e prototipi.
+// Così chi carica un passo lo vede il gruppo in 2-4 minuti, restando nelle 60 letture l'ora di GitHub.
+const OGNI = 120000;
+function diretta(repo) {
+  const aperta = Date.now();
+  let firma = null;
+  let ultimo = 0;
+  const ora = (t) => new Date(t).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+  const scrivi = (testo) => document.querySelectorAll(".diretta").forEach((e) => (e.textContent = testo));
+  async function controlla() {
+    if (document.visibilityState !== "visible") return;
+    if (limite.resta !== null && limite.resta < 15 && Date.now() < limite.reset)
+      return scrivi(`Aggiornamento in diretta in pausa fino alle ${ora(limite.reset)}: GitHub concede 60 letture l'ora.`);
+    ultimo = Date.now();
+    try {
+      const r = await github(`repos/${repo}/actions/runs?per_page=10`, { fresco: true });
+      const finiti = (r.workflow_runs || []).filter((w) => w.status === "completed");
+      const recente = finiti.reduce((a, w) => (!a || w.updated_at > a.updated_at ? w : a), null);
+      const nuova = recente ? `${recente.id}:${recente.updated_at}` : "";
+      if (firma !== null && nuova !== firma) {
+        await mostraGitHub(repo, true);
+        // Il sito stesso è stato ripubblicato (una proposta è entrata nella versione stabile): serve ricaricare.
+        if (finiti.some((w) => w.name === "Sito del team" && w.head_branch === "main" && w.event !== "pull_request" && Date.parse(w.updated_at) > aperta))
+          $("ricarica").hidden = false;
+      }
+      firma = nuova;
+      scrivi(`In diretta: controllo ogni 2 minuti, ultimo alle ${ora(ultimo)}.`);
+    } catch (e) {
+      scrivi(`Aggiornamento in diretta non riuscito alle ${ora(ultimo)} (${e.message}): riprovo tra 2 minuti.`);
+    }
+  }
+  controlla();
+  setInterval(controlla, OGNI);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && Date.now() - ultimo > OGNI) controlla();
+  });
 }
 avvio();

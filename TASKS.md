@@ -35,6 +35,7 @@ Si fanno in ordine. Le istruzioni passo per passo sono in `README.md`, sezione "
 
 ## Fatto
 
+- [x] Sito in diretta: proposte e prototipi si aggiornano da soli mentre la pagina è aperta (un controllo ogni 2 minuti, solo con la pagina in vista; pausa automatica vicino al limite di 60 letture l'ora di GitHub). Le spunte di "Come provarlo" restano; quando una proposta entra nella versione stabile compare l'invito a ricaricare. **Chi:** Nexor
 - [x] Lavoro di gruppo in tempo reale: gli assistenti caricano ogni passo che funziona (il gruppo lo vede nel sito in circa 2 minuti) e possono lavorare in due sulla stessa proposta, dividendosi i file e avvisandosi con WhatsIApp, invece di rifare la stessa cosa. **Chi:** Nexor
 - [x] Sito in stile Minecraft: testata con erba e terra, riquadri come l'inventario, pulsanti come il menu di Bedrock, carattere a pixel nei titoli, sfondo di pietra (chiaro) o ardesia profonda (scuro). Adesivi con le icone vere delle mod (bacchette, anelli, icone dei pack, prototipi come la Katana con "nuovo!") nei margini del PC o nella striscia "Ultime novità" del telefono, scelti dalle ultime modifiche e alternando le mod; toccandoli si apre il visore 3D. Prova: `npm run prova-sito` (Chrome automatico, PC e telefono). **Chi:** Nexor
 - [x] Sito: pulsanti "Solo <mod>" in cima (uno per ogni mod dell'ultima versione, non per oggetto: oggi Coop Space e Sangue Immortale) e in ogni anteprima, progetti personali compresi (la Katana di Jowa ha "Solo Katana"). Una mod nuova in `mods.json` ha il suo pulsante da sola. **Chi:** Nexor
