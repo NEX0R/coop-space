@@ -1,5 +1,6 @@
 // Pagina del team: legge dati.json (creato da scripts/sito.mjs a ogni modifica su main)
 // e chiede a GitHub, in diretta, le pull request aperte e le ultime modifiche.
+import { preparaAdesivi, aggiungiPrototipi } from "./adesivi.js";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 // Markdown minimo e sicuro: `codice`, **grassetto**, [testo](https://...)
@@ -305,8 +306,7 @@ async function mostraPrototipi(repo, prs, anteprime) {
     const scheda = e.target.closest("[data-prototipo]");
     if (!scheda) return;
     const c = modelliPrototipo[Number(scheda.dataset.prototipo)];
-    if (!c || !c.texture || !["blocco", "oggetto"].includes(c.tipo)) return; // le entità dei prototipi non hanno ancora il modello qui
-    apriContenuto({ ...c, prototipo: true, facce: { "*": c.texture }, attrezzi: [], controlli: [] });
+    apriPrototipo(modelliPrototipo[Number(scheda.dataset.prototipo)]);
   };
   $("prototipi").onclick = apri;
   $("personali").onclick = apri;
@@ -314,6 +314,11 @@ async function mostraPrototipi(repo, prs, anteprime) {
     disegnaProposte($("prototipi"), repo, proposte, anteprime, modelliPrototipo, "Nessun prototipo da provare, per ora."),
     disegnaProposte($("personali"), repo, personali, anteprime, modelliPrototipo, "Nessun progetto personale, per ora."),
   ]);
+  aggiungiPrototipi(modelliPrototipo);
+}
+function apriPrototipo(c) {
+  if (!c || !c.texture || !["blocco", "oggetto"].includes(c.tipo)) return; // le entità dei prototipi non hanno ancora il modello qui
+  apriContenuto({ ...c, prototipo: true, facce: { "*": c.texture }, attrezzi: [], controlli: [] });
 }
 
 async function disegnaProposte(dove, repo, proposte, anteprime, modelliPrototipo, vuoto) {
@@ -350,7 +355,7 @@ async function disegnaProposte(dove, repo, proposte, anteprime, modelliPrototipo
               ? `<div class="griglia">${lista
                   .map(
                     (c) => {
-                      const indice = modelliPrototipo.push(c) - 1;
+                      const indice = modelliPrototipo.push(Object.assign(c, { aggiornato: p.updated_at })) - 1;
                       return `<button class="scheda" type="button" data-prototipo="${indice}">
                 ${c.texture ? `<img src="${esc(c.texture)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'vuoto'}))">` : '<span class="vuoto"></span>'}
                 <span><span class="tipo">${TIPI[c.tipo] || c.tipo} · prototipo</span><br><strong>${esc(c.nome || c.nomeEn || c.id)}</strong>
@@ -689,6 +694,14 @@ async function avvio() {
     return;
   }
   mostraContenuti(dati);
+  // Adesivi: un contenuto apre il visore 3D, l'icona di una mod porta ai suoi contenuti.
+  preparaAdesivi(dati, (a) => {
+    if (a.tipo === "prototipo") return apriPrototipo(a.voce);
+    if (a.tipo === "contenuto") return apriContenuto(a.voce);
+    filtro.mod = a.mod;
+    applicaFiltri();
+    $("t-contenuti").scrollIntoView({ behavior: "smooth" });
+  });
   $("scarica").href = dati.download;
   $("scarica").textContent = "Add-on completo";
   $("mondo").href = dati.download.replace("coop-space.mcaddon", "coop-space-mondo-prova.mcworld");
