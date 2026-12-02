@@ -1,5 +1,6 @@
 // Pagina del team: legge dati.json (creato da scripts/sito.mjs a ogni modifica su main)
 // e chiede a GitHub, in diretta, le pull request aperte e le ultime modifiche.
+import { preparaAdesivi, aggiungiPrototipi } from "./adesivi.js";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 // Markdown minimo e sicuro: `codice`, **grassetto**, [testo](https://...)
@@ -106,6 +107,31 @@ async function mostraRichieste(repo) {
   }
 }
 
+// File di ogni release (tag -> nomi dei file), per i pulsanti "Solo <mod>" delle anteprime.
+const FILE_RELEASE = new Map();
+const COMPLETO = "coop-space.mcaddon";
+
+// Nome da mostrare per un .mcaddon: quello di mods.json; se la mod non c'è ancora in main
+// (per esempio il progetto personale di qualcuno) si ricava dal file: katana.mcaddon -> "Katana".
+function nomeDaFile(file) {
+  const m = (DATI?.mods || []).find((x) => x.file === file);
+  if (m) return m.nome;
+  const s = file.replace(/.mcaddon$/, "").replace(/[-_]+/g, " ");
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+// Un pulsante "Solo <mod>" per ogni .mcaddon della release, tranne l'add-on completo.
+// Uno per mod (npm run package ne crea uno per ogni mod di mods.json), mai uno per oggetto.
+function pulsantiMod(base, file, classe) {
+  const ordine = (DATI?.mods || []).map((m) => m.file);
+  const pos = (f) => (ordine.includes(f) ? ordine.indexOf(f) : ordine.length);
+  return file
+    .filter((f) => f.endsWith(".mcaddon") && f !== COMPLETO)
+    .sort((a, b) => pos(a) - pos(b) || a.localeCompare(b))
+    .map((f) => `<a class="${classe}" href="${base}/${esc(f)}" title="Solo questa mod, per i tuoi mondi: poi attivala nei Pacchetti comportamento">Solo ${esc(nomeDaFile(f))}</a>`)
+    .join(" ");
+}
+
 async function mostraGitHub(repo, fresco = false) {
   mostraRichieste(repo);
   try {
@@ -125,7 +151,10 @@ async function mostraGitHub(repo, fresco = false) {
           )
         ),
         github(`repos/${repo}/releases?per_page=100`, { fresco })
-          .then((r) => new Map(r.map((x) => [x.tag_name, versioneDa(x.name)])))
+          .then((r) => {
+            for (const x of r) FILE_RELEASE.set(x.tag_name, (x.assets || []).map((a) => a.name));
+            return new Map(r.map((x) => [x.tag_name, versioneDa(x.name)]));
+          })
           .catch(() => new Map()),
       ]);
       $("pr").innerHTML =
@@ -280,8 +309,7 @@ async function mostraPrototipi(repo, prs, anteprime) {
     const scheda = e.target.closest("[data-prototipo]");
     if (!scheda) return;
     const c = modelliPrototipo[Number(scheda.dataset.prototipo)];
-    if (!c || !c.texture || !["blocco", "oggetto"].includes(c.tipo)) return; // le entità dei prototipi non hanno ancora il modello qui
-    apriContenuto({ ...c, prototipo: true, facce: { "*": c.texture }, attrezzi: [], controlli: [] });
+    apriPrototipo(modelliPrototipo[Number(scheda.dataset.prototipo)]);
   };
   $("prototipi").onclick = apri;
   $("personali").onclick = apri;
@@ -289,6 +317,11 @@ async function mostraPrototipi(repo, prs, anteprime) {
     disegnaProposte($("prototipi"), repo, proposte, anteprime, modelliPrototipo, "Nessun prototipo da provare, per ora."),
     disegnaProposte($("personali"), repo, personali, anteprime, modelliPrototipo, "Nessun progetto personale, per ora."),
   ]);
+  aggiungiPrototipi(modelliPrototipo);
+}
+function apriPrototipo(c) {
+  if (!c || !c.texture || !["blocco", "oggetto"].includes(c.tipo)) return; // le entità dei prototipi non hanno ancora il modello qui
+  apriContenuto({ ...c, prototipo: true, facce: { "*": c.texture }, attrezzi: [], controlli: [] });
 }
 
 async function disegnaProposte(dove, repo, proposte, anteprime, modelliPrototipo, vuoto) {
@@ -318,7 +351,7 @@ async function disegnaProposte(dove, repo, proposte, anteprime, modelliPrototipo
         <div class="meta">di ${esc(autore || p.user.login)} · aggiornato ${fa(p.updated_at)}${pronta ? ` · versione ${esc(anteprime.get(`anteprima-pr-${p.number}`) || "?")}` : ""}</div>
         ${
           pronta
-            ? `<p class="azioni"><a class="stato ok" href="${base}/coop-space-mondo-prova.mcworld">Mondo di prova</a> <a class="stato ok" href="${base}/coop-space.mcaddon">Add-on</a></p>`
+            ? `<p class="azioni"><a class="stato ok" href="${base}/coop-space-mondo-prova.mcworld">Mondo di prova</a> <a class="stato ok" href="${base}/coop-space.mcaddon">Add-on completo</a> ${pulsantiMod(base, FILE_RELEASE.get(`anteprima-pr-${p.number}`) || [], "stato ok")}</p>`
             : '<p class="nota">Mondo di prova non ancora pronto: arriva pochi minuti dopo l\'ultimo caricamento, se il progetto cambia l\'add-on.</p>'
         }
         ${
@@ -328,7 +361,7 @@ async function disegnaProposte(dove, repo, proposte, anteprime, modelliPrototipo
               ? `<div class="griglia">${lista
                   .map(
                     (c) => {
-                      const indice = modelliPrototipo.push(c) - 1;
+                      const indice = modelliPrototipo.push(Object.assign(c, { aggiornato: p.updated_at })) - 1;
                       return `<button class="scheda" type="button" data-prototipo="${indice}">
                 ${c.texture ? `<img src="${esc(c.texture)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'vuoto'}))">` : '<span class="vuoto"></span>'}
                 <span><span class="tipo">${TIPI[c.tipo] || c.tipo} · prototipo</span><br><strong>${esc(c.nome || c.nomeEn || c.id)}</strong>
@@ -668,6 +701,14 @@ async function avvio() {
     return;
   }
   mostraContenuti(dati);
+  // Adesivi: un contenuto apre il visore 3D, l'icona di una mod porta ai suoi contenuti.
+  preparaAdesivi(dati, (a) => {
+    if (a.tipo === "prototipo") return apriPrototipo(a.voce);
+    if (a.tipo === "contenuto") return apriContenuto(a.voce);
+    filtro.mod = a.mod;
+    applicaFiltri();
+    $("t-contenuti").scrollIntoView({ behavior: "smooth" });
+  });
   $("scarica").href = dati.download;
   $("scarica").textContent = "Add-on completo";
   $("mondo").href = dati.download.replace("coop-space.mcaddon", "coop-space-mondo-prova.mcworld");
@@ -686,6 +727,12 @@ async function avvio() {
       const perMod = [...document.querySelectorAll("#contenuti [data-file]")];
       for (const a of perMod) a.hidden = !a.dataset.file || !file.has(a.dataset.file);
       $("avviso-file").hidden = !perMod.some((a) => !a.hidden);
+      // In cima: un pulsante per ogni mod dell'ultima versione (anche quelle appena unite, come la Katana).
+      const solo = pulsantiMod(`https://github.com/${dati.repo}/releases/download/ultima-versione`, [...file], "bottone secondario piccolo");
+      if (solo) {
+        $("solo-mod").innerHTML = '<span class="nota">Una mod sola:</span> ' + solo;
+        $("solo-mod").hidden = false;
+      }
     })
     .catch(() => {});
   $("piede").textContent = `Aggiornato dal commit ${dati.commit || "?"}${dati.dataCommit ? ", " + fa(dati.dataCommit) : ""}. Si aggiorna da solo a ogni modifica su main.`;
