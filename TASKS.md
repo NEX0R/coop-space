@@ -33,6 +33,8 @@ Si fanno in ordine. Le istruzioni passo per passo sono in `README.md`, sezione "
 
 ## In corso
 
+- [ ] Sito in stile Minecraft: riquadri tipo inventario, pulsanti del menu, adesivi delle mod nei margini scelti dalle ultime modifiche **Chi:** Nexor
+
 ## Fatto
 
 - [x] Sito: pulsanti "Solo <mod>" in cima (uno per ogni mod dell'ultima versione, non per oggetto: oggi Coop Space e Sangue Immortale) e in ogni anteprima, progetti personali compresi (la Katana di Jowa ha "Solo Katana"). Una mod nuova in `mods.json` ha il suo pulsante da sola. **Chi:** Nexor
