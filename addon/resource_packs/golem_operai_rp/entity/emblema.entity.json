@@ -1,0 +1,24 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "operai:emblema",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "ascia": "textures/entity/operai/emblema_ascia",
+    "piccone": "textures/entity/operai/emblema_piccone",
+    "pala": "textures/entity/operai/emblema_pala",
+    "zappa": "textures/entity/operai/emblema_zappa",
+    "spada": "textures/entity/operai/emblema_spada"
+   },
+   "geometry": {
+    "default": "geometry.operai.emblema"
+   },
+   "render_controllers": [
+    "controller.render.operai.emblema"
+   ]
+  }
+ }
+}

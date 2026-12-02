@@ -8,7 +8,9 @@
       "behavior_pack": "coop_space_bp",
       "resource_pack": "coop_space_rp",
       "file": "coop-space-solo.mcaddon",
-      "autori": ["Nexor"]
+      "autori": [
+        "Nexor"
+      ]
     },
     {
       "id": "sangue_immortale",
@@ -17,23 +19,142 @@
       "behavior_pack": "sangue_immortale_bp",
       "resource_pack": "sangue_immortale_rp",
       "file": "sangue-immortale.mcaddon",
-      "autori": ["Jowa"],
-      "importata": ["0b972c6"]
+      "autori": [
+        "Jowa"
+      ],
+      "importata": [
+        "0b972c6"
+      ]
+    },
+    {
+      "id": "golem_operai",
+      "nome": "Golem Operai",
+      "descrizione": "pack.description",
+      "behavior_pack": "golem_operai_bp",
+      "resource_pack": "golem_operai_rp",
+      "file": "golem-operai.mcaddon",
+      "autori": [
+        "Jowa"
+      ]
     }
   ],
   "anteprime": {
-    "vamp:anello_lapis": { "blocco": "vamp:altare", "stati": { "vamp:offerta": 1 }, "ossa": ["anello"] },
-    "vamp:vino_rito": { "blocco": "vamp:altare", "stati": { "vamp:offerta": 2 }, "ossa": ["calice"] },
-    "vamp:pugnale_cenere": { "blocco": "vamp:altare", "stati": { "vamp:offerta": 3 }, "ossa": ["pugnale"] },
-    "vamp:anello_diurno": { "blocco": "vamp:altare", "stati": { "vamp:offerta": 4 }, "ossa": ["anello"] },
-    "vamp:vino_immortalita": { "blocco": "vamp:altare", "stati": { "vamp:offerta": 5 }, "ossa": ["calice"] },
-    "vamp:pugnale": { "blocco": "vamp:altare", "stati": { "vamp:offerta": 6 }, "ossa": ["pugnale"] },
-    "vamp:lega_argento": { "blocco": "vamp:altare", "stati": { "vamp:offerta": 7 }, "ossa": ["lingotto"] },
-    "vamp:argento": { "blocco": "vamp:altare", "stati": { "vamp:offerta": 8 }, "ossa": ["lingotto"] },
-    "vamp:paletto_argento": { "blocco": "vamp:altare", "stati": { "vamp:offerta": 11 }, "ossa": ["paletto"] },
-    "vamp:paletto_argento_quercia": { "blocco": "vamp:altare", "stati": { "vamp:offerta": 12 }, "ossa": ["paletto"] },
-    "vamp:sangue_cacciatore": { "blocco": "vamp:altare", "stati": { "vamp:offerta": 13 }, "ossa": ["calice"] },
-    "vamp:anello_ametista": { "blocco": "vamp:altare", "stati": { "vamp:offerta": 14 }, "ossa": ["anello"] },
-    "vamp:anello_varco": { "blocco": "vamp:altare", "stati": { "vamp:offerta": 15 }, "ossa": ["anello"] }
+    "vamp:anello_lapis": {
+      "blocco": "vamp:altare",
+      "stati": {
+        "vamp:offerta": 1
+      },
+      "ossa": [
+        "anello"
+      ]
+    },
+    "vamp:vino_rito": {
+      "blocco": "vamp:altare",
+      "stati": {
+        "vamp:offerta": 2
+      },
+      "ossa": [
+        "calice"
+      ]
+    },
+    "vamp:pugnale_cenere": {
+      "blocco": "vamp:altare",
+      "stati": {
+        "vamp:offerta": 3
+      },
+      "ossa": [
+        "pugnale"
+      ]
+    },
+    "vamp:anello_diurno": {
+      "blocco": "vamp:altare",
+      "stati": {
+        "vamp:offerta": 4
+      },
+      "ossa": [
+        "anello"
+      ]
+    },
+    "vamp:vino_immortalita": {
+      "blocco": "vamp:altare",
+      "stati": {
+        "vamp:offerta": 5
+      },
+      "ossa": [
+        "calice"
+      ]
+    },
+    "vamp:pugnale": {
+      "blocco": "vamp:altare",
+      "stati": {
+        "vamp:offerta": 6
+      },
+      "ossa": [
+        "pugnale"
+      ]
+    },
+    "vamp:lega_argento": {
+      "blocco": "vamp:altare",
+      "stati": {
+        "vamp:offerta": 7
+      },
+      "ossa": [
+        "lingotto"
+      ]
+    },
+    "vamp:argento": {
+      "blocco": "vamp:altare",
+      "stati": {
+        "vamp:offerta": 8
+      },
+      "ossa": [
+        "lingotto"
+      ]
+    },
+    "vamp:paletto_argento": {
+      "blocco": "vamp:altare",
+      "stati": {
+        "vamp:offerta": 11
+      },
+      "ossa": [
+        "paletto"
+      ]
+    },
+    "vamp:paletto_argento_quercia": {
+      "blocco": "vamp:altare",
+      "stati": {
+        "vamp:offerta": 12
+      },
+      "ossa": [
+        "paletto"
+      ]
+    },
+    "vamp:sangue_cacciatore": {
+      "blocco": "vamp:altare",
+      "stati": {
+        "vamp:offerta": 13
+      },
+      "ossa": [
+        "calice"
+      ]
+    },
+    "vamp:anello_ametista": {
+      "blocco": "vamp:altare",
+      "stati": {
+        "vamp:offerta": 14
+      },
+      "ossa": [
+        "anello"
+      ]
+    },
+    "vamp:anello_varco": {
+      "blocco": "vamp:altare",
+      "stati": {
+        "vamp:offerta": 15
+      },
+      "ossa": [
+        "anello"
+      ]
+    }
   }
 }

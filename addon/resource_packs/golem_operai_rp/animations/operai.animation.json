@@ -1,0 +1,30 @@
+{
+ "format_version": "1.10.0",
+ "animations": {
+  "animation.operai.colpo": {
+   "loop": true,
+   "animation_length": 0.35,
+   "bones": {
+    "right_arm": {
+     "rotation": {
+      "0.0": [
+       0,
+       0,
+       0
+      ],
+      "0.12": [
+       -120,
+       0,
+       10
+      ],
+      "0.35": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  }
+ }
+}

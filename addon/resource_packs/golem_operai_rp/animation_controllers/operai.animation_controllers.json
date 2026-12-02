@@ -1,0 +1,98 @@
+{
+ "format_version": "1.10.0",
+ "animation_controllers": {
+  "controller.animation.operai.cammina": {
+   "initial_state": "default",
+   "states": {
+    "default": {
+     "animations": [
+      {
+       "walk_holding_item": "v.walking"
+      },
+      "hold_item"
+     ],
+     "blend_transition": 0.2
+    }
+   }
+  },
+  "controller.animation.operai.azione": {
+   "initial_state": "niente",
+   "states": {
+    "niente": {
+     "transitions": [
+      {
+       "metti": "v.azione == 1"
+      },
+      {
+       "prendi": "v.azione == 2"
+      },
+      {
+       "metti_no": "v.azione == 3"
+      },
+      {
+       "prendi_no": "v.azione == 4"
+      },
+      {
+       "colpo": "v.azione == 5"
+      }
+     ],
+     "blend_transition": 0.2
+    },
+    "metti": {
+     "animations": [
+      "put_item"
+     ],
+     "transitions": [
+      {
+       "niente": "v.azione != 1"
+      }
+     ],
+     "blend_transition": 0.2
+    },
+    "prendi": {
+     "animations": [
+      "take_item"
+     ],
+     "transitions": [
+      {
+       "niente": "v.azione != 2"
+      }
+     ],
+     "blend_transition": 0.2
+    },
+    "metti_no": {
+     "animations": [
+      "put_item_fail"
+     ],
+     "transitions": [
+      {
+       "niente": "v.azione != 3"
+      }
+     ],
+     "blend_transition": 0.2
+    },
+    "prendi_no": {
+     "animations": [
+      "take_item_fail"
+     ],
+     "transitions": [
+      {
+       "niente": "v.azione != 4"
+      }
+     ],
+     "blend_transition": 0.2
+    },
+    "colpo": {
+     "animations": [
+      "colpo"
+     ],
+     "transitions": [
+      {
+       "niente": "v.azione != 5"
+      }
+     ]
+    }
+   }
+  }
+ }
+}

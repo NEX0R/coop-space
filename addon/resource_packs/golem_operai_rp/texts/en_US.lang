@@ -1,0 +1,6 @@
+item.operai:guida=Worker Golems Guide
+item.operai:guida.name=Worker Golems Guide
+entity.operai:operaio.name=Worker golem
+entity.operai:emblema.name=Chest emblem
+pack.name=Worker Golems
+pack.description=Give a tool to the copper golem: it chops, mines, digs, farms or guards you.

@@ -1,0 +1,89 @@
+{
+ "format_version": "1.10.0",
+ "render_controllers": {
+  "controller.render.operai.corpo": {
+   "arrays": {
+    "textures": {
+     "Array.textures": [
+      "Texture.default",
+      "Texture.exposed",
+      "Texture.weathered",
+      "Texture.oxidized"
+     ]
+    }
+   },
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Array.textures[v.index]"
+   ]
+  },
+  "controller.render.operai.occhi": {
+   "arrays": {
+    "textures": {
+     "Array.textures": [
+      "Texture.eyes_default",
+      "Texture.eyes_exposed",
+      "Texture.eyes_weathered",
+      "Texture.eyes_oxidized"
+     ]
+    }
+   },
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.eyes"
+    }
+   ],
+   "textures": [
+    "Array.textures[v.index]"
+   ],
+   "ignore_lighting": true
+  },
+  "controller.render.operai.fiore": {
+   "geometry": "Geometry.flower",
+   "materials": [
+    {
+     "*": "Material.flower"
+    }
+   ],
+   "textures": [
+    "Texture.flower"
+   ],
+   "part_visibility": [
+    {
+     "*": false
+    },
+    {
+     "flower": "q.property('operai:fiore')"
+    }
+   ]
+  },
+  "controller.render.operai.emblema": {
+   "arrays": {
+    "textures": {
+     "Array.t": [
+      "Texture.ascia",
+      "Texture.piccone",
+      "Texture.pala",
+      "Texture.zappa",
+      "Texture.spada"
+     ]
+    }
+   },
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Array.t[q.property('operai:attrezzo')]"
+   ]
+  }
+ }
+}
