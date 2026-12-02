@@ -103,6 +103,31 @@ async function mostraRichieste(repo) {
   }
 }
 
+// File di ogni release (tag -> nomi dei file), per i pulsanti "Solo <mod>" delle anteprime.
+const FILE_RELEASE = new Map();
+const COMPLETO = "coop-space.mcaddon";
+
+// Nome da mostrare per un .mcaddon: quello di mods.json; se la mod non c'è ancora in main
+// (per esempio il progetto personale di qualcuno) si ricava dal file: katana.mcaddon -> "Katana".
+function nomeDaFile(file) {
+  const m = (DATI?.mods || []).find((x) => x.file === file);
+  if (m) return m.nome;
+  const s = file.replace(/.mcaddon$/, "").replace(/[-_]+/g, " ");
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+// Un pulsante "Solo <mod>" per ogni .mcaddon della release, tranne l'add-on completo.
+// Uno per mod (npm run package ne crea uno per ogni mod di mods.json), mai uno per oggetto.
+function pulsantiMod(base, file, classe) {
+  const ordine = (DATI?.mods || []).map((m) => m.file);
+  const pos = (f) => (ordine.includes(f) ? ordine.indexOf(f) : ordine.length);
+  return file
+    .filter((f) => f.endsWith(".mcaddon") && f !== COMPLETO)
+    .sort((a, b) => pos(a) - pos(b) || a.localeCompare(b))
+    .map((f) => `<a class="${classe}" href="${base}/${esc(f)}" title="Solo questa mod, per i tuoi mondi: poi attivala nei Pacchetti comportamento">Solo ${esc(nomeDaFile(f))}</a>`)
+    .join(" ");
+}
+
 async function mostraGitHub(repo) {
   mostraRichieste(repo);
   try {
@@ -122,7 +147,10 @@ async function mostraGitHub(repo) {
           )
         ),
         github(`repos/${repo}/releases?per_page=100`)
-          .then((r) => new Map(r.map((x) => [x.tag_name, versioneDa(x.name)])))
+          .then((r) => {
+            for (const x of r) FILE_RELEASE.set(x.tag_name, (x.assets || []).map((a) => a.name));
+            return new Map(r.map((x) => [x.tag_name, versioneDa(x.name)]));
+          })
           .catch(() => new Map()),
       ]);
       $("pr").innerHTML =
@@ -312,7 +340,7 @@ async function disegnaProposte(dove, repo, proposte, anteprime, modelliPrototipo
         <div class="meta">di ${esc(autore || p.user.login)} · aggiornato ${fa(p.updated_at)}${pronta ? ` · versione ${esc(anteprime.get(`anteprima-pr-${p.number}`) || "?")}` : ""}</div>
         ${
           pronta
-            ? `<p class="azioni"><a class="stato ok" href="${base}/coop-space-mondo-prova.mcworld">Mondo di prova</a> <a class="stato ok" href="${base}/coop-space.mcaddon">Add-on</a></p>`
+            ? `<p class="azioni"><a class="stato ok" href="${base}/coop-space-mondo-prova.mcworld">Mondo di prova</a> <a class="stato ok" href="${base}/coop-space.mcaddon">Add-on completo</a> ${pulsantiMod(base, FILE_RELEASE.get(`anteprima-pr-${p.number}`) || [], "stato ok")}</p>`
             : '<p class="nota">Mondo di prova non ancora pronto: arriva pochi minuti dopo l\'ultimo caricamento, se il progetto cambia l\'add-on.</p>'
         }
         ${
@@ -679,6 +707,12 @@ async function avvio() {
       const perMod = [...document.querySelectorAll("#contenuti [data-file]")];
       for (const a of perMod) a.hidden = !a.dataset.file || !file.has(a.dataset.file);
       $("avviso-file").hidden = !perMod.some((a) => !a.hidden);
+      // In cima: un pulsante per ogni mod dell'ultima versione (anche quelle appena unite, come la Katana).
+      const solo = pulsantiMod(`https://github.com/${dati.repo}/releases/download/ultima-versione`, [...file], "bottone secondario piccolo");
+      if (solo) {
+        $("solo-mod").innerHTML = '<span class="nota">Una mod sola:</span> ' + solo;
+        $("solo-mod").hidden = false;
+      }
     })
     .catch(() => {});
   $("piede").textContent = `Aggiornato dal commit ${dati.commit || "?"}${dati.dataCommit ? ", " + fa(dati.dataCommit) : ""}. Si aggiorna da solo a ogni modifica su main.`;
