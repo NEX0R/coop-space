@@ -33,6 +33,8 @@ Si fanno in ordine. Le istruzioni passo per passo sono in `README.md`, sezione "
 
 ## In corso
 
+- [ ] Sito: pulsante "Solo <mod>" per ogni mod in cima e in ogni anteprima (Coop Space, Sangue Immortale, Katana) **Chi:** Nexor
+
 ## Fatto
 
 - [x] Progetti personali: una proposta in bozza con l'etichetta `personale` e il titolo "Progetto di <soprannome>: <nome>" si vede nel sito (sezione "Progetti personali", con contenuti e mondo di prova) ma non entra mai da sola nell'add-on; chiunque può copiarla e, quando il gruppo vuole, l'assistente la unisce. `npm run importa -- <file.mcaddon> <soprannome>` porta in un progetto personale una mod fatta fuori (provato sulla Katana: stessi 142 file). In Minecraft i pack si chiamano "(progetto di <soprannome>)". Procedura in `guide/progetti-personali.md`. **Chi:** Nexor
