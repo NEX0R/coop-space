@@ -9,6 +9,9 @@
     },
     "coop_blocco_ottone": {
       "textures": "textures/blocks/blocco_ottone"
+    },
+    "coop_tubo": {
+      "textures": "textures/blocks/tubo"
     }
   }
 }

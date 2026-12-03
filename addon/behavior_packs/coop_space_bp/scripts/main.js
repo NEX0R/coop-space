@@ -7,6 +7,8 @@ import "./prove.js";
 import "./bacchette.js";
 // Scavo multiplo per picconi, asce e pale.
 import "./scavo.js";
+// Tubi per oggetti tra le casse, e la chiave inglese che li gira.
+import "./tubi.js";
 // Il quartiere Coop Space del mondo tutorial (e /scriptevent coop:tutorial).
 import "./tutorial.js";
 
