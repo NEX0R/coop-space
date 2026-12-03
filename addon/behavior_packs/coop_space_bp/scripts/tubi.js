@@ -10,7 +10,7 @@
 // - Con la chiave inglese in mano, guardando un contenitore, i suoi lati si colorano: blu entrata,
 //   arancione uscita (scintille visibili solo a chi tiene la chiave).
 // Solo API stabili: @minecraft/server 2.11.0 e @minecraft/server-ui 2.3.0.
-import { system, world, EquipmentSlot, ItemStack } from "@minecraft/server";
+import { system, world, EquipmentSlot, ItemStack, BlockPermutation } from "@minecraft/server";
 import { ModalFormData, FormRejectError } from "@minecraft/server-ui";
 import { prova } from "./prove.js";
 
@@ -19,7 +19,6 @@ const CHIAVE = "coop:chiave_inglese";
 const MAX_TUBI = 128;
 // Le 6 direzioni, sempre in quest'ordine.
 const LATI = ["giu", "su", "nord", "sud", "ovest", "est"];
-const NOMI_LATI = ["Sotto", "Sopra", "Nord", "Sud", "Ovest", "Est"];
 const PASSI = [
   { x: 0, y: -1, z: 0 },
   { x: 0, y: 1, z: 0 },
@@ -240,21 +239,66 @@ world.beforeEvents.playerInteractWithBlock.subscribe((evento) => {
   const dim = block.dimension;
   const l = { ...block.location };
   const nome = block.localizationKey;
+  const fronte = davantiDi(block.permutation, player.getViewDirection());
   // Prima dell'evento il mondo non si può cambiare: si lavora al tick dopo.
   system.run(() =>
-    menuLati(player, dim, l, nome, DA_FACCIA[blockFace]).catch((e) => {
+    menuLati(player, dim, l, nome, fronte, DA_FACCIA[blockFace]).catch((e) => {
       if (!(e instanceof FormRejectError)) console.warn(`[coop tubi] ${e}`); // menu chiuso perché il giocatore è uscito: normale
     }),
   );
 });
 
-async function menuLati(player, dim, l, nome, davanti) {
+// ---- nomi dei lati rispetto al verso del contenitore (si salvano sempre per direzione del mondo)
+const ORIZZONTALI = { north: 2, south: 3, west: 4, east: 5 };
+function stato(permutazione, nome) {
+  try {
+    return permutazione.getState(nome);
+  } catch {
+    return undefined;
+  }
+}
+/**
+ * Il lato davanti del contenitore (indice in LATI): quello verso cui guarda (casse, fornaci, barili messi di lato).
+ * Se il contenitore guarda in su o in giù (un barile messo a terra) o non ha un verso, è il lato verso chi guarda.
+ */
+export function davantiDi(permutazione, vista) {
+  const cardinale = ORIZZONTALI[stato(permutazione, "minecraft:cardinal_direction")];
+  if (cardinale !== undefined) return cardinale;
+  const faccia = stato(permutazione, "facing_direction");
+  if (typeof faccia === "number" && faccia >= 2 && faccia <= 5) return faccia;
+  // il lato orizzontale che punta di più verso chi guarda (cioè contro la sua vista)
+  let migliore = 3;
+  for (let k = 2; k <= 5; k++) {
+    if (-(PASSI[k].x * vista.x + PASSI[k].z * vista.z) > -(PASSI[migliore].x * vista.x + PASSI[migliore].z * vista.z)) migliore = k;
+  }
+  return migliore;
+}
+/**
+ * In che ordine e con che nome mostrare i lati, guardando il contenitore da davanti:
+ * [{ k, nome }] con Davanti, Dietro, Sinistra, Destra, Sopra, Sotto (k = indice in LATI).
+ */
+export function latiRelativi(davanti) {
+  const f = PASSI[davanti];
+  // stando davanti al contenitore si guarda verso -f: la destra di chi guarda è (f.z, -f.x)
+  const destra = PASSI.findIndex((p) => p.y === 0 && p.x === f.z && p.z === -f.x);
+  return [
+    { k: davanti, nome: "Davanti" },
+    { k: OPPOSTA[davanti], nome: "Dietro" },
+    { k: OPPOSTA[destra], nome: "Sinistra" },
+    { k: destra, nome: "Destra" },
+    { k: 1, nome: "Sopra" },
+    { k: 0, nome: "Sotto" },
+  ];
+}
+
+async function menuLati(player, dim, l, nome, davanti, toccato) {
   const { lati, modo } = leggiLati(dim, l);
+  const ordineMenu = latiRelativi(davanti);
   const form = new ModalFormData()
     .title({ rawtext: [{ text: "Lati: " }, { translate: nome }] })
-    .label("§9Entrata§r: qui entrano gli oggetti dai tubi.\n§6Uscita§r: da qui escono nei tubi.");
-  for (let k = 0; k < 6; k++) {
-    const etichetta = k === davanti ? `${NOMI_LATI[k]} §7(davanti a te)` : NOMI_LATI[k];
+    .label("§9Entrata§r: qui entrano gli oggetti dai tubi.\n§6Uscita§r: da qui escono nei tubi.\nSinistra e destra: come le vedi stando davanti.");
+  for (const { k, nome: nomeLato } of ordineMenu) {
+    const etichetta = k === toccato ? `${nomeLato} §7(l'hai toccato qui)` : nomeLato;
     form.dropdown(etichetta, NOMI_MODI_LATO, { defaultValueIndex: MODI_LATO.indexOf(lati[k]) });
   }
   form.dropdown("Come distribuisce le uscite", NOMI_DISTRIBUZIONI, { defaultValueIndex: DISTRIBUZIONI.indexOf(modo) });
@@ -263,7 +307,10 @@ async function menuLati(player, dim, l, nome, davanti) {
   if (risposta.canceled || !risposta.formValues) return;
   const numeri = risposta.formValues.filter((v) => typeof v === "number");
   if (numeri.length < 7) return;
-  const nuovi = numeri.slice(0, 6).map((i) => MODI_LATO[i] ?? "N").join("");
+  // le risposte sono nell'ordine del menu: si rimettono nell'ordine delle direzioni del mondo
+  const nuoviLati = [...lati];
+  ordineMenu.forEach(({ k }, i) => (nuoviLati[k] = MODI_LATO[numeri[i]] ?? "N"));
+  const nuovi = nuoviLati.join("");
   salvaLati(dim, l, nuovi, DISTRIBUZIONI[numeri[6]] ?? "t");
   const entrate = [...nuovi].filter((c) => c === "E").length;
   const uscite = [...nuovi].filter((c) => c === "U").length;
@@ -422,4 +469,23 @@ prova("tubi_lati_salvati", async ({ dim, origine }) => {
   salvaLati(dim, l, "NNNNNN", "t");
   if (world.getDynamicProperty(chiaveLati(dim, l)) !== undefined) throw new Error("il salvataggio vuoto non è stato cancellato");
   new ItemStack(CHIAVE, 1);
+});
+
+// Nomi dei lati nel menu: rispetto al verso del contenitore, non nord/sud/est/ovest.
+prova("tubi_nomi_lati", async () => {
+  const nomi = (davanti) => Object.fromEntries(latiRelativi(davanti).map(({ k, nome }) => [nome, LATI[k]]));
+  // cassa che guarda a nord: chi sta davanti guarda verso sud, la sua destra è a ovest
+  const cassaNord = davantiDi(BlockPermutation.resolve("minecraft:chest", { "minecraft:cardinal_direction": "north" }), { x: 0, y: 0, z: 1 });
+  const n = nomi(cassaNord);
+  if (n.Davanti !== "nord" || n.Dietro !== "sud" || n.Destra !== "ovest" || n.Sinistra !== "est" || n.Sopra !== "su" || n.Sotto !== "giu") {
+    throw new Error(`cassa verso nord: ${JSON.stringify(n)}`);
+  }
+  // barile messo di lato, aperto verso est
+  const barileEst = davantiDi(BlockPermutation.resolve("minecraft:barrel", { facing_direction: 5 }), { x: 0, y: 0, z: 1 });
+  if (LATI[barileEst] !== "est") throw new Error(`barile verso est: davanti è ${LATI[barileEst]}`);
+  // barile a terra (aperto in su): davanti è il lato verso chi guarda (chi guarda verso nord sta a sud)
+  const barileSu = davantiDi(BlockPermutation.resolve("minecraft:barrel", { facing_direction: 1 }), { x: 0.1, y: -0.5, z: -0.9 });
+  const s = nomi(barileSu);
+  if (s.Davanti !== "sud" || s.Destra !== "est") throw new Error(`barile a terra guardato verso nord: ${JSON.stringify(s)}`);
+  return "cassa, barile di lato, barile a terra";
 });

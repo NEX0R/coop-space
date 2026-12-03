@@ -129,3 +129,20 @@ prova("tubi_trasporto_giocatore", async ({ dim }) => {
     giocatore.remove();
   }
 });
+
+// Il menu chiama "Davanti" il lato indicato da minecraft:cardinal_direction: si controlla che sia davvero
+// il lato della cassa rivolto verso chi l'ha piazzata (una persona la mette con l'apertura verso di sé).
+prova("tubi_verso_cassa", async ({ dim }) => {
+  pavimento(dim);
+  const giocatore = creaGiocatore(dim, pos(5, 1, 9), "Prova cassa", GameMode.Survival, "minecraft:chest", 1);
+  try {
+    if (!(await piazza(giocatore, pos(5, 0, 5)))) throw new Error("cassa non piazzata");
+    await aspettaFinche(() => dim.getBlock(pos(5, 1, 5))?.typeId === "minecraft:chest");
+    const verso = dim.getBlock(pos(5, 1, 5))?.permutation.getState("minecraft:cardinal_direction");
+    // il giocatore sta a sud della cassa e guarda verso nord
+    if (verso !== "south") throw new Error(`cassa piazzata guardando a nord: atteso verso "south" (verso il giocatore), trovato "${verso}"`);
+    return "la cassa guarda verso chi l'ha piazzata";
+  } finally {
+    giocatore.remove();
+  }
+});
