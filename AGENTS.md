@@ -50,6 +50,7 @@ Solo i file dentro `addon/` finiscono nel gioco: non metterci altro. Il sito (<h
 ## Il giro di lavoro
 
 1. **All'inizio, aggiornati e guarda cosa fanno gli altri.** Con Claude Code lo fa l'hook di avvio. **Con Codex fallo tu**: `git switch main && git pull`, `npm ci` se `node_modules/` manca, poi leggi `TASKS.md`, le pull request aperte (`gh api repos/NEX0R/coop-space/pulls`) e i messaggi (`guide/messaggi.md`). Usa sempre `gh api`: nel cloud `gh pr …` e `gh issue …` sono bloccati. Se qualcuno fa già la stessa cosa (anche in bozza), non rifarla: proponi alla persona di unirsi a quel lavoro ("Lavorare insieme", passo 3). I **progetti personali** (etichetta `personale`, titolo "Progetto di …") non bloccano: sono lavori di una persona, visibili a tutti, che si possono copiare (`guide/progetti-personali.md`).
+   **Se riprendi un ramo già pubblicato, prima `git pull`**: l'agente di riparazione può averci aggiunto un commit (`guide/agente-riparazione.md`).
    Se la persona è nuova (l'hook scrive "PERSONA NUOVA", o non è in `team.json` con `"accoglienza": "fatta"`): `guide/accoglienza.md`, alla prima risposta.
 2. **Prima il piano, poi i file** (vedi "Metodo"). Prima di creare o modificare contenuti leggi la **skill ufficiale Mojang** adatta e seguila: `npx mct skills <nome>`. Skill: `create-block` (blocchi, minerali, luci), `create-item` (oggetti, armi, attrezzi, cibo, armature), `create-mob` (mob), `design-model` (modelli 3D e texture), `debug-addon` (errori), `creator-tools-cli` (comandi `mct`). Se il server MCP `minecraft-creator-tools` è disponibile (`.mcp.json`) usa i suoi strumenti come dicono le skill.
 3. **Cartello "occupato"**: appena approvato il piano, su un **ramo nuovo da `main`**, primo commit (anche solo `TASKS.md` con il compito "In corso" e il soprannome), `git push -u origin <ramo>` e subito la pull request **in bozza**:
@@ -106,4 +107,5 @@ Il metro di ogni scelta è il tempo e i token del gruppo e un risultato che funz
 | Scrivere o leggere messaggi; richieste dal sito (idea, problema, accesso) | `guide/messaggi.md` |
 | Approvare, fusione che non riesce, annullare una modifica | `guide/approvare-e-tornare-indietro.md` |
 | Progetto personale: lavoro tutto suo, mod da un `.mcaddon`, copiare o unire il progetto di un altro | `guide/progetti-personali.md` |
+| Pull request in bozza riparata da sola, o in conflitto / con la build rossa; cambiare l'agente che la ripara | `guide/agente-riparazione.md` |
 | Aggiornare gli strumenti Mojang o la versione di Minecraft; avvisi npm | `guide/aggiornare-strumenti.md` |
