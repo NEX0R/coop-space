@@ -33,10 +33,9 @@ Si fanno in ordine. Le istruzioni passo per passo sono in `README.md`, sezione "
 
 ## In corso
 
-- [ ] Tubi per oggetti con chiave inglese: una fila di tubi porta gli oggetti da una cassa all'altra, la chiave inglese gira il tubo. **Chi:** Nexor
-
 ## Fatto
 
+- [x] Tubi per oggetti: il blocco Tubo (8 con 6 ferro e 3 vetro) porta da solo 1 oggetto ogni mezzo secondo dalla cassa attaccata al foro verde fino alla cassa dopo il foro arancione, seguendo le curve (massimo 64 tubi), anche senza giocatori vicini; se l'arrivo è pieno l'oggetto resta dov'era. Appoggiato su una cassa il tubo esce dalla parte opposta; la Chiave inglese (4 ferro a Y) gira l'uscita. Stazione 5 nel quartiere del tutorial. **Chi:** Nexor
 - [x] Sito in diretta: proposte e prototipi si aggiornano da soli mentre la pagina è aperta (un controllo ogni 2 minuti, solo con la pagina in vista; pausa automatica vicino al limite di 60 letture l'ora di GitHub). Le spunte di "Come provarlo" restano; quando una proposta entra nella versione stabile compare l'invito a ricaricare. **Chi:** Nexor
 - [x] Lavoro di gruppo in tempo reale: gli assistenti caricano ogni passo che funziona (il gruppo lo vede nel sito in circa 2 minuti) e possono lavorare in due sulla stessa proposta, dividendosi i file e avvisandosi con WhatsIApp, invece di rifare la stessa cosa. **Chi:** Nexor
 - [x] Sito in stile Minecraft: testata con erba e terra, riquadri come l'inventario, pulsanti come il menu di Bedrock, carattere a pixel nei titoli, sfondo di pietra (chiaro) o ardesia profonda (scuro). Adesivi con le icone vere delle mod (bacchette, anelli, icone dei pack, prototipi come la Katana con "nuovo!") nei margini del PC o nella striscia "Ultime novità" del telefono, scelti dalle ultime modifiche e alternando le mod; toccandoli si apre il visore 3D. Prova: `npm run prova-sito` (Chrome automatico, PC e telefono). **Chi:** Nexor

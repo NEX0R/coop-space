@@ -7,3 +7,5 @@ item.coop:bacchetta_ferro.name=Iron Building Wand
 item.coop:bacchetta_oro.name=Golden Building Wand
 item.coop:bacchetta_diamante.name=Diamond Building Wand
 item.coop:bacchetta_netherite.name=Netherite Building Wand
+tile.coop:tubo.name=Pipe
+item.coop:chiave_inglese.name=Wrench

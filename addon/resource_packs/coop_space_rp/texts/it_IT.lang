@@ -7,3 +7,5 @@ item.coop:bacchetta_ferro.name=Bacchetta da costruzione di ferro
 item.coop:bacchetta_oro.name=Bacchetta da costruzione d'oro
 item.coop:bacchetta_diamante.name=Bacchetta da costruzione di diamante
 item.coop:bacchetta_netherite.name=Bacchetta da costruzione di netherite
+tile.coop:tubo.name=Tubo
+item.coop:chiave_inglese.name=Chiave inglese

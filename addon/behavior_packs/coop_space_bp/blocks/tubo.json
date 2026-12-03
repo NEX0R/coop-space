@@ -1,0 +1,165 @@
+{
+  "format_version": "1.26.60",
+  "minecraft:block": {
+    "description": {
+      "identifier": "coop:tubo",
+      "menu_category": {
+        "category": "items"
+      },
+      "states": {
+        "coop:uscita": {
+          "values": {
+            "min": 0,
+            "max": 5
+          }
+        }
+      }
+    },
+    "components": {
+      "minecraft:geometry": {
+        "identifier": "minecraft:geometry.full_block"
+      },
+      "minecraft:destructible_by_mining": {
+        "seconds_to_destroy": 1.5
+      },
+      "minecraft:tags": [
+        "coop:da_piccone",
+        "minecraft:is_pickaxe_item_destructible"
+      ],
+      "minecraft:destructible_by_explosion": {
+        "explosion_resistance": 6
+      },
+      "minecraft:map_color": "#8C929A",
+      "minecraft:material_instances": {
+        "*": {
+          "texture": "coop_tubo",
+          "render_method": "opaque"
+        }
+      },
+      "minecraft:tick": {
+        "interval_range": [
+          10,
+          10
+        ],
+        "looping": true
+      },
+      "coop:tubo": {}
+    },
+    "permutations": [
+      {
+        "condition": "q.block_state('coop:uscita') == 0",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "coop_tubo",
+              "render_method": "opaque"
+            },
+            "down": {
+              "texture": "coop_tubo_uscita",
+              "render_method": "opaque"
+            },
+            "up": {
+              "texture": "coop_tubo_entrata",
+              "render_method": "opaque"
+            }
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('coop:uscita') == 1",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "coop_tubo",
+              "render_method": "opaque"
+            },
+            "up": {
+              "texture": "coop_tubo_uscita",
+              "render_method": "opaque"
+            },
+            "down": {
+              "texture": "coop_tubo_entrata",
+              "render_method": "opaque"
+            }
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('coop:uscita') == 2",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "coop_tubo",
+              "render_method": "opaque"
+            },
+            "north": {
+              "texture": "coop_tubo_uscita",
+              "render_method": "opaque"
+            },
+            "south": {
+              "texture": "coop_tubo_entrata",
+              "render_method": "opaque"
+            }
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('coop:uscita') == 3",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "coop_tubo",
+              "render_method": "opaque"
+            },
+            "south": {
+              "texture": "coop_tubo_uscita",
+              "render_method": "opaque"
+            },
+            "north": {
+              "texture": "coop_tubo_entrata",
+              "render_method": "opaque"
+            }
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('coop:uscita') == 4",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "coop_tubo",
+              "render_method": "opaque"
+            },
+            "west": {
+              "texture": "coop_tubo_uscita",
+              "render_method": "opaque"
+            },
+            "east": {
+              "texture": "coop_tubo_entrata",
+              "render_method": "opaque"
+            }
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('coop:uscita') == 5",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "coop_tubo",
+              "render_method": "opaque"
+            },
+            "east": {
+              "texture": "coop_tubo_uscita",
+              "render_method": "opaque"
+            },
+            "west": {
+              "texture": "coop_tubo_entrata",
+              "render_method": "opaque"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

@@ -22,6 +22,9 @@
     },
     "coop_bacchetta_netherite": {
       "textures": "textures/items/bacchetta_netherite"
+    },
+    "coop_chiave_inglese": {
+      "textures": "textures/items/chiave_inglese"
     }
   }
 }

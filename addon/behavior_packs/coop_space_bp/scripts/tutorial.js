@@ -1,4 +1,4 @@
-// Tutorial di Coop Space: un quartiere con 4 stazioni (bacchette e scavo multiplo), costruito come
+// Tutorial di Coop Space: un quartiere con 5 stazioni (bacchette, scavo multiplo e tubi), costruito come
 // la mappa tutorial di Sangue Immortale (scripts/tutorial.js del pack di Jowa): pavimento, lanterne,
 // cartelli in fila, una cassa con gli oggetti e una prova pronta da usare.
 //   - Nel mondo tutorial (piatto, con uno strato di ardesia profonda sotto la terra: lo stesso segno
@@ -9,6 +9,7 @@
 //      1 Bacchette        2 Menu della bacchetta
 //                  PIAZZA Q   <- strada dalla piazza di Sangue Immortale
 //      4 Forme dello scavo  3 Scavo multiplo
+//      5 Tubi: a nord della piazza, tra la 1 e la 2
 // Solo API stabili: @minecraft/server 2.11.0.
 import { world, system, ItemStack } from "@minecraft/server";
 import { prova } from "./prove.js";
@@ -132,6 +133,27 @@ export const STAZIONI = [
       dim.getBlock(v3(c.x - 2, c.y + 4, c.z + lontano * 3))?.typeId === "minecraft:stone" &&
       dim.getBlock(v3(c.x + 3, c.y + 2, c.z + lontano * 3))?.typeId === "minecraft:sand",
   },
+  {
+    dx: 0, dz: -14, colore: "orange_concrete",
+    titolo: "§6§l5 Tubi\n§6§lper oggetti",
+    cartelli: [
+      "I tubi portano\ngli oggetti da\nuna cassa a\nun'altra, da soli",
+      "Foro §averde§r:\nentrata.\nForo §6arancione§r:\nuscita",
+      "Appoggia il tubo\nsulla cassa: esce\ndalla parte\nopposta",
+      "§6Chiave inglese§r:\ntocca un tubo\nper girare\nl'uscita",
+    ],
+    oggetti: [["coop:chiave_inglese", 1], ["coop:tubo", 32], ["minecraft:chest", 4], ["minecraft:cobblestone", 64]],
+    // cassa piena di ciottoli e mele → 5 tubi verso est → cassa vuota: si vede riempire
+    extra: (dim, c, lontano) => {
+      const z = c.z + lontano * 3;
+      cassa(dim, v3(c.x - 3, c.y, z), [["minecraft:cobblestone", 64], ["minecraft:apple", 16]]);
+      riempi(dim, v3(c.x - 2, c.y, z), v3(c.x + 2, c.y, z), 'coop:tubo ["coop:uscita"=5]');
+      metti(dim, v3(c.x + 3, c.y, z), "chest");
+    },
+    prova: (dim, c, lontano) =>
+      dim.getBlock(v3(c.x + 2, c.y, c.z + lontano * 3))?.permutation.getState("coop:uscita") === 5 &&
+      dim.getBlock(v3(c.x + 3, c.y, c.z + lontano * 3))?.typeId === "minecraft:chest",
+  },
 ];
 
 /**
@@ -173,6 +195,7 @@ export function costruisciQuartiere(dim, q) {
   cartello(dim, v3(q.x, q.y, q.z - 3), "§a§lCOOP SPACE\n§rTutorial");
   cartello(dim, v3(q.x - 1, q.y, q.z - 3), "Bacchette:\nstazioni 1 e 2\n(verso nord)");
   cartello(dim, v3(q.x + 1, q.y, q.z - 3), "Scavo multiplo:\nstazioni 3 e 4\n(verso sud)");
+  cartello(dim, v3(q.x + 2, q.y, q.z - 3), "Tubi:\nstazione 5\n(dritto a nord)");
   cassa(dim, v3(q.x + 2, q.y, q.z + 3), [["coop:bacchetta_diamante", 1], ["minecraft:diamond_pickaxe", 1], ["minecraft:stone_bricks", 64]]);
   cartello(dim, v3(q.x, q.y, q.z + 3), "Cassa: una\nbacchetta e un\npiccone per\niniziare");
   for (const st of STAZIONI) {
@@ -204,7 +227,7 @@ const QUARTIERE = v3(110, -59, 0); // fuori dai 62 blocchi che il tutorial di Jo
 
 function avvisa(player) {
   try {
-    player.sendMessage("§a[Coop Space]§r Il quartiere delle §abacchette§r e dello §cscavo multiplo§r è pronto: dalla piazza segui la §fstrada di ghiaia§r che passa per la stazione 4 e va avanti dritta (x 110).");
+    player.sendMessage("§a[Coop Space]§r Il quartiere delle §abacchette§r, dello §cscavo multiplo§r e dei §6tubi§r è pronto: dalla piazza segui la §fstrada di ghiaia§r che passa per la stazione 4 e va avanti dritta (x 110).");
   } catch {}
 }
 

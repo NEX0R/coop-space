@@ -5,5 +5,8 @@
   },
   "coop:blocco_ottone": {
     "sound": "metal"
+  },
+  "coop:tubo": {
+    "sound": "metal"
   }
 }
