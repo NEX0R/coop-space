@@ -13,6 +13,7 @@
 // Solo API stabili: @minecraft/server 2.11.0.
 import { world, system, ItemStack } from "@minecraft/server";
 import { prova } from "./prove.js";
+import { leggiLati, salvaLati } from "./tubi.js";
 
 const FATTO = "coop:tutorial_fatto";
 const v3 = (x, y, z) => ({ x, y, z });
@@ -137,22 +138,28 @@ export const STAZIONI = [
     dx: 0, dz: -14, colore: "orange_concrete",
     titolo: "§6§l5 Tubi\n§6§lper oggetti",
     cartelli: [
-      "I tubi portano\ngli oggetti da\nuna cassa a\nun'altra, da soli",
-      "Foro §averde§r:\nentrata.\nForo §6arancione§r:\nuscita",
-      "Appoggia il tubo\nsulla cassa: esce\ndalla parte\nopposta",
-      "§6Chiave inglese§r:\ntocca un tubo\nper girare\nl'uscita",
+      "I tubi portano\ngli oggetti da\nuna cassa\nall'altra, da soli",
+      "§6Chiave inglese§r\nsu una cassa:\nsi apre il menu\ndei lati",
+      "Lato §6Uscita§r:\nescono.\nLato §9Entrata§r:\nentrano",
+      "Chiave in mano:\nguarda la cassa\ne vedi i lati\ncolorati",
+      "Distribuisce a\nturno, alla più\nvicina o a caso:\nscegli nel menu",
     ],
     oggetti: [["coop:chiave_inglese", 1], ["coop:tubo", 32], ["minecraft:chest", 4], ["minecraft:cobblestone", 64]],
-    // cassa piena di ciottoli e mele → 5 tubi verso est → cassa vuota: si vede riempire
+    // cassa di ciottoli e mele (uscita a est) → 5 tubi → due casse (entrata) che si riempiono a turno
     extra: (dim, c, lontano) => {
       const z = c.z + lontano * 3;
       cassa(dim, v3(c.x - 3, c.y, z), [["minecraft:cobblestone", 64], ["minecraft:apple", 16]]);
-      riempi(dim, v3(c.x - 2, c.y, z), v3(c.x + 2, c.y, z), 'coop:tubo ["coop:uscita"=5]');
+      salvaLati(dim, v3(c.x - 3, c.y, z), "NNNNNU", "t");
+      riempi(dim, v3(c.x - 2, c.y, z), v3(c.x + 2, c.y, z), "coop:tubo");
       metti(dim, v3(c.x + 3, c.y, z), "chest");
+      salvaLati(dim, v3(c.x + 3, c.y, z), "NNNNEN");
+      metti(dim, v3(c.x, c.y + 1, z), "chest");
+      salvaLati(dim, v3(c.x, c.y + 1, z), "ENNNNN");
     },
     prova: (dim, c, lontano) =>
-      dim.getBlock(v3(c.x + 2, c.y, c.z + lontano * 3))?.permutation.getState("coop:uscita") === 5 &&
-      dim.getBlock(v3(c.x + 3, c.y, c.z + lontano * 3))?.typeId === "minecraft:chest",
+      dim.getBlock(v3(c.x + 2, c.y, c.z + lontano * 3))?.typeId === "coop:tubo" &&
+      leggiLati(dim, v3(c.x - 3, c.y, c.z + lontano * 3)).lati === "NNNNNU" &&
+      leggiLati(dim, v3(c.x, c.y + 1, c.z + lontano * 3)).lati === "ENNNNN",
   },
 ];
 

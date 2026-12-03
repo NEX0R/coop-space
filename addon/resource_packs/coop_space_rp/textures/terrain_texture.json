@@ -12,12 +12,6 @@
     },
     "coop_tubo": {
       "textures": "textures/blocks/tubo"
-    },
-    "coop_tubo_uscita": {
-      "textures": "textures/blocks/tubo_uscita"
-    },
-    "coop_tubo_entrata": {
-      "textures": "textures/blocks/tubo_entrata"
     }
   }
 }
