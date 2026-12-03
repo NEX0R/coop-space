@@ -1,0 +1,45 @@
+{
+ "resource_pack_name": "katana",
+ "texture_name": "atlas.items",
+ "texture_data": {
+  "katana_ferro": {
+   "textures": "textures/items/katana/katana_ferro"
+  },
+  "katana_sole": {
+   "textures": "textures/items/katana/katana_sole"
+  },
+  "gemma_sole": {
+   "textures": "textures/items/katana/gemma_sole"
+  },
+  "tecnica_kiriage": {
+   "textures": "textures/items/katana/tecnica_kiriage"
+  },
+  "tecnica_seichuto": {
+   "textures": "textures/items/katana/tecnica_seichuto"
+  },
+  "tecnica_chiburi": {
+   "textures": "textures/items/katana/tecnica_chiburi"
+  },
+  "tecnica_fendente": {
+   "textures": "textures/items/katana/tecnica_fendente"
+  },
+  "tecnica_kamae": {
+   "textures": "textures/items/katana/tecnica_kamae"
+  },
+  "tecnica_tatsumaki": {
+   "textures": "textures/items/katana/tecnica_tatsumaki"
+  },
+  "tecnica_shingan": {
+   "textures": "textures/items/katana/tecnica_shingan"
+  },
+  "tecnica_kabutowari": {
+   "textures": "textures/items/katana/tecnica_kabutowari"
+  },
+  "tecnica_risveglio": {
+   "textures": "textures/items/katana/tecnica_risveglio"
+  },
+  "tecnica_ali": {
+   "textures": "textures/items/katana/tecnica_ali"
+  }
+ }
+}

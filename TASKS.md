@@ -33,6 +33,8 @@ Si fanno in ordine. Le istruzioni passo per passo sono in `README.md`, sezione "
 
 ## In corso
 
+- [ ] Katana (la mod di Jowa) nel repository come mod a sé stante, dal suo file .mcaddon 0.15.6: pack propri, nomi `katana:` e codici dei pack invariati; tolta la dipendenza della grafica dalla logica, script su `@minecraft/server` 2.11.0, ricetta della Katana di ferro in diagonale (prima era uguale alla spada di ferro). **Chi:** Nexor
+
 ## Fatto
 
 - [x] Sito in diretta: proposte e prototipi si aggiornano da soli mentre la pagina è aperta (un controllo ogni 2 minuti, solo con la pagina in vista; pausa automatica vicino al limite di 60 letture l'ora di GitHub). Le spunte di "Come provarlo" restano; quando una proposta entra nella versione stabile compare l'invito a ricaricare. **Chi:** Nexor

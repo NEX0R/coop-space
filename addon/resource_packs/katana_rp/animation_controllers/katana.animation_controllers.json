@@ -1,0 +1,141 @@
+{
+ "format_version": "1.10.0",
+ "animation_controllers": {
+  "controller.animation.katana.posa": {
+   "initial_state": "libero",
+   "states": {
+    "estrai": {
+     "transitions": [
+      {
+       "libero": "!variable.katana"
+      },
+      {
+       "guardia": "query.any_animation_finished"
+      }
+     ],
+     "blend_transition": 0.1,
+     "blend_via_shortest_path": true,
+     "animations": [
+      "katana_estrai"
+     ]
+    },
+    "estrai_fp": {
+     "transitions": [
+      {
+       "libero": "!variable.katana"
+      },
+      {
+       "prima_persona": "query.any_animation_finished"
+      }
+     ],
+     "blend_transition": 0.1,
+     "blend_via_shortest_path": true,
+     "animations": [
+      "katana_fp_moto",
+      "katana_estrai"
+     ]
+    },
+    "libero": {
+     "transitions": [
+      {
+       "estrai_fp": "variable.katana_sfoderata && variable.is_first_person"
+      },
+      {
+       "estrai": "variable.katana_sfoderata && !variable.is_first_person"
+      },
+      {
+       "corsa_fp": "variable.katana && variable.is_first_person && query.is_sprinting"
+      },
+      {
+       "prima_persona": "variable.katana && variable.is_first_person"
+      },
+      {
+       "corsa": "variable.katana && !variable.is_first_person && query.is_sprinting"
+      },
+      {
+       "guardia": "variable.katana && !variable.is_first_person"
+      }
+     ],
+     "blend_transition": 0.25,
+     "blend_via_shortest_path": true
+    },
+    "guardia": {
+     "transitions": [
+      {
+       "libero": "!variable.katana"
+      },
+      {
+       "prima_persona": "variable.is_first_person"
+      },
+      {
+       "corsa": "query.is_sprinting"
+      }
+     ],
+     "blend_transition": 0.25,
+     "blend_via_shortest_path": true,
+     "animations": [
+      "katana_tp_guardia"
+     ]
+    },
+    "corsa": {
+     "transitions": [
+      {
+       "libero": "!variable.katana"
+      },
+      {
+       "prima_persona": "variable.is_first_person"
+      },
+      {
+       "guardia": "!query.is_sprinting"
+      }
+     ],
+     "blend_transition": 0.25,
+     "blend_via_shortest_path": true,
+     "animations": [
+      "katana_tp_corsa",
+      "katana_tp_corsa_busto"
+     ]
+    },
+    "prima_persona": {
+     "transitions": [
+      {
+       "libero": "!variable.katana"
+      },
+      {
+       "guardia": "!variable.is_first_person"
+      },
+      {
+       "corsa_fp": "query.is_sprinting"
+      }
+     ],
+     "blend_transition": 0.15,
+     "blend_via_shortest_path": true,
+     "animations": [
+      "katana_fp_presa",
+      "katana_fp_moto"
+     ]
+    },
+    "corsa_fp": {
+     "transitions": [
+      {
+       "libero": "!variable.katana"
+      },
+      {
+       "guardia": "!variable.is_first_person"
+      },
+      {
+       "prima_persona": "!query.is_sprinting"
+      }
+     ],
+     "blend_transition": 0.2,
+     "blend_via_shortest_path": true,
+     "animations": [
+      "katana_fp_presa",
+      "katana_fp_moto",
+      "katana_fp_corsa"
+     ]
+    }
+   }
+  }
+ }
+}

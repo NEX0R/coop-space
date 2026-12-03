@@ -1,0 +1,32 @@
+{
+ "format_version": "1.20.10",
+ "minecraft:recipe_shaped": {
+  "description": {
+   "identifier": "katana:katana_ferro"
+  },
+  "tags": [
+   "crafting_table"
+  ],
+  "pattern": [
+   "  I",
+   " I ",
+   "S  "
+  ],
+  "key": {
+   "I": {
+    "item": "minecraft:iron_ingot"
+   },
+   "S": {
+    "item": "minecraft:stick"
+   }
+  },
+  "unlock": [
+   {
+    "item": "minecraft:iron_ingot"
+   }
+  ],
+  "result": {
+   "item": "katana:katana_ferro"
+  }
+ }
+}

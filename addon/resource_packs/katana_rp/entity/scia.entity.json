@@ -1,0 +1,29 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "katana:scia",
+   "materials": {
+    "default": "entity_alphablend"
+   },
+   "textures": {
+    "default": "textures/entity/katana/scia",
+    "sole": "textures/entity/katana/scia_sole"
+   },
+   "geometry": {
+    "default": "geometry.katana.scia"
+   },
+   "animations": {
+    "taglio": "animation.katana.scia"
+   },
+   "scripts": {
+    "animate": [
+     "taglio"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.katana.scia"
+   ]
+  }
+ }
+}
