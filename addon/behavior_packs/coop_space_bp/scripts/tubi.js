@@ -11,7 +11,7 @@
 //   arancione uscita (scintille visibili solo a chi tiene la chiave).
 // Solo API stabili: @minecraft/server 2.11.0 e @minecraft/server-ui 2.3.0.
 import { system, world, EquipmentSlot, ItemStack } from "@minecraft/server";
-import { ModalFormData } from "@minecraft/server-ui";
+import { ModalFormData, FormRejectError } from "@minecraft/server-ui";
 import { prova } from "./prove.js";
 
 const TUBO = "coop:tubo";
@@ -67,6 +67,24 @@ export function salvaLati(dim, l, lati, modo = "t") {
   if (lati === "NNNNNN" && modo === "t") world.setDynamicProperty(chiave, undefined);
   else world.setDynamicProperty(chiave, `${lati}|${modo}`);
 }
+
+// Lati senza menu, con un comando: /scriptevent coop:lati <x> <y> <z> NNNNNU|t
+// (6 lettere nell'ordine sotto, sopra, nord, sud, ovest, est; poi t, v o c). Vale nella dimensione di chi lo lancia.
+// Serve alle prove da giocatore (un altro pack non può leggere né scrivere le proprietà del mondo di questo).
+system.afterEvents.scriptEventReceive.subscribe(({ id, message, sourceEntity, sourceBlock }) => {
+  if (id !== "coop:lati") return;
+  const dim = sourceEntity?.dimension ?? sourceBlock?.dimension ?? world.getDimension("overworld");
+  const parti = message.trim().split(/\s+/);
+  const [x, y, z] = parti.slice(0, 3).map(Number);
+  const valore = parti[3] ?? "";
+  const avviso = (testo) => (sourceEntity?.typeId === "minecraft:player" ? sourceEntity.onScreenDisplay.setActionBar(testo) : undefined);
+  if (![x, y, z].every(Number.isInteger) || !/^[NEU]{6}\|[tvc]$/.test(valore)) {
+    avviso("§cUso: /scriptevent coop:lati <x> <y> <z> NNNNNU|t");
+    return;
+  }
+  salvaLati(dim, { x, y, z }, valore.slice(0, 6), valore[7]);
+  avviso(`§aLati di ${x} ${y} ${z}: ${valore}`);
+});
 
 // Un contenitore rotto o nuovo non si porta dietro i lati di quello di prima.
 world.afterEvents.playerBreakBlock.subscribe(({ block }) => {
@@ -223,7 +241,11 @@ world.beforeEvents.playerInteractWithBlock.subscribe((evento) => {
   const l = { ...block.location };
   const nome = block.localizationKey;
   // Prima dell'evento il mondo non si può cambiare: si lavora al tick dopo.
-  system.run(() => menuLati(player, dim, l, nome, DA_FACCIA[blockFace]).catch((e) => console.warn(`[coop tubi] ${e}`)));
+  system.run(() =>
+    menuLati(player, dim, l, nome, DA_FACCIA[blockFace]).catch((e) => {
+      if (!(e instanceof FormRejectError)) console.warn(`[coop tubi] ${e}`); // menu chiuso perché il giocatore è uscito: normale
+    }),
+  );
 });
 
 async function menuLati(player, dim, l, nome, davanti) {

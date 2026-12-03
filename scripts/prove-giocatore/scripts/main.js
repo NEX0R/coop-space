@@ -10,6 +10,7 @@ import { prove, pulisci, attesa, ZONA, preparaBlocchi, contaBlocchi, contaOggett
 import "./bacchette.js";
 import "./scavo.js";
 import "./sangue.js";
+import "./tubi.js";
 // Per ultima: il tutorial di Sangue Immortale sposta il giocatore e costruisce piazza e villaggi.
 import "./tutorial.js";
 
