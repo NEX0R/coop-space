@@ -401,8 +401,14 @@ function avviaNelTutorial(player, tentativi = 0) {
   avvisa(player);
 }
 
+/** C'è qualcosa da costruire nel mondo tutorial: il quartiere, o una parte aggiunta dopo (stazione 6, compattatore in funzione). */
+export function tutorialDaFare() {
+  return !world.getDynamicProperty(FATTO) || !world.getDynamicProperty(FATTO_6) || !world.getDynamicProperty(FATTO_DIMO);
+}
+
 world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
-  if (!initialSpawn || world.getDynamicProperty(FATTO)) return;
+  // nei mondi dove il quartiere c'è già si continua lo stesso: avviaNelTutorial aggiunge solo le parti nuove
+  if (!initialSpawn || !tutorialDaFare()) return;
   // 15 secondi: Sangue Immortale costruisce piazza e stazioni dopo 6 secondi e i villaggi entro 13
   system.runTimeout(() => {
     try {
@@ -503,3 +509,22 @@ async function aspettaFinche(aspetta, condizione, tick) {
   }
   return false;
 }
+
+// Nei mondi con il quartiere già costruito, all'ingresso si deve ancora guardare se mancano le parti nuove
+// (prima l'ingresso si fermava appena il quartiere risultava fatto, e le parti nuove non arrivavano mai).
+prova("tutorial_parti_nuove_nei_mondi_vecchi", async () => {
+  const chiavi = [FATTO, FATTO_6, FATTO_DIMO];
+  const prima = chiavi.map((k) => world.getDynamicProperty(k));
+  try {
+    for (const k of chiavi) world.setDynamicProperty(k, true);
+    if (tutorialDaFare()) throw new Error("con tutto costruito risulta ancora qualcosa da fare");
+    world.setDynamicProperty(FATTO_DIMO, undefined);
+    if (!tutorialDaFare()) throw new Error("quartiere fatto ma senza il compattatore in funzione: all'ingresso non si aggiungerebbe");
+    world.setDynamicProperty(FATTO_DIMO, true);
+    world.setDynamicProperty(FATTO_6, undefined);
+    if (!tutorialDaFare()) throw new Error("quartiere fatto ma senza la stazione 6: all'ingresso non si aggiungerebbe");
+    return "parti mancanti riconosciute";
+  } finally {
+    chiavi.forEach((k, i) => world.setDynamicProperty(k, prima[i]));
+  }
+});
