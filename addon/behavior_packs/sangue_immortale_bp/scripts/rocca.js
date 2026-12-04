@@ -292,6 +292,9 @@ export const GUARDIE = [['terra', -3, -12], ['terra', 3, -12], ['terra', -3, 5],
   ['piano3', 0, -5], ['piano3', -6, 3],
   ['mastio', -6, 0], ['mastio', 6, -2], ['mastio', 0, 6]];
 export const TRONO = [0.5, 1, -23.5];
+/** altezze (dal pavimento del castello) di 5 blocchi pieni nella colonna centrale x 0, z 0: pavimento e cima dei 4 gradoni.
+ *  Stanno tutti nello stesso pezzo di mappa: per sapere se la Rocca c'è basta caricarne uno (villaggi.js, controllaRocche) */
+export const COLONNA = [-1, 16, 26, 35, 44];
 /** posto della guardia i: precalcolato sul PC (la ricerca è lenta sul telefono) */
 export const postoGuardia = (i) => (POSTI && POSTI[i] !== undefined ? POSTI[i] : posto(...GUARDIE[i]));
 
