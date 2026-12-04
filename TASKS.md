@@ -29,6 +29,7 @@ Si fanno in ordine. Le istruzioni passo per passo sono in `README.md`, sezione "
 
 ## Da fare
 
+- [ ] Rocca del Drago che non si salva su disco: nel gioco c'è, ma i suoi blocchi mancano nel file del mondo (oggi si ricostruisce da sola a ogni ingresso). Capire perché. **Chi:** ?
 - [ ] Tubi, parte 2: filtri per ogni lato (solo questi oggetti / tutto tranne questi). **Chi:** Nexor
 - [ ] Tubi, parte 3: moduli potenzianti (velocità, più oggetti alla volta, invio a tutte le entrate insieme). **Chi:** Nexor
 - [ ] Tubi colorati con le tinture: si collegano solo ai tubi dello stesso colore. **Chi:** Nexor
