@@ -38,6 +38,7 @@ Si fanno in ordine. Le istruzioni passo per passo sono in `README.md`, sezione "
 
 ## In corso
 
+- [ ] Tutorial: compattatore già montato e in funzione accanto alla stazione 6, con un generatore di mostri sotto un tetto (niente sole). **Chi:** Nexor
 
 ## Fatto
 
