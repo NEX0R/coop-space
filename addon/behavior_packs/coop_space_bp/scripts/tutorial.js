@@ -266,8 +266,32 @@ function avvisa(player) {
 }
 
 /** costruisce il quartiere nel mondo tutorial, dopo che Sangue Immortale ha costruito il suo (che svuota la zona intorno alla piazza) */
+// Stazione 6 (compattatore) nei mondi dove il quartiere era già stato costruito prima che esistesse.
+const FATTO_6 = "coop:tutorial_compattatore_fatto";
+function aggiungiStazione6(player, tentativi = 0) {
+  if (world.getDynamicProperty(FATTO_6) || !player.isValid) return;
+  const dim = player.dimension;
+  if (!eMondoTutorial(dim)) return;
+  const st = STAZIONI[5];
+  const c = v3(QUARTIERE.x + st.dx, QUARTIERE.y, QUARTIERE.z + st.dz);
+  let pronto = false;
+  try {
+    pronto = !!dim.getBlock(c) && !!dim.getBlock(v3(c.x, c.y, c.z + 5));
+  } catch {}
+  if (!pronto) {
+    if (tentativi < 30) system.runTimeout(() => aggiungiStazione6(player, tentativi + 1), 20);
+    return;
+  }
+  world.setDynamicProperty(FATTO_6, true);
+  costruisciStazione(dim, c, st, -1);
+  for (let k = 6; k <= 8; k++) metti(dim, v3(QUARTIERE.x, QUARTIERE.y - 1, QUARTIERE.z + k), "gravel");
+  cartello(dim, v3(QUARTIERE.x - 2, QUARTIERE.y, QUARTIERE.z - 3), "Compattatore:\nstazione 6\n(dritto a sud)");
+  player.sendMessage("§a[Coop Space]§r Nuova stazione nel quartiere: §86 Compattatore§r, a sud della piazza (x 110, z 14).");
+}
+
 function avviaNelTutorial(player, tentativi = 0) {
-  if (world.getDynamicProperty(FATTO) || !player.isValid) return; // uscito dal mondo nel frattempo
+  if (!player.isValid) return; // uscito dal mondo nel frattempo
+  if (world.getDynamicProperty(FATTO)) return aggiungiStazione6(player);
   const dim = player.dimension;
   if (!eMondoTutorial(dim)) return;
   cmd(dim, `tickingarea add 20 -65 -24 140 -49 24 coop_tutorial true`);
@@ -281,6 +305,7 @@ function avviaNelTutorial(player, tentativi = 0) {
     return;
   }
   world.setDynamicProperty(FATTO, true);
+  world.setDynamicProperty(FATTO_6, true);
   costruisciQuartiere(dim, QUARTIERE);
   // strada di ghiaia dalla stazione 4 di Jowa (x 15-25) alla piazza del quartiere, e un cartello in piazza
   for (let x = 26; x < QUARTIERE.x - 5; x++) metti(dim, v3(x, PIAZZA.y - 1, 0), "gravel");
@@ -308,7 +333,7 @@ system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
   system.run(() => {
     costruisciQuartiere(sourceEntity.dimension, q);
     try {
-      sourceEntity.sendMessage("§a[Coop Space]§r Tutorial costruito intorno a te: 4 stazioni, bacchette (1 e 2) e scavo multiplo (3 e 4).");
+      sourceEntity.sendMessage("§a[Coop Space]§r Tutorial costruito intorno a te: 6 stazioni, bacchette (1 e 2), scavo multiplo (3 e 4), tubi (5) e compattatore (6).");
     } catch {}
   });
 });
