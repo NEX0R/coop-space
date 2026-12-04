@@ -38,6 +38,7 @@ Si fanno in ordine. Le istruzioni passo per passo sono in `README.md`, sezione "
 
 ## In corso
 
+- [ ] Due mondi sul PC con `npm run prova-mc` ("le mie mod" solo Coop Space; "laboratorio" con tutto, anche i progetti personali) e punto iniziale da ripristinare (`--salva-inizio`, `--ripristina`). **Chi:** Nexor
 
 ## Fatto
 
