@@ -38,10 +38,10 @@ Si fanno in ordine. Le istruzioni passo per passo sono in `README.md`, sezione "
 
 ## In corso
 
-- [ ] Tutorial: compattatore già montato e in funzione accanto alla stazione 6, con un generatore di mostri sotto un tetto (niente sole). **Chi:** Nexor
 
 ## Fatto
 
+- [x] Tutorial: subito a sud della stazione 6 (x 110, z 20) un compattatore già montato e in funzione. Dietro la ventola, in un recinto di vetro con il tetto di ardesia (niente sole: non bruciano), una gabbia fa comparire ogni 6 secondi uno zombie, uno scheletro o un ragno a turno (al massimo 3, solo con un giocatore vicino); la ventola li risucchia e bottino e Boccette magiche finiscono nel barile destro (nel sinistro 64 carboni e 64 boccette vuote). Solo le gabbie del tutorial lo fanno. Nei mondi dove il quartiere c'era già si aggiunge da sola. **Chi:** Nexor
 - [x] Due mondi di prova sul PC con `npm run prova-mc`: "Coop Space - le mie mod" (solo Coop Space, senza vampiri) e "Coop Space - laboratorio" (tutto: Coop Space, Sangue Immortale e i progetti personali del gruppo, come Katana e Golem Operai, solo in questo mondo). Punto iniziale: `npm run prova-mc -- --salva-inizio` lo salva dopo il primo ingresso, `--ripristina` riporta i due mondi lì. **Chi:** Nexor
 - [x] Compattatore di mob: 31 blocchi (14 ferro, 3 pistoni, 4 rame, 5 griglie di rame, 2 barili, altoforno, tramoggia e il Nucleo del compattatore) che, toccando il Nucleo a mani vuote, diventano un modello 3D unico con ventola e pressa animate. La ventola sul retro aspira i mob in una zona 7x7x7 (solo mostri, o anche animali dal menu; mai giocatori, animali domestici, mob con nome, villici, golem e boss), li compatta bruciando 10 s di combustibile a mob; bottino e Boccette magiche (7 punti l'una, dalle boccette vuote) nel barile destro, combustibile e boccette vuote nel sinistro, anche con i tubi. Rompendo un pezzo torna tutto blocchi. Libretto del progetto (libro + lingotto di ferro + lingotto di rame): mostra in trasparenza i blocchi mancanti. Stazione 6 nel tutorial. **Chi:** Nexor
 - [x] Fusione automatica di nuovo subito al "Ready for review": GitHub ha bloccato pull_request_target nei repository pubblici, ora parte con pull_request (solo rami di questo repository). **Chi:** Nexor
