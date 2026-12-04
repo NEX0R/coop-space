@@ -153,7 +153,7 @@ function tutte() {
 function salva(m) {
   const k = chiave(m.d, m.n);
   tutte().set(k, m);
-  const { stato, lavora, ...daSalvare } = m; // stato e lavora si ricalcolano
+  const { stato, lavora, mancante, ...daSalvare } = m; // stato, lavora e mancante si ricalcolano
   world.setDynamicProperty(k, JSON.stringify(daSalvare));
   world.setDynamicProperty(INDICE, JSON.stringify([...tutte().keys()]));
 }
@@ -388,13 +388,20 @@ function lavora(m, lento) {
   if (!nucleo) return; // zona non caricata
   if (nucleo.typeId !== NUCLEO) return smonta(m, m.n, false); // Nucleo tolto in un altro modo (comando...)
   if (lento) {
-    // una parte sparita (comando, pistone...) smonta la macchina
+    // una parte sparita (comando, pistone...) smonta la macchina. Si aspetta un giro: se l'ha rotta un
+    // giocatore, ci pensa l'evento di rottura (che fa anche cadere il pezzo) e la macchina qui non c'è più.
+    let mancante;
     for (const [i] of m.parti) {
       const [dx, dy, dz] = CELLE[i];
       const l = posizione(m.n, m.f, dx, dy, dz);
       const b = leggi(dim, l);
-      if (b && b.typeId !== PARTE) return smonta(m, l, false);
+      if (b && b.typeId !== PARTE) {
+        mancante = testo(l);
+        if (m.mancante === mancante) return smonta(m, l, false);
+        break;
+      }
     }
+    m.mancante = mancante;
   }
   const b = barili(dim, m);
   const camera = centroCamera(m);
