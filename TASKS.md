@@ -38,8 +38,10 @@ Si fanno in ordine. Le istruzioni passo per passo sono in `README.md`, sezione "
 
 ## In corso
 
+
 ## Fatto
 
+- [x] Compattatore di mob: 31 blocchi (14 ferro, 3 pistoni, 4 rame, 5 griglie di rame, 2 barili, altoforno, tramoggia e il Nucleo del compattatore) che, toccando il Nucleo a mani vuote, diventano un modello 3D unico con ventola e pressa animate. La ventola sul retro aspira i mob in una zona 7x7x7 (solo mostri, o anche animali dal menu; mai giocatori, animali domestici, mob con nome, villici, golem e boss), li compatta bruciando 10 s di combustibile a mob; bottino e Boccette magiche (7 punti l'una, dalle boccette vuote) nel barile destro, combustibile e boccette vuote nel sinistro, anche con i tubi. Rompendo un pezzo torna tutto blocchi. Libretto del progetto (libro + lingotto di ferro + lingotto di rame): mostra in trasparenza i blocchi mancanti. Stazione 6 nel tutorial. **Chi:** Nexor
 - [x] Fusione automatica di nuovo subito al "Ready for review": GitHub ha bloccato pull_request_target nei repository pubblici, ora parte con pull_request (solo rami di questo repository). **Chi:** Nexor
 - [x] Tubi per oggetti, parte 1 (come Mekanism): tubo sottile con i bracci che si attaccano da soli a tubi e contenitori (8 con 6 ferro e 3 vetro). Con la Chiave inglese (4 ferro a Y) toccando un contenitore si apre il menu "Lati": ogni lato Niente, Entrata o Uscita, e come distribuire (a turno, prima la più vicina, a caso). Con la chiave in mano i lati si colorano (blu entrata, arancione uscita). Da ogni Uscita parte 1 oggetto ogni mezzo secondo lungo la rete (massimo 128 tubi), con un suono leggero; se nessuno ha posto resta dov'era. Stazione 5 nel tutorial. **Chi:** Nexor
 - [x] Sito in diretta: proposte e prototipi si aggiornano da soli mentre la pagina è aperta (un controllo ogni 2 minuti, solo con la pagina in vista; pausa automatica vicino al limite di 60 letture l'ora di GitHub). Le spunte di "Come provarlo" restano; quando una proposta entra nella versione stabile compare l'invito a ricaricare. **Chi:** Nexor

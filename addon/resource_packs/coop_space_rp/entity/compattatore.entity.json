@@ -1,0 +1,33 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "coop:compattatore",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/compattatore"
+      },
+      "geometry": {
+        "default": "geometry.coop.compattatore"
+      },
+      "animations": {
+        "verso": "animation.coop.compattatore.verso",
+        "ventola": "animation.coop.compattatore.ventola",
+        "pressa": "animation.coop.compattatore.pressa"
+      },
+      "scripts": {
+        "animate": [
+          "verso",
+          {
+            "ventola": "q.property('coop:lavora')"
+          }
+        ]
+      },
+      "render_controllers": [
+        "controller.render.coop.compattatore"
+      ]
+    }
+  }
+}

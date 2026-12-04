@@ -1,0 +1,111 @@
+{
+  "format_version": "1.10.0",
+  "render_controllers": {
+    "controller.render.coop.progetto_compattatore": {
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ],
+      "part_visibility": [
+        {
+          "c0": "math.mod(math.floor(q.property('coop:mancanti_a') / 1), 2) == 1"
+        },
+        {
+          "c1": "math.mod(math.floor(q.property('coop:mancanti_a') / 2), 2) == 1"
+        },
+        {
+          "c2": "math.mod(math.floor(q.property('coop:mancanti_a') / 4), 2) == 1"
+        },
+        {
+          "c3": "math.mod(math.floor(q.property('coop:mancanti_a') / 8), 2) == 1"
+        },
+        {
+          "c4": "math.mod(math.floor(q.property('coop:mancanti_a') / 16), 2) == 1"
+        },
+        {
+          "c5": "math.mod(math.floor(q.property('coop:mancanti_a') / 32), 2) == 1"
+        },
+        {
+          "c6": "math.mod(math.floor(q.property('coop:mancanti_a') / 64), 2) == 1"
+        },
+        {
+          "c7": "math.mod(math.floor(q.property('coop:mancanti_a') / 128), 2) == 1"
+        },
+        {
+          "c8": "math.mod(math.floor(q.property('coop:mancanti_a') / 256), 2) == 1"
+        },
+        {
+          "c9": "math.mod(math.floor(q.property('coop:mancanti_a') / 512), 2) == 1"
+        },
+        {
+          "c10": "math.mod(math.floor(q.property('coop:mancanti_a') / 1024), 2) == 1"
+        },
+        {
+          "c11": "math.mod(math.floor(q.property('coop:mancanti_a') / 2048), 2) == 1"
+        },
+        {
+          "c12": "math.mod(math.floor(q.property('coop:mancanti_a') / 4096), 2) == 1"
+        },
+        {
+          "c13": "math.mod(math.floor(q.property('coop:mancanti_a') / 8192), 2) == 1"
+        },
+        {
+          "c14": "math.mod(math.floor(q.property('coop:mancanti_a') / 16384), 2) == 1"
+        },
+        {
+          "c15": "math.mod(math.floor(q.property('coop:mancanti_a') / 32768), 2) == 1"
+        },
+        {
+          "c16": "math.mod(math.floor(q.property('coop:mancanti_b') / 1), 2) == 1"
+        },
+        {
+          "c17": "math.mod(math.floor(q.property('coop:mancanti_b') / 2), 2) == 1"
+        },
+        {
+          "c18": "math.mod(math.floor(q.property('coop:mancanti_b') / 4), 2) == 1"
+        },
+        {
+          "c19": "math.mod(math.floor(q.property('coop:mancanti_b') / 8), 2) == 1"
+        },
+        {
+          "c20": "math.mod(math.floor(q.property('coop:mancanti_b') / 16), 2) == 1"
+        },
+        {
+          "c21": "math.mod(math.floor(q.property('coop:mancanti_b') / 32), 2) == 1"
+        },
+        {
+          "c22": "math.mod(math.floor(q.property('coop:mancanti_b') / 64), 2) == 1"
+        },
+        {
+          "c23": "math.mod(math.floor(q.property('coop:mancanti_b') / 128), 2) == 1"
+        },
+        {
+          "c24": "math.mod(math.floor(q.property('coop:mancanti_b') / 256), 2) == 1"
+        },
+        {
+          "c25": "math.mod(math.floor(q.property('coop:mancanti_b') / 512), 2) == 1"
+        },
+        {
+          "c26": "math.mod(math.floor(q.property('coop:mancanti_b') / 1024), 2) == 1"
+        },
+        {
+          "c27": "math.mod(math.floor(q.property('coop:mancanti_b') / 2048), 2) == 1"
+        },
+        {
+          "c28": "math.mod(math.floor(q.property('coop:mancanti_b') / 4096), 2) == 1"
+        },
+        {
+          "c29": "math.mod(math.floor(q.property('coop:mancanti_b') / 8192), 2) == 1"
+        },
+        {
+          "c30": "math.mod(math.floor(q.property('coop:mancanti_b') / 16384), 2) == 1"
+        }
+      ]
+    }
+  }
+}

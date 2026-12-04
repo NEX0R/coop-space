@@ -9,6 +9,8 @@ import "./bacchette.js";
 import "./scavo.js";
 // Tubi per oggetti tra le casse, e la chiave inglese che li gira.
 import "./tubi.js";
+// Compattatore di mob: macchina a blocchi, aspiratore, combustibile, libretto del progetto.
+import "./compattatore.js";
 // Il quartiere Coop Space del mondo tutorial (e /scriptevent coop:tutorial).
 import "./tutorial.js";
 
