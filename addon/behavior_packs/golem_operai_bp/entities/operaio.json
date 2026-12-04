@@ -1,0 +1,242 @@
+{
+ "format_version": "1.21.0",
+ "minecraft:entity": {
+  "description": {
+   "identifier": "operai:operaio",
+   "is_spawnable": false,
+   "is_summonable": true,
+   "properties": {
+    "operai:ossidazione": {
+     "type": "int",
+     "range": [
+      0,
+      3
+     ],
+     "default": 0,
+     "client_sync": true
+    },
+    "operai:fiore": {
+     "type": "bool",
+     "default": false,
+     "client_sync": true
+    },
+    "operai:cera": {
+     "type": "bool",
+     "default": false
+    },
+    "operai:cammina": {
+     "type": "bool",
+     "default": false,
+     "client_sync": true
+    },
+    "operai:azione": {
+     "type": "int",
+     "range": [
+      0,
+      5
+     ],
+     "default": 0,
+     "client_sync": true
+    },
+    "operai:mestiere": {
+     "type": "int",
+     "range": [
+      0,
+      4
+     ],
+     "default": 0,
+     "client_sync": true
+    }
+   }
+  },
+  "component_groups": {
+   "sale": {
+    "minecraft:physics": {
+     "has_gravity": false
+    }
+   },
+   "normale": {
+    "minecraft:physics": {}
+   }
+  },
+  "events": {
+   "minecraft:entity_spawned": {
+    "add": {
+     "component_groups": [
+      "normale"
+     ]
+    }
+   },
+   "operai:sali": {
+    "add": {
+     "component_groups": [
+      "sale"
+     ]
+    },
+    "remove": {
+     "component_groups": [
+      "normale"
+     ]
+    }
+   },
+   "operai:scendi": {
+    "add": {
+     "component_groups": [
+      "normale"
+     ]
+    },
+    "remove": {
+     "component_groups": [
+      "sale"
+     ]
+    }
+   }
+  },
+  "components": {
+   "minecraft:type_family": {
+    "family": [
+     "operai_operaio",
+     "inanimate"
+    ]
+   },
+   "minecraft:collision_box": {
+    "width": 0.6,
+    "height": 0.98
+   },
+   "minecraft:health": {
+    "value": 30,
+    "max": 30
+   },
+   "minecraft:pushable": {
+    "is_pushable": false,
+    "is_pushable_by_piston": true
+   },
+   "minecraft:knockback_resistance": {
+    "value": 1.0
+   },
+   "minecraft:persistent": {},
+   "minecraft:nameable": {},
+   "minecraft:fire_immune": true,
+   "minecraft:breathable": {
+    "breathes_water": true,
+    "breathes_air": true,
+    "suffocate_time": -1
+   },
+   "minecraft:damage_sensor": {
+    "triggers": [
+     {
+      "cause": "all",
+      "deals_damage": "no"
+     }
+    ]
+   },
+   "minecraft:inventory": {
+    "inventory_size": 21,
+    "container_type": "inventory",
+    "private": true
+   },
+   "minecraft:interact": {
+    "interactions": [
+     {
+      "interact_text": "Cambia attrezzo",
+      "swing": true,
+      "on_interact": {
+       "filters": {
+        "all_of": [
+         {
+          "test": "is_family",
+          "subject": "other",
+          "value": "player"
+         },
+         {
+          "test": "is_sneaking",
+          "subject": "other",
+          "value": true
+         },
+         {
+          "any_of": [
+           {
+            "test": "has_equipment_tag",
+            "subject": "other",
+            "domain": "hand",
+            "value": "minecraft:is_axe"
+           },
+           {
+            "test": "has_equipment_tag",
+            "subject": "other",
+            "domain": "hand",
+            "value": "minecraft:is_pickaxe"
+           },
+           {
+            "test": "has_equipment_tag",
+            "subject": "other",
+            "domain": "hand",
+            "value": "minecraft:is_shovel"
+           },
+           {
+            "test": "has_equipment_tag",
+            "subject": "other",
+            "domain": "hand",
+            "value": "minecraft:is_hoe"
+           },
+           {
+            "test": "has_equipment_tag",
+            "subject": "other",
+            "domain": "hand",
+            "value": "minecraft:is_sword"
+           }
+          ]
+         }
+        ]
+       }
+      }
+     },
+     {
+      "interact_text": "Riprendi l'attrezzo",
+      "swing": true,
+      "on_interact": {
+       "filters": {
+        "all_of": [
+         {
+          "test": "is_family",
+          "subject": "other",
+          "value": "player"
+         },
+         {
+          "test": "is_sneaking",
+          "subject": "other",
+          "value": true
+         },
+         {
+          "test": "all_slots_empty",
+          "subject": "other",
+          "value": "main_hand"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "interact_text": "Stato del golem",
+      "on_interact": {
+       "filters": {
+        "all_of": [
+         {
+          "test": "is_family",
+          "subject": "other",
+          "value": "player"
+         },
+         {
+          "test": "is_sneaking",
+          "subject": "other",
+          "value": false
+         }
+        ]
+       }
+      }
+     }
+    ]
+   }
+  }
+ }
+}

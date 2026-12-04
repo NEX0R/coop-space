@@ -167,6 +167,25 @@ try {
   console.error("  Il validatore non ha prodotto un risultato leggibile (codice " + j.status + ").");
   process.exit(2);
 }
+// AVVISI_ACCETTATI: avvisi Mojang voluti (guide/progetti-personali.md). Ognuno vale per un solo file e un solo
+// codice, e ha il motivo scritto. Tutti gli altri avvisi continuano a bloccare.
+const AVVISI_ACCETTATI = [
+  // Golem Operai di Jowa: sovrascrive il golem di rame del gioco (l'operaio nasce da lui). Il file e' quello di Mojang
+  // (bedrock-samples) con le aggiunte della mod: i tre valori qui sotto sono scritti cosi' da Mojang stessa.
+  { path: "/behavior_packs/golem_operai_bp/entities/copper_golem.json", codice: "STRICT", motivo: "modifica voluta del golem di rame del gioco" },
+  { path: "/behavior_packs/golem_operai_bp/entities/copper_golem.json", codice: "JSONF", testo: "place_block.xz_range", motivo: "valore del file di Mojang" },
+  { path: "/behavior_packs/golem_operai_bp/entities/copper_golem.json", codice: "JSONF", testo: "place_block.y_range", motivo: "valore del file di Mojang" },
+  { path: "/behavior_packs/golem_operai_bp/entities/copper_golem.json", codice: "JSONF", testo: "using_door_annotation", motivo: "valore del file di Mojang" },
+];
+const accettato = (w) => AVVISI_ACCETTATI.find((a) => a.path === w.path && a.codice === w.generatorId && (!a.testo || String(w.message).includes(a.testo)));
+let avvisiVeri = counts.warnings;
+try {
+  const tutti = JSON.parse(j.stdout).warnings || [];
+  const ok = tutti.filter(accettato);
+  for (const w of ok) console.log(`  Avviso accettato [${w.generatorId}] ${w.path}: ${accettato(w).motivo}`);
+  avvisiVeri = Math.max(0, counts.warnings - ok.reduce((n, w) => n + (w.count || 1), 0));
+} catch { /* resta il conteggio del validatore */ }
+counts.warnings = avvisiVeri;
 // Anche gli avvisi bloccano: la skill ufficiale "debug-addon" li considera problemi reali
 // (es. [PACKDEP]: i pack non si attivano insieme). Il "likely noise" invece è accettato da Bedrock.
 if (counts.errors > 0 || counts.warnings > 0) failed = true;
