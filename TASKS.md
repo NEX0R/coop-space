@@ -38,7 +38,7 @@ Si fanno in ordine. Le istruzioni passo per passo sono in `README.md`, sezione "
 
 ## In corso
 
-
+- [ ] Rocca del Drago che non sparisce più: se la costruzione si interrompe riparte al prossimo ingresso, con prova automatica. **Chi:** Nexor
 ## Fatto
 
 - [x] Compattatore di mob: 31 blocchi (14 ferro, 3 pistoni, 4 rame, 5 griglie di rame, 2 barili, altoforno, tramoggia e il Nucleo del compattatore) che, toccando il Nucleo a mani vuote, diventano un modello 3D unico con ventola e pressa animate. La ventola sul retro aspira i mob in una zona 7x7x7 (solo mostri, o anche animali dal menu; mai giocatori, animali domestici, mob con nome, villici, golem e boss), li compatta bruciando 10 s di combustibile a mob; bottino e Boccette magiche (7 punti l'una, dalle boccette vuote) nel barile destro, combustibile e boccette vuote nel sinistro, anche con i tubi. Rompendo un pezzo torna tutto blocchi. Libretto del progetto (libro + lingotto di ferro + lingotto di rame): mostra in trasparenza i blocchi mancanti. Stazione 6 nel tutorial. **Chi:** Nexor
