@@ -1,0 +1,93 @@
+{
+  "format_version": "1.21.0",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "coop:progetto_compattatore",
+      "is_spawnable": false,
+      "is_summonable": true,
+      "properties": {
+        "coop:verso": {
+          "type": "int",
+          "range": [
+            0,
+            3
+          ],
+          "default": 0,
+          "client_sync": true
+        },
+        "coop:mancanti_a": {
+          "type": "int",
+          "range": [
+            0,
+            65535
+          ],
+          "default": 0,
+          "client_sync": true
+        },
+        "coop:mancanti_b": {
+          "type": "int",
+          "range": [
+            0,
+            65535
+          ],
+          "default": 0,
+          "client_sync": true
+        }
+      }
+    },
+    "component_groups": {
+      "coop:sparisci": {
+        "minecraft:instant_despawn": {}
+      }
+    },
+    "components": {
+      "minecraft:collision_box": {
+        "width": 0.2,
+        "height": 0.2
+      },
+      "minecraft:physics": {
+        "has_gravity": false,
+        "has_collision": false
+      },
+      "minecraft:pushable": {
+        "is_pushable": false,
+        "is_pushable_by_piston": false
+      },
+      "minecraft:damage_sensor": {
+        "triggers": {
+          "deals_damage": "no"
+        }
+      },
+      "minecraft:knockback_resistance": {
+        "value": 1
+      },
+      "minecraft:fire_immune": {},
+      "minecraft:health": {
+        "value": 20,
+        "max": 20
+      },
+      "minecraft:type_family": {
+        "family": [
+          "inanimate",
+          "coop_progetto"
+        ]
+      },
+      "minecraft:timer": {
+        "time": 600,
+        "looping": false,
+        "time_down_event": {
+          "event": "coop:sparisci"
+        }
+      }
+    },
+    "events": {
+      "coop:sparisci": {
+        "add": {
+          "component_groups": [
+            "coop:sparisci"
+          ]
+        }
+      }
+    }
+  }
+}
