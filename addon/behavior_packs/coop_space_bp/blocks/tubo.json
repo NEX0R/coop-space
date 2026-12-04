@@ -1,0 +1,88 @@
+{
+  "format_version": "1.26.60",
+  "minecraft:block": {
+    "description": {
+      "identifier": "coop:tubo",
+      "menu_category": {
+        "category": "items"
+      },
+      "states": {
+        "coop:giu": [
+          false,
+          true
+        ],
+        "coop:su": [
+          false,
+          true
+        ],
+        "coop:nord": [
+          false,
+          true
+        ],
+        "coop:sud": [
+          false,
+          true
+        ],
+        "coop:ovest": [
+          false,
+          true
+        ],
+        "coop:est": [
+          false,
+          true
+        ]
+      }
+    },
+    "components": {
+      "minecraft:geometry": {
+        "identifier": "geometry.coop.tubo",
+        "bone_visibility": {
+          "giu": "q.block_state('coop:giu')",
+          "su": "q.block_state('coop:su')",
+          "nord": "q.block_state('coop:nord')",
+          "sud": "q.block_state('coop:sud')",
+          "ovest": "q.block_state('coop:ovest')",
+          "est": "q.block_state('coop:est')"
+        }
+      },
+      "minecraft:material_instances": {
+        "*": {
+          "texture": "coop_tubo",
+          "render_method": "opaque"
+        }
+      },
+      "minecraft:selection_box": {
+        "origin": [
+          -4,
+          4,
+          -4
+        ],
+        "size": [
+          8,
+          8,
+          8
+        ]
+      },
+      "minecraft:light_dampening": 0,
+      "minecraft:destructible_by_mining": {
+        "seconds_to_destroy": 1
+      },
+      "minecraft:tags": [
+        "coop:da_piccone",
+        "minecraft:is_pickaxe_item_destructible"
+      ],
+      "minecraft:destructible_by_explosion": {
+        "explosion_resistance": 6
+      },
+      "minecraft:map_color": "#8C929A",
+      "minecraft:tick": {
+        "interval_range": [
+          10,
+          10
+        ],
+        "looping": true
+      },
+      "coop:tubo": {}
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "format_version": "1.26.60",
+  "minecraft:block": {
+    "description": {
+      "identifier": "coop:compattatore_parte",
+      "menu_category": {
+        "category": "none"
+      }
+    },
+    "components": {
+      "minecraft:destructible_by_mining": {
+        "seconds_to_destroy": 5
+      },
+      "minecraft:destructible_by_explosion": {
+        "explosion_resistance": 6
+      },
+      "minecraft:tags": [
+        "coop:da_piccone",
+        "minecraft:is_pickaxe_item_destructible"
+      ],
+      "minecraft:map_color": "#B8BCC2",
+      "minecraft:geometry": "minecraft:geometry.full_block",
+      "minecraft:material_instances": {
+        "*": {
+          "texture": "coop_compattatore_parte",
+          "render_method": "alpha_test",
+          "ambient_occlusion": 0
+        }
+      },
+      "minecraft:light_dampening": 0,
+      "minecraft:loot": "loot_tables/blocks/vuoto.json",
+      "minecraft:destruction_particles": {
+        "texture": "iron_block"
+      },
+      "coop:compattatore": {}
+    }
+  }
+}

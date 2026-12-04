@@ -9,6 +9,18 @@
     },
     "coop_blocco_ottone": {
       "textures": "textures/blocks/blocco_ottone"
+    },
+    "coop_tubo": {
+      "textures": "textures/blocks/tubo"
+    },
+    "coop_nucleo_fronte": {
+      "textures": "textures/blocks/nucleo_compattatore_fronte"
+    },
+    "coop_nucleo_lato": {
+      "textures": "textures/blocks/nucleo_compattatore_lato"
+    },
+    "coop_compattatore_parte": {
+      "textures": "textures/blocks/compattatore_parte"
     }
   }
 }

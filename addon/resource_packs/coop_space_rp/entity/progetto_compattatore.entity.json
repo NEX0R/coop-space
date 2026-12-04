@@ -1,0 +1,28 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "coop:progetto_compattatore",
+      "materials": {
+        "default": "entity_alphablend"
+      },
+      "textures": {
+        "default": "textures/entity/progetto_compattatore"
+      },
+      "geometry": {
+        "default": "geometry.coop.progetto_compattatore"
+      },
+      "animations": {
+        "verso": "animation.coop.compattatore.verso"
+      },
+      "scripts": {
+        "animate": [
+          "verso"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.coop.progetto_compattatore"
+      ]
+    }
+  }
+}
