@@ -38,6 +38,8 @@ Si fanno in ordine. Le istruzioni passo per passo sono in `README.md`, sezione "
 
 ## In corso
 
+- [ ] Compattatore di mob: macchina da 31 blocchi che diventa un pezzo unico, aspira i mob davanti alla ventola, va a combustibile, bottino ed esperienza in boccette nei barili (anche con i tubi); libretto del progetto con l'anteprima in trasparenza. **Chi:** Nexor
+
 ## Fatto
 
 - [x] Fusione automatica di nuovo subito al "Ready for review": GitHub ha bloccato pull_request_target nei repository pubblici, ora parte con pull_request (solo rami di questo repository). **Chi:** Nexor
