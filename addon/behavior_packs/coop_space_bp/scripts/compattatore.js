@@ -746,8 +746,10 @@ prova("compattatore_aspira", async ({ dim, origine, aspetta }) => {
     b.ingresso.addItem(new ItemStack("minecraft:glass_bottle", 2));
     const presa = await aspettaChe(aspetta, () => !pecora.isValid, 160);
     if (!presa) throw new Error(`la pecora non è stata aspirata (stato: ${m.stato})`);
-    const lana = await aspettaChe(aspetta, () => contaIn(b.uscita, (o) => o.typeId.endsWith("wool")) > 0, 60);
-    if (!lana) throw new Error("la lana della pecora non è arrivata nel barile d'uscita");
+    // quello che cade nella camera va nel barile d'uscita (un diamante: la pecora potrebbe essere un agnellino senza bottino)
+    dim.spawnItem(new ItemStack("minecraft:diamond", 1), { ...centroCamera(m), y: centroCamera(m).y + 0.3 });
+    const arrivato = await aspettaChe(aspetta, () => oggettiIn(b.uscita, "minecraft:diamond") === 1, 60);
+    if (!arrivato) throw new Error("quello che cade nella camera non arriva nel barile d'uscita");
     if (m.fuoco !== 80 - COSTO) throw new Error(`combustibile: attesi ${80 - COSTO} secondi, sono ${m.fuoco}`);
     if (oggettiIn(b.ingresso, "minecraft:coal") !== 0) throw new Error("il carbone non è stato bruciato");
     if (m.xp !== 2) throw new Error(`esperienza: attesi 2 punti, sono ${m.xp}`);
@@ -766,7 +768,7 @@ prova("compattatore_aspira", async ({ dim, origine, aspetta }) => {
     if (m.xp !== xpPrima) throw new Error(`con "solo mostri" la pecora è stata compattata (punti ${xpPrima} -> ${m.xp})`);
     if (seconda.isValid && distanza(seconda.location, dove) > 1.5) throw new Error("con \"solo mostri\" la pecora è stata tirata verso la ventola");
     if (seconda.isValid) seconda.remove();
-    return `pecora compattata, lana nel barile, 70 s di combustibile, 2 boccette`;
+    return `pecora compattata, bottino nel barile, 70 s di combustibile, 2 boccette`;
   } finally {
     if (macchinaDel(dim, n)) dimentica(macchinaDel(dim, n));
     for (const e of dim.getEntities({ location: origine, volume: { x: 15, y: 10, z: 15 } })) if (e.typeId !== "minecraft:player") e.remove();
