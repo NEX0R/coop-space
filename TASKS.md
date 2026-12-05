@@ -39,6 +39,7 @@ Si fanno in ordine. Le istruzioni passo per passo sono in `README.md`, sezione "
 
 ## In corso
 
+- [ ] Eclissi Viola, mod separata dei demoni: fase 1, il prologo (Discarica infinita, Boia degli Scarti, braccio-spada, Mutati, portale verso il Rifugio). Piano in `progetti/eclissi-viola/`. **Chi:** Nexor
 
 ## Fatto
 

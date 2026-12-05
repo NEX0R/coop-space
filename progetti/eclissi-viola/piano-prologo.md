@@ -1,0 +1,52 @@
+# Eclissi Viola, fase 1: il prologo (Discarica → portale → Rifugio provvisorio)
+
+Scheda del compito (AGENTS.md, Metodo 1). Storia e decisioni: `documento-di-gioco.md`. Ramo `eclissi-viola-prologo`, pull request in bozza "In corso: Eclissi Viola, il prologo".
+
+**Da approvare con Nexor all'inizio della sessione** (le regole qui sotto, non la storia: quella è decisa). Prima di scrivere contenuti leggi le skill Mojang: `npx mct skills create-mob`, `create-item`, `create-block`, `design-model`.
+
+## Regole
+
+**Pacchetti**
+1. Mod nuova "Eclissi Viola": `addon/behavior_packs/eclissi_viola_bp` e `addon/resource_packs/eclissi_viola_rp`, UUID nuovi (generati una volta, poi mai cambiati), il BP dipende dal suo RP e da nient'altro, `@minecraft/server` 2.11.0, `min_engine_version` 1.26.60, nomi `coop:`.
+2. In `mods.json` con `"separata": true` (autori: Nexor). `scripts/package.mjs`: i pack di una mod separata **non** entrano in `coop-space.mcaddon` né nel mondo di prova del gruppo; escono `eclissi-viola.mcaddon` e un mondo di prova suo, `eclissi-viola-mondo-prova.mcworld`, **nuovo** (generazione normale, non il tutorial di Jowa). `build.yml` carica anche `dist/*-mondo-prova.mcworld`; `prova-mc` sa aprire il mondo di Eclissi Viola. Il sito mostra la mod da `mods.json`.
+
+**Dimensione e ingresso**
+3. `coop:discarica` e `coop:prigione` registrate in `system.beforeEvents.startup`.
+4. **Mondo nuovo** = al primo caricamento con la mod il tempo assoluto del mondo è sotto 1200 tick (1 minuto): si salva una proprietà del mondo. Solo in un mondo nuovo, ogni giocatore che entra per la prima volta (proprietà del giocatore `coop:ev_prologo` assente) va nella Discarica e parte il prologo. Nei mondi vecchi non succede niente, tranne con il comando della regola 15.
+5. Nella Discarica il giocatore è in modalità **avventura** (non rompe blocchi); uscendo dal portale torna in sopravvivenza.
+
+**La Discarica**
+6. Sembra infinita: lo script costruisce intorno al giocatore pezzi di discarica (descritti nel codice, varianti casuali, come `rocca_dati.js` di Jowa) in un raggio di 3 chunk mentre cammina; oltre c'è una **nebbia** grigio-viola (visibilità circa 24 blocchi, file di nebbia nel RP acceso con `/fog`). Sotto c'è il vuoto: chi cade torna sul vicolo.
+7. Blocchi nuovi (16×16, `minecraft:geometry`): Ammasso di carne / Flesh Heap, Mucchio d'ossa / Bone Heap, Cadavere mutato / Mutant Corpse (modello proprio, 2 varianti).
+8. Il **vicolo**: un sentiero di circa 200 blocchi tra muri di cumuli, segnato da luci deboli e strisce di sangue, che porta dritto al portale.
+
+**Il prologo**
+9. Ingresso: schermo nero, titolo *"Anno 412 dell'Eclissi"* (`onScreenDisplay.setTitle` con dissolvenza), inventario vuoto, risveglio sopra un cumulo.
+10. Dopo circa 5 secondi arriva il **Boia degli Scarti** (`coop:boia_scarti`): 40 di vita, 4 di danno, lento, modello grande. Un cadavere vicino brilla (particelle): usandolo si ottiene il **Braccio-spada** e compare *"OBIETTIVO: uccidi tutti i demoni e scappa"*.
+11. **Braccio-spada** (`coop:braccio_spada`, Arm Blade): arma, 7 di danno (spada di ferro 6), **nessuna durabilità**, non si fabbrica (nessuna ricetta), `minecraft:display_name`. Prima versione con texture piatta; modello 3D più avanti.
+12. **Mutato** (`coop:mutato`, Mutant): umano trasformato con braccia-lama, 14 di vita, 3 di danno, veloce. Lungo il vicolo un'ondata ogni ~30 blocchi, da 3 a 8 Mutati, **mai più di 12 vivi insieme**. Ogni ondata superata è un punto di ripresa.
+13. **Non si muore nella Discarica**: con `world.beforeEvents.entityHurt`, un colpo che porterebbe la vita sotto 1 la lascia a 1 (mezzo cuore).
+14. **Portale** a fine vicolo (cornice con particelle): entrandoci il giocatore va nel **Rifugio provvisorio** in `coop:prigione` (una stanza nella roccia con la scritta "Il Rifugio: in costruzione"), torna in sopravvivenza e `coop:ev_prologo` diventa `fatto`. Chi esce dal gioco a metà riprende dall'ultimo punto di ripresa.
+15. Comandi di prova: `/scriptevent coop:ev_prologo` (ricomincia il prologo per chi lo scrive, anche in un mondo vecchio), `/scriptevent coop:ev_rifugio` (va dritto al Rifugio). Richiedono i trucchi, quindi sono inerti per chi gioca normalmente.
+
+**Nomi (it / en)**: Discarica degli Scarti / Dump of the Discarded; Boia degli Scarti / Executioner of the Discarded; Mutato / Mutant; Braccio-spada / Arm Blade; Ammasso di carne / Flesh Heap; Mucchio d'ossa / Bone Heap; Cadavere mutato / Mutant Corpse; Portale della Discarica / Dump Portal; Rifugio / Refuge.
+
+**Ricette**: nessuna in questa fase.
+
+**Prove automatiche**
+- `scripts/prove.js` (o prove del pack): mondo nuovo sì/no dal tempo assoluto; danno ridotto per restare a 1; numero di Mutati per ondata e tetto di 12.
+- Prova da giocatore (`guide/prova-server.md`): un giocatore che entra in un mondo nuovo finisce nella Discarica; un colpo mortale lo lascia a 1 di vita; arrivato al portale è nel Rifugio con `coop:ev_prologo` = `fatto` e in sopravvivenza.
+
+## Passi (commit e push a ogni passo con `npm run verify` a 0 errori e 0 avvisi)
+
+1. **Pacchetti vuoti** + `mods.json` + `package.mjs`/`build.yml`/`prova-mc` (regole 1-2). Controllo: `npm run package` crea `eclissi-viola.mcaddon` e il suo mondo; `coop-space.mcaddon` non contiene Eclissi Viola.
+2. **Prova tecnica, PUNTO DI STOP**: dimensioni registrate, ingresso nel mondo nuovo (regole 3-5), una piattaforma di prova nella Discarica con qualche blocco messo dal codice. Prova su PC (`npm run prova-mc`) e **telefono** di Nexor: si entra nella dimensione? Il cielo com'è? Uscendo e rientrando i blocchi ci sono ancora (problema della Rocca)? Se la dimensione non funziona, fermarsi e proporre a Nexor un ripiego (per esempio la Discarica in una zona lontanissima dell'overworld) prima di andare avanti.
+3. Blocchi della Discarica, pezzi generati intorno al giocatore, nebbia, vicolo (regole 6-8). `npm run guarda` acceso per Nexor.
+4. Braccio-spada, Boia, titoli (regole 9-11).
+5. Mutati, ondate, vita minima, punti di ripresa (regole 12-13).
+6. Portale, Rifugio provvisorio, comandi di prova (regole 14-15).
+7. Prove automatiche, `npm run verify`, `npm run prova-server`, unione con `origin/main`, `TASKS.md`, descrizione della pull request con `## Come provarlo` (nomi e grafica compresi), `npm run prova-mc` per Nexor.
+
+## Dopo questa fase
+
+Fase 2: il Rifugio vero (Custode, sangue, statistiche, Frenesia). Fase 3: I Recinti (Sorvegliante, Braccio-ascia, fucina).
