@@ -1,2 +1,5 @@
 ## Eclissi Viola
 pack.name=Eclissi Viola
+tile.coop:ammasso_carne.name=Ammasso di carne
+tile.coop:mucchio_ossa.name=Mucchio d'ossa
+tile.coop:cadavere_mutato.name=Cadavere mutato

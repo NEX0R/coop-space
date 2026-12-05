@@ -1,0 +1,18 @@
+{
+  "format_version": "1.26.60",
+  "minecraft:block": {
+    "description": {
+      "identifier": "coop:ammasso_carne",
+      "menu_category": { "category": "nature" }
+    },
+    "components": {
+      "minecraft:geometry": { "identifier": "minecraft:geometry.full_block" },
+      "minecraft:destructible_by_mining": { "seconds_to_destroy": 1 },
+      "minecraft:destructible_by_explosion": { "explosion_resistance": 2 },
+      "minecraft:map_color": "#5C1622",
+      "minecraft:material_instances": {
+        "*": { "texture": "coop_ammasso_carne", "render_method": "opaque" }
+      }
+    }
+  }
+}
