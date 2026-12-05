@@ -2,10 +2,13 @@
 // Non usa pacchetti npm: gira anche senza `npm install`.
 //   npm run sito             costruisce out/sito
 //   npm run sito -- --serve  costruisce e lo apre su http://localhost:8765 (Ctrl+C per fermare)
+//   npm run guarda           come --serve, ma in diretta: apre il browser e, a ogni file salvato in addon/,
+//                            rigenera il sito e la pagina si ricarica da sola mostrando la cosa appena cambiata.
+//                            Serve alla persona per vedere mentre l'IA scrive i file: all'IA non costa niente.
 import fs from "node:fs";
 import path from "node:path";
 import http from "node:http";
-import { execSync } from "node:child_process";
+import { execSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { leggiContenuti } from "./sito-contenuti.mjs";
@@ -105,10 +108,57 @@ async function costruisci() {
 
 await costruisci();
 
-if (process.argv.includes("--serve")) {
+const diretta = process.argv.includes("--diretta");
+const clienti = new Set();
+const apriBrowser = () => process.platform === "win32" && spawn("cmd", ["/c", "start", "", "http://localhost:8765"], { stdio: "ignore", detached: true }).unref();
+
+// Quale contenuto mostrare dopo un salvataggio: quello i cui dati sono cambiati, altrimenti quello col nome del file.
+function cambiato(prima, file) {
+  const dopo = JSON.parse(fs.readFileSync(path.join(out, "dati.json"), "utf8")).contenuti.filter((c) => !c.dentro);
+  const diversi = dopo.filter((c) => prima.get(c.id + "|" + c.tipo) !== JSON.stringify(c));
+  if (diversi.length && diversi.length < dopo.length) return diversi[0].id;
+  const nome = path.basename(file || "").split(".")[0];
+  if (!nome) return null;
+  // Anche senza il prefisso del gruppo: il file coop_tubo.geo.json è il contenuto coop:tubo.
+  for (const n of [nome, nome.replace(/^(coop|vamp)_/, "")]) {
+    const c = dopo.find((x) => x.id.split(":")[1] === n) || dopo.find((x) => x.id.endsWith(n)) || dopo.find((x) => JSON.stringify(x).includes(n));
+    if (c) return c.id;
+  }
+  return null;
+}
+const datiPrima = () => new Map(JSON.parse(fs.readFileSync(path.join(out, "dati.json"), "utf8")).contenuti.map((c) => [c.id + "|" + c.tipo, JSON.stringify(c)]));
+
+if (diretta) {
+  let attesa = null;
+  let file = null;
+  fs.watch(addon, { recursive: true }, (_, f) => {
+    file = f;
+    clearTimeout(attesa);
+    attesa = setTimeout(async () => {
+      try {
+        const prima = datiPrima();
+        await costruisci();
+        const id = cambiato(prima, file);
+        console.log(`Aggiornato (${file})${id ? ": mostro " + id : ""}`);
+        for (const r of clienti) r.write(`data: ${JSON.stringify({ id })}\n\n`);
+      } catch (e) {
+        console.log("Non riesco a rigenerare il sito: " + e.message);
+      }
+    }, 500);
+  });
+}
+
+if (process.argv.includes("--serve") || diretta) {
   const tipi = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
   http
     .createServer((req, res) => {
+      if (req.url === "/eventi") {
+        res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store", Connection: "keep-alive" });
+        res.write(": collegato\n\n");
+        clienti.add(res);
+        req.on("close", () => clienti.delete(res));
+        return;
+      }
       const rel = decodeURIComponent(new URL(req.url, "http://x").pathname).replace(/\/$/, "/index.html");
       const file = path.join(out, path.normalize(rel));
       if (!file.startsWith(out) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
@@ -118,5 +168,14 @@ if (process.argv.includes("--serve")) {
       res.writeHead(200, { "Content-Type": tipi[path.extname(file)] || "application/octet-stream", "Cache-Control": "no-store" });
       fs.createReadStream(file).pipe(res);
     })
-    .listen(8765, "127.0.0.1", () => console.log("Apri http://localhost:8765 (Ctrl+C per fermare)"));
+    .on("error", (e) => {
+      if (e.code !== "EADDRINUSE") throw e;
+      console.log("C'è già un sito acceso su http://localhost:8765: apro quello.");
+      apriBrowser();
+      process.exit(0);
+    })
+    .listen(8765, "127.0.0.1", () => {
+      console.log(diretta ? "In diretta su http://localhost:8765: si aggiorna a ogni file salvato in addon/ (Ctrl+C per fermare)." : "Apri http://localhost:8765 (Ctrl+C per fermare)");
+      if (diretta) apriBrowser();
+    });
 }

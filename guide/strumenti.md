@@ -6,16 +6,25 @@ Lo scopo è che ogni lavoro lo faccia chi lo fa costando meno. L'IA scrive file 
 
 1. La persona descrive la cosa a voce o per scritto.
 2. L'IA fa il **primo prototipo** il più fedele possibile alla descrizione, scrivendo i file come sempre. Non guarda immagini e non carica skill per vederlo: i controlli suoi restano testuali (`npm run verify`, prove).
-3. La persona lo guarda in Blockbench, nel visore del sito o nell'Editor.
+3. La persona lo guarda nel **sito in diretta** (`npm run guarda`), che si aggiorna da solo mentre l'IA salva i file. Blockbench e l'Editor si aprono solo per ritoccare o costruire.
 4. Le correzioni arrivano a parole, oppure la persona ritocca il modello in Blockbench e salva: il file salvato è il **riferimento dalla persona all'IA**, che lo rilegge come testo e continua da lì.
 
 | Lavoro | Strumento | Chi | Come |
 | --- | --- | --- | --- |
+| **Dare un'occhiata mentre l'IA crea** | **sito in diretta** nel browser | persona guarda, IA scrive | `npm run guarda` |
 | Costruire e provare a mano nel mondo | **Minecraft Editor** (ambiente centrale) | persona | `npm run prova-mc -- --editor` |
 | Modelli 3D, texture, animazioni | **Blockbench** | IA scrive, persona guarda e ritocca | `npm run anteprima -- <nome>` |
 | Logica (cosa succede, quando) | **a parole → script** | persona descrive, IA scrive | prova automatica in `scripts/prove.js` |
 | Strumenti nostri dentro l'Editor | **estensione dell'Editor** | IA | prototipo, solo con Minecraft Preview |
 | Provare tutto | **mondo di prova** | persona (PC o telefono) + prove automatiche | `npm run prova-mc`, sito, `npm run prova-server` |
+
+## Sito in diretta: lo sguardo senza aprire programmi
+
+`npm run guarda` accende il sito del team sul PC (<http://localhost:8765>) e lo apre nel browser. A ogni file salvato in `addon/` rigenera il sito e la pagina si ricarica da sola, aprendo nel visore 3D la cosa appena cambiata: modello, texture e animazioni. Se il file non corrisponde a un contenuto, per esempio un nome nel file `.lang`, resta aperta la cosa che si stava guardando.
+
+- **All'IA non costa niente**: scrive i file come sempre, e il resto lo fa lo script. Niente foto, niente Minecraft, niente Blockbench.
+- **L'IA lo accende da sola in sottofondo** quando inizia a creare o modificare modelli, texture o blocchi. Se è già acceso, apre solo la pagina.
+- Si ferma chiudendo la sessione, oppure con Ctrl+C nella finestra in cui è partito.
 
 ## Minecraft Editor
 
