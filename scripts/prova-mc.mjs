@@ -7,6 +7,7 @@
 //            --ripristina         riporta i due mondi al punto iniziale (con l'add-on nuovo), dopo una copia di riserva
 //            --pulisci            cancella i mondi di prova "Coop Space ..." vecchi (non quelli tuoi)
 //            --non-avviare        installa senza aprire Minecraft
+//            --editor             apre Minecraft Editor (costruire e provare i mondi) invece del gioco
 //            --chiudi             chiude Minecraft se è aperto (solo se la persona è già uscita dal mondo)
 //
 // Cosa fa: si ferma se Minecraft è aperto (mai chiuderlo con la persona dentro un mondo), salva una copia dei mondi di prova, sostituisce i pack "Coop Space" installati con quelli
@@ -28,6 +29,7 @@ const args = process.argv.slice(2);
 const pr = args.find((a) => /^\d+$/.test(a));
 const pulisci = args.includes("--pulisci");
 const avvia = !args.includes("--non-avviare");
+const editor = args.includes("--editor");
 
 // Uscita con codice 3. Non usa process.exit: dopo un download, su Windows Node si blocca chiudendo.
 const FERMATO = Symbol("fermato");
@@ -354,8 +356,9 @@ if (pulisci) {
 
 // ---------- 5. avvio ----------
 if (avvia) {
-  spawnSync("cmd", ["/c", "start", "", "minecraft:"], { stdio: "ignore" });
-  console.log("\nAvvio Minecraft.");
+  // Editor: indirizzo della documentazione Microsoft (Bedrock Editor, installazione), anche sulla versione normale.
+  spawnSync("cmd", ["/c", "start", "", editor ? "minecraft://creator/?Editor=true" : "minecraft:"], { stdio: "ignore" });
+  console.log(editor ? "\nAvvio Minecraft Editor." : "\nAvvio Minecraft.");
 }
 console.log(`\n✓ Pronto, add-on ${versione}. In Minecraft, in cima alla lista: ${pronti.join("; ")}.`);
 console.log('  Entrando, la chat deve dire "Coop Space ... attivo."');
