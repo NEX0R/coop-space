@@ -13,6 +13,7 @@
 //
 // Uso:  npm run prova-server                     prova la cartella addon/
 //       npm run prova-server -- --addon <dir>    prova un'altra cartella con dentro behavior_packs/
+//       npm run prova-server -- --mod <id>       prova da sola una mod "separata" di mods.json (es. eclissi_viola)
 // Codici di uscita: 0 tutto bene, 1 problemi nell'add-on, 3 la prova non è potuta partire.
 
 import { spawn, spawnSync } from "node:child_process";
@@ -38,6 +39,25 @@ try {
 const argomenti = process.argv.slice(2);
 const iAddon = argomenti.indexOf("--addon");
 const addonDir = resolve(iAddon >= 0 ? argomenti[iAddon + 1] : join(root, "addon"));
+// Mod separate di mods.json (es. Eclissi Viola): non fanno parte dell'add-on del gruppo e cambiano il mondo nuovo
+// (Eclissi Viola porta chi entra nella Discarica), quindi la prova normale le lascia fuori. Si provano da sole
+// con --mod <id>. Con --addon <dir> si prova tutto quello che c'è nella cartella.
+const iMod = argomenti.indexOf("--mod");
+const modsJson = (() => {
+  try {
+    return JSON.parse(readFileSync(join(root, "mods.json"), "utf8")).mods || [];
+  } catch {
+    return [];
+  }
+})();
+const modScelta = iMod >= 0 ? modsJson.find((m) => m.id === argomenti[iMod + 1]) : null;
+if (iMod >= 0 && !modScelta) {
+  console.error(`Mod "${argomenti[iMod + 1]}" non trovata in mods.json (id: ${modsJson.map((m) => m.id).join(", ")}).`);
+  process.exit(3);
+}
+const packSeparati = new Set(modsJson.filter((m) => m.separata).flatMap((m) => [m.behavior_pack, m.resource_pack]));
+const packDaProvare = (nome) =>
+  iAddon >= 0 ? true : modScelta ? nome === modScelta.behavior_pack || nome === modScelta.resource_pack : !packSeparati.has(nome);
 const windows = process.platform === "win32";
 const serverDir =
   process.env.COOP_SERVER_DIR ||
@@ -155,14 +175,15 @@ function preparaMondo() {
   ]) {
     rmSync(join(serverDir, destinazione), { recursive: true, force: true });
     mkdirSync(join(serverDir, destinazione), { recursive: true });
-    for (const nome of sottocartelle(join(addonDir, sorgente))) {
+    for (const nome of sottocartelle(join(addonDir, sorgente)).filter(packDaProvare)) {
       cpSync(join(addonDir, sorgente, nome), join(serverDir, destinazione, nome), { recursive: true });
       const intestazione = leggiJson(join(addonDir, sorgente, nome, "manifest.json")).header;
       pack.push({ tipo, nome, cartella: join(addonDir, sorgente, nome), uuid: intestazione.uuid, versione: intestazione.version, titolo: intestazione.name });
     }
   }
   // Questo pack beta vive solo nel server usa-e-getta. Non viene mai copiato in addon/.
-  if (WorldLevelDat) {
+  // Le sue prove sono di Coop Space e Sangue Immortale: con --mod (una mod separata da sola) non servono.
+  if (WorldLevelDat && !modScelta) {
   const packGiocatore = leggiJson(join(DIR_PROVE_GIOCATORE, "manifest.json"));
   cpSync(DIR_PROVE_GIOCATORE, join(serverDir, "development_behavior_packs", "coop_prove_giocatore"), { recursive: true });
   pack.push({
@@ -377,7 +398,7 @@ const conProve = pack.filter((p) => p.tipo === "behavior").some((p) =>
 const comandi = elenco.map((c) => c.comando);
 comandi.push("tickingarea add 32 100 0 47 110 15 coop_prove_giocatore");
 if (conProve) comandi.push(ZONA_PROVE, "scriptevent coop:autotest");
-comandi.push("scriptevent coop:prove_giocatore");
+if (!modScelta) comandi.push("scriptevent coop:prove_giocatore");
 const esito = await avviaServer(comandi, conProve, true);
 
 mkdirSync(join(root, "out"), { recursive: true });
