@@ -7,7 +7,8 @@
 //            --ripristina         riporta i due mondi al punto iniziale (con l'add-on nuovo), dopo una copia di riserva
 //            --pulisci            cancella i mondi di prova "Coop Space ..." vecchi (non quelli tuoi)
 //            --non-avviare        installa senza aprire Minecraft
-//            --editor             apre Minecraft Editor (costruire e provare i mondi) invece del gioco
+//            --editor             prepara anche "Coop Space - Editor" (copia del laboratorio segnata come mondo
+//                                 dell'Editor: l'Editor mostra solo quelli) e apre Minecraft Editor invece del gioco
 //            --chiudi             chiude Minecraft se è aperto (solo se la persona è già uscita dal mondo)
 //
 // Cosa fa: si ferma se Minecraft è aperto (mai chiuderlo con la persona dentro un mondo), salva una copia dei mondi di prova, sostituisce i pack "Coop Space" installati con quelli
@@ -76,6 +77,10 @@ const MONDI_PROVA = [
   { cartella: "coopLaboratorio", nome: "Coop Space - laboratorio", tutto: true },
   { cartella: "coopMieMod", nome: "Coop Space - le mie mod", tutto: false },
 ];
+// Il mondo per Minecraft Editor: come il laboratorio, ma con i segni che l'Editor cerca nel level.dat
+// (isCreatedInEditor e editorWorldType, come li scrive Creator Tools). Si prepara solo con --editor.
+const MONDO_EDITOR = { cartella: "coopEditor", nome: "Coop Space - Editor", tutto: true, editor: true };
+if (editor) MONDI_PROVA.unshift(MONDO_EDITOR);
 const PUNTO_INIZIALE = join(radice, "out", "prova-mc", "punto iniziale");
 const aperto = () => spawnSync("tasklist", ["/FI", `IMAGENAME eq ${PROCESSO}`, "/NH"], { encoding: "utf8" }).stdout.includes(PROCESSO);
 if (args.includes("--salva-inizio")) {
@@ -259,7 +264,7 @@ function packSoloCoop() {
 const u16 = (n) => Buffer.from([n & 255, n >> 8]);
 const tagNbt = (tipo, nome) => Buffer.concat([Buffer.from([tipo]), u16(Buffer.byteLength(nome)), Buffer.from(nome)]);
 // Nel level.dat: nome del mondo, "LastPlayed" (Minecraft ordina i mondi così: va in cima) e, se serve, il punto di partenza.
-function sistemaLevelDat(buf, nome, giocato, partenza) {
+function sistemaLevelDat(buf, nome, giocato, partenza, mondoEditor) {
   const tn = tagNbt(8, "LevelName");
   const i = nome ? buf.indexOf(tn) : -1;
   if (i >= 0) {
@@ -271,6 +276,17 @@ function sistemaLevelDat(buf, nome, giocato, partenza) {
   const tl = tagNbt(4, "LastPlayed");
   const j = buf.indexOf(tl);
   if (j >= 0) buf.writeBigInt64LE(BigInt(giocato), j + tl.length);
+  if (mondoEditor) {
+    for (const [tipo, k] of [[1, "isCreatedInEditor"], [3, "editorWorldType"]]) {
+      const t = tagNbt(tipo, k);
+      const q = buf.indexOf(t);
+      const valore = tipo === 1 ? Buffer.from([1]) : Buffer.from([1, 0, 0, 0]);
+      // Se manca, si aggiunge in fondo al blocco principale (prima del suo ultimo byte, la fine del blocco).
+      if (q < 0) buf = Buffer.concat([buf.subarray(0, -1), t, valore, buf.subarray(-1)]);
+      else valore.copy(buf, q + t.length);
+      buf.writeInt32LE(buf.length - 8, 4);
+    }
+  }
   for (const [k, val] of Object.entries(partenza || {})) {
     const t = tagNbt(3, k);
     const q = buf.indexOf(t);
@@ -322,7 +338,7 @@ for (const [k, m] of MONDI_PROVA.entries()) {
   if (nuovo) {
     rmSync(dir, { recursive: true, force: true });
     const voci = vociMondo.filter((v) => !ePack(v.nome)).map((v) => {
-      if (v.nome === "level.dat" || v.nome === "level.dat_old") return { nome: v.nome, dati: sistemaLevelDat(Buffer.from(v.dati), m.nome, giocato, partenza) };
+      if (v.nome === "level.dat" || v.nome === "level.dat_old") return { nome: v.nome, dati: sistemaLevelDat(Buffer.from(v.dati), m.nome, giocato, partenza, m.editor) };
       if (v.nome === "levelname.txt") return { nome: v.nome, dati: Buffer.from(m.nome, "utf8") };
       return v;
     });
@@ -332,7 +348,7 @@ for (const [k, m] of MONDI_PROVA.entries()) {
     for (const d of ["behavior_packs", "resource_packs"]) rmSync(join(dir, d), { recursive: true, force: true });
     estrai(pack, "", dir);
     for (const n of ["level.dat", "level.dat_old"]) {
-      if (existsSync(join(dir, n))) writeFileSync(join(dir, n), sistemaLevelDat(readFileSync(join(dir, n)), null, giocato));
+      if (existsSync(join(dir, n))) writeFileSync(join(dir, n), sistemaLevelDat(readFileSync(join(dir, n)), null, giocato, null, m.editor));
     }
     console.log(`Aggiornati i pack nel mondo "${m.nome}" (costruzioni e impostazioni restano)`);
   }
@@ -340,7 +356,7 @@ for (const [k, m] of MONDI_PROVA.entries()) {
 }
 // Mondi di prova vecchi: nome "Coop Space ..." e il nostro behavior pack dentro il mondo.
 const vecchi = readdirSync(mondi).filter((d) => {
-  if (MONDI_PROVA.some((m) => m.cartella === d)) return false;
+  if (d === MONDO_EDITOR.cartella || MONDI_PROVA.some((m) => m.cartella === d)) return false;
   const nome = existsSync(join(mondi, d, "levelname.txt")) ? readFileSync(join(mondi, d, "levelname.txt"), "utf8").trim() : "";
   const usa = JSON.stringify(leggiJson(join(mondi, d, "world_behavior_packs.json")) || []).includes(uuidBp);
   return nome.startsWith("Coop Space ") && usa && existsSync(join(mondi, d, "behavior_packs"));

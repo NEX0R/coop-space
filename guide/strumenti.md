@@ -19,10 +19,10 @@ Lo scopo è che ogni lavoro lo faccia chi lo fa costando meno. L'IA scrive file 
 
 ## Minecraft Editor
 
-Modalità di Minecraft per costruire, modificare e provare mondi con tastiera e mouse. Funziona solo su **PC Windows**, anche sulla versione normale di Minecraft (documentazione Microsoft "Bedrock Editor", 11/2026). `npm run prova-mc -- --editor` installa l'add-on come al solito e apre l'Editor invece del gioco.
+Modalità di Minecraft per costruire, modificare e provare mondi con tastiera e mouse. Funziona solo su **PC Windows**, anche sulla versione normale di Minecraft (documentazione Microsoft "Bedrock Editor", 11/2026). `npm run prova-mc -- --editor` installa l'add-on come al solito e apre l'Editor invece del gioco. Se Minecraft è già aperto (fuori da un mondo), aggiungi `--chiudi`.
 
 - Serve per il mondo: zone di prova, strutture, stazioni del tutorial. **Non** crea blocchi, oggetti, ricette o modelli: quelli restano file in `addon/`.
-- Da verificare la prima volta: se il mondo di prova "Coop Space" compare nella lista dell'Editor o se serve un progetto nuovo con i pack attivi. Scrivi qui l'esito.
+- L'Editor mostra solo i mondi segnati come suoi nel `level.dat` (`isCreatedInEditor` e `editorWorldType`), non quelli normali. Per questo `--editor` prepara un terzo mondo, **"Coop Space - Editor"**: copia del laboratorio con quei segni, pack aggiornati a ogni lancio e costruzioni che restano. Provato il 05/12/2026: compare nella lista dell'Editor e si apre. I mondi per giocare non vengono toccati.
 
 ## Blockbench
 
