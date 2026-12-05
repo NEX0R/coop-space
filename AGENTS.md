@@ -33,9 +33,10 @@ scripts/package.mjs       crea dist/coop-space.mcaddon, un .mcaddon per mod e il
 scripts/prova-mc.mjs      Minecraft pronto sul PC con il laboratorio (npm run prova-mc)
 scripts/prova-server.mjs  prova sul server ufficiale Bedrock (npm run prova-server)
 scripts/importa.mjs       porta un .mcaddon fatto fuori in addon/ come progetto personale (npm run importa)
+scripts/anteprima.mjs     apre un modello 3D in Blockbench per la persona (npm run anteprima)
 scripts/avvio-sessione.mjs  hook di avvio di Claude Code: aggiorna main, strumenti, lavori aperti, messaggi
 scripts/chat.mjs          WhatsIApp, chat tra assistenti (manda, nuovi, aspetta, storia, sveglia per gli hook)
-scripts/sito.mjs, sito/   sito del team (npm run sito; anteprima: npm run sito -- --serve)
+scripts/sito.mjs, sito/   sito del team (npm run sito; anteprima: npm run sito -- --serve; in diretta: npm run guarda)
 scripts/prova-sito.mjs   prova del sito con Chrome automatico, PC e telefono (npm run prova-sito)
 scripts/sito-contenuti.mjs  contenuti per il sito: mod, autori e date da git, modelli, suoni
 mods.json                 le mod dell'add-on (pack, autori, file da scaricare, oggetti posati sull'altare)
@@ -74,7 +75,7 @@ Il metro di ogni scelta è il tempo e i token del gruppo e un risultato che funz
 1. **Prima il piano, poi i file.** Il piano è una **scheda del compito** da far approvare prima di scrivere: regole numerate che si possono controllare una per una (cosa succede nel gioco; come si ottiene: ricetta, comando o evento; limiti e numeri; nomi in italiano e in inglese; file da creare; solo API stabili). Due controlli sempre: **ogni ricetta** non deve avere lo stesso schema di un oggetto di Minecraft; **ogni logica di script** ha almeno una prova automatica (`prova(...)` in `scripts/prove.js`, o una prova da giocatore se serve un giocatore: `guide/prova-server.md`). Se la skill Mojang copre il caso, la scheda la segue. Se ci sono scelte vere, confronta 2-3 approcci (efficacia nel gioco, manutenzione, costo) e consigliane uno. Eccezioni: correzioni piccole e richieste già precise.
 2. **Richiesta vaga: chiedi.** Al massimo 3 domande in un solo messaggio, ognuna con la tua proposta: cosa deve succedere nel gioco, come si ottiene, come si capisce che funziona.
 3. **Controllo continuo.** Se un approccio del progetto è superato da uno migliore, fermati e proponi il cambiamento con costi e benefici.
-4. **Efficienza.** Passi piccoli e verificabili, modifiche mirate, niente riletture inutili, niente ricerche sul web se la risposta è nella skill o nel repository. Una sessione per compito.
+4. **Efficienza.** Passi piccoli e verificabili, modifiche mirate, niente riletture inutili, niente ricerche sul web se la risposta è nella skill o nel repository. Una sessione per compito. **Guardare costa a te, non alla persona.** Crei tutto scrivendo i file: Blockbench, visore del sito e Minecraft Editor non li comandi con screenshot, servono a controllare a occhio. Sono solo un riferimento tra la persona e te. Giro: descrizione della persona → tuo primo prototipo il più fedele possibile, scritto come sempre → la persona lo guarda mentre lo crei: quando inizi a creare o modificare modelli, texture o blocchi, accendi in sottofondo `npm run guarda` (sito in diretta nel suo browser, si aggiorna da solo a ogni file salvato; per te costo zero). Blockbench (`npm run anteprima -- <nome>`) e Minecraft Editor solo se vuole ritoccare o costruire → correzioni a parole, o un suo ritocco salvato in Blockbench che rileggi come testo. Tu non guardi immagini e non carichi skill per vedere il risultato: i tuoi controlli restano testuali (`npm run verify`, prove). Chi fa cosa: `guide/strumenti.md`.
 5. **Fonti dirette**, nell'ordine: skill Mojang, documentazione Microsoft (`learn.microsoft.com/minecraft/creator`), esempi Mojang, `wiki.bedrock.dev`. Video e post di terzi solo come spunto, e dillo.
 
 ## Regole tecniche
@@ -109,3 +110,4 @@ Il metro di ogni scelta è il tempo e i token del gruppo e un risultato che funz
 | Progetto personale: lavoro tutto suo, mod da un `.mcaddon`, copiare o unire il progetto di un altro | `guide/progetti-personali.md` |
 | Pull request in bozza riparata da sola, o in conflitto / con la build rossa; cambiare l'agente che la ripara | `guide/agente-riparazione.md` |
 | Aggiornare gli strumenti Mojang o la versione di Minecraft; avvisi npm | `guide/aggiornare-strumenti.md` |
+| Modelli 3D e animazioni, Blockbench, Minecraft Editor, estensione dell'Editor; quale strumento per quale lavoro | `guide/strumenti.md` |

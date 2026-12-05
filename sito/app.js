@@ -556,6 +556,7 @@ async function apriContenuto(c, scelte = {}) {
   const dialogo = $("finestra");
   if (!dialogo.open) dialogo.showModal();
   const mio = (aperto = { c, scelte }); // se nel frattempo si apre altro, questa apertura si ferma
+  if (IN_DIRETTA) history.replaceState(null, "", "#contenuto=" + encodeURIComponent(c.id)); // per riaprirlo dopo la ricarica
   $("f-titolo").innerHTML = nomeMc(nomeDi(c));
   const mod = DATI?.mods.find((m) => m.id === c.mod);
   // Scelte possibili per questo contenuto.
@@ -691,6 +692,21 @@ function preparaVisore() {
   if (daAprire) apriContenuto(daAprire);
 }
 
+// ---------- in diretta (npm run guarda) ----------
+// Solo sul PC: a ogni file salvato in addon/ il server rigenera il sito e la pagina si ricarica
+// mostrando la cosa appena cambiata (o quella aperta, se il file non corrisponde a un contenuto).
+const IN_DIRETTA = ["localhost", "127.0.0.1"].includes(location.hostname);
+function direttaLocale() {
+  if (!IN_DIRETTA || !window.EventSource) return;
+  new EventSource("eventi").onmessage = (e) => {
+    const { id } = JSON.parse(e.data || "{}");
+    const corrente = decodeURIComponent(location.hash.match(/^#contenuto=(.+)$/)?.[1] || "");
+    const mostra = id || corrente;
+    history.replaceState(null, "", location.pathname + location.search + (mostra ? "#contenuto=" + encodeURIComponent(mostra) : ""));
+    location.reload();
+  };
+}
+
 // ---------- avvio ----------
 async function avvio() {
   let dati;
@@ -788,3 +804,4 @@ function diretta(repo) {
   });
 }
 avvio();
+direttaLocale();
