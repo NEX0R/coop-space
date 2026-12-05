@@ -2,20 +2,18 @@
 //
 //   npm run anteprima                     elenca i modelli
 //   npm run anteprima -- <nome>           lo apre in Blockbench, per la persona: guardarlo e sistemarlo
-//   npm run anteprima -- <nome> --foto    una sola immagine con 4 viste in out/anteprima/<nome>.png
 //
-// Perché: guardare costa token all'IA, non alla persona. La persona guarda in Blockbench e dice a parole
-// cosa cambiare; l'IA scrive i file e usa --foto (una foto, 4 viste) solo quando deve giudicare l'aspetto.
+// Serve solo come riferimento tra la persona e l'IA: l'IA scrive i file come sempre e non guarda immagini;
+// la persona guarda in Blockbench e corregge a parole, o ritocca e salva (il file salvato l'IA lo rilegge).
 // Animazioni: in Blockbench, scheda Animate → Import Animations (il percorso lo stampa questo script).
-import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const radice = join(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
 const nome = args.find((a) => !a.startsWith("--"));
-const foto = args.includes("--foto");
 const rel = (p) => relative(radice, p).replaceAll("\\", "/");
 const leggi = (p) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return null; } };
 const tutti = (dir, fine) => !existsSync(dir) ? [] : readdirSync(dir, { withFileTypes: true }).flatMap((d) =>
@@ -49,18 +47,7 @@ console.log(`Modello:     ${rel(file)}`);
 if (texture.length) console.log(`Texture:     ${texture.map(rel).join(", ")}`);
 if (animazioni.length) console.log(`Animazioni:  ${animazioni.map(rel).join(", ")}  (Blockbench: Animate → Import Animations)`);
 
-if (foto) {
-  const out = join(radice, "out", "anteprima");
-  mkdirSync(out, { recursive: true });
-  const png = join(out, corto(file) + ".png");
-  const mct = join(radice, "node_modules/@minecraft/creator-tools/cli/index.mjs");
-  const r = spawnSync(process.execPath, [mct, "render", "model", basename(file), png, "-i", pack, "--all-views", "--no-grid"], { encoding: "utf8" });
-  if (r.status !== 0 || !existsSync(png)) {
-    console.log("Foto non riuscita:\n" + (r.stdout + r.stderr).split("\n").filter((l) => /error|errore/i.test(l)).slice(0, 5).join("\n"));
-    process.exit(3);
-  }
-  console.log(`Foto:        ${rel(png)}  (4 viste in una immagine)`);
-} else {
+{
   const exe = join(process.env.LOCALAPPDATA || "", "Programs", "Blockbench", "Blockbench.exe");
   if (!existsSync(exe)) {
     console.log("Blockbench non è installato: winget install JannisX11.Blockbench (oppure https://web.blockbench.net, File → Open Model).");
