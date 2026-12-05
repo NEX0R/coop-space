@@ -2,7 +2,7 @@
 
 Scheda del compito (AGENTS.md, Metodo 1). Storia e decisioni: `documento-di-gioco.md`. Ramo `eclissi-viola-prologo`, pull request in bozza "In corso: Eclissi Viola, il prologo".
 
-**Da approvare con Nexor all'inizio della sessione** (le regole qui sotto, non la storia: quella è decisa). Prima di scrivere contenuti leggi le skill Mojang: `npx mct skills create-mob`, `create-item`, `create-block`, `design-model`.
+**Regole approvate da Nexor il 05/12/2026** (prove nel gioco dal PC). Prima di scrivere contenuti leggi le skill Mojang: `npx mct skills create-mob`, `create-item`, `create-block`, `design-model`.
 
 ## Regole
 
@@ -40,7 +40,7 @@ Scheda del compito (AGENTS.md, Metodo 1). Storia e decisioni: `documento-di-gioc
 ## Passi (commit e push a ogni passo con `npm run verify` a 0 errori e 0 avvisi)
 
 1. **Pacchetti vuoti** + `mods.json` + `package.mjs`/`build.yml`/`prova-mc` (regole 1-2). Controllo: `npm run package` crea `eclissi-viola.mcaddon` e il suo mondo; `coop-space.mcaddon` non contiene Eclissi Viola.
-2. **Prova tecnica, PUNTO DI STOP**: dimensioni registrate, ingresso nel mondo nuovo (regole 3-5), una piattaforma di prova nella Discarica con qualche blocco messo dal codice. Prova su PC (`npm run prova-mc`) e **telefono** di Nexor: si entra nella dimensione? Il cielo com'è? Uscendo e rientrando i blocchi ci sono ancora (problema della Rocca)? Se la dimensione non funziona, fermarsi e proporre a Nexor un ripiego (per esempio la Discarica in una zona lontanissima dell'overworld) prima di andare avanti.
+2. **Prova tecnica, PUNTO DI STOP**: dimensioni registrate, ingresso nel mondo nuovo (regole 3-5), una piattaforma di prova nella Discarica con qualche blocco messo dal codice. Prova su PC (`npm run prova-mc`, mondo "Eclissi Viola - prova"; Nexor prova dal PC, non dal telefono): si entra nella dimensione? Il cielo com'è? Uscendo e rientrando i blocchi ci sono ancora (problema della Rocca)? Se la dimensione non funziona, fermarsi e proporre a Nexor un ripiego (per esempio la Discarica in una zona lontanissima dell'overworld) prima di andare avanti.
 3. Blocchi della Discarica, pezzi generati intorno al giocatore, nebbia, vicolo (regole 6-8). `npm run guarda` acceso per Nexor.
 4. Braccio-spada, Boia, titoli (regole 9-11).
 5. Mutati, ondate, vita minima, punti di ripresa (regole 12-13).

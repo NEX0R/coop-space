@@ -5,6 +5,7 @@
 //   opzioni: --mondo-nuovo        rifà da zero i due mondi di prova (solo se serve davvero)
 //            --salva-inizio       salva i due mondi come "punto iniziale" (dopo il primo ingresso, a tutorial costruiti)
 //            --ripristina         riporta i due mondi al punto iniziale (con l'add-on nuovo), dopo una copia di riserva
+//            --nuovo-separate     rifà da zero i mondi delle mod separate (es. "Eclissi Viola - prova": riparte il prologo)
 //            --pulisci            cancella i mondi di prova "Coop Space ..." vecchi (non quelli tuoi)
 //            --non-avviare        installa senza aprire Minecraft
 //            --chiudi             chiude Minecraft se è aperto (solo se la persona è già uscita dal mondo)
@@ -122,6 +123,22 @@ if (pr) {
   addonSolo = join(radice, "dist", "coop-space-solo.mcaddon");
   mondo = join(radice, "dist", "coop-space-mondo-prova.mcworld");
 }
+// Mod separate di mods.json (es. Eclissi Viola): .mcaddon e mondo di prova loro, in un mondo fisso a parte
+// ("<mod> - prova"). Se l'anteprima non le contiene (pull request che non le tocca) si saltano.
+const separate = [];
+for (const mod of (leggiJson(join(radice, "mods.json"))?.mods || []).filter((m) => m.separata && m.file && m.mondo)) {
+  const cartella = pr ? join(radice, "out", "prova-mc") : join(radice, "dist");
+  const file = { addon: join(cartella, mod.file), mondo: join(cartella, mod.mondo) };
+  if (pr) {
+    for (const [k, nome] of [["addon", mod.file], ["mondo", mod.mondo]]) {
+      rmSync(file[k], { force: true });
+      const r = await fetch(`https://github.com/${REPO}/releases/download/anteprima-pr-${pr}/${nome}`).catch(() => ({ ok: false }));
+      if (r.ok) writeFileSync(file[k], Buffer.from(await r.arrayBuffer()));
+      else await r.body?.cancel().catch(() => {});
+    }
+  }
+  if (existsSync(file.addon) && existsSync(file.mondo)) separate.push({ mod, ...file });
+}
 
 // ---------- 2. chiudere Minecraft (i pack nuovi si leggono solo all'avvio) ----------
 const aspetta = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
@@ -146,30 +163,35 @@ function estrai(voci, prefisso, destinazione) {
 }
 
 // ---------- 3. i pack: sostituiti quelli con lo stesso UUID ----------
-const vociAddon = leggiZip(readFileSync(addon));
 const pack = [];
-for (const v of vociAddon.filter((x) => /^[^/]+\/manifest\.json$/.test(x.nome))) {
-  const m = JSON.parse(v.dati.toString("utf8").replace(/^﻿/, ""));
-  const risorse = (m.modules || []).some((x) => x.type === "resources");
-  pack.push({ prefisso: v.nome.replace("manifest.json", ""), uuid: m.header.uuid, nome: m.header.name, tipo: risorse ? "resource_packs" : "behavior_packs" });
-}
-if (!pack.length) ferma(`${addon} non contiene pack.`);
-for (const p of pack) {
-  const base = join(condivisa, p.tipo);
-  mkdirSync(base, { recursive: true });
-  for (const d of readdirSync(base)) {
-    if (leggiJson(join(base, d, "manifest.json"))?.header?.uuid === p.uuid) {
-      rmSync(join(base, d), { recursive: true, force: true });
-      console.log(`Tolto il pack vecchio ${p.tipo}/${d}`);
-    }
+let uuidBp;
+for (const file of [addon, ...separate.map((s) => s.addon)]) {
+  const vociAddon = leggiZip(readFileSync(file));
+  const questi = [];
+  for (const v of vociAddon.filter((x) => /^[^/]+\/manifest\.json$/.test(x.nome))) {
+    const m = JSON.parse(v.dati.toString("utf8").replace(/^﻿/, ""));
+    const risorse = (m.modules || []).some((x) => x.type === "resources");
+    questi.push({ prefisso: v.nome.replace("manifest.json", ""), uuid: m.header.uuid, nome: m.header.name, tipo: risorse ? "resource_packs" : "behavior_packs" });
   }
-  // Una cartella per pack (Coop Space e Sangue Immortale, logica e grafica): con un nome fisso il
-  // secondo pack sovrascriveva il primo (successo il 27/11 con la PR #48).
-  const cartella = p.prefisso.replace(/\/$/, "");
-  estrai(vociAddon, p.prefisso, join(base, cartella));
-  console.log(`Installato "${p.nome}" in ${p.tipo}/${cartella}`);
+  if (!questi.length) ferma(`${file} non contiene pack.`);
+  uuidBp ??= questi.find((p) => p.tipo === "behavior_packs")?.uuid;
+  pack.push(...questi);
+  for (const p of questi) {
+    const base = join(condivisa, p.tipo);
+    mkdirSync(base, { recursive: true });
+    for (const d of readdirSync(base)) {
+      if (leggiJson(join(base, d, "manifest.json"))?.header?.uuid === p.uuid) {
+        rmSync(join(base, d), { recursive: true, force: true });
+        console.log(`Tolto il pack vecchio ${p.tipo}/${d}`);
+      }
+    }
+    // Una cartella per pack (Coop Space e Sangue Immortale, logica e grafica): con un nome fisso il
+    // secondo pack sovrascriveva il primo (successo il 27/11 con la PR #48).
+    const cartella = p.prefisso.replace(/\/$/, "");
+    estrai(vociAddon, p.prefisso, join(base, cartella));
+    console.log(`Installato "${p.nome}" in ${p.tipo}/${cartella}`);
+  }
 }
-const uuidBp = pack.find((p) => p.tipo === "behavior_packs")?.uuid;
 
 // ---------- 4. i due mondi di prova, sempre gli stessi ----------
 // Ogni mondo si porta dentro la sua copia dei pack: nei mondi si sostituiscono solo quelle copie e l'elenco dei
@@ -336,6 +358,42 @@ for (const [k, m] of MONDI_PROVA.entries()) {
   }
   pronti.push(`"${m.nome}" (${lista.filter((p) => p.tipo === "behavior_packs").map((p) => p.manifest.header.name.replace(/ \d+\.\d+\.\d+.*$/, "")).join(", ")})`);
 }
+// Mondi delle mod separate: uno fisso per mod ("<mod> - prova"), terreno normale. Creato la prima volta o con
+// --nuovo-separate (serve per riprovare quello che succede solo in un mondo nuovo, come il prologo di Eclissi
+// Viola); le altre volte si aggiornano solo i pack e le costruzioni restano.
+for (const [k, s] of separate.entries()) {
+  const nome = `${s.mod.nome} - prova`;
+  const dir = join(mondi, `${s.mod.id}_prova`);
+  const voci = leggiZip(readFileSync(s.mondo));
+  const lista = ["behavior_packs", "resource_packs"].flatMap((tipo) =>
+    packDaZip(voci.filter((v) => v.nome.startsWith(tipo + "/")).map((v) => ({ nome: v.nome.slice(tipo.length + 1), dati: v.dati }))),
+  );
+  const giocato = adesso + 60 * (k + 1); // in cima alla lista: è il mondo che si sta provando
+  if (existsSync(join(dir, "level.dat"))) {
+    const sue = join(copie, `${s.mod.id}_prova`);
+    mkdirSync(sue, { recursive: true });
+    cpSync(dir, join(sue, ora), { recursive: true });
+    for (const vecchia of readdirSync(sue).filter((d) => /^\d{12}$/.test(d)).sort().slice(0, -3)) rmSync(join(sue, vecchia), { recursive: true, force: true });
+  }
+  if (args.includes("--nuovo-separate") || !existsSync(join(dir, "level.dat"))) {
+    rmSync(dir, { recursive: true, force: true });
+    const base = voci.filter((v) => !ePack(v.nome)).map((v) => {
+      if (v.nome === "level.dat" || v.nome === "level.dat_old") return { nome: v.nome, dati: sistemaLevelDat(Buffer.from(v.dati), nome, giocato) };
+      if (v.nome === "levelname.txt") return { nome: v.nome, dati: Buffer.from(nome, "utf8") };
+      return v;
+    });
+    estrai([...base, ...vociDeiPack(lista)], "", dir);
+    console.log(`Creato il mondo "${nome}" da zero (mondo nuovo: parte tutto dall'inizio)`);
+  } else {
+    for (const d of ["behavior_packs", "resource_packs"]) rmSync(join(dir, d), { recursive: true, force: true });
+    estrai(vociDeiPack(lista), "", dir);
+    for (const n of ["level.dat", "level.dat_old"]) {
+      if (existsSync(join(dir, n))) writeFileSync(join(dir, n), sistemaLevelDat(readFileSync(join(dir, n)), null, giocato));
+    }
+    console.log(`Aggiornati i pack nel mondo "${nome}" (per ripartire da un mondo nuovo: --nuovo-separate)`);
+  }
+  pronti.unshift(`"${nome}" (${s.mod.nome})`);
+}
 // Mondi di prova vecchi: nome "Coop Space ..." e il nostro behavior pack dentro il mondo.
 const vecchi = readdirSync(mondi).filter((d) => {
   if (MONDI_PROVA.some((m) => m.cartella === d)) return false;
@@ -358,4 +416,4 @@ if (avvia) {
   console.log("\nAvvio Minecraft.");
 }
 console.log(`\n✓ Pronto, add-on ${versione}. In Minecraft, in cima alla lista: ${pronti.join("; ")}.`);
-console.log('  Entrando, la chat deve dire "Coop Space ... attivo."');
+console.log(`  Entrando, la chat deve dire "Coop Space ... attivo."${separate.map((s) => ` (in "${s.mod.nome} - prova": "${s.mod.nome} ... attivo.")`).join("")}`);
