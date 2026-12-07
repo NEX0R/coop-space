@@ -6,13 +6,6 @@ export function eMondoNuovo(tempoAssoluto) {
   return typeof tempoAssoluto === "number" && tempoAssoluto >= 0 && tempoAssoluto < TICK_MONDO_NUOVO;
 }
 
-// Nella Discarica non si muore: un colpo può lasciare al massimo a 1 di vita (mezzo cuore).
-// Restituisce il danno da applicare davvero (0 = colpo annullato).
-export function dannoConsentito(vita, danno) {
-  if (!(vita > 0) || !(danno > 0)) return 0;
-  return Math.max(0, Math.min(danno, vita - 1));
-}
-
 // Regola 12: lungo il vicolo un'ondata ogni 30 blocchi, da 3 a 8 Mutati, mai più di 12 vivi insieme.
 export const ONDATE = [30, 60, 90, 120, 150, 180].map((z, i) => ({ z, mutati: 3 + i }));
 export const MAX_MUTATI = 12;

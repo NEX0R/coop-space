@@ -13,8 +13,10 @@ export const RAGGIO_CHUNK = 3; // quanti chunk intorno al giocatore si costruisc
 export const FINE_VICOLO = 200;
 export const PORTALE = { x: 0, y: FONDO + 1, z: 208 };
 export const PARTENZA = { x: 0.5, y: FONDO + 3, z: -9.5 }; // in piedi sul cumulo del risveglio
-export const CADAVERE_BRACCIO = { x: 4.5, y: FONDO + 1, z: -11.5 }; // il Mutato morto che brilla (entità): dà il Braccio-spada
-export const ARRIVO_BOIA = { x: 0.5, y: FONDO + 1, z: 4.5 }; // dove compare il Boia, all'imbocco del vicolo
+export const CENTRO_RADURA = { x: 0.5, y: FONDO + 1, z: -5.5 };
+export const ARRIVO_BOIA = { x: 0.5, y: FONDO + 1, z: 4.5 }; // dove compare il Boia della scena, all'imbocco del vicolo
+export const CAMERA_SCENA = { x: 2.5, y: FONDO + 5.5, z: -14.5 }; // la telecamera della scena d'apertura: alle spalle del giocatore, verso il vicolo
+export const NUM_CADAVERI = 12;
 export const ALTEZZA_MAX = 14; // cumuli fuori dai muri
 export const ARIA_LIBERA = 20; // sopra radura, vicolo e piazzola: sempre aria per tanti blocchi
 
@@ -121,6 +123,27 @@ export function puntoSicuro(z) {
   const zz = Math.max(-15, Math.min(211, Math.floor(z)));
   const cima = Math.max(...colonna(0, zz).pezzi.map((p) => p.a));
   return { x: 0.5, y: cima + 1, z: zz + 0.5 };
+}
+
+// Dove si sta in piedi nella colonna (x, z): un blocco sopra il pezzo più alto.
+export function cima(x, z) {
+  return Math.max(...colonna(Math.floor(x), Math.floor(z)).pezzi.map((p) => p.a)) + 1;
+}
+
+// Regola 10: i cadaveri dei Mutati sparsi nella radura, girati a caso, e quale ha le Braccia-spada.
+// `rnd` dà numeri in [0, 1) (Math.random nel gioco). Mai sul cumulo del risveglio né sulla strada del Boia
+// della scena (x vicino a 0, verso il vicolo), sempre ad almeno 2,5 blocchi l'uno dall'altro.
+export function postiCadaveri(rnd = Math.random) {
+  const posti = [];
+  for (let prova = 0; posti.length < NUM_CADAVERI && prova < 5000; prova++) {
+    const x = Math.floor(rnd() * 15) - 7;
+    const z = Math.floor(rnd() * 20) - 15;
+    if (x * x + (z + 10) * (z + 10) <= 9) continue; // cumulo del risveglio
+    if (Math.abs(x) <= 1 && z > -8) continue; // strada del Boia
+    if (posti.some((p) => (p.x - x - 0.5) ** 2 + (p.z - z - 0.5) ** 2 < 6.25)) continue;
+    posti.push({ x: x + 0.5, y: FONDO + 1, z: z + 0.5, giro: Math.floor(rnd() * 360) });
+  }
+  return { posti, armato: Math.floor(rnd() * posti.length) };
 }
 
 // Il giocatore è dentro il varco del portale?

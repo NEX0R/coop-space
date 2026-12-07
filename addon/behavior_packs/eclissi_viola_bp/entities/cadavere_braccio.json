@@ -6,13 +6,15 @@
       "is_spawnable": false,
       "is_summonable": true,
       "properties": {
-        "coop:braccia": { "type": "int", "range": [0, 2], "default": 2, "client_sync": true }
+        "coop:braccia": { "type": "int", "range": [0, 2], "default": 0, "client_sync": true },
+        "coop:armato": { "type": "bool", "default": false }
       }
     },
     "components": {
       "minecraft:type_family": { "family": ["coop_cadavere", "inanimate"] },
       "minecraft:health": { "value": 1, "max": 1 },
-      "minecraft:damage_sensor": { "triggers": [{ "cause": "all", "deals_damage": "no" }] },
+      "minecraft:damage_sensor": { "triggers": { "deals_damage": "no" } },
+      "minecraft:fire_immune": {},
       "minecraft:scale": { "value": 1.1 },
       "minecraft:collision_box": { "width": 1.4, "height": 0.5 },
       "minecraft:persistent": {},
@@ -20,7 +22,7 @@
       "minecraft:pushable": { "is_pushable": false, "is_pushable_by_piston": false },
       "minecraft:knockback_resistance": { "value": 1 },
       "minecraft:interact": {
-        "interactions": [{ "interact_text": "action.interact.coop_strappa_braccio", "swing": true, "on_interact": { "event": "coop:usato", "target": "self" } }]
+        "interactions": [{ "interact_text": "action.interact.coop_strappa_braccio", "swing": true, "on_interact": { "filters": { "test": "bool_property", "subject": "self", "domain": "coop:armato", "value": true }, "event": "coop:usato", "target": "self" } }]
       }
     },
     "events": {

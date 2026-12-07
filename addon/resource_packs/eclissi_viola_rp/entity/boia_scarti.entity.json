@@ -14,7 +14,9 @@
         "look_at_target_controller": "controller.animation.humanoid.look_at_target",
         "move_controller": "controller.animation.humanoid.move",
         "attack_controller": "controller.animation.humanoid.attack",
-        "bob_controller": "controller.animation.humanoid.bob"
+        "bob_controller": "controller.animation.humanoid.bob",
+        "trascina": "animation.coop.boia.trascina",
+        "colpo": "animation.coop.boia.colpo"
       },
       "scripts": {
         "initialize": ["v.gliding_speed_value = 1.0;"],

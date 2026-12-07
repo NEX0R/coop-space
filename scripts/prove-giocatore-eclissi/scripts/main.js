@@ -2,7 +2,7 @@
 // Solo nel mondo usa-e-getta di `npm run prova-server -- --mod eclissi_viola` (Gametest è beta:
 // questo pack non va mai in addon/). Stesso formato di scripts/prove-giocatore: ogni prova scrive
 // "COOP-GIOCATORE <nome> OK|FALLITO|SALTATO ...", alla fine "COOP-GIOCATORE FINE".
-import { GameMode, ItemStack, system, world } from "@minecraft/server";
+import { GameMode, InputPermissionCategory, ItemStack, system, world } from "@minecraft/server";
 import { spawnSimulatedPlayer } from "@minecraft/server-gametest";
 
 const DISCARICA = "coop:discarica";
@@ -72,60 +72,54 @@ prova("discarica", async () => {
     giocatore.runCommand("scriptevent coop:ev_prologo");
     if (!(await aspettaFinche(() => oggetti(giocatore).length === 0, 100))) throw new Error(`ricominciando il prologo l'inventario doveva svuotarsi; contiene ${oggetti(giocatore).join(", ")}`);
 
-    // Regola 10: dopo circa 5 secondi arriva il Boia degli Scarti (uno solo, anche ricominciando).
+    // Regola 9: la scena d'apertura. Il giocatore è fermo; il Boia della scena arriva, lo colpisce senza
+    // togliere vita e se ne va; poi il giocatore è di nuovo libero.
+    const permesso = (c) => giocatore.inputPermissions.isPermissionCategoryEnabled(c);
+    const salute = () => giocatore.getComponent("minecraft:health")?.currentValue ?? 0;
+    if (permesso(InputPermissionCategory.Movement)) throw new Error("durante la scena il giocatore doveva essere fermo (movimento bloccato)");
     const boie = () => dim.getEntities({ type: "coop:boia_scarti" });
-    if (!(await aspettaFinche(() => boie().length > 0, 300))) throw new Error("il Boia degli Scarti non è arrivato entro 15 secondi");
-    await attesa(60);
-    if (boie().length !== 1) throw new Error(`atteso un solo Boia, ce ne sono ${boie().length}`);
-    const vitaBoia = boie()[0].getComponent("minecraft:health")?.effectiveMax;
-    if (vitaBoia !== 40) throw new Error(`il Boia doveva avere 40 di vita, ne ha ${vitaBoia}`);
+    if (!(await aspettaFinche(() => boie().length > 0, 300))) throw new Error("nella scena il Boia non è arrivato entro 15 secondi");
+    if (boie().length !== 1) throw new Error(`nella scena atteso un solo Boia, ce ne sono ${boie().length}`);
+    if (!(await aspettaFinche(() => boie().length === 0, 600))) throw new Error(`il Boia della scena doveva colpire e andarsene; è a ${testo(boie()[0].location)}, il giocatore a ${testo(giocatore.location)}`);
+    if (salute() < 20) throw new Error(`il colpo della scena non doveva togliere vita, il giocatore ha ${salute()}`);
+    if (!(await aspettaFinche(() => permesso(InputPermissionCategory.Movement) && permesso(InputPermissionCategory.Camera), 60))) throw new Error("dopo la scena il giocatore doveva essere libero di muoversi e guardarsi intorno");
 
-    // Il cadavere del Mutato (uno solo, con due Braccia-spada) dà il Braccio-spada e ne perde una.
+    // Regola 10: 12 cadaveri di Mutati, uno solo con le Braccia-spada.
     const cadaveri = () => dim.getEntities({ type: "coop:cadavere_braccio" });
-    if (!(await aspettaFinche(() => cadaveri().length > 0, 100))) throw new Error("manca il cadavere del Mutato con il Braccio-spada");
-    if (cadaveri().length !== 1) throw new Error(`atteso un solo cadavere del Mutato, ce ne sono ${cadaveri().length}`);
-    const cadavere = cadaveri()[0];
-    if (cadavere.getProperty("coop:braccia") !== 2) throw new Error(`il cadavere doveva avere 2 Braccia-spada, ne ha ${cadavere.getProperty("coop:braccia")}`);
-    giocatore.teleport({ x: cadavere.location.x, y: FONDO + 1, z: cadavere.location.z + 2 }, { dimension: dim });
-    await attesa(5);
-    giocatore.lookAtEntity(cadavere);
-    await attesa(2);
-    const usato = giocatore.interactWithEntity(cadavere);
-    if (!(await aspettaFinche(() => oggetti(giocatore).includes("coop:braccio_spada"), 40))) throw new Error(`usando il cadavere (in avventura) non è arrivato il Braccio-spada (interazione riuscita: ${usato}, distanza ${Math.hypot(giocatore.location.x - cadavere.location.x, giocatore.location.z - cadavere.location.z).toFixed(1)}); inventario: ${oggetti(giocatore).join(", ") || "vuoto"}`);
+    if (!(await aspettaFinche(() => cadaveri().length >= 12, 100))) throw new Error(`attesi 12 cadaveri di Mutati, ce ne sono ${cadaveri().length}`);
+    await attesa(10);
+    if (cadaveri().length !== 12) throw new Error(`attesi 12 cadaveri di Mutati, ce ne sono ${cadaveri().length}`);
+    const armati = cadaveri().filter((c) => c.getProperty("coop:armato"));
+    if (armati.length !== 1) throw new Error(`atteso un solo cadavere con le Braccia-spada, ce ne sono ${armati.length}`);
+    const cadavere = armati[0];
+    if (cadavere.getProperty("coop:braccia") !== 2) throw new Error(`il cadavere giusto doveva avere 2 Braccia-spada, ne ha ${cadavere.getProperty("coop:braccia")}`);
+    const altro = cadaveri().find((c) => !c.getProperty("coop:armato"));
+    if (altro?.getProperty("coop:braccia") !== 0) throw new Error("un cadavere senza Braccia-spada ne mostra qualcuna");
+    const davanti = async (entita) => {
+      giocatore.teleport({ x: entita.location.x, y: FONDO + 1, z: entita.location.z + 1.8 }, { dimension: dim });
+      await attesa(5);
+      giocatore.lookAtEntity(entita);
+      await attesa(2);
+    };
+    // Colpendo un cadavere qualsiasi non arriva niente e il cadavere resta.
+    await davanti(altro);
+    const colpitoAltro = giocatore.attackEntity(altro);
+    await attesa(10);
+    if (!altro.isValid) throw new Error(`colpito, un cadavere senza Braccia-spada è sparito (colpo riuscito: ${colpitoAltro})`);
+    if (oggetti(giocatore).includes("coop:braccio_spada")) throw new Error("colpendo un cadavere senza Braccia-spada non doveva arrivare il Braccio-spada");
+    // Colpendo quello giusto arriva il Braccio-spada, il cadavere resta e perde una lama.
+    await davanti(cadavere);
+    const colpito = giocatore.attackEntity(cadavere);
+    if (!(await aspettaFinche(() => oggetti(giocatore).includes("coop:braccio_spada"), 40))) throw new Error(`colpendo il cadavere giusto non è arrivato il Braccio-spada (colpo riuscito: ${colpito}); inventario: ${oggetti(giocatore).join(", ") || "vuoto"}`);
+    await attesa(10);
+    if (!cadavere.isValid) throw new Error("il cadavere giusto, colpito, è sparito");
     if (cadavere.getProperty("coop:braccia") !== 1) throw new Error(`preso il Braccio-spada, sul cadavere doveva restarne 1, ne restano ${cadavere.getProperty("coop:braccia")}`);
-    giocatore.interactWithEntity(cadavere);
+    // Usandolo (minecraft:interact) senza Braccio-spada in tasca lo si riprende, senza staccare la seconda lama.
+    giocatore.getComponent("minecraft:inventory")?.container?.clearAll();
+    const usato = giocatore.interactWithEntity(cadavere);
+    if (!(await aspettaFinche(() => oggetti(giocatore).includes("coop:braccio_spada"), 40))) throw new Error(`usando il cadavere (in avventura) non è arrivato il Braccio-spada (interazione riuscita: ${usato}); inventario: ${oggetti(giocatore).join(", ") || "vuoto"}`);
     await attesa(10);
     if (cadavere.getProperty("coop:braccia") !== 1) throw new Error("lo stesso giocatore non deve staccare la seconda lama");
-
-    // Regola 13: un colpo mortale lascia a 1 di vita.
-    // Prima un colpo piccolo, per essere sicuri che i colpi arrivino davvero (altrimenti la prova non vale).
-    const salute = () => giocatore.getComponent("minecraft:health")?.currentValue ?? 0;
-    const primaDelColpo = salute();
-    const colpito = giocatore.applyDamage(4);
-    if (!(await aspettaFinche(() => salute() < primaDelColpo, 20))) throw new Error(`un colpo da 4 non ha tolto vita (applyDamage: ${colpito}, vita ${salute()}): la prova della vita minima non può valere`);
-    await attesa(12); // fine dell'invulnerabilità dopo un colpo
-    giocatore.applyDamage(100);
-    await attesa(2);
-    const vita = salute();
-    if (!giocatore.isValid || vita !== 1) throw new Error(`dopo un colpo da 100 la vita doveva restare a 1, è ${vita}`);
-    // Anche i colpi veri del Boia (4) con 3 di vita lasciano a 1. Il server di prova è in pacifica,
-    // dove i mob non colpiscono: per questo controllo si passa a normale e poi si torna indietro.
-    const mondoProva = world.getDimension("overworld");
-    mondoProva.runCommand("difficulty normal");
-    try {
-      giocatore.getComponent("minecraft:health")?.setCurrentValue(3);
-      await attesa(12); // fine dell'invulnerabilità: un colpo dentro conta solo per la differenza
-      const boia = boie()[0];
-      giocatore.teleport({ x: boia.location.x + 1, y: boia.location.y, z: boia.location.z }, { dimension: dim });
-      if (!(await aspettaFinche(() => salute() < 3, 200))) throw new Error("il Boia non ha colpito il giocatore entro 10 secondi");
-      // Il Boia continua a colpire: la vita arriva a 1 e lì resta.
-      if (!(await aspettaFinche(() => salute() <= 1, 200))) throw new Error(`il Boia continuava a colpire ma la vita è rimasta a ${salute()}`);
-      await attesa(40); // altri colpi
-      if (!giocatore.isValid || salute() !== 1) throw new Error(`dopo i colpi del Boia la vita doveva essere 1, è ${salute()}`);
-    } finally {
-      mondoProva.runCommand("difficulty peaceful");
-    }
-    for (const b of boie()) b.remove();
 
     // Vicolo: pavimento, aria sopra, muri ai lati.
     if (!(await aspettaFinche(() => PAVIMENTO_SENTIERO.includes(tipo(dim, 0, FONDO, 20)) && [-4, 4].every((x) => CUMULI.includes(tipo(dim, x, FONDO + 5, 20))), 400))) throw new Error(`vicolo a z 20 non costruito (pavimento: ${tipo(dim, 0, FONDO, 20)})`);
@@ -169,7 +163,15 @@ prova("discarica", async () => {
     // Chi cade nel vuoto torna all'ultimo punto di ripresa (seconda ondata superata: z 60).
     giocatore.teleport({ x: 0.5, y: FONDO - 40, z: 100.5 }, { dimension: dim });
     if (!(await aspettaFinche(() => giocatore.location.y >= FONDO && Math.abs(giocatore.location.z - 60.5) < 1.5, 60))) throw new Error(`caduto nel vuoto doveva tornare al punto di ripresa (z 60.5), è a ${testo(giocatore.location)}`);
-    return `${daSolo ? "entrato da solo (mondo nuovo)" : "entrato con /scriptevent coop:ev_prologo"}, inventario svuotato, un Boia da 40, Braccio-spada dal cadavere del Mutato (una lama in meno), vita minima ${vita} (anche contro il Boia), tempo fermo, ondate di Mutati (3, poi tetto 12), vicolo e cumuli costruiti, ritorno dal vuoto al punto di ripresa`;
+    // Regola 13: si muore davvero; si riparte dal punto di ripresa con il Braccio-spada, che non cade a terra.
+    giocatore.kill();
+    await attesa(20);
+    giocatore.respawn();
+    if (!(await aspettaFinche(() => giocatore.dimension.id === DISCARICA && giocatore.location.y >= FONDO && Math.abs(giocatore.location.z - 60.5) < 1.5, 300))) throw new Error(`morto, doveva ripartire dal punto di ripresa (z 60.5) nella Discarica; è in ${giocatore.dimension.id} a ${testo(giocatore.location)}`);
+    if (!(await aspettaFinche(() => oggetti(giocatore).includes("coop:braccio_spada"), 40))) throw new Error(`morto, doveva ripartire con il Braccio-spada; inventario: ${oggetti(giocatore).join(", ") || "vuoto"}`);
+    const caduti = dim.getEntities({ type: "minecraft:item" }).filter((i) => i.getComponent("minecraft:item")?.itemStack.typeId === "coop:braccio_spada");
+    if (caduti.length > 0) throw new Error("morendo il Braccio-spada è caduto a terra (doveva restare in tasca)");
+    return `${daSolo ? "entrato da solo (mondo nuovo)" : "entrato con /scriptevent coop:ev_prologo"}, inventario svuotato, scena del Boia (fermo, nessun danno, poi libero), 12 cadaveri e uno solo con le Braccia-spada, colpo e uso del cadavere giusto (resta, una lama in meno), tempo fermo, ondate di Mutati (3, poi tetto 12), vicolo e cumuli costruiti, ritorno dal vuoto e dopo la morte al punto di ripresa con il Braccio-spada`;
   } finally {
     giocatore.remove();
     world.tickingAreaManager.removeAllTickingAreas();
@@ -188,7 +190,7 @@ system.afterEvents.scriptEventReceive.subscribe(async (evento) => {
       const dettaglio = await funzione();
       console.warn(`COOP-GIOCATORE ${nome} OK${dettaglio ? ` (${dettaglio})` : ""}`);
     } catch (errore) {
-      const dettaglio = errore?.message ?? String(errore);
+      const dettaglio = (errore?.message ?? String(errore)) + (errore?.stack ? ` [${String(errore.stack).split(String.fromCharCode(10)).slice(0, 3).join(" | ")}]` : "");
       if (/not available|not supported|unsupported|gametest|beta api/i.test(dettaglio)) console.warn(`COOP-GIOCATORE ${nome} SALTATO: giocatore simulato non disponibile (${dettaglio})`);
       else console.error(`COOP-GIOCATORE ${nome} FALLITO: ${dettaglio}`);
     }
