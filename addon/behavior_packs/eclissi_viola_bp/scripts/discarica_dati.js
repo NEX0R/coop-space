@@ -4,7 +4,7 @@
 // Pianta (x verso est, z verso il portale):
 //   radura di partenza  |x| <= 8,  -16 <= z <= 6     (si apre solo sul vicolo)
 //   vicolo              |x| <= 2,    6 <  z <= 200   (muri ai lati, luci deboli, strisce di sangue)
-//   piazzola del portale |x| <= 5, 200 <  z <= 212   (il portale arriva al passo 6)
+//   piazzola del portale |x| <= 5, 200 <  z <= 212   (portale a z 208, varco |x| <= 1)
 //   intorno a tutto: muri di cumuli alti 7-9; oltre, cumuli a perdita d'occhio.
 
 export const SEME = 412; // l'anno dell'Eclissi
@@ -24,6 +24,7 @@ export const CADAVERE = "coop:cadavere_mutato";
 export const TERRA = "minecraft:packed_mud";
 export const SANGUE = "minecraft:nether_wart_block";
 export const LUCE = "minecraft:crying_obsidian";
+export const CORNICE = "minecraft:obsidian";
 
 // Numero "casuale" in [0, 1) che dipende solo da x, z e sale.
 export function caso(x, z, sale) {
@@ -106,6 +107,12 @@ export function colonna(x, z) {
     if (h > 0) pezzi.push({ da: FONDO + 1, a: FONDO + h, blocco: CARNE });
   }
   const singoli = [];
+  // Il Portale della Discarica: cornice di ossidiana larga 5 e alta 6, varco 3x5, soglia di ossidiana piangente.
+  if (z0 === "piazzola" && z === PORTALE.z && Math.abs(x) <= 2) {
+    pezzi[0].blocco = LUCE;
+    if (Math.abs(x) === 2) pezzi.push({ da: FONDO + 1, a: FONDO + 6, blocco: CORNICE });
+    else singoli.push({ y: FONDO + 6, blocco: CORNICE });
+  }
   return { pezzi, singoli, aria };
 }
 
@@ -114,6 +121,11 @@ export function puntoSicuro(z) {
   const zz = Math.max(-15, Math.min(211, Math.floor(z)));
   const cima = Math.max(...colonna(0, zz).pezzi.map((p) => p.a));
   return { x: 0.5, y: cima + 1, z: zz + 0.5 };
+}
+
+// Il giocatore è dentro il varco del portale?
+export function nelPortale({ x, y, z }) {
+  return Math.abs(x - 0.5) <= 1.6 && y >= FONDO + 0.5 && y <= FONDO + 6 && z >= PORTALE.z - 0.2 && z <= PORTALE.z + 1.2;
 }
 
 // Dove compare il Mutato numero `k` di un'ondata che parte a `zOndata`: avanti nel vicolo, a file di tre.
