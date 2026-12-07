@@ -1,0 +1,28 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "coop:boia_scarti",
+      "materials": { "default": "entity_alphatest" },
+      "textures": { "default": "textures/entity/boia_scarti" },
+      "geometry": { "default": "geometry.coop.boia_scarti" },
+      "animations": {
+        "look_at_target_default": "animation.humanoid.look_at_target.default",
+        "move": "animation.humanoid.move",
+        "attack.rotations": "animation.humanoid.attack.rotations",
+        "bob": "animation.humanoid.bob",
+        "look_at_target_controller": "controller.animation.humanoid.look_at_target",
+        "move_controller": "controller.animation.humanoid.move",
+        "attack_controller": "controller.animation.humanoid.attack",
+        "bob_controller": "controller.animation.humanoid.bob"
+      },
+      "scripts": {
+        "initialize": ["v.gliding_speed_value = 1.0;"],
+        "pre_animation": ["v.tcos0 = (Math.cos(q.modified_distance_moved * 38.17) * q.modified_move_speed / v.gliding_speed_value) * 57.3;"],
+        "animate": ["look_at_target_controller", "move_controller", "attack_controller", "bob_controller"]
+      },
+      "render_controllers": ["controller.render.default"],
+      "spawn_egg": { "base_color": "#1A141E", "overlay_color": "#7A2BB0" }
+    }
+  }
+}

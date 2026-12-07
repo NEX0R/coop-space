@@ -13,6 +13,8 @@ export const RAGGIO_CHUNK = 3; // quanti chunk intorno al giocatore si costruisc
 export const FINE_VICOLO = 200;
 export const PORTALE = { x: 0, y: FONDO + 1, z: 208 };
 export const PARTENZA = { x: 0.5, y: FONDO + 3, z: -9.5 }; // in piedi sul cumulo del risveglio
+export const CADAVERE_BRACCIO = { x: 4, y: FONDO + 1, z: -12 }; // il cadavere che brilla: dà il Braccio-spada
+export const ARRIVO_BOIA = { x: 0.5, y: FONDO + 1, z: 4.5 }; // dove compare il Boia, all'imbocco del vicolo
 export const ALTEZZA_MAX = 14; // cumuli fuori dai muri
 export const ARIA_LIBERA = 20; // sopra radura, vicolo e piazzola: sempre aria per tanti blocchi
 
@@ -103,7 +105,9 @@ export function colonna(x, z) {
     const h = d2 <= 1 ? 2 : d2 <= 5 ? 1 : 0;
     if (h > 0) pezzi.push({ da: FONDO + 1, a: FONDO + h, blocco: CARNE });
   }
-  return { pezzi, singoli: [], aria };
+  const singoli = [];
+  if (x === CADAVERE_BRACCIO.x && z === CADAVERE_BRACCIO.z) singoli.push({ y: CADAVERE_BRACCIO.y, blocco: CADAVERE, stati: { "coop:variante": 1, "coop:giro": 1 } });
+  return { pezzi, singoli, aria };
 }
 
 // Dove rimettere chi cade nel vuoto (finché non ci sono i punti di ripresa del passo 5): sul sentiero.

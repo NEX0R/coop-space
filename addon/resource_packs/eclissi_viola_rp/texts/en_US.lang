@@ -3,3 +3,6 @@ pack.name=Purple Eclipse
 tile.coop:ammasso_carne.name=Flesh Heap
 tile.coop:mucchio_ossa.name=Bone Heap
 tile.coop:cadavere_mutato.name=Mutant Corpse
+item.coop:braccio_spada.name=Arm Blade
+entity.coop:boia_scarti.name=Executioner of the Discarded
+item.spawn_egg.entity.coop:boia_scarti.name=Spawn Executioner of the Discarded

@@ -2,7 +2,7 @@
 // Solo nel mondo usa-e-getta di `npm run prova-server -- --mod eclissi_viola` (Gametest è beta:
 // questo pack non va mai in addon/). Stesso formato di scripts/prove-giocatore: ogni prova scrive
 // "COOP-GIOCATORE <nome> OK|FALLITO|SALTATO ...", alla fine "COOP-GIOCATORE FINE".
-import { GameMode, system, world } from "@minecraft/server";
+import { GameMode, ItemStack, system, world } from "@minecraft/server";
 import { spawnSimulatedPlayer } from "@minecraft/server-gametest";
 
 const DISCARICA = "coop:discarica";
@@ -25,6 +25,12 @@ async function aspettaFinche(condizione, massimoTick = 100) {
 }
 const vicino = (a, b, d = 1.5) => Math.abs(a.x - b.x) < d && Math.abs(a.y - b.y) < d && Math.abs(a.z - b.z) < d;
 const tipo = (dim, x, y, z) => dim.getBlock({ x, y, z })?.typeId;
+const oggetti = (giocatore) => {
+  const inv = giocatore.getComponent("minecraft:inventory")?.container;
+  const tipi = [];
+  for (let i = 0; i < (inv?.size ?? 0); i++) if (inv?.getItem(i)) tipi.push(inv.getItem(i)?.typeId);
+  return tipi;
+};
 const testo = (p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)} ${p.z.toFixed(1)}`;
 
 // I giocatori simulati non caricano i chunk intorno a sé (quelli veri sì): la prova tiene caricate
@@ -59,6 +65,56 @@ prova("discarica", async () => {
     if (giocatore.getGameMode() !== GameMode.Adventure) throw new Error(`nella Discarica attesa la modalità avventura, è ${giocatore.getGameMode()}`);
     if (tipo(dim, 0, FONDO - 1, -16) !== "minecraft:bedrock") throw new Error("manca il segno di chunk costruito sotto la partenza");
 
+    // Regola 9 e 15: ricominciando il prologo l'inventario si svuota.
+    giocatore.getComponent("minecraft:inventory")?.container?.addItem(new ItemStack("minecraft:dirt", 5));
+    giocatore.runCommand("scriptevent coop:ev_prologo");
+    if (!(await aspettaFinche(() => oggetti(giocatore).length === 0, 100))) throw new Error(`ricominciando il prologo l'inventario doveva svuotarsi; contiene ${oggetti(giocatore).join(", ")}`);
+
+    // Regola 10: dopo circa 5 secondi arriva il Boia degli Scarti (uno solo, anche ricominciando).
+    const boie = () => dim.getEntities({ type: "coop:boia_scarti" });
+    if (!(await aspettaFinche(() => boie().length > 0, 300))) throw new Error("il Boia degli Scarti non è arrivato entro 15 secondi");
+    await attesa(60);
+    if (boie().length !== 1) throw new Error(`atteso un solo Boia, ce ne sono ${boie().length}`);
+    const vitaBoia = boie()[0].getComponent("minecraft:health")?.effectiveMax;
+    if (vitaBoia !== 40) throw new Error(`il Boia doveva avere 40 di vita, ne ha ${vitaBoia}`);
+
+    // Il cadavere che brilla dà il Braccio-spada.
+    const cadavere = { x: 4, y: FONDO + 1, z: -12 };
+    if (tipo(dim, cadavere.x, cadavere.y, cadavere.z) !== "coop:cadavere_mutato") throw new Error(`manca il cadavere del Braccio-spada: ${tipo(dim, cadavere.x, cadavere.y, cadavere.z)}`);
+    giocatore.teleport({ x: 4.5, y: FONDO + 1, z: -9.5 }, { dimension: dim });
+    await attesa(5);
+    giocatore.lookAtBlock(cadavere);
+    await attesa(2);
+    giocatore.interactWithBlock(cadavere);
+    if (!(await aspettaFinche(() => oggetti(giocatore).includes("coop:braccio_spada"), 40))) throw new Error(`usando il cadavere (in avventura) non è arrivato il Braccio-spada; inventario: ${oggetti(giocatore).join(", ") || "vuoto"}`);
+
+    // Regola 13: un colpo mortale lascia a 1 di vita.
+    // Prima un colpo piccolo, per essere sicuri che i colpi arrivino davvero (altrimenti la prova non vale).
+    const salute = () => giocatore.getComponent("minecraft:health")?.currentValue ?? 0;
+    const primaDelColpo = salute();
+    const colpito = giocatore.applyDamage(4);
+    if (!(await aspettaFinche(() => salute() < primaDelColpo, 20))) throw new Error(`un colpo da 4 non ha tolto vita (applyDamage: ${colpito}, vita ${salute()}): la prova della vita minima non può valere`);
+    await attesa(12); // fine dell'invulnerabilità dopo un colpo
+    giocatore.applyDamage(100);
+    await attesa(2);
+    const vita = salute();
+    if (!giocatore.isValid || vita !== 1) throw new Error(`dopo un colpo da 100 la vita doveva restare a 1, è ${vita}`);
+    // Anche i colpi veri del Boia (4) con 3 di vita lasciano a 1. Il server di prova è in pacifica,
+    // dove i mob non colpiscono: per questo controllo si passa a normale e poi si torna indietro.
+    const mondoProva = world.getDimension("overworld");
+    mondoProva.runCommand("difficulty normal");
+    try {
+      giocatore.getComponent("minecraft:health")?.setCurrentValue(3);
+      const boia = boie()[0];
+      giocatore.teleport({ x: boia.location.x + 1, y: boia.location.y, z: boia.location.z }, { dimension: dim });
+      if (!(await aspettaFinche(() => salute() < 3, 200))) throw new Error("il Boia non ha colpito il giocatore entro 10 secondi");
+      await attesa(40); // altri colpi
+      if (!giocatore.isValid || salute() !== 1) throw new Error(`dopo i colpi del Boia la vita doveva essere 1, è ${salute()}`);
+    } finally {
+      mondoProva.runCommand("difficulty peaceful");
+    }
+    for (const b of boie()) b.remove();
+
     // Vicolo: pavimento, aria sopra, muri ai lati.
     if (!(await aspettaFinche(() => PAVIMENTO_SENTIERO.includes(tipo(dim, 0, FONDO, 20)) && [-4, 4].every((x) => CUMULI.includes(tipo(dim, x, FONDO + 5, 20))), 400))) throw new Error(`vicolo a z 20 non costruito (pavimento: ${tipo(dim, 0, FONDO, 20)})`);
     for (let y = FONDO + 1; y <= FONDO + 6; y++) if (tipo(dim, 0, y, 20) !== "minecraft:air") throw new Error(`vicolo non libero a y ${y}: ${tipo(dim, 0, y, 20)}`);
@@ -75,7 +131,7 @@ prova("discarica", async () => {
     // Chi cade nel vuoto torna sul sentiero.
     giocatore.teleport({ x: 0.5, y: FONDO - 40, z: 100.5 }, { dimension: dim });
     if (!(await aspettaFinche(() => giocatore.location.y >= FONDO, 60))) throw new Error(`caduto nel vuoto e non riportato su (y ${giocatore.location.y.toFixed(1)})`);
-    return `${daSolo ? "entrato da solo (mondo nuovo)" : "entrato con /scriptevent coop:ev_prologo"}, vicolo e cumuli costruiti, ritorno dal vuoto ok`;
+    return `${daSolo ? "entrato da solo (mondo nuovo)" : "entrato con /scriptevent coop:ev_prologo"}, inventario svuotato, un Boia da 40, Braccio-spada dal cadavere, vita minima ${vita} (anche contro il Boia), vicolo e cumuli costruiti, ritorno dal vuoto ok`;
   } finally {
     giocatore.remove();
     world.tickingAreaManager.removeAllTickingAreas();

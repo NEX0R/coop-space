@@ -1,0 +1,7 @@
+{
+  "resource_pack_name": "eclissi_viola_rp",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "coop_braccio_spada": { "textures": "textures/items/braccio_spada" }
+  }
+}

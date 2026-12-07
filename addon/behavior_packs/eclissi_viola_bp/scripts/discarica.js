@@ -40,7 +40,7 @@ function* costruisciChunk(dim, cx, cz) {
       if (c.aria) dim.fillBlocks(new BlockVolume({ x, y: c.aria.da, z }, { x, y: c.aria.a, z }), "minecraft:air");
       for (const p of c.pezzi) dim.fillBlocks(new BlockVolume({ x, y: p.da, z }, { x, y: p.a, z }), p.blocco);
       for (const s of c.singoli) {
-        if (s.stati) dim.setBlockPermutation({ x, y: s.y, z }, BlockPermutation.resolve(s.blocco, s.stati));
+        if ("stati" in s) dim.setBlockPermutation({ x, y: s.y, z }, BlockPermutation.resolve(s.blocco, s.stati));
         else dim.setBlockType({ x, y: s.y, z }, s.blocco);
       }
     }

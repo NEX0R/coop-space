@@ -4,13 +4,13 @@ import { GameMode, Player, system, world } from "@minecraft/server";
 import { eMondoNuovo } from "./logica.js";
 import { FONDO, PARTENZA, puntoSicuro } from "./discarica_dati.js";
 import { accendiNebbia, chunkCostruito, controllaDiscarica, DISCARICA, spegniNebbia } from "./discarica.js";
+import { fineRisveglio, inizioRisveglio, PROLOGO, riprendiPrologo } from "./prologo.js";
 
 // Sostituito da npm run package con la versione del pacchetto.
 const VERSIONE = "__VERSIONE_COOP__";
 const PRIGIONE = "coop:prigione";
 const RIFUGIO = { x: 0, y: 64, z: 0 }; // Rifugio provvisorio: per ora una piattaforma nella Prigione
 const SOPRA_RIFUGIO = { x: 0.5, y: RIFUGIO.y + 1, z: 0.5 };
-const PROLOGO = "coop:ev_prologo"; // proprietà del giocatore: assente, "discarica", "fatto"
 
 // Le dimensioni si registrano solo qui, all'avvio del mondo. Nascono vuote: tutto lo mette il codice.
 system.beforeEvents.startup.subscribe((evento) => {
@@ -34,8 +34,9 @@ function statoMondo() {
 }
 world.afterEvents.worldLoad.subscribe(() => statoMondo());
 
-// Tiene il giocatore fermo in aria sopra `punto` finché il chunk lì sotto non è costruito, poi ce lo posa.
-function aspettaChunk(player, punto) {
+// Tiene il giocatore fermo in aria sopra `punto` finché il chunk lì sotto non è costruito, poi ce lo posa
+// e chiama `poi`.
+function aspettaChunk(player, punto, poi) {
   const dim = world.getDimension(DISCARICA);
   let giri = 0;
   const id = system.runInterval(() => {
@@ -44,6 +45,7 @@ function aspettaChunk(player, punto) {
     if (chunkCostruito(dim, punto.x, punto.z)) {
       system.clearRun(id);
       player.teleport(punto, { dimension: dim });
+      poi?.();
       return;
     }
     if (giri > 600) {
@@ -60,7 +62,8 @@ function entraNellaDiscarica(player) {
   player.setDynamicProperty(PROLOGO, "discarica");
   if (player.getGameMode() === GameMode.Survival) player.setGameMode(GameMode.Adventure);
   accendiNebbia(player);
-  aspettaChunk(player, PARTENZA);
+  inizioRisveglio(player);
+  aspettaChunk(player, PARTENZA, () => fineRisveglio(player));
 }
 
 // Rifugio provvisorio (per ora solo una piattaforma nella Prigione): fine del prologo.
@@ -90,7 +93,10 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
   if (!initialSpawn) return;
   player.sendMessage(`§5Eclissi Viola ${VERSIONE} attivo.`);
   if (player.getDynamicProperty(PROLOGO) === undefined && statoMondo() === "nuovo") entraNellaDiscarica(player);
-  else if (player.dimension.id === DISCARICA) accendiNebbia(player);
+  else if (player.dimension.id === DISCARICA) {
+    accendiNebbia(player);
+    riprendiPrologo(player);
+  }
 });
 
 // Nella Discarica: avventura (non si rompono blocchi) e chi cade nel vuoto torna sul sentiero.

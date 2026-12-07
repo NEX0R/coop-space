@@ -3,3 +3,6 @@ pack.name=Eclissi Viola
 tile.coop:ammasso_carne.name=Ammasso di carne
 tile.coop:mucchio_ossa.name=Mucchio d'ossa
 tile.coop:cadavere_mutato.name=Cadavere mutato
+item.coop:braccio_spada.name=Braccio-spada
+entity.coop:boia_scarti.name=Boia degli Scarti
+item.spawn_egg.entity.coop:boia_scarti.name=Uovo del Boia degli Scarti

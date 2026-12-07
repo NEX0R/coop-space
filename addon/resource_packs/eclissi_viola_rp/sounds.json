@@ -1,0 +1,16 @@
+{
+  "entity_sounds": {
+    "entities": {
+      "coop:boia_scarti": {
+        "volume": 1.0,
+        "pitch": [0.6, 0.7],
+        "events": {
+          "ambient": "mob.zombie.say",
+          "hurt": "mob.ravager.hurt",
+          "death": "mob.ravager.death",
+          "step": { "sound": "mob.ravager.step", "volume": 0.4 }
+        }
+      }
+    }
+  }
+}
