@@ -93,7 +93,7 @@ Il metro di ogni scelta è il tempo e i token del gruppo e un risultato che funz
 - **Generatori automatici** (`mct add`, `createMinecraftContent`): possono riscrivere i manifest. Dopo, controlla `git diff` sui due `manifest.json` e ripristina UUID, nomi e dipendenze.
 - **npm**: mai `npm audit fix --force` (rompe gli strumenti). Avvisi di sicurezza: `guide/aggiornare-strumenti.md`.
 - **Storia riscritta il 26/11** (privacy): una cartella scaricata prima non si aggiorna più; si riscarica il progetto con `git clone https://github.com/NEX0R/coop-space.git`. **Mai** `--allow-unrelated-histories` (riporterebbe i nomi tolti): la build lo rifiuta.
-- **EULA di Minecraft**: mai accettarla al posto della persona, nemmeno se te lo chiede (è anche bloccato in `.claude/settings.json`). Se serve, la persona lancia lei `npx -y @minecraft/creator-tools@0.21.0 eula` (in Claude Code: nel prompt con `!` davanti). Serve solo a `npm run prova-server`.
+- **EULA di Minecraft**: mai accettarla al posto della persona, nemmeno se te lo chiede (è anche bloccato in `.claude/settings.json`). Se serve, la persona lancia lei `npx -y @minecraft/creator-tools@0.23.0 eula` (in Claude Code: nel prompt con `!` davanti). Serve solo a `npm run prova-server`.
 - Non lanciare come comandi bloccanti `mct view`, `mct serve`, `mct mcp`; non usare `mct autotest`.
 
 ## Mappa delle guide (`guide/`)
