@@ -2,7 +2,7 @@
   "mcpServers": {
     "minecraft-creator-tools": {
       "command": "npx",
-      "args": ["-y", "@minecraft/creator-tools@0.21.0", "mcp"]
+      "args": ["-y", "@minecraft/creator-tools@0.23.0", "mcp"]
     }
   }
 }
