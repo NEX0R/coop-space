@@ -15,6 +15,7 @@ export const PORTALE = { x: 0, y: FONDO + 1, z: 208 };
 export const PARTENZA = { x: 0.5, y: FONDO + 3, z: -9.5 }; // in piedi sul cumulo del risveglio
 export const CENTRO_RADURA = { x: 0.5, y: FONDO + 1, z: -5.5 };
 export const ARRIVO_BOIA = { x: 0.5, y: FONDO + 1, z: 4.5 }; // dove compare il Boia della scena, all'imbocco del vicolo
+export const ARENA_BOIA = { x: 0.5, y: FONDO + 1, z: 204.5 }; // il Boia boss, davanti al portale
 export const CAMERA_SCENA = { x: 2.5, y: FONDO + 5.5, z: -14.5 }; // la telecamera della scena d'apertura: alle spalle del giocatore, verso il vicolo
 export const NUM_CADAVERI = 12;
 export const ALTEZZA_MAX = 14; // cumuli fuori dai muri

@@ -66,7 +66,7 @@ export function fineRisveglio(player) {
   preparaCadaveri(player, true);
   player.teleport(PARTENZA, { dimension: player.dimension, facingLocation: { ...ARRIVO_BOIA, y: PARTENZA.y + 1.6 } });
   inquadra(player, { location: CAMERA_SCENA, facingLocation: { ...ARRIVO_BOIA, y: ARRIVO_BOIA.y + 1 } });
-  player.onScreenDisplay.setTitle("§5Anno 412 dell'Eclissi", { subtitle: "§7Discarica degli Scarti", fadeInDuration: 30, stayDuration: 60, fadeOutDuration: 30 });
+  player.onScreenDisplay.setTitle("§5Anno 412 dell'Eclissi", { subtitle: { rawtext: [{ text: "§7" }, { translate: "coop.ev.discarica" }] }, fadeInDuration: 30, stayDuration: 60, fadeOutDuration: 30 });
   const numero = scene.get(player.id);
   system.runTimeout(() => scenaBoia(player, numero), 110);
 }
@@ -260,9 +260,4 @@ world.beforeEvents.entityHurt.subscribe((evento) => {
   const ferito = evento.hurtEntity;
   if (ferito.typeId === CADAVERE) evento.cancel = true;
   else if (ferito instanceof Player && ferito.getDynamicProperty(IN_SCENA) === true) evento.cancel = true;
-});
-
-world.afterEvents.entityDie.subscribe(({ deadEntity }) => {
-  if (deadEntity.typeId !== BOIA || deadEntity.getDynamicProperty(SCENA_DI)) return;
-  for (const player of world.getPlayers()) if (nelPrologo(player)) player.onScreenDisplay.setActionBar("§7Il Boia è caduto.");
 });

@@ -6,12 +6,10 @@ import { FONDO, PARTENZA } from "./discarica_dati.js";
 import { accendiNebbia, chunkCostruito, controllaDiscarica, DISCARICA, spegniNebbia } from "./discarica.js";
 import { fineRisveglio, inizioRisveglio, PROLOGO, ridaiBraccio, riprendiPrologo } from "./prologo.js";
 import { annullaOndata, puntoDiRipresa } from "./ondate.js";
+import { PRIGIONE, vaiAlRifugio } from "./portale.js";
 
 // Sostituito da npm run package con la versione del pacchetto.
 const VERSIONE = "__VERSIONE_COOP__";
-const PRIGIONE = "coop:prigione";
-const RIFUGIO = { x: 0, y: 64, z: 0 }; // Rifugio provvisorio: per ora una piattaforma nella Prigione
-const SOPRA_RIFUGIO = { x: 0.5, y: RIFUGIO.y + 1, z: 0.5 };
 
 // Le dimensioni si registrano solo qui, all'avvio del mondo. Nascono vuote: tutto lo mette il codice.
 system.beforeEvents.startup.subscribe((evento) => {
@@ -83,29 +81,6 @@ function entraNellaDiscarica(player) {
   annullaOndata(player, true);
   inizioRisveglio(player);
   aspettaChunk(player, PARTENZA, () => fineRisveglio(player));
-}
-
-// Rifugio provvisorio (per ora solo una piattaforma nella Prigione): fine del prologo.
-function vaiAlRifugio(player) {
-  const dim = world.getDimension(PRIGIONE);
-  player.setDynamicProperty(PROLOGO, "fatto");
-  if (player.getGameMode() === GameMode.Adventure) player.setGameMode(GameMode.Survival);
-  spegniNebbia(player);
-  player.teleport(SOPRA_RIFUGIO, { dimension: dim });
-  let giri = 0;
-  const id = system.runInterval(() => {
-    giri++;
-    if (!player.isValid || giri > 200) return system.clearRun(id);
-    try {
-      if (!dim.getBlock(RIFUGIO)) return player.teleport(SOPRA_RIFUGIO, { dimension: dim });
-    } catch {
-      return player.teleport(SOPRA_RIFUGIO, { dimension: dim });
-    }
-    system.clearRun(id);
-    for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) dim.setBlockType({ x: dx, y: RIFUGIO.y, z: dz }, "minecraft:stone_bricks");
-    player.teleport(SOPRA_RIFUGIO, { dimension: dim });
-    player.sendMessage("§7Il Rifugio: in costruzione.");
-  }, 1);
 }
 
 // Regola 13: chi muore nel prologo riparte dall'ultimo punto di ripresa, con il Braccio-spada e l'ondata

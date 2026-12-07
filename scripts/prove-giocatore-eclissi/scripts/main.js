@@ -35,8 +35,8 @@ const testo = (p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)} ${p.z.toFixed(1)}`;
 
 // I giocatori simulati non caricano i chunk intorno a sé (quelli veri sì): la prova tiene caricate
 // con aree di tick le zone che controlla. Solo qui, nel server di prova.
-async function caricaZona(nome, from, to) {
-  const dim = world.getDimension(DISCARICA);
+async function caricaZona(nome, from, to, dimensione = DISCARICA) {
+  const dim = world.getDimension(dimensione);
   const pronta = world.tickingAreaManager.createTickingArea(nome, { dimension: dim, from, to });
   let fatta = false;
   const scaduta = attesa(400).then(() => {
@@ -171,7 +171,45 @@ prova("discarica", async () => {
     if (!(await aspettaFinche(() => oggetti(giocatore).includes("coop:braccio_spada"), 40))) throw new Error(`morto, doveva ripartire con il Braccio-spada; inventario: ${oggetti(giocatore).join(", ") || "vuoto"}`);
     const caduti = dim.getEntities({ type: "minecraft:item" }).filter((i) => i.getComponent("minecraft:item")?.itemStack.typeId === "coop:braccio_spada");
     if (caduti.length > 0) throw new Error("morendo il Braccio-spada è caduto a terra (doveva restare in tasca)");
-    return `${daSolo ? "entrato da solo (mondo nuovo)" : "entrato con /scriptevent coop:ev_prologo"}, inventario svuotato, scena del Boia (fermo, nessun danno, poi libero), 12 cadaveri e uno solo con le Braccia-spada, colpo e uso del cadavere giusto (resta, una lama in meno), tempo fermo, ondate di Mutati (3, poi tetto 12), vicolo e cumuli costruiti, ritorno dal vuoto e dopo la morte al punto di ripresa con il Braccio-spada`;
+    // Regola 16: superate tutte le ondate (qui la 3, 4, 5 e 6), in fondo al vicolo arriva il Boia boss.
+    await caricaZona("ev_fine", { x: -16, y: FONDO, z: 128 }, { x: 15, y: FONDO, z: 223 });
+    for (const z of [90, 120, 150, 180]) {
+      giocatore.teleport({ x: 0.5, y: FONDO + 1, z: z + 1.5 }, { dimension: dim });
+      if (!(await aspettaFinche(() => mutati().length > 0, 200))) throw new Error(`a z ${z} doveva partire un'ondata di Mutati`);
+      await attesa(15);
+      for (const m of mutati()) m.kill();
+      if (!(await aspettaFinche(() => mutati().length === 0, 60))) throw new Error(`a z ${z} i Mutati uccisi non sono spariti`);
+      await attesa(30);
+      if (mutati().length > 0) throw new Error(`a z ${z} dopo l'ondata sono comparsi altri ${mutati().length} Mutati`);
+    }
+    // Nel varco con il Boia vivo il portale è spento: si resta nella Discarica.
+    const VARCO = { x: 0.5, y: FONDO + 1, z: 208.5 };
+    giocatore.teleport(VARCO, { dimension: dim });
+    if (!(await aspettaFinche(() => boie().length === 1, 100))) throw new Error(`superate le ondate, davanti al portale doveva arrivare il Boia boss (Boia: ${boie().length})`);
+    const boss = boie()[0];
+    const vitaBoss = () => boss.getComponent("minecraft:health")?.currentValue ?? 0;
+    if (boss.getComponent("minecraft:health")?.effectiveMax !== 60) throw new Error(`il Boia boss doveva avere 60 di vita, ne ha ${boss.getComponent("minecraft:health")?.effectiveMax}`);
+    await attesa(30);
+    if (giocatore.dimension.id !== DISCARICA) throw new Error("con il Boia vivo il portale doveva essere spento, invece il giocatore è passato");
+    // Chi muore ritrova il Boia a vita piena.
+    boss.applyDamage(20);
+    if (!(await aspettaFinche(() => vitaBoss() <= 40, 20))) throw new Error(`il Boia non ha preso il colpo da 20 (vita ${vitaBoss()})`);
+    giocatore.kill();
+    await attesa(20);
+    giocatore.respawn();
+    if (!(await aspettaFinche(() => giocatore.dimension.id === DISCARICA && Math.abs(giocatore.location.z - 180.5) < 1.5, 300))) throw new Error(`morto contro il Boia, doveva ripartire dall'ultima ondata (z 180.5); è in ${giocatore.dimension.id} a ${testo(giocatore.location)}`);
+    if (vitaBoss() !== 60) throw new Error(`morto il giocatore, il Boia doveva tornare a vita piena (60), ha ${vitaBoss()}`);
+    // Morto il Boia, il portale si accende e porta al Rifugio, in sopravvivenza.
+    boss.kill();
+    await attesa(10);
+    await caricaZona("ev_rifugio", { x: -8, y: 64, z: -8 }, { x: 8, y: 64, z: 8 }, "coop:prigione");
+    giocatore.teleport(VARCO, { dimension: dim });
+    if (!(await aspettaFinche(() => giocatore.dimension.id === "coop:prigione", 100))) throw new Error(`morto il Boia, il portale doveva portare al Rifugio; il giocatore è in ${giocatore.dimension.id} a ${testo(giocatore.location)}`);
+    const prigione = world.getDimension("coop:prigione");
+    if (!(await aspettaFinche(() => tipo(prigione, 0, 64, 0) === "minecraft:stone_bricks" && tipo(prigione, 0, 65, 2) === "minecraft:standing_sign", 100))) throw new Error(`il Rifugio non è costruito (pavimento: ${tipo(prigione, 0, 64, 0)}, cartello: ${tipo(prigione, 0, 65, 2)})`);
+    for (let y = 65; y <= 69; y++) if (tipo(prigione, 0, y, 0) !== "minecraft:air") throw new Error(`nel Rifugio manca l'aria a y ${y}: ${tipo(prigione, 0, y, 0)}`);
+    if (giocatore.getGameMode() !== GameMode.Survival) throw new Error(`nel Rifugio attesa la sopravvivenza, è ${giocatore.getGameMode()}`);
+    return `${daSolo ? "entrato da solo (mondo nuovo)" : "entrato con /scriptevent coop:ev_prologo"}, inventario svuotato, scena del Boia (fermo, nessun danno, poi libero), 12 cadaveri e uno solo con le Braccia-spada, colpo e uso del cadavere giusto (resta, una lama in meno), tempo fermo, ondate di Mutati (3, poi tetto 12), vicolo e cumuli costruiti, ritorno dal vuoto e dopo la morte al punto di ripresa con il Braccio-spada, Boia boss da 60 dopo le 6 ondate (portale spento finché vive, a vita piena se muori), portale acceso verso il Rifugio (stanza, cartello, sopravvivenza)`;
   } finally {
     giocatore.remove();
     world.tickingAreaManager.removeAllTickingAreas();

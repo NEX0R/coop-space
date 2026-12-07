@@ -1,0 +1,132 @@
+// Eclissi Viola: fine del prologo (regole 14 e 16). Il Boia degli Scarti, boss davanti al Portale della
+// Discarica; il portale si accende quando il Boia è morto e porta al Rifugio provvisorio nella Prigione.
+import { BlockPermutation, BlockVolume, GameMode, Player, system, world } from "@minecraft/server";
+import { ONDATE } from "./logica.js";
+import { ARENA_BOIA, FONDO, PORTALE, nelPortale } from "./discarica_dati.js";
+import { DISCARICA, spegniNebbia } from "./discarica.js";
+import { BOIA, PROLOGO } from "./prologo.js";
+import { annullaOndata, ondateSuperate } from "./ondate.js";
+
+export const PRIGIONE = "coop:prigione";
+const BATTUTO = "coop:ev_battuto"; // true quando il Boia boss è morto con il giocatore nel vicolo
+const BOSS = "coop:ev_boss"; // sul Boia boss: true
+const ARRIVO_ARENA = ARENA_BOIA.z - 20; // da qui, superate le ondate, il Boia si fa vedere
+const RIFUGIO = { x: 0, y: 64, z: 0 }; // centro del pavimento del Rifugio provvisorio
+const NEL_RIFUGIO = { x: 0.5, y: RIFUGIO.y + 1, z: -1.5 };
+const CARTELLO = { x: 0, y: RIFUGIO.y + 1, z: 2 };
+
+const nelPrologo = (p) => p.isValid && p.dimension.id === DISCARICA && p.getDynamicProperty(PROLOGO) === "discarica";
+const vivo = (p) => (p.getComponent("minecraft:health")?.currentValue ?? 0) > 0;
+
+function bossVivi() {
+  try {
+    return world.getDimension(DISCARICA).getEntities({ type: BOIA }).filter((b) => b.getDynamicProperty(BOSS) === true);
+  } catch {
+    return [];
+  }
+}
+
+// Il boss torna davanti al portale a vita piena (chi muore lo ritrova così).
+function rimettiBoss(boss) {
+  boss.getComponent("minecraft:health")?.resetToMaxValue();
+  boss.teleport(ARENA_BOIA, { facingLocation: { x: 0.5, y: ARENA_BOIA.y, z: 0 } });
+}
+
+function chiamaBoss(player) {
+  const dim = player.dimension;
+  try {
+    const boss = dim.spawnEntity(BOIA, ARENA_BOIA, { spawnEvent: "coop:boss" });
+    boss.setDynamicProperty(BOSS, true);
+    dim.spawnParticle("minecraft:huge_explosion_emitter", ARENA_BOIA);
+  } catch {
+    return; // zona non ancora pronta: si riprova al prossimo giro
+  }
+  for (const p of world.getPlayers()) {
+    if (!nelPrologo(p)) continue;
+    p.playSound("mob.ravager.roar", { pitch: 0.5 });
+    p.onScreenDisplay.setActionBar({ rawtext: [{ text: "§c" }, { translate: "coop.ev.boss_arriva" }] });
+  }
+}
+
+system.runInterval(() => {
+  const boss = bossVivi();
+  for (const player of world.getPlayers()) {
+    if (!nelPrologo(player) || !vivo(player)) continue;
+    const battuto = player.getDynamicProperty(BATTUTO) === true;
+    // Regola 16: superate le 6 ondate, in fondo al vicolo arriva il Boia (uno solo per tutti).
+    if (!battuto && boss.length === 0 && ondateSuperate(player) >= ONDATE.length && player.location.z >= ARRIVO_ARENA) chiamaBoss(player);
+    // Il portale acceso: particelle nel varco.
+    if (battuto && Math.abs(player.location.z - PORTALE.z) < 48) {
+      for (let k = 0; k < 4; k++) {
+        try {
+          player.dimension.spawnParticle("minecraft:portal_reverse_particle", { x: PORTALE.x - 1 + Math.random() * 3, y: FONDO + 1 + Math.random() * 5, z: PORTALE.z + 0.5 });
+        } catch {
+          // chunk non caricato
+        }
+      }
+    }
+    if (!nelPortale(player.location)) continue;
+    if (battuto) vaiAlRifugio(player);
+    else player.onScreenDisplay.setActionBar({ rawtext: [{ text: "§7" }, { translate: "coop.ev.portale_spento" }] });
+  }
+}, 5);
+
+// Chi muore ritrova il Boia davanti al portale a vita piena.
+world.afterEvents.entityDie.subscribe(({ deadEntity }) => {
+  if (deadEntity instanceof Player) {
+    if (deadEntity.getDynamicProperty(PROLOGO) === "discarica") for (const b of bossVivi()) rimettiBoss(b);
+    return;
+  }
+  let boss = false;
+  try {
+    boss = deadEntity.typeId === BOIA && deadEntity.dimension.id === DISCARICA && deadEntity.getDynamicProperty(BOSS) === true;
+  } catch {
+    // entità già sparita
+  }
+  if (!boss) return;
+  // Il boss è morto: il portale si accende per tutti quelli nel vicolo.
+  for (const p of world.getPlayers()) {
+    if (!nelPrologo(p) || p.location.z < ONDATE[0].z) continue;
+    p.setDynamicProperty(BATTUTO, true);
+    p.playSound("random.levelup", { pitch: 0.6 });
+    p.onScreenDisplay.setTitle({ rawtext: [{ text: "§5" }, { translate: "coop.ev.boia_caduto" }] }, { subtitle: { rawtext: [{ text: "§7" }, { translate: "coop.ev.portale_acceso" }] }, fadeInDuration: 10, stayDuration: 60, fadeOutDuration: 20 });
+  }
+});
+
+// Il Rifugio provvisorio: una stanza scavata nella roccia, con la luce e il cartello "Il Rifugio: in costruzione".
+function costruisciRifugio(dim) {
+  const { x, y, z } = RIFUGIO;
+  dim.fillBlocks(new BlockVolume({ x: x - 5, y: y - 1, z: z - 5 }, { x: x + 5, y: y + 7, z: z + 5 }), "minecraft:stone");
+  dim.fillBlocks(new BlockVolume({ x: x - 3, y, z: z - 3 }, { x: x + 3, y, z: z + 3 }), "minecraft:stone_bricks");
+  dim.fillBlocks(new BlockVolume({ x: x - 3, y: y + 1, z: z - 3 }, { x: x + 3, y: y + 5, z: z + 3 }), "minecraft:air");
+  dim.setBlockType({ x, y: y + 6, z }, "minecraft:shroomlight");
+  dim.setBlockPermutation(CARTELLO, BlockPermutation.resolve("minecraft:standing_sign", { ground_sign_direction: 8 }));
+  const cartello = dim.getBlock(CARTELLO)?.getComponent("minecraft:sign");
+  cartello?.setText({ translate: "coop.ev.rifugio_cartello" });
+  cartello?.setWaxed(true);
+}
+
+// Regola 14: il portale porta nel Rifugio provvisorio, in sopravvivenza; il prologo è fatto.
+export function vaiAlRifugio(player) {
+  const dim = world.getDimension(PRIGIONE);
+  player.setDynamicProperty(PROLOGO, "fatto");
+  annullaOndata(player, false);
+  if (player.getGameMode() === GameMode.Adventure) player.setGameMode(GameMode.Survival);
+  spegniNebbia(player);
+  const dentro = () => player.teleport(NEL_RIFUGIO, { dimension: dim, facingLocation: { x: CARTELLO.x + 0.5, y: CARTELLO.y + 0.5, z: CARTELLO.z + 0.5 } });
+  dentro();
+  let giri = 0;
+  const id = system.runInterval(() => {
+    giri++;
+    if (!player.isValid || giri > 200) return system.clearRun(id);
+    try {
+      if (!dim.getBlock(RIFUGIO)) return dentro(); // chunk non ancora caricato
+      costruisciRifugio(dim);
+    } catch {
+      return dentro();
+    }
+    system.clearRun(id);
+    dentro();
+    player.onScreenDisplay.setTitle({ rawtext: [{ text: "§5" }, { translate: "coop.ev.rifugio" }] }, { subtitle: { rawtext: [{ text: "§7" }, { translate: "coop.ev.rifugio_cartello" }] }, fadeInDuration: 10, stayDuration: 60, fadeOutDuration: 20 });
+  }, 1);
+}

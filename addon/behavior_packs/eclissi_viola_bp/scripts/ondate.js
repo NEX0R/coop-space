@@ -11,6 +11,8 @@ const IN_CORSO = "coop:ev_ondata"; // l'ondata in corso (assente = nessuna)
 const RIMASTI = "coop:ev_rimasti"; // quanti Mutati dell'ondata devono ancora comparire
 const DI_CHI = "coop:ev_di"; // sul Mutato: l'id del giocatore della sua ondata
 
+export const ondateSuperate = (player) => Number(player.getDynamicProperty(SUPERATE)) || 0;
+
 // Dove riprende il giocatore: sul vicolo all'ultima ondata superata, o sul cumulo della partenza.
 export function puntoDiRipresa(player) {
   const z = zRipresa(player.getDynamicProperty(SUPERATE));
@@ -69,7 +71,7 @@ system.runInterval(() => {
       player.setDynamicProperty(IN_CORSO, undefined);
       player.setDynamicProperty(RIMASTI, undefined);
       const ultime = ondata + 1 === ONDATE.length;
-      player.onScreenDisplay.setActionBar(ultime ? "§aNiente più Mutati. Il portale è in fondo al vicolo." : "§aOndata superata: §7se cadi o esci, riprendi da qui.");
+      player.onScreenDisplay.setActionBar(ultime ? "§aNiente più Mutati. In fondo al vicolo c'è il portale..." : "§aOndata superata: §7se cadi o esci, riprendi da qui.");
       player.playSound("random.levelup", { pitch: 0.7 });
     }
   }
