@@ -109,9 +109,16 @@ export function colonna(x, z) {
   return { pezzi, singoli, aria };
 }
 
-// Dove rimettere chi cade nel vuoto (finché non ci sono i punti di ripresa del passo 5): sul sentiero.
+// Un punto sul sentiero alla distanza z (per i punti di ripresa e per far comparire i Mutati).
 export function puntoSicuro(z) {
   const zz = Math.max(-15, Math.min(211, Math.floor(z)));
   const cima = Math.max(...colonna(0, zz).pezzi.map((p) => p.a));
   return { x: 0.5, y: cima + 1, z: zz + 0.5 };
+}
+
+// Dove compare il Mutato numero `k` di un'ondata che parte a `zOndata`: avanti nel vicolo, a file di tre.
+export function postoMutato(zOndata, k) {
+  const z = zOndata + 14 + Math.floor(k / 3) * 2;
+  const { y } = puntoSicuro(z);
+  return { x: 0.5 + ((k % 3) - 1) * 1.5, y, z: z + 0.5 };
 }

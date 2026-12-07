@@ -114,9 +114,12 @@ prova("discarica", async () => {
     mondoProva.runCommand("difficulty normal");
     try {
       giocatore.getComponent("minecraft:health")?.setCurrentValue(3);
+      await attesa(12); // fine dell'invulnerabilità: un colpo dentro conta solo per la differenza
       const boia = boie()[0];
       giocatore.teleport({ x: boia.location.x + 1, y: boia.location.y, z: boia.location.z }, { dimension: dim });
       if (!(await aspettaFinche(() => salute() < 3, 200))) throw new Error("il Boia non ha colpito il giocatore entro 10 secondi");
+      // Il Boia continua a colpire: la vita arriva a 1 e lì resta.
+      if (!(await aspettaFinche(() => salute() <= 1, 200))) throw new Error(`il Boia continuava a colpire ma la vita è rimasta a ${salute()}`);
       await attesa(40); // altri colpi
       if (!giocatore.isValid || salute() !== 1) throw new Error(`dopo i colpi del Boia la vita doveva essere 1, è ${salute()}`);
     } finally {
@@ -130,6 +133,32 @@ prova("discarica", async () => {
     for (const x of [-4, 4]) if (!CUMULI.includes(tipo(dim, x, FONDO + 5, 20))) throw new Error(`manca il muro del vicolo a x ${x}: ${tipo(dim, x, FONDO + 5, 20)}`);
     if (tipo(dim, 3, FONDO + 2, 7) !== "minecraft:crying_obsidian" && tipo(dim, -3, FONDO + 2, 13) !== "minecraft:crying_obsidian") throw new Error("mancano le luci deboli nei muri del vicolo");
 
+    // Regola 12: ondate di Mutati lungo il vicolo, mai più di 12 vivi; ogni ondata superata è un punto di ripresa.
+    const mutati = () => dim.getEntities({ type: "coop:mutato" });
+    await caricaZona("ev_ondate", { x: -16, y: FONDO, z: 16 }, { x: 15, y: FONDO, z: 95 });
+    giocatore.teleport({ x: 0.5, y: FONDO + 1, z: 31.5 }, { dimension: dim });
+    if (!(await aspettaFinche(() => mutati().length >= 3, 200))) throw new Error(`a z 31 doveva partire la prima ondata (3 Mutati), ce ne sono ${mutati().length}`);
+    await attesa(20);
+    if (mutati().length !== 3) throw new Error(`la prima ondata doveva avere 3 Mutati, ne ha ${mutati().length}`);
+    const vitaMutato = mutati()[0].getComponent("minecraft:health")?.effectiveMax;
+    if (vitaMutato !== 14) throw new Error(`il Mutato doveva avere 14 di vita, ne ha ${vitaMutato}`);
+    for (const m of mutati()) m.kill();
+    // (Le proprietà dinamiche della mod non si leggono da questo pack: l'ondata superata si vede dalla
+    // seconda ondata che parte e dal punto di ripresa.)
+    if (!(await aspettaFinche(() => mutati().length === 0, 60))) throw new Error(`i Mutati uccisi non sono spariti (${mutati().length})`);
+    await attesa(30);
+    // Tetto: con 10 Mutati già vivi, la seconda ondata (4) ne fa comparire solo 2; gli altri 2 dopo.
+    for (let k = 0; k < 10; k++) dim.spawnEntity("coop:mutato", { x: 0.5, y: FONDO + 1, z: 22.5 });
+    giocatore.teleport({ x: 0.5, y: FONDO + 1, z: 61.5 }, { dimension: dim });
+    await attesa(60);
+    if (mutati().length !== 12) throw new Error(`con 10 Mutati già vivi e un'ondata da 4 dovevano essercene 12 (il tetto), ce ne sono ${mutati().length}`);
+    // Uccisi quelli, arrivano gli ultimi 2 della seconda ondata; uccisi anche loro, l'ondata è superata.
+    for (const m of mutati()) m.kill();
+    if (!(await aspettaFinche(() => mutati().filter((m) => (m.getComponent("minecraft:health")?.currentValue ?? 0) > 0).length === 2, 100))) throw new Error(`dopo il tetto dovevano comparire gli ultimi 2 Mutati dell'ondata, ce ne sono ${mutati().length}`);
+    await attesa(10);
+    for (const m of mutati()) m.kill();
+    await attesa(40);
+
     // Camminando lontano la Discarica si costruisce intorno al giocatore.
     await caricaZona("ev_lontano", { x: -16, y: FONDO, z: 80 }, { x: 63, y: FONDO, z: 127 });
     giocatore.teleport({ x: 0.5, y: FONDO + 1, z: 100.5 }, { dimension: dim });
@@ -137,10 +166,10 @@ prova("discarica", async () => {
       throw new Error(`la Discarica non si è costruita intorno a z 100 (segno: ${tipo(dim, 0, FONDO - 1, 96)}, fuori: ${tipo(dim, 40, FONDO, 100)})`);
     }
 
-    // Chi cade nel vuoto torna sul sentiero.
+    // Chi cade nel vuoto torna all'ultimo punto di ripresa (seconda ondata superata: z 60).
     giocatore.teleport({ x: 0.5, y: FONDO - 40, z: 100.5 }, { dimension: dim });
-    if (!(await aspettaFinche(() => giocatore.location.y >= FONDO, 60))) throw new Error(`caduto nel vuoto e non riportato su (y ${giocatore.location.y.toFixed(1)})`);
-    return `${daSolo ? "entrato da solo (mondo nuovo)" : "entrato con /scriptevent coop:ev_prologo"}, inventario svuotato, un Boia da 40, Braccio-spada dal cadavere del Mutato (una lama in meno), vita minima ${vita} (anche contro il Boia), tempo fermo, vicolo e cumuli costruiti, ritorno dal vuoto ok`;
+    if (!(await aspettaFinche(() => giocatore.location.y >= FONDO && Math.abs(giocatore.location.z - 60.5) < 1.5, 60))) throw new Error(`caduto nel vuoto doveva tornare al punto di ripresa (z 60.5), è a ${testo(giocatore.location)}`);
+    return `${daSolo ? "entrato da solo (mondo nuovo)" : "entrato con /scriptevent coop:ev_prologo"}, inventario svuotato, un Boia da 40, Braccio-spada dal cadavere del Mutato (una lama in meno), vita minima ${vita} (anche contro il Boia), tempo fermo, ondate di Mutati (3, poi tetto 12), vicolo e cumuli costruiti, ritorno dal vuoto al punto di ripresa`;
   } finally {
     giocatore.remove();
     world.tickingAreaManager.removeAllTickingAreas();

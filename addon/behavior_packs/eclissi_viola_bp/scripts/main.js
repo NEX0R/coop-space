@@ -2,9 +2,10 @@
 // Storia e regole: progetti/eclissi-viola/documento-di-gioco.md e piano-prologo.md.
 import { GameMode, Player, system, world } from "@minecraft/server";
 import { eMondoNuovo } from "./logica.js";
-import { FONDO, PARTENZA, puntoSicuro } from "./discarica_dati.js";
+import { FONDO, PARTENZA } from "./discarica_dati.js";
 import { accendiNebbia, chunkCostruito, controllaDiscarica, DISCARICA, spegniNebbia } from "./discarica.js";
 import { fineRisveglio, inizioRisveglio, PROLOGO, riprendiPrologo } from "./prologo.js";
+import { annullaOndata, puntoDiRipresa } from "./ondate.js";
 
 // Sostituito da npm run package con la versione del pacchetto.
 const VERSIONE = "__VERSIONE_COOP__";
@@ -75,6 +76,7 @@ function entraNellaDiscarica(player) {
   player.setDynamicProperty(PROLOGO, "discarica");
   if (player.getGameMode() === GameMode.Survival) player.setGameMode(GameMode.Adventure);
   accendiNebbia(player);
+  annullaOndata(player, true);
   inizioRisveglio(player);
   aspettaChunk(player, PARTENZA, () => fineRisveglio(player));
 }
@@ -108,16 +110,21 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
   if (player.getDynamicProperty(PROLOGO) === undefined && statoMondo() === "nuovo") entraNellaDiscarica(player);
   else if (player.dimension.id === DISCARICA) {
     accendiNebbia(player);
+    // Regola 14: chi era uscito a metà riprende dall'ultimo punto di ripresa (l'ondata a metà si rifà).
+    if (player.getDynamicProperty(PROLOGO) === "discarica") {
+      annullaOndata(player, false);
+      aspettaChunk(player, puntoDiRipresa(player));
+    }
     riprendiPrologo(player);
   }
 });
 
-// Nella Discarica: avventura (non si rompono blocchi) e chi cade nel vuoto torna sul sentiero.
+// Nella Discarica: avventura (non si rompono blocchi) e chi cade nel vuoto torna all'ultimo punto di ripresa.
 system.runInterval(() => {
   for (const player of world.getPlayers()) {
     if (player.dimension.id !== DISCARICA) continue;
     if (player.getGameMode() === GameMode.Survival) player.setGameMode(GameMode.Adventure);
-    if (player.location.y < FONDO - 30) player.teleport(puntoSicuro(player.location.z));
+    if (player.location.y < FONDO - 30) player.teleport(puntoDiRipresa(player));
   }
 }, 10);
 
