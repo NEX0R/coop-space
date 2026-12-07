@@ -3,8 +3,8 @@
   "minecraft:fog_settings": {
     "description": { "identifier": "coop:nebbia_discarica" },
     "distance": {
-      "air": { "fog_start": 6, "fog_end": 24, "fog_color": "#4B4252", "render_distance_type": "fixed" },
-      "weather": { "fog_start": 4, "fog_end": 18, "fog_color": "#3E3645", "render_distance_type": "fixed" }
+      "air": { "fog_start": 6, "fog_end": 24, "fog_color": "#4A2D5E", "render_distance_type": "fixed" },
+      "weather": { "fog_start": 4, "fog_end": 18, "fog_color": "#3D2550", "render_distance_type": "fixed" }
     }
   }
 }

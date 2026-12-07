@@ -1,5 +1,5 @@
 // Eclissi Viola: il prologo nella Discarica. Risveglio (schermo nero, titolo, inventario vuoto),
-// arrivo del Boia degli Scarti, il cadavere che brilla e dà il Braccio-spada, la vita minima.
+// arrivo del Boia degli Scarti, il cadavere del Mutato che brilla e dà il Braccio-spada, la vita minima.
 import { EntityComponentTypes, EquipmentSlot, ItemStack, Player, system, world } from "@minecraft/server";
 import { ARRIVO_BOIA, CADAVERE_BRACCIO } from "./discarica_dati.js";
 import { DISCARICA } from "./discarica.js";
@@ -10,6 +10,8 @@ const HA_BRACCIO = "coop:ev_braccio"; // true quando ha preso il Braccio-spada d
 const BOIA_ARRIVATO = "coop:ev_boia"; // true quando il Boia è arrivato: da lì il cadavere brilla
 const BRACCIO = "coop:braccio_spada";
 const BOIA = "coop:boia_scarti";
+const CADAVERE = "coop:cadavere_braccio"; // il Mutato morto con le due Braccia-spada
+const BRACCIA = "coop:braccia"; // quante Braccia-spada ha ancora il cadavere (si vedono)
 
 const nelPrologo = (p) => p.isValid && p.dimension.id === DISCARICA && p.getDynamicProperty(PROLOGO) === "discarica";
 
@@ -29,8 +31,26 @@ export function inizioRisveglio(player) {
 
 // Quando è posato sul cumulo: il titolo, e dopo circa 5 secondi il Boia.
 export function fineRisveglio(player) {
+  preparaCadavere(player, true);
   player.onScreenDisplay.setTitle("§5Anno 412 dell'Eclissi", { fadeInDuration: 30, stayDuration: 70, fadeOutDuration: 30 });
   arrivaBoia(player, 100);
+}
+
+// Il cadavere del Mutato sta in mezzo alla radura. Ce n'è sempre uno solo; ricominciando il prologo
+// (`rimetti`) ritrova le due Braccia-spada.
+function preparaCadavere(player, rimetti, tentativi = 30) {
+  system.runTimeout(() => {
+    if (!nelPrologo(player)) return;
+    const dim = player.dimension;
+    try {
+      const cadaveri = dim.getEntities({ type: CADAVERE, location: CADAVERE_BRACCIO, maxDistance: 8 });
+      for (const altro of cadaveri.slice(1)) altro.remove();
+      const cadavere = cadaveri[0] ?? dim.spawnEntity(CADAVERE, CADAVERE_BRACCIO, { initialRotation: 90 });
+      if (rimetti) cadavere.setProperty(BRACCIA, 2);
+    } catch {
+      if (tentativi > 0) preparaCadavere(player, rimetti, tentativi - 1); // zona non ancora pronta
+    }
+  }, 20);
 }
 
 function boiaVicino(dim) {
@@ -61,7 +81,7 @@ system.runInterval(() => {
     if (!nelPrologo(player) || player.getDynamicProperty(HA_BRACCIO) || !player.getDynamicProperty(BOIA_ARRIVATO)) continue;
     const { x, y, z } = CADAVERE_BRACCIO;
     try {
-      player.dimension.spawnParticle("minecraft:endrod", { x: x + 0.2 + Math.random() * 0.6, y: y + 0.4 + Math.random() * 0.5, z: z + 0.2 + Math.random() * 0.6 });
+      player.dimension.spawnParticle("minecraft:endrod", { x: x - 1.2 + Math.random() * 2.4, y: y + 0.3 + Math.random() * 1.2, z: z - 0.8 + Math.random() * 1.6 });
     } catch {
       // chunk non caricato
     }
@@ -84,20 +104,28 @@ export function prendiBraccio(player) {
   player.sendMessage("§5OBIETTIVO: §fuccidi tutti i demoni e scappa.");
 }
 
-// Usare il cadavere che brilla dà il Braccio-spada. Gli altri cadaveri sono solo cadaveri.
-system.beforeEvents.startup.subscribe(({ blockComponentRegistry }) => {
-  blockComponentRegistry.registerCustomComponent("coop:cadavere", {
-    onPlayerInteract({ block, player }) {
-      if (!player || block.dimension.id !== DISCARICA) return;
-      const { x, y, z } = block.location;
-      if (x !== CADAVERE_BRACCIO.x || y !== CADAVERE_BRACCIO.y || z !== CADAVERE_BRACCIO.z) return;
-      prendiBraccio(player);
-    },
-  });
-});
+// Usare il cadavere del Mutato ("Strappa il Braccio-spada") dà il Braccio-spada; la prima volta per ogni
+// giocatore dal cadavere sparisce una delle due lame.
+// L'evento del gioco "giocatore usa un'entità" qui non scatta (provato sul server 1.26.66): scatta invece
+// l'azione coop:usato del cadavere (minecraft:interact), che però non dice chi l'ha usato: è il giocatore
+// più vicino, che deve stare a meno di 5 blocchi per arrivarci.
+world.afterEvents.dataDrivenEntityTrigger.subscribe(
+  ({ entity }) => {
+    if (!entity.isValid || entity.dimension.id !== DISCARICA) return;
+    const [player] = entity.dimension.getPlayers({ location: entity.location, closest: 1, maxDistance: 5 });
+    if (!player) return;
+    if (!player.getDynamicProperty(HA_BRACCIO)) {
+      const braccia = Number(entity.getProperty(BRACCIA) ?? 0);
+      if (braccia > 0) entity.setProperty(BRACCIA, braccia - 1);
+    }
+    prendiBraccio(player);
+  },
+  { entityTypes: [CADAVERE], eventTypes: ["coop:usato"] },
+);
 
 // Rientrando nel gioco a metà prologo: se non ha ancora il Braccio-spada, il Boia torna (se non c'è già).
 export function riprendiPrologo(player) {
+  if (nelPrologo(player)) preparaCadavere(player, false);
   if (nelPrologo(player) && !player.getDynamicProperty(HA_BRACCIO)) arrivaBoia(player, 100);
 }
 

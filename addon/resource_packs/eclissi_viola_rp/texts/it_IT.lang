@@ -6,3 +6,7 @@ tile.coop:cadavere_mutato.name=Cadavere mutato
 item.coop:braccio_spada.name=Braccio-spada
 entity.coop:boia_scarti.name=Boia degli Scarti
 item.spawn_egg.entity.coop:boia_scarti.name=Uovo del Boia degli Scarti
+entity.coop:mutato.name=Mutato
+item.spawn_egg.entity.coop:mutato.name=Uovo del Mutato
+entity.coop:cadavere_braccio.name=Cadavere di Mutato
+action.interact.coop_strappa_braccio=Strappa il Braccio-spada

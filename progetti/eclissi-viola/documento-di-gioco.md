@@ -66,6 +66,6 @@ Dopo: overworld sotto l'eclissi, avamposti, **Capitale**, il **Signore dell'Ecli
 ## Limiti tecnici noti
 
 - La mod non può cambiare le opzioni di creazione del mondo: in un **mondo nuovo** porta il giocatore nella Discarica al primo ingresso; l'overworld resta casuale.
-- **Eclissi**: luna sostituita da un anello viola, tempo bloccato a notte, nebbia viola accesa e spenta con un comando. Il disegno della luna resta viola anche dopo la liberazione ("cicatrice").
+- **Eclissi**: sole sostituito da un anello viola, cielo viola, tempo fermo a mezzogiorno, nebbia viola accesa e spenta con un comando (07/12: prima era "luna ad anello e notte", cambiato perché Nexor vuole il cielo viola). L'anello resta anche dopo la liberazione ("cicatrice").
 - **Costruzioni grandi** (Capitale): la Rocca di Jowa ha mostrato che blocchi messi dal codice a volte non finiscono nel file del mondo. Provare presto e in piccolo.
 - **Telefono**: al massimo 12-15 nemici vivi insieme.

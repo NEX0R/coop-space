@@ -6,3 +6,7 @@ tile.coop:cadavere_mutato.name=Mutant Corpse
 item.coop:braccio_spada.name=Arm Blade
 entity.coop:boia_scarti.name=Executioner of the Discarded
 item.spawn_egg.entity.coop:boia_scarti.name=Spawn Executioner of the Discarded
+entity.coop:mutato.name=Mutant
+item.spawn_egg.entity.coop:mutato.name=Spawn Mutant
+entity.coop:cadavere_braccio.name=Mutant Corpse
+action.interact.coop_strappa_braccio=Tear off the Arm Blade

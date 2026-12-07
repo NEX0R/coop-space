@@ -63,6 +63,8 @@ prova("discarica", async () => {
       throw new Error(`atteso sul cumulo della partenza (${testo(PARTENZA)}) nella Discarica; è in ${giocatore.dimension.id} a ${testo(giocatore.location)}`);
     }
     if (giocatore.getGameMode() !== GameMode.Adventure) throw new Error(`nella Discarica attesa la modalità avventura, è ${giocatore.getGameMode()}`);
+    // L'eclissi è eterna: tempo fermo a mezzogiorno (cielo viola e sole ad anello sono grafica: si guardano nel gioco).
+    if (world.gameRules.doDayLightCycle || Math.abs(world.getTimeOfDay() - 6000) > 20) throw new Error(`il tempo doveva essere fermo a 6000, è ${world.getTimeOfDay()} (ciclo del giorno: ${world.gameRules.doDayLightCycle})`);
     if (tipo(dim, 0, FONDO - 1, -16) !== "minecraft:bedrock") throw new Error("manca il segno di chunk costruito sotto la partenza");
 
     // Regola 9 e 15: ricominciando il prologo l'inventario si svuota.
@@ -78,15 +80,22 @@ prova("discarica", async () => {
     const vitaBoia = boie()[0].getComponent("minecraft:health")?.effectiveMax;
     if (vitaBoia !== 40) throw new Error(`il Boia doveva avere 40 di vita, ne ha ${vitaBoia}`);
 
-    // Il cadavere che brilla dà il Braccio-spada.
-    const cadavere = { x: 4, y: FONDO + 1, z: -12 };
-    if (tipo(dim, cadavere.x, cadavere.y, cadavere.z) !== "coop:cadavere_mutato") throw new Error(`manca il cadavere del Braccio-spada: ${tipo(dim, cadavere.x, cadavere.y, cadavere.z)}`);
-    giocatore.teleport({ x: 4.5, y: FONDO + 1, z: -9.5 }, { dimension: dim });
+    // Il cadavere del Mutato (uno solo, con due Braccia-spada) dà il Braccio-spada e ne perde una.
+    const cadaveri = () => dim.getEntities({ type: "coop:cadavere_braccio" });
+    if (!(await aspettaFinche(() => cadaveri().length > 0, 100))) throw new Error("manca il cadavere del Mutato con il Braccio-spada");
+    if (cadaveri().length !== 1) throw new Error(`atteso un solo cadavere del Mutato, ce ne sono ${cadaveri().length}`);
+    const cadavere = cadaveri()[0];
+    if (cadavere.getProperty("coop:braccia") !== 2) throw new Error(`il cadavere doveva avere 2 Braccia-spada, ne ha ${cadavere.getProperty("coop:braccia")}`);
+    giocatore.teleport({ x: cadavere.location.x, y: FONDO + 1, z: cadavere.location.z + 2 }, { dimension: dim });
     await attesa(5);
-    giocatore.lookAtBlock(cadavere);
+    giocatore.lookAtEntity(cadavere);
     await attesa(2);
-    giocatore.interactWithBlock(cadavere);
-    if (!(await aspettaFinche(() => oggetti(giocatore).includes("coop:braccio_spada"), 40))) throw new Error(`usando il cadavere (in avventura) non è arrivato il Braccio-spada; inventario: ${oggetti(giocatore).join(", ") || "vuoto"}`);
+    const usato = giocatore.interactWithEntity(cadavere);
+    if (!(await aspettaFinche(() => oggetti(giocatore).includes("coop:braccio_spada"), 40))) throw new Error(`usando il cadavere (in avventura) non è arrivato il Braccio-spada (interazione riuscita: ${usato}, distanza ${Math.hypot(giocatore.location.x - cadavere.location.x, giocatore.location.z - cadavere.location.z).toFixed(1)}); inventario: ${oggetti(giocatore).join(", ") || "vuoto"}`);
+    if (cadavere.getProperty("coop:braccia") !== 1) throw new Error(`preso il Braccio-spada, sul cadavere doveva restarne 1, ne restano ${cadavere.getProperty("coop:braccia")}`);
+    giocatore.interactWithEntity(cadavere);
+    await attesa(10);
+    if (cadavere.getProperty("coop:braccia") !== 1) throw new Error("lo stesso giocatore non deve staccare la seconda lama");
 
     // Regola 13: un colpo mortale lascia a 1 di vita.
     // Prima un colpo piccolo, per essere sicuri che i colpi arrivino davvero (altrimenti la prova non vale).
@@ -131,7 +140,7 @@ prova("discarica", async () => {
     // Chi cade nel vuoto torna sul sentiero.
     giocatore.teleport({ x: 0.5, y: FONDO - 40, z: 100.5 }, { dimension: dim });
     if (!(await aspettaFinche(() => giocatore.location.y >= FONDO, 60))) throw new Error(`caduto nel vuoto e non riportato su (y ${giocatore.location.y.toFixed(1)})`);
-    return `${daSolo ? "entrato da solo (mondo nuovo)" : "entrato con /scriptevent coop:ev_prologo"}, inventario svuotato, un Boia da 40, Braccio-spada dal cadavere, vita minima ${vita} (anche contro il Boia), vicolo e cumuli costruiti, ritorno dal vuoto ok`;
+    return `${daSolo ? "entrato da solo (mondo nuovo)" : "entrato con /scriptevent coop:ev_prologo"}, inventario svuotato, un Boia da 40, Braccio-spada dal cadavere del Mutato (una lama in meno), vita minima ${vita} (anche contro il Boia), tempo fermo, vicolo e cumuli costruiti, ritorno dal vuoto ok`;
   } finally {
     giocatore.remove();
     world.tickingAreaManager.removeAllTickingAreas();

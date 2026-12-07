@@ -32,7 +32,20 @@ function statoMondo() {
   }
   return stato;
 }
-world.afterEvents.worldLoad.subscribe(() => statoMondo());
+// L'eclissi è eterna: tempo fermo a mezzogiorno, con il sole sostituito da un anello viola e il cielo viola
+// (resource pack: textures/environment/sun.png e biomes/ocean.client_biome.json, il bioma delle dimensioni vuote).
+function fermaEclissi() {
+  try {
+    world.gameRules.doDayLightCycle = false;
+    world.setTimeOfDay(6000);
+  } catch (e) {
+    console.warn(`Eclissi Viola: tempo non fermato (${e})`);
+  }
+}
+world.afterEvents.worldLoad.subscribe(() => {
+  statoMondo();
+  fermaEclissi();
+});
 
 // Tiene il giocatore fermo in aria sopra `punto` finché il chunk lì sotto non è costruito, poi ce lo posa
 // e chiama `poi`.
