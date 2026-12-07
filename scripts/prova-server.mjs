@@ -71,6 +71,7 @@ const SENTINELLA = "coop:sentinella_che_non_esiste";
 const FINE_PROVE = "COOP-TEST FINE";
 const FINE_PROVE_GIOCATORE = "COOP-GIOCATORE FINE";
 const DIR_PROVE_GIOCATORE = join(root, "scripts", "prove-giocatore");
+const dirProveGiocatore = !modScelta ? DIR_PROVE_GIOCATORE : modScelta.prove_giocatore ? join(root, modScelta.prove_giocatore) : null;
 // Zona tenuta carica per le prove degli script: deve coprire ORIGINE di scripts/prove.js.
 const ZONA_PROVE = "tickingarea add 0 100 0 15 110 15 coop_prove";
 
@@ -182,14 +183,15 @@ function preparaMondo() {
     }
   }
   // Questo pack beta vive solo nel server usa-e-getta. Non viene mai copiato in addon/.
-  // Le sue prove sono di Coop Space e Sangue Immortale: con --mod (una mod separata da sola) non servono.
-  if (WorldLevelDat && !modScelta) {
-  const packGiocatore = leggiJson(join(DIR_PROVE_GIOCATORE, "manifest.json"));
-  cpSync(DIR_PROVE_GIOCATORE, join(serverDir, "development_behavior_packs", "coop_prove_giocatore"), { recursive: true });
+  // Le sue prove sono di Coop Space e Sangue Immortale; una mod separata (--mod) usa il pack scritto
+  // in "prove_giocatore" di mods.json, se ce l'ha.
+  if (WorldLevelDat && dirProveGiocatore) {
+  const packGiocatore = leggiJson(join(dirProveGiocatore, "manifest.json"));
+  cpSync(dirProveGiocatore, join(serverDir, "development_behavior_packs", "coop_prove_giocatore"), { recursive: true });
   pack.push({
     tipo: "behavior",
     nome: "prove-giocatore",
-    cartella: DIR_PROVE_GIOCATORE,
+    cartella: dirProveGiocatore,
     uuid: packGiocatore.header.uuid,
     versione: packGiocatore.header.version,
     titolo: packGiocatore.header.name,
@@ -398,7 +400,7 @@ const conProve = pack.filter((p) => p.tipo === "behavior").some((p) =>
 const comandi = elenco.map((c) => c.comando);
 comandi.push("tickingarea add 32 100 0 47 110 15 coop_prove_giocatore");
 if (conProve) comandi.push(ZONA_PROVE, "scriptevent coop:autotest");
-if (!modScelta) comandi.push("scriptevent coop:prove_giocatore");
+if (dirProveGiocatore) comandi.push("scriptevent coop:prove_giocatore");
 const esito = await avviaServer(comandi, conProve, true);
 
 mkdirSync(join(root, "out"), { recursive: true });

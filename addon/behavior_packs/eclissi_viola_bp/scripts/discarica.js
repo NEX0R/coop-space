@@ -1,0 +1,109 @@
+// Eclissi Viola: costruisce la Discarica intorno ai giocatori mentre camminano.
+// Com'è fatta ogni colonna lo decide discarica_dati.js; qui si mettono i blocchi, un chunk alla volta,
+// dentro system.runJob così il gioco non si blocca. Solo API stabili di @minecraft/server 2.11.0.
+import { BlockPermutation, BlockVolume, system, world } from "@minecraft/server";
+import { colonna, FONDO, RAGGIO_CHUNK } from "./discarica_dati.js";
+
+export const DISCARICA = "coop:discarica";
+// Segno "chunk costruito": bedrock sotto il pavimento nell'angolo del chunk. Messo per ultimo.
+const SEGNO = "minecraft:bedrock";
+const NEBBIA = "coop:nebbia_discarica";
+
+const fatti = new Set(); // chunk già costruiti ("cx,cz"), solo in memoria: il segno nel mondo vale di più
+let coda = []; // chunk da costruire, i più vicini ai giocatori per primi
+let lavoro = false;
+
+const chiave = (cx, cz) => `${cx},${cz}`;
+const angolo = (cx, cz) => ({ x: cx * 16, y: FONDO - 1, z: cz * 16 });
+
+// Vero se il chunk che contiene (x, z) è caricato e già costruito.
+export function chunkCostruito(dim, x, z) {
+  const cx = Math.floor(x / 16);
+  const cz = Math.floor(z / 16);
+  if (fatti.has(chiave(cx, cz))) return true;
+  try {
+    if (!dim.isChunkLoaded(angolo(cx, cz))) return false;
+    if (dim.getBlock(angolo(cx, cz))?.typeId !== SEGNO) return false;
+  } catch {
+    return false;
+  }
+  fatti.add(chiave(cx, cz));
+  return true;
+}
+
+function* costruisciChunk(dim, cx, cz) {
+  for (let dx = 0; dx < 16; dx++) {
+    for (let dz = 0; dz < 16; dz++) {
+      const x = cx * 16 + dx;
+      const z = cz * 16 + dz;
+      const c = colonna(x, z);
+      if (c.aria) dim.fillBlocks(new BlockVolume({ x, y: c.aria.da, z }, { x, y: c.aria.a, z }), "minecraft:air");
+      for (const p of c.pezzi) dim.fillBlocks(new BlockVolume({ x, y: p.da, z }, { x, y: p.a, z }), p.blocco);
+      for (const s of c.singoli) {
+        if (s.stati) dim.setBlockPermutation({ x, y: s.y, z }, BlockPermutation.resolve(s.blocco, s.stati));
+        else dim.setBlockType({ x, y: s.y, z }, s.blocco);
+      }
+    }
+    yield;
+  }
+  dim.setBlockType(angolo(cx, cz), SEGNO);
+}
+
+function* lavoraCoda() {
+  const dim = world.getDimension(DISCARICA);
+  while (coda.length > 0) {
+    const k = coda.shift();
+    const [cx, cz] = k.split(",").map(Number);
+    try {
+      if (!chunkCostruito(dim, cx * 16, cz * 16) && dim.isChunkLoaded(angolo(cx, cz))) {
+        yield* costruisciChunk(dim, cx, cz);
+        fatti.add(k);
+      }
+    } catch {
+      // chunk scaricato a metà (il giocatore si è allontanato): si riprova al prossimo controllo
+    }
+    yield;
+  }
+  lavoro = false;
+}
+
+// Ogni secondo: quali chunk mancano intorno ai giocatori nella Discarica.
+export function controllaDiscarica() {
+  const vicini = new Map();
+  for (const player of world.getPlayers()) {
+    if (player.dimension.id !== DISCARICA) continue;
+    const pcx = Math.floor(player.location.x / 16);
+    const pcz = Math.floor(player.location.z / 16);
+    for (let dx = -RAGGIO_CHUNK; dx <= RAGGIO_CHUNK; dx++) {
+      for (let dz = -RAGGIO_CHUNK; dz <= RAGGIO_CHUNK; dz++) {
+        const k = chiave(pcx + dx, pcz + dz);
+        if (fatti.has(k)) continue;
+        const d = dx * dx + dz * dz;
+        if (!vicini.has(k) || vicini.get(k) > d) vicini.set(k, d);
+      }
+    }
+  }
+  coda = [...vicini].sort((a, b) => a[1] - b[1]).map(([k]) => k);
+  if (!lavoro && coda.length > 0) {
+    lavoro = true;
+    system.runJob(lavoraCoda());
+  }
+}
+system.runInterval(controllaDiscarica, 20);
+
+// Nebbia grigio-viola (resource pack, fogs/nebbia_discarica.json): oltre ~24 blocchi non si vede niente.
+// Ogni comando nel suo try: "remove" senza una nebbia da togliere può fallire, e non deve fermare "push".
+function comando(player, testo) {
+  try {
+    player.runCommand(testo);
+  } catch {
+    // niente da togliere, o giocatore non più valido
+  }
+}
+export function accendiNebbia(player) {
+  comando(player, "fog @s remove ev");
+  comando(player, `fog @s push ${NEBBIA} ev`);
+}
+export function spegniNebbia(player) {
+  comando(player, "fog @s remove ev");
+}

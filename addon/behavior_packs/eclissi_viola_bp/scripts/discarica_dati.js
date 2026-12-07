@@ -1,0 +1,114 @@
+// Eclissi Viola: com'è fatta la Discarica, colonna per colonna. Regole pure (senza @minecraft/server),
+// così le prove automatiche le controllano da sole. Stesso punto = sempre la stessa colonna (seme fisso).
+//
+// Pianta (x verso est, z verso il portale):
+//   radura di partenza  |x| <= 8,  -16 <= z <= 6     (si apre solo sul vicolo)
+//   vicolo              |x| <= 2,    6 <  z <= 200   (muri ai lati, luci deboli, strisce di sangue)
+//   piazzola del portale |x| <= 5, 200 <  z <= 212   (il portale arriva al passo 6)
+//   intorno a tutto: muri di cumuli alti 7-9; oltre, cumuli a perdita d'occhio.
+
+export const SEME = 412; // l'anno dell'Eclissi
+export const FONDO = 60; // il pavimento: sotto c'è il vuoto
+export const RAGGIO_CHUNK = 3; // quanti chunk intorno al giocatore si costruiscono
+export const FINE_VICOLO = 200;
+export const PORTALE = { x: 0, y: FONDO + 1, z: 208 };
+export const PARTENZA = { x: 0.5, y: FONDO + 3, z: -9.5 }; // in piedi sul cumulo del risveglio
+export const ALTEZZA_MAX = 14; // cumuli fuori dai muri
+export const ARIA_LIBERA = 20; // sopra radura, vicolo e piazzola: sempre aria per tanti blocchi
+
+export const CARNE = "coop:ammasso_carne";
+export const OSSA = "coop:mucchio_ossa";
+export const CADAVERE = "coop:cadavere_mutato";
+export const TERRA = "minecraft:packed_mud";
+export const SANGUE = "minecraft:nether_wart_block";
+export const LUCE = "minecraft:crying_obsidian";
+
+// Numero "casuale" in [0, 1) che dipende solo da x, z e sale.
+export function caso(x, z, sale) {
+  let h = Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263) ^ Math.imul((sale + SEME) | 0, -1028477379);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+
+// Rumore morbido: valori casuali su una griglia di lato `passo`, raccordati tra loro.
+function rumore(x, z, passo, sale) {
+  const gx = Math.floor(x / passo);
+  const gz = Math.floor(z / passo);
+  const fx = x / passo - gx;
+  const fz = z / passo - gz;
+  const sx = fx * fx * (3 - 2 * fx);
+  const sz = fz * fz * (3 - 2 * fz);
+  const a = caso(gx, gz, sale);
+  const b = caso(gx + 1, gz, sale);
+  const c = caso(gx, gz + 1, sale);
+  const d = caso(gx + 1, gz + 1, sale);
+  return (a + (b - a) * sx) * (1 - sz) + (c + (d - c) * sx) * sz;
+}
+
+const modulo = (n, m) => ((n % m) + m) % m;
+
+// "radura", "vicolo", "piazzola", "muro" o "fuori".
+export function zona(x, z) {
+  const ax = Math.abs(x);
+  if (ax <= 8 && z >= -16 && z <= 6) return "radura";
+  if (ax <= 2 && z > 6 && z <= FINE_VICOLO) return "vicolo";
+  if (ax <= 5 && z > FINE_VICOLO && z <= 212) return "piazzola";
+  if (ax <= 12 && z >= -20 && z <= 10) return "muro";
+  if (ax <= 6 && z > 6 && z <= FINE_VICOLO) return "muro";
+  if (ax <= 9 && z > FINE_VICOLO - 4 && z <= 216) return "muro";
+  return "fuori";
+}
+
+const APERTE = new Set(["radura", "vicolo", "piazzola"]);
+export const eAperta = (x, z) => APERTE.has(zona(x, z));
+
+// Altezza dei cumuli fuori dai muri (0-14 blocchi sopra il pavimento).
+export function altezzaCumulo(x, z) {
+  const n = 0.65 * rumore(x, z, 11, 1) + 0.35 * rumore(x, z, 5, 2);
+  return Math.min(ALTEZZA_MAX, Math.floor((Math.max(0, n - 0.15) / 0.85) * 15));
+}
+
+const materiale = (x, z) => (rumore(x, z, 7, 3) > 0.68 ? OSSA : CARNE);
+
+// Una colonna: `pezzi` da riempire ({ da, a, blocco }, y compresi), `singoli` da mettere dopo
+// ({ y, blocco, stati? }) e `aria` ({ da, a } o null) da svuotare prima.
+export function colonna(x, z) {
+  const z0 = zona(x, z);
+  if (z0 === "fuori") {
+    const h = altezzaCumulo(x, z);
+    const singoli = [];
+    if (h >= 1 && caso(x, z, 4) < 0.02) {
+      singoli.push({ y: FONDO + h + 1, blocco: CADAVERE, stati: { "coop:variante": caso(x, z, 5) < 0.5 ? 0 : 1, "coop:giro": Math.floor(caso(x, z, 6) * 4) } });
+    }
+    return { pezzi: [{ da: FONDO, a: FONDO + h, blocco: materiale(x, z) }], singoli, aria: null };
+  }
+  if (z0 === "muro") {
+    const h = 7 + Math.floor(caso(x, z, 7) * 3);
+    const singoli = [];
+    const faccia = eAperta(x + 1, z) || eAperta(x - 1, z) || eAperta(x, z + 1) || eAperta(x, z - 1);
+    if (faccia && modulo(x + z, 10) === 0) singoli.push({ y: FONDO + 2, blocco: LUCE });
+    return { pezzi: [{ da: FONDO, a: FONDO + h, blocco: caso(x, z, 8) < 0.25 ? OSSA : CARNE }], singoli, aria: null };
+  }
+  // Zone aperte: pavimento di terra battuta, aria sopra.
+  const aria = { da: FONDO + 1, a: FONDO + ARIA_LIBERA };
+  let terra = TERRA;
+  if (z0 === "vicolo") {
+    if (x === Math.round(Math.sin(z / 6) * 1.6) || caso(x, z, 9) < 0.08) terra = SANGUE;
+  } else if (caso(x, z, 9) < 0.05) terra = SANGUE;
+  const pezzi = [{ da: FONDO, a: FONDO, blocco: terra }];
+  if (z0 === "radura") {
+    // Il cumulo del risveglio, intorno a (0, -10): alto 2 al centro, 1 sul bordo.
+    const d2 = x * x + (z + 10) * (z + 10);
+    const h = d2 <= 1 ? 2 : d2 <= 5 ? 1 : 0;
+    if (h > 0) pezzi.push({ da: FONDO + 1, a: FONDO + h, blocco: CARNE });
+  }
+  return { pezzi, singoli: [], aria };
+}
+
+// Dove rimettere chi cade nel vuoto (finché non ci sono i punti di ripresa del passo 5): sul sentiero.
+export function puntoSicuro(z) {
+  const zz = Math.max(-15, Math.min(211, Math.floor(z)));
+  const cima = Math.max(...colonna(0, zz).pezzi.map((p) => p.a));
+  return { x: 0.5, y: cima + 1, z: zz + 0.5 };
+}

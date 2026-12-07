@@ -1,0 +1,103 @@
+// Prove da giocatore di Eclissi Viola: un giocatore simulato entra nella Discarica e la percorre.
+// Solo nel mondo usa-e-getta di `npm run prova-server -- --mod eclissi_viola` (Gametest è beta:
+// questo pack non va mai in addon/). Stesso formato di scripts/prove-giocatore: ogni prova scrive
+// "COOP-GIOCATORE <nome> OK|FALLITO|SALTATO ...", alla fine "COOP-GIOCATORE FINE".
+import { GameMode, system, world } from "@minecraft/server";
+import { spawnSimulatedPlayer } from "@minecraft/server-gametest";
+
+const DISCARICA = "coop:discarica";
+const FONDO = 60;
+const PARTENZA = { x: 0.5, y: FONDO + 3, z: -9.5 };
+const CUMULI = ["coop:ammasso_carne", "coop:mucchio_ossa"];
+const PAVIMENTO_SENTIERO = ["minecraft:packed_mud", "minecraft:nether_wart_block"];
+
+const attesa = (tick = 10) => new Promise((fatto) => system.runTimeout(fatto, tick));
+async function aspettaFinche(condizione, massimoTick = 100) {
+  for (let t = 0; t <= massimoTick; t += 2) {
+    try {
+      if (condizione()) return true;
+    } catch {
+      // zona o giocatore non ancora pronti
+    }
+    await attesa(2);
+  }
+  return false;
+}
+const vicino = (a, b, d = 1.5) => Math.abs(a.x - b.x) < d && Math.abs(a.y - b.y) < d && Math.abs(a.z - b.z) < d;
+const tipo = (dim, x, y, z) => dim.getBlock({ x, y, z })?.typeId;
+const testo = (p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)} ${p.z.toFixed(1)}`;
+
+// I giocatori simulati non caricano i chunk intorno a sé (quelli veri sì): la prova tiene caricate
+// con aree di tick le zone che controlla. Solo qui, nel server di prova.
+async function caricaZona(nome, from, to) {
+  const dim = world.getDimension(DISCARICA);
+  const pronta = world.tickingAreaManager.createTickingArea(nome, { dimension: dim, from, to });
+  let fatta = false;
+  const scaduta = attesa(400).then(() => {
+    if (!fatta) throw new Error(`la zona ${nome} non si è caricata in 20 secondi`);
+  });
+  await Promise.race([pronta, scaduta]);
+  fatta = true;
+}
+
+const prove = [];
+const prova = (nome, funzione) => prove.push({ nome, funzione });
+
+prova("discarica", async () => {
+  const mondo = world.getDimension("overworld");
+  const giocatore = spawnSimulatedPlayer({ dimension: mondo, x: 32.5, y: 101, z: 0.5 }, "Prova Discarica", GameMode.Survival);
+  try {
+    // Regola 4: nel mondo nuovo si entra da soli. Se il giocatore simulato non fa scattare l'ingresso,
+    // lo si fa entrare con il comando di prova (regola 15).
+    await caricaZona("ev_partenza", { x: -48, y: FONDO, z: -64 }, { x: 48, y: FONDO, z: 47 });
+    const daSolo = await aspettaFinche(() => giocatore.dimension.id === DISCARICA, 60);
+    if (!daSolo) giocatore.runCommand("scriptevent coop:ev_prologo");
+    const dim = world.getDimension(DISCARICA);
+    if (!(await aspettaFinche(() => giocatore.dimension.id === DISCARICA && vicino(giocatore.location, PARTENZA) && tipo(dim, 0, FONDO + 2, -10) === "coop:ammasso_carne", 600))) {
+      throw new Error(`atteso sul cumulo della partenza (${testo(PARTENZA)}) nella Discarica; è in ${giocatore.dimension.id} a ${testo(giocatore.location)}`);
+    }
+    if (giocatore.getGameMode() !== GameMode.Adventure) throw new Error(`nella Discarica attesa la modalità avventura, è ${giocatore.getGameMode()}`);
+    if (tipo(dim, 0, FONDO - 1, -16) !== "minecraft:bedrock") throw new Error("manca il segno di chunk costruito sotto la partenza");
+
+    // Vicolo: pavimento, aria sopra, muri ai lati.
+    if (!(await aspettaFinche(() => PAVIMENTO_SENTIERO.includes(tipo(dim, 0, FONDO, 20)) && [-4, 4].every((x) => CUMULI.includes(tipo(dim, x, FONDO + 5, 20))), 400))) throw new Error(`vicolo a z 20 non costruito (pavimento: ${tipo(dim, 0, FONDO, 20)})`);
+    for (let y = FONDO + 1; y <= FONDO + 6; y++) if (tipo(dim, 0, y, 20) !== "minecraft:air") throw new Error(`vicolo non libero a y ${y}: ${tipo(dim, 0, y, 20)}`);
+    for (const x of [-4, 4]) if (!CUMULI.includes(tipo(dim, x, FONDO + 5, 20))) throw new Error(`manca il muro del vicolo a x ${x}: ${tipo(dim, x, FONDO + 5, 20)}`);
+    if (tipo(dim, 3, FONDO + 2, 7) !== "minecraft:crying_obsidian" && tipo(dim, -3, FONDO + 2, 13) !== "minecraft:crying_obsidian") throw new Error("mancano le luci deboli nei muri del vicolo");
+
+    // Camminando lontano la Discarica si costruisce intorno al giocatore.
+    await caricaZona("ev_lontano", { x: -16, y: FONDO, z: 80 }, { x: 63, y: FONDO, z: 127 });
+    giocatore.teleport({ x: 0.5, y: FONDO + 1, z: 100.5 }, { dimension: dim });
+    if (!(await aspettaFinche(() => tipo(dim, 0, FONDO - 1, 96) === "minecraft:bedrock" && CUMULI.includes(tipo(dim, 40, FONDO, 100)), 600))) {
+      throw new Error(`la Discarica non si è costruita intorno a z 100 (segno: ${tipo(dim, 0, FONDO - 1, 96)}, fuori: ${tipo(dim, 40, FONDO, 100)})`);
+    }
+
+    // Chi cade nel vuoto torna sul sentiero.
+    giocatore.teleport({ x: 0.5, y: FONDO - 40, z: 100.5 }, { dimension: dim });
+    if (!(await aspettaFinche(() => giocatore.location.y >= FONDO, 60))) throw new Error(`caduto nel vuoto e non riportato su (y ${giocatore.location.y.toFixed(1)})`);
+    return `${daSolo ? "entrato da solo (mondo nuovo)" : "entrato con /scriptevent coop:ev_prologo"}, vicolo e cumuli costruiti, ritorno dal vuoto ok`;
+  } finally {
+    giocatore.remove();
+    world.tickingAreaManager.removeAllTickingAreas();
+  }
+});
+
+system.afterEvents.scriptEventReceive.subscribe(async (evento) => {
+  if (evento.id !== "coop:prove_giocatore") return;
+  if (world.getAllPlayers().some((p) => !p.name.startsWith("Prova "))) {
+    console.warn("COOP-GIOCATORE prove_giocatore SALTATO: il mondo contiene giocatori veri");
+    console.warn("COOP-GIOCATORE FINE");
+    return;
+  }
+  for (const { nome, funzione } of prove) {
+    try {
+      const dettaglio = await funzione();
+      console.warn(`COOP-GIOCATORE ${nome} OK${dettaglio ? ` (${dettaglio})` : ""}`);
+    } catch (errore) {
+      const dettaglio = errore?.message ?? String(errore);
+      if (/not available|not supported|unsupported|gametest|beta api/i.test(dettaglio)) console.warn(`COOP-GIOCATORE ${nome} SALTATO: giocatore simulato non disponibile (${dettaglio})`);
+      else console.error(`COOP-GIOCATORE ${nome} FALLITO: ${dettaglio}`);
+    }
+  }
+  console.warn("COOP-GIOCATORE FINE");
+});
