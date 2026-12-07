@@ -1,6 +1,6 @@
 // Eclissi Viola: fine del prologo (regole 14 e 16). Il Boia degli Scarti, boss davanti al Portale della
 // Discarica; il portale si accende quando il Boia è morto e porta al Rifugio provvisorio nella Prigione.
-import { BlockPermutation, BlockVolume, GameMode, Player, system, world } from "@minecraft/server";
+import { BlockPermutation, BlockVolume, GameMode, MolangVariableMap, Player, system, world } from "@minecraft/server";
 import { ONDATE } from "./logica.js";
 import { ARENA_BOIA, FONDO, PORTALE, nelPortale } from "./discarica_dati.js";
 import { DISCARICA, spegniNebbia } from "./discarica.js";
@@ -59,7 +59,11 @@ system.runInterval(() => {
     if (battuto && Math.abs(player.location.z - PORTALE.z) < 48) {
       for (let k = 0; k < 4; k++) {
         try {
-          player.dimension.spawnParticle("minecraft:portal_reverse_particle", { x: PORTALE.x - 1 + Math.random() * 3, y: FONDO + 1 + Math.random() * 5, z: PORTALE.z + 0.5 });
+          // La particella vanilla legge variable.direction: senza, ogni particella scrive errori Molang
+          // a ogni fotogramma (milioni di righe nel ContentLog e gioco che rallenta).
+          const dati = new MolangVariableMap();
+          dati.setVector3("variable.direction", { x: Math.random() - 0.5, y: Math.random() - 0.5, z: Math.random() - 0.5 });
+          player.dimension.spawnParticle("minecraft:portal_reverse_particle", { x: PORTALE.x - 1 + Math.random() * 3, y: FONDO + 1 + Math.random() * 5, z: PORTALE.z + 0.5 }, dati);
         } catch {
           // chunk non caricato
         }
