@@ -1,0 +1,38 @@
+{
+  "entity_sounds": {
+    "entities": {
+      "coop:boia_scarti": {
+        "volume": 1,
+        "pitch": [
+          0.6,
+          0.7
+        ],
+        "events": {
+          "ambient": "mob.zombie.say",
+          "hurt": "mob.ravager.hurt",
+          "death": "mob.ravager.death",
+          "step": {
+            "sound": "mob.ravager.step",
+            "volume": 0.4
+          }
+        }
+      },
+      "coop:mutato": {
+        "volume": 0.9,
+        "pitch": [
+          1.25,
+          1.45
+        ],
+        "events": {
+          "ambient": "mob.zombie.say",
+          "hurt": "mob.zombie.hurt",
+          "death": "mob.zombie.death",
+          "step": {
+            "sound": "mob.zombie.step",
+            "volume": 0.3
+          }
+        }
+      }
+    }
+  }
+}

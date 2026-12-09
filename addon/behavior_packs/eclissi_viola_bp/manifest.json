@@ -1,0 +1,28 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Eclissi Viola",
+    "description": "ATTIVA QUESTO nei Pacchetti comportamento, in un mondo NUOVO: la grafica si aggiunge da sola.",
+    "uuid": "01174ef2-6155-4448-a653-5de965b49f7c",
+    "version": [0, 1, 0],
+    "min_engine_version": [1, 26, 60]
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "7d7863f2-5744-484b-87bf-7b7a3de3f820",
+      "version": [0, 1, 0]
+    },
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "22fc5c1f-62f1-432b-a0a2-372b20713d7a",
+      "entry": "scripts/main.js",
+      "version": [0, 1, 0]
+    }
+  ],
+  "dependencies": [
+    { "uuid": "6ed2c8ad-4c3f-490d-a9a1-83d344db3413", "version": [0, 1, 0] },
+    { "module_name": "@minecraft/server", "version": [2, 11, 0] }
+  ]
+}

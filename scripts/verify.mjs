@@ -5,7 +5,8 @@
 // 3) Lancia il validatore ufficiale Mojang (Minecraft Creator Tools) tramite lo script
 //    della skill "debug-addon", che filtra i falsi positivi e controlla le dipendenze tra pack.
 import { spawnSync } from "node:child_process";
-import { readdirSync, statSync, existsSync, readFileSync } from "node:fs";
+import { readdirSync, statSync, existsSync, readFileSync, openSync, closeSync, rmSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -159,10 +160,17 @@ if (!existsSync(summary)) {
 }
 // Prima il resoconto leggibile, poi i conteggi in JSON per decidere.
 spawnSync(process.execPath, [summary, addonDir], { stdio: "inherit" });
-const j = spawnSync(process.execPath, [summary, addonDir, "--json"], { encoding: "utf8" });
+// Il JSON va in un file e non in un tubo: su Linux (build di GitHub) il validatore chiude
+// il programma appena l'ha scritto, e da un tubo arrivano solo i primi 64 KB.
+const cartellaJson = mkdtempSync(join(tmpdir(), "verify-"));
+const fileJson = join(cartellaJson, "risultato.json");
+const fdJson = openSync(fileJson, "w");
+const j = spawnSync(process.execPath, [summary, addonDir, "--json"], { stdio: ["ignore", fdJson, "inherit"] });
+closeSync(fdJson);
 let counts;
 try {
-  counts = JSON.parse(j.stdout).counts;
+  counts = JSON.parse(readFileSync(fileJson, "utf8")).counts;
+  rmSync(cartellaJson, { recursive: true, force: true });
 } catch {
   console.error("  Il validatore non ha prodotto un risultato leggibile (codice " + j.status + ").");
   process.exit(2);

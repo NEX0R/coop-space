@@ -69,15 +69,20 @@ jobs:
         if: vars.EULA_MINECRAFT_ACCETTATA == 'true'
         env:
           MCTOOLS_I_ACCEPT_EULA_AT_MINECRAFTDOTNETSLASHEULA: ${{ vars.EULA_MINECRAFT_ACCETTATA }}
+        # Prima l'add-on del gruppo, poi ogni mod "separata" di mods.json da sola (--mod).
         run: |
           set +e
-          node scripts/prova-server.mjs
-          CODICE=$?
-          if [ "$CODICE" -eq 3 ]; then
-            echo "::warning::La prova sul server Bedrock non è partita: guarda il riepilogo della build."
-            exit 0
-          fi
-          exit "$CODICE"
+          FALLITA=0
+          for MOD in gruppo $(node -e "for (const m of require('./mods.json').mods) if (m.separata) console.log(m.id)"); do
+            if [ "$MOD" = gruppo ]; then node scripts/prova-server.mjs; else node scripts/prova-server.mjs --mod "$MOD"; fi
+            CODICE=$?
+            if [ "$CODICE" -eq 3 ]; then
+              echo "::warning::La prova sul server Bedrock ($MOD) non è partita: guarda il riepilogo della build."
+            elif [ "$CODICE" -ne 0 ]; then
+              FALLITA=1
+            fi
+          done
+          exit "$FALLITA"
 
       - name: Allega il .mcaddon alla build
         uses: actions/upload-artifact@v4
@@ -102,10 +107,10 @@ jobs:
           VERSIONE=$(node -e "const fs=require('fs'),p='out/pacchetto/behavior_packs/';const d=fs.readdirSync(p)[0];console.log(JSON.parse(fs.readFileSync(p+d+'/manifest.json','utf8')).header.version.join('.'))")
           NOTE="Anteprima della pull request #$NUMERO ($COOP_ETICHETTA), versione $VERSIONE (commit ${COMMIT::7}). Per provarla: scarica coop-space-mondo-prova.mcworld (mondo già pronto, add-on attivo) oppure coop-space.mcaddon (poi attiva \"Coop Space\" nei Pacchetti comportamento di un mondo nuovo), e aprilo con Minecraft chiuso. Si cancella da sola quando la pull request viene chiusa."
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist/*.mcaddon dist/coop-space-mondo-prova.mcworld --clobber
+            gh release upload "$TAG" dist/*.mcaddon dist/*.mcworld --clobber
             gh release edit "$TAG" --title "Anteprima PR #$NUMERO ($VERSIONE)" --notes "$NOTE"
           else
-            gh release create "$TAG" dist/*.mcaddon dist/coop-space-mondo-prova.mcworld --prerelease --target "$COMMIT" --title "Anteprima PR #$NUMERO ($VERSIONE)" --notes "$NOTE"
+            gh release create "$TAG" dist/*.mcaddon dist/*.mcworld --prerelease --target "$COMMIT" --title "Anteprima PR #$NUMERO ($VERSIONE)" --notes "$NOTE"
           fi
           echo "Anteprima $VERSIONE: https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/coop-space.mcaddon" >> "$GITHUB_STEP_SUMMARY"
 
@@ -119,8 +124,8 @@ jobs:
           VERSIONE=$(node -e "const fs=require('fs'),p='out/pacchetto/behavior_packs/';const d=fs.readdirSync(p)[0];console.log(JSON.parse(fs.readFileSync(p+d+'/manifest.json','utf8')).header.version.join('.'))")
           NOTE="Versione $VERSIONE del $(date -u '+%d/%m/%Y alle %H:%M') UTC (commit ${GITHUB_SHA::7}). Per provare: coop-space-mondo-prova.mcworld è un mondo già pronto con l'add-on attivo. Per i tuoi mondi: coop-space.mcaddon, poi attiva \"Coop Space\" nei Pacchetti comportamento. Apri i file con Minecraft chiuso."
           gh release delete ultima-versione --cleanup-tag --yes >/dev/null 2>&1 || true
-          gh release create ultima-versione dist/*.mcaddon dist/coop-space-mondo-prova.mcworld --title "Ultima versione $VERSIONE" --notes "$NOTE" --latest --target "$GITHUB_SHA"
+          gh release create ultima-versione dist/*.mcaddon dist/*.mcworld --title "Ultima versione $VERSIONE" --notes "$NOTE" --latest --target "$GITHUB_SHA"
           echo "Ultima versione $VERSIONE pubblicata." >> "$GITHUB_STEP_SUMMARY"
           # Copia di riserva di ogni versione (chiesta da Nexor il 27/11): "ultima-versione" viene ricreata a ogni
           # fusione, invece "versione-<numero>" resta per sempre. Così si può riscaricare qualsiasi versione vecchia.
-          gh release create "versione-$VERSIONE" dist/*.mcaddon dist/coop-space-mondo-prova.mcworld --title "Versione $VERSIONE (copia di riserva)" --notes "Copia di riserva, non cancellare. $NOTE" --latest=false --target "$GITHUB_SHA"             && echo "Copia di riserva: versione-$VERSIONE." >> "$GITHUB_STEP_SUMMARY"             || echo "Copia di riserva versione-$VERSIONE NON creata." >> "$GITHUB_STEP_SUMMARY"
+          gh release create "versione-$VERSIONE" dist/*.mcaddon dist/*.mcworld --title "Versione $VERSIONE (copia di riserva)" --notes "Copia di riserva, non cancellare. $NOTE" --latest=false --target "$GITHUB_SHA"             && echo "Copia di riserva: versione-$VERSIONE." >> "$GITHUB_STEP_SUMMARY"             || echo "Copia di riserva versione-$VERSIONE NON creata." >> "$GITHUB_STEP_SUMMARY"

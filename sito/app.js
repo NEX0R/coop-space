@@ -454,7 +454,7 @@ function mostraContenuti(dati) {
           <div><h3 id="mod-${esc(m.id)}">${esc(m.nome)}</h3>
             <p class="meta">di ${esc((m.autori || []).join(", ") || "?")} · ${suoi.length} contenuti · versione ${esc(m.versione || "?")}</p>
             <p class="nota">${esc(m.descrizione || "")}</p></div>
-          <a class="bottone secondario piccolo" data-file="${esc(m.file || "")}" href="https://github.com/${dati.repo}/releases/download/ultima-versione/${esc(m.file || "")}" hidden>Scarica solo ${esc(m.nome)}</a>
+          <div><a class="bottone secondario piccolo" data-file="${esc(m.file || "")}" href="https://github.com/${dati.repo}/releases/download/ultima-versione/${esc(m.file || "")}" hidden>${m.separata ? "Scarica" : "Scarica solo"} ${esc(m.nome)}</a>${m.mondo ? ` <a class="bottone secondario piccolo" data-file="${esc(m.mondo)}" href="https://github.com/${dati.repo}/releases/download/ultima-versione/${esc(m.mondo)}" title="Mondo nuovo con la mod già attiva" hidden>Mondo di prova</a>` : ""}</div>
         </div>
         <div class="griglia">${suoi.map(([c, i]) => cartellino(c, i)).join("")}</div>
         <p class="nota vuota" hidden>Nessun contenuto con questi filtri.</p>

@@ -1,0 +1,21 @@
+## Eclissi Viola
+pack.name=Eclissi Viola
+tile.coop:ammasso_carne.name=Ammasso di carne
+tile.coop:mucchio_ossa.name=Mucchio d'ossa
+tile.coop:cadavere_mutato.name=Cadavere mutato
+item.coop:braccio_spada.name=Braccio-spada
+entity.coop:boia_scarti.name=Boia degli Scarti
+item.spawn_egg.entity.coop:boia_scarti.name=Uovo del Boia degli Scarti
+entity.coop:mutato.name=Mutato
+item.spawn_egg.entity.coop:mutato.name=Uovo del Mutato
+entity.coop:cadavere_braccio.name=Cadavere di Mutato
+action.interact.coop_strappa_braccio=Strappa il Braccio-spada
+coop.ev.discarica=Discarica degli Scarti
+coop.ev.boss_arriva=Il Boia degli Scarti sorveglia il Portale della Discarica!
+coop.ev.portale_spento=Il Portale della Discarica è spento: il Boia lo sorveglia.
+coop.ev.boia_caduto=Il Boia è caduto
+coop.ev.portale_acceso=il Portale della Discarica si è acceso
+coop.ev.rifugio=Il Rifugio
+coop.ev.rifugio_cartello=Il Rifugio: in costruzione
+item.coop:mannaia_boia.name=Mannaia del Boia
+coop.ev.mannaia_caduta=Il Boia ha lasciato cadere la sua Mannaia.

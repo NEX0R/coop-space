@@ -1,0 +1,17 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Eclissi Viola - grafica",
+    "description": "Si attiva da sola con Eclissi Viola (Pacchetti comportamento): non attivarla da sola.",
+    "uuid": "6ed2c8ad-4c3f-490d-a9a1-83d344db3413",
+    "version": [0, 1, 0],
+    "min_engine_version": [1, 26, 60]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "5ca6ac0b-1dd3-4da9-990f-f01ba25adde0",
+      "version": [0, 1, 0]
+    }
+  ]
+}

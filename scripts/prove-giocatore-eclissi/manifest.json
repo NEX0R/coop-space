@@ -1,0 +1,24 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Eclissi Viola - prove da giocatore",
+    "description": "Prove automatiche con giocatore simulato, solo sul server di prova (npm run prova-server -- --mod eclissi_viola).",
+    "uuid": "13fe0af5-bd8a-4eae-af39-587ef88185e6",
+    "version": [1, 0, 0],
+    "min_engine_version": [1, 26, 60]
+  },
+  "modules": [
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "f7713b4b-54e1-4c48-aa44-df6a1db234db",
+      "entry": "scripts/main.js",
+      "version": [1, 0, 0]
+    }
+  ],
+  "dependencies": [
+    { "uuid": "01174ef2-6155-4448-a653-5de965b49f7c", "version": [0, 1, 0] },
+    { "module_name": "@minecraft/server", "version": "2.11.0" },
+    { "module_name": "@minecraft/server-gametest", "version": "1.0.0-beta" }
+  ]
+}
