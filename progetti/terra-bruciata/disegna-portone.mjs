@@ -8,7 +8,7 @@ import { join } from "node:path";
 
 const RP = "addon/resource_packs/terra_bruciata_rp";
 const BP = "addon/behavior_packs/terra_bruciata_bp";
-export const LARGO = 5, ALTO = 6, PORTA_COL = 2, PORTA_RIGHE = 2;
+export const LARGO = 5, ALTO = 4, PORTA_COL = 2, PORTA_RIGHE = 2;
 
 // --- PNG minimo (RGBA) ---
 const crc = (b) => { let c = ~0; for (const x of b) { c ^= x; for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xedb88320 : c >>> 1; } return ~c >>> 0; };
@@ -115,6 +115,7 @@ json(join(RP, "models/blocks/portone.geo.json"), geo);
 // --- Cataloghi del resource pack (si aggiungono solo le voci del portone).
 const aggiorna = (file, base, cambia) => { const d = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : base; cambia(d); json(file, d); };
 aggiorna(join(RP, "textures/terrain_texture.json"), { resource_pack_name: "terra_bruciata_rp", texture_name: "atlas.terrain", padding: 8, num_mip_levels: 4, texture_data: {} }, (d) => {
+  for (const k of Object.keys(d.texture_data)) if (/^coop_portone_c\d+_r\d+$/.test(k)) delete d.texture_data[k]; // parti vecchie
   for (let c = 0; c < LARGO; c++) for (let r = 0; r < ALTO; r++) d.texture_data[`coop_portone_c${c}_r${r}`] = { textures: parte(c, r) };
   d.texture_data.coop_portone_rullo = { textures: "textures/blocks/portone/rullo" };
 });
@@ -149,7 +150,7 @@ json(join(BP, "blocks/portone.json"), {
     description: {
       identifier: "coop:portone",
       menu_category: { category: "none" },
-      states: { "coop:colonna": [0, 1, 2, 3, 4], "coop:riga": [0, 1, 2, 3, 4, 5], "coop:asse": [0, 1], "coop:aperto": [false, true], "coop:porta": [false, true] },
+      states: { "coop:colonna": [0, 1, 2, 3, 4], "coop:riga": [...Array(ALTO).keys()], "coop:asse": [0, 1], "coop:aperto": [false, true], "coop:porta": [false, true] },
     },
     components: {
       "minecraft:geometry": {

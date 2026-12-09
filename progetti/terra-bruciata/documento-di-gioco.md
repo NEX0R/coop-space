@@ -31,7 +31,7 @@ Mod a parte (`"separata": true` in `mods.json`): pack suoi, `.mcaddon` suo, mond
 
 Un piano solo, coperto di terra, con il **portone** che dà su un piazzale da cui escono i veicoli. Ogni stanza ha un **pannello**: dice a cosa serve, il suo grado e cosa serve per salire. La prima volta che si entra in una stanza compare una riga breve: è il tutorial, senza esserlo.
 
-**Il portone** (blocco nuovo, 5 di larghezza e 6 di altezza) ha una **porticina** (1×2) in basso al centro. Toccando la porticina si apre solo lei, come una porta; toccando il resto il portone si alza tutto come una serranda, una fila alla volta, e passano i veicoli.
+**Il portone** (blocco nuovo, 5 di larghezza e 4 di altezza; era 6, abbassato da Nexor il 09/12) ha una **porticina** (1×2) in basso al centro. Toccando la porticina si apre solo lei, come una porta; toccando il resto il portone si alza tutto come una serranda, una fila alla volta, e passano i veicoli.
 
 | Stanza | Grado 1 | Si migliora con | Chi la automatizza |
 |---|---|---|---|

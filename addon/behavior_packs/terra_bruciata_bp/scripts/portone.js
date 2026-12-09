@@ -1,4 +1,4 @@
-// Terra Bruciata, regole 8-10: il portone del bunker (5x6, 30 blocchi coop:portone con i loro stati).
+// Terra Bruciata, regole 8-10: il portone del bunker (5x4, 20 blocchi coop:portone con i loro stati).
 // Porticina (colonna 2, righe 0-1): si apre e si chiude da sola. Il resto: serranda che si alza una fila alla
 // volta dal basso e si richiude dall'alto, fermandosi sopra a chi c'è sotto.
 import { BlockPermutation, GameMode, ItemStack, Player, system, world } from "@minecraft/server";
@@ -149,7 +149,7 @@ system.beforeEvents.startup.subscribe(({ blockComponentRegistry, itemComponentRe
       const asse = asseDaSguardo(source.getViewDirection());
       const origine = { x: base.x - (asse === 0 ? 2 : 0), y: base.y, z: base.z - (asse === 1 ? 2 : 0) };
       system.run(() => {
-        if (!piazzaPortone(source.dimension, origine, asse)) return source.onScreenDisplay.setActionBar("§cNon c'è spazio: il portone vuole 5 blocchi liberi di larghezza e 6 di altezza.");
+        if (!piazzaPortone(source.dimension, origine, asse)) return source.onScreenDisplay.setActionBar("§cNon c'è spazio: il portone vuole 5 blocchi liberi di larghezza e 4 di altezza.");
         suono(source.dimension, centro(origine, asse), "place.iron");
         if (source.getGameMode() === GameMode.Creative) return;
         const inv = source.getComponent("minecraft:inventory")?.container;
@@ -160,7 +160,7 @@ system.beforeEvents.startup.subscribe(({ blockComponentRegistry, itemComponentRe
   });
 });
 
-// Prova sul server di prova (senza giocatori): portone in una zona sua, porticina 2 blocchi, serranda 30,
+// Prova sul server di prova (senza giocatori): portone in una zona sua, porticina 2 blocchi, serranda 20,
 // chiusura che si ferma sopra a un'entità (un supporto per armature).
 prova("portone_apre_e_chiude", async () => {
   const dim = world.getDimension("overworld");
@@ -171,22 +171,22 @@ prova("portone_apre_e_chiude", async () => {
   if (!piazzaPortone(dim, o, 0)) throw new Error("portone non piazzato su un posto libero");
   const parti = partiPortone(o, 0);
   const conta = (nome) => parti.filter((p) => stato(dim, p, nome)).length;
-  uguale(parti.filter((p) => dim.getBlock(p)?.typeId === BLOCCO).length, 30, "parti piazzate");
+  uguale(parti.filter((p) => dim.getBlock(p)?.typeId === BLOCCO).length, 20, "parti piazzate");
   uguale(piazzaPortone(dim, { ...o, x: o.x + 1 }, 0), false, "secondo portone sopra il primo");
   giraPorticina(dim, o, 0);
   uguale(conta("coop:porta"), 2, "porticina aperta");
   giraPorticina(dim, o, 0);
   uguale(conta("coop:porta"), 0, "porticina chiusa");
   await muoviSerranda(dim, o, 0, true);
-  uguale(conta("coop:aperto"), 30, "serranda aperta");
+  uguale(conta("coop:aperto"), 20, "serranda aperta");
   // Un supporto per armature (alto 2 blocchi): una pecora senza giocatori vicini sparisce subito.
   const ostacolo = dim.spawnEntity("minecraft:armor_stand", { x: o.x + 1.5, y: o.y, z: o.z + 0.5 });
   const file = await muoviSerranda(dim, o, 0, false);
   if (ostacolo.isValid) ostacolo.remove();
-  uguale([file, conta("coop:aperto")], [4, 10], "chiusura fermata sopra il supporto (4 file chiuse, 2 aperte)");
+  uguale([file, conta("coop:aperto")], [2, 10], "chiusura fermata sopra il supporto (2 file chiuse, 2 aperte)");
   await muoviSerranda(dim, o, 0, false);
   uguale(conta("coop:aperto"), 0, "serranda chiusa");
   dim.runCommand(`fill ${o.x - 2} ${o.y - 1} ${o.z - 2} ${o.x + 6} ${o.y + 7} ${o.z + 2} air`);
   world.tickingAreaManager.removeTickingArea("tb_prova_portone");
-  return "porticina 2 parti, serranda 30, si ferma sopra il supporto per armature";
+  return "porticina 2 parti, serranda 20, si ferma sopra il supporto per armature";
 });
