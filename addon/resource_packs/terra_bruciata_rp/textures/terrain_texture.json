@@ -1,0 +1,101 @@
+{
+  "resource_pack_name": "terra_bruciata_rp",
+  "texture_name": "atlas.terrain",
+  "padding": 8,
+  "num_mip_levels": 4,
+  "texture_data": {
+    "coop_portone_c0_r0": {
+      "textures": "textures/blocks/portone/c0_r0"
+    },
+    "coop_portone_c0_r1": {
+      "textures": "textures/blocks/portone/c0_r1"
+    },
+    "coop_portone_c0_r2": {
+      "textures": "textures/blocks/portone/c0_r2"
+    },
+    "coop_portone_c0_r3": {
+      "textures": "textures/blocks/portone/c0_r3"
+    },
+    "coop_portone_c0_r4": {
+      "textures": "textures/blocks/portone/c0_r4"
+    },
+    "coop_portone_c0_r5": {
+      "textures": "textures/blocks/portone/c0_r5"
+    },
+    "coop_portone_c1_r0": {
+      "textures": "textures/blocks/portone/c1_r0"
+    },
+    "coop_portone_c1_r1": {
+      "textures": "textures/blocks/portone/c1_r1"
+    },
+    "coop_portone_c1_r2": {
+      "textures": "textures/blocks/portone/c1_r2"
+    },
+    "coop_portone_c1_r3": {
+      "textures": "textures/blocks/portone/c1_r3"
+    },
+    "coop_portone_c1_r4": {
+      "textures": "textures/blocks/portone/c1_r4"
+    },
+    "coop_portone_c1_r5": {
+      "textures": "textures/blocks/portone/c1_r5"
+    },
+    "coop_portone_c2_r0": {
+      "textures": "textures/blocks/portone/c2_r0"
+    },
+    "coop_portone_c2_r1": {
+      "textures": "textures/blocks/portone/c2_r1"
+    },
+    "coop_portone_c2_r2": {
+      "textures": "textures/blocks/portone/c2_r2"
+    },
+    "coop_portone_c2_r3": {
+      "textures": "textures/blocks/portone/c2_r3"
+    },
+    "coop_portone_c2_r4": {
+      "textures": "textures/blocks/portone/c2_r4"
+    },
+    "coop_portone_c2_r5": {
+      "textures": "textures/blocks/portone/c2_r5"
+    },
+    "coop_portone_c3_r0": {
+      "textures": "textures/blocks/portone/c3_r0"
+    },
+    "coop_portone_c3_r1": {
+      "textures": "textures/blocks/portone/c3_r1"
+    },
+    "coop_portone_c3_r2": {
+      "textures": "textures/blocks/portone/c3_r2"
+    },
+    "coop_portone_c3_r3": {
+      "textures": "textures/blocks/portone/c3_r3"
+    },
+    "coop_portone_c3_r4": {
+      "textures": "textures/blocks/portone/c3_r4"
+    },
+    "coop_portone_c3_r5": {
+      "textures": "textures/blocks/portone/c3_r5"
+    },
+    "coop_portone_c4_r0": {
+      "textures": "textures/blocks/portone/c4_r0"
+    },
+    "coop_portone_c4_r1": {
+      "textures": "textures/blocks/portone/c4_r1"
+    },
+    "coop_portone_c4_r2": {
+      "textures": "textures/blocks/portone/c4_r2"
+    },
+    "coop_portone_c4_r3": {
+      "textures": "textures/blocks/portone/c4_r3"
+    },
+    "coop_portone_c4_r4": {
+      "textures": "textures/blocks/portone/c4_r4"
+    },
+    "coop_portone_c4_r5": {
+      "textures": "textures/blocks/portone/c4_r5"
+    },
+    "coop_portone_rullo": {
+      "textures": "textures/blocks/portone/rullo"
+    }
+  }
+}

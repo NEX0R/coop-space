@@ -1,3 +1,5 @@
 ## Terra Bruciata (idea di Lepsy, con Nexor)
 pack.name=Terra Bruciata - grafica
 pack.description=Si attiva da sola con Terra Bruciata.
+tile.coop:portone.name=Portone del bunker
+item.coop:portone_bunker.name=Portone del bunker

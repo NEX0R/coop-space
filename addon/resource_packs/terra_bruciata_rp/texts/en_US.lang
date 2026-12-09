@@ -1,3 +1,5 @@
 ## Scorched Land (idea by Lepsy, with Nexor)
 pack.name=Scorched Land - graphics
 pack.description=Turns on by itself with Scorched Land.
+tile.coop:portone.name=Bunker Gate
+item.coop:portone_bunker.name=Bunker Gate
