@@ -55,18 +55,20 @@
           "render_method": "alpha_test"
         }
       },
-      "minecraft:collision_box": {
-        "min": [
-          0,
-          0,
-          6
-        ],
-        "max": [
-          16,
-          16,
-          10
-        ]
-      },
+      "minecraft:collision_box": [
+        {
+          "origin": [
+            -8,
+            0,
+            -2
+          ],
+          "size": [
+            16,
+            16,
+            4
+          ]
+        }
+      ],
       "minecraft:selection_box": {
         "origin": [
           -8,

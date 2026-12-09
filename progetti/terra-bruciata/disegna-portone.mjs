@@ -161,8 +161,8 @@ json(join(BP, "blocks/portone.json"), {
         },
       },
       "minecraft:material_instances": { "*": { texture: "coop_portone_c0_r0", render_method: "alpha_test" }, rullo: { texture: "coop_portone_rullo", render_method: "alpha_test" } },
-      // Dal formato 1.26 la collisione si scrive con min/max da 0 a 16 (origin/size fa scartare il blocco).
-      "minecraft:collision_box": { min: [0, 0, 6], max: [16, 16, 10] },
+      // Con il formato 1.26.60 la collisione è un ELENCO di riquadri origin/size (un riquadro solo, o min/max, fa scartare il blocco).
+      "minecraft:collision_box": [{ origin: [-8, 0, -2], size: [16, 16, 4] }],
       "minecraft:selection_box": { origin: [-8, 0, -2], size: [16, 16, 4] },
       "minecraft:light_dampening": 0,
       "minecraft:destructible_by_mining": { seconds_to_destroy: 6 },

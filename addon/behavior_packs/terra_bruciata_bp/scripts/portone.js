@@ -161,7 +161,7 @@ system.beforeEvents.startup.subscribe(({ blockComponentRegistry, itemComponentRe
 });
 
 // Prova sul server di prova (senza giocatori): portone in una zona sua, porticina 2 blocchi, serranda 30,
-// chiusura che si ferma sopra a un'entità.
+// chiusura che si ferma sopra a un'entità (un supporto per armature).
 prova("portone_apre_e_chiude", async () => {
   const dim = world.getDimension("overworld");
   const o = { x: 200, y: 100, z: 0 };
@@ -179,14 +179,14 @@ prova("portone_apre_e_chiude", async () => {
   uguale(conta("coop:porta"), 0, "porticina chiusa");
   await muoviSerranda(dim, o, 0, true);
   uguale(conta("coop:aperto"), 30, "serranda aperta");
-  const pecora = dim.spawnEntity("minecraft:sheep", { x: o.x + 1.5, y: o.y, z: o.z + 0.5 });
-  pecora.addEffect("slowness", 200, { amplifier: 255, showParticles: false });
+  // Un supporto per armature (alto 2 blocchi): una pecora senza giocatori vicini sparisce subito.
+  const ostacolo = dim.spawnEntity("minecraft:armor_stand", { x: o.x + 1.5, y: o.y, z: o.z + 0.5 });
   const file = await muoviSerranda(dim, o, 0, false);
-  pecora.remove();
-  uguale([file, conta("coop:aperto")], [4, 10], "chiusura fermata sopra la pecora (4 file chiuse, 2 aperte)");
+  if (ostacolo.isValid) ostacolo.remove();
+  uguale([file, conta("coop:aperto")], [4, 10], "chiusura fermata sopra il supporto (4 file chiuse, 2 aperte)");
   await muoviSerranda(dim, o, 0, false);
   uguale(conta("coop:aperto"), 0, "serranda chiusa");
   dim.runCommand(`fill ${o.x - 2} ${o.y - 1} ${o.z - 2} ${o.x + 6} ${o.y + 7} ${o.z + 2} air`);
   world.tickingAreaManager.removeTickingArea("tb_prova_portone");
-  return "porticina 2 parti, serranda 30, si ferma sopra la pecora";
+  return "porticina 2 parti, serranda 30, si ferma sopra il supporto per armature";
 });
