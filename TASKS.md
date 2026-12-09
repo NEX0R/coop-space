@@ -39,6 +39,8 @@ Si fanno in ordine. Le istruzioni passo per passo sono in `README.md`, sezione "
 
 ## In corso
 
+- [ ] Terra Bruciata, il prologo: sopravvivenza zombie in coop, idea di Lepsy (bunker con portone, minimappa, pick-up, missione della benzina). Piano in `progetti/terra-bruciata/`. **Chi:** Lepsy, Nexor
+
 
 ## Fatto
 
