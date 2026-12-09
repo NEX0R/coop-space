@@ -5,5 +5,14 @@
   },
   "coop:pannello": {
     "sound": "metal"
+  },
+  "coop:rastrelliera": {
+    "sound": "wood"
+  },
+  "coop:serbatoio": {
+    "sound": "metal"
+  },
+  "coop:estrattore": {
+    "sound": "metal"
   }
 }

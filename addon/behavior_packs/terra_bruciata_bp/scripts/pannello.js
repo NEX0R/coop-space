@@ -1,21 +1,256 @@
-// Terra Bruciata, regola 12: il Pannello del bunker. Toccandolo si apre il menu della stanza in cui si trova.
-import { system } from "@minecraft/server";
+// Terra Bruciata, regole 12, 14-21: il Pannello del bunker (menu della stanza, Migliora, fabbriche, officina)
+// e i blocchi delle stanze: rastrelliera, serbatoio, estrattore. Le regole e i numeri sono in gradi.js.
+import { EntityComponentTypes, GameMode, ItemStack, system, world } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
-import { SPIEGAZIONI } from "./bunker_dati.js";
-import { grado, stanzaDi } from "./bunker.js";
+import { CASSA_ESTRATTORE, ESTRATTORE, SPIEGAZIONI } from "./bunker_dati.js";
+import { aMondo, grado, origineSalvata, stanzaDi } from "./bunker.js";
+import {
+  COSTO_RIPARA, GRADI, KIT, LITRI_TANICA, MAX_GRADO, NOMI, PEZZI_PER_ESTRATTORE, POTENZIA, PROIETTILI_AL_GIORNO, RICETTE,
+  capienza, mancanti, produzione, riparaQui, rottamiPerPezzo, tanicheVersabili, testoCosto,
+} from "./gradi.js";
 
-export function apriPannello(player, s) {
-  const form = new ActionFormData().title(`Pannello: ${s.nome}`).body(`${SPIEGAZIONI[s.id] ?? ""}\n\nGrado: ${"★".repeat(grado(s.id))}`).button("Chiudi");
-  form.show(player).catch(() => {});
+const COOP = (id) => `coop:${id}`;
+const senzaCoop = (typeId) => typeId?.replace(/^coop:/, "");
+const stelle = (n) => "★".repeat(n) + "☆".repeat(Math.max(0, MAX_GRADO - n));
+const avvisa = (player, testo) => player.onScreenDisplay.setActionBar(testo);
+const creativa = (player) => player.getGameMode() === GameMode.Creative;
+
+// --- Inventario: conta, paga, dai.
+const inventario = (player) => player.getComponent(EntityComponentTypes.Inventory)?.container;
+export function contaTutto(player) {
+  const inv = inventario(player), conta = {};
+  if (!inv) return conta;
+  for (let i = 0; i < inv.size; i++) {
+    const it = inv.getItem(i);
+    if (it?.typeId.startsWith("coop:")) conta[senzaCoop(it.typeId)] = (conta[senzaCoop(it.typeId)] ?? 0) + it.amount;
+  }
+  return conta;
 }
+// Toglie il costo se c'è tutto. Restituisce true se ha pagato (in creativa è gratis).
+export function paga(player, costo) {
+  if (creativa(player)) return true;
+  const manca = mancanti(contaTutto(player), costo);
+  if (Object.keys(manca).length) {
+    avvisa(player, `§cTi mancano: ${testoCosto(manca)}`);
+    return false;
+  }
+  const inv = inventario(player);
+  for (const [id, n] of Object.entries(costo)) {
+    let resto = n;
+    for (let i = 0; i < inv.size && resto > 0; i++) {
+      const it = inv.getItem(i);
+      if (it?.typeId !== COOP(id)) continue;
+      const via = Math.min(resto, it.amount);
+      resto -= via;
+      if (via === it.amount) inv.setItem(i, undefined);
+      else {
+        it.amount -= via;
+        inv.setItem(i, it);
+      }
+    }
+  }
+  return true;
+}
+export function dai(player, id, quanti = 1) {
+  const max = new ItemStack(COOP(id)).maxAmount;
+  for (let resto = quanti; resto > 0; resto -= max) {
+    const pila = new ItemStack(COOP(id), Math.min(resto, max));
+    const avanzo = inventario(player)?.addItem(pila);
+    if (avanzo) player.dimension.spawnItem(avanzo, player.location);
+  }
+}
+const inMano = (player) => {
+  const inv = inventario(player);
+  return { inv, i: player.selectedSlotIndex, oggetto: inv?.getItem(player.selectedSlotIndex) };
+};
+
+// --- Il menu del pannello.
+export async function apriPannello(player, s) {
+  const g = grado(s.id), info = GRADI[s.id];
+  const righe = [SPIEGAZIONI[s.id] ?? "", "", `Grado: ${stelle(g)}`];
+  if (info) righe.push(`Adesso: ${info.effetti[g - 1]}`);
+  if (info && g < MAX_GRADO) righe.push(`Grado ${g + 1}: ${info.effetti[g]}`, `Per migliorare: ${testoCosto(info.costo)}`);
+  if (s.id === "garage") righe.push("", `Serbatoio: ${litri()} / ${capienza(grado("garage"))} litri`);
+  const azioni = [];
+  if (RICETTE[s.id]) azioni.push(["Crea", () => menuCrea(player, s.id)], ["Ripara l'oggetto in mano", () => ripara(player, s.id)], ["Potenzia l'oggetto in mano", () => potenzia(player, s.id)]);
+  if (s.id === "officina") azioni.push([`Rottami in Pezzi di ricambio (${rottamiPerPezzo(grado("officina"))} = 1)`, () => trasforma(player)], ["Ripara l'attrezzo in mano (1 Rottame)", () => riparaAttrezzo(player)]);
+  if (info && g < MAX_GRADO) azioni.push(["§2Migliora", () => migliora(player, s.id)]);
+  const form = new ActionFormData().title(`Pannello: ${s.nome}`).body(righe.join("\n"));
+  for (const [testo] of azioni) form.button(testo);
+  form.button("Chiudi");
+  const r = await form.show(player).catch(() => undefined);
+  if (r && !r.canceled && r.selection < azioni.length) azioni[r.selection][1]();
+}
+
+export function migliora(player, id) {
+  const g = grado(id);
+  if (g >= MAX_GRADO) return avvisa(player, "§eGià al grado massimo.");
+  if (!paga(player, GRADI[id].costo)) return;
+  world.setDynamicProperty(`coop:tb_grado_${id}`, g + 1);
+  world.sendMessage(`§a${player.name} ha migliorato: ${id === "estrattore" ? "Estrattore petrolifero" : NOMI_STANZE[id] ?? id} → grado ${g + 1}. ${GRADI[id].effetti[g]}`);
+  player.dimension.playSound("random.levelup", player.location);
+}
+const NOMI_STANZE = { accesso: "Accesso", garage: "Garage", officina: "Officina", armeria: "Armeria", fabbrica_armi: "Fabbrica di armi", fabbrica_armature: "Fabbrica di armature", infermeria: "Infermeria", serra: "Serra", animali: "Animali" };
+
+async function menuCrea(player, fabbrica) {
+  const ricette = RICETTE[fabbrica];
+  const form = new ActionFormData().title("Crea").body("Scegli cosa creare. I materiali si tolgono dall'inventario.");
+  for (const r of ricette) form.button(`${r.quanti > 1 ? `${r.quanti} ` : ""}${NOMI[r.id]}\n§8${testoCosto(r.costo)}`);
+  const s = await form.show(player).catch(() => undefined);
+  if (!s || s.canceled) return;
+  const r = ricette[s.selection];
+  if (!paga(player, r.costo)) return;
+  dai(player, r.id, r.quanti);
+  avvisa(player, `§aCreato: ${NOMI[r.id]}`);
+  player.dimension.playSound("random.anvil_use", player.location);
+}
+
+function ripara(player, fabbrica) {
+  const { inv, i, oggetto } = inMano(player);
+  const id = senzaCoop(oggetto?.typeId);
+  if (!oggetto || !riparaQui(fabbrica, id)) return avvisa(player, "§eTieni in mano un oggetto da riparare qui.");
+  const d = oggetto.getComponent("minecraft:durability");
+  if (!d || d.damage === 0) return avvisa(player, "§eÈ già come nuovo.");
+  if (!paga(player, COSTO_RIPARA)) return;
+  d.damage = 0;
+  inv.setItem(i, oggetto);
+  avvisa(player, `§aRiparato: ${NOMI[id]}`);
+  player.dimension.playSound("random.anvil_use", player.location);
+}
+
+function potenzia(player, fabbrica) {
+  const { inv, i, oggetto } = inMano(player);
+  const id = senzaCoop(oggetto?.typeId), p = POTENZIA[id];
+  if (!p || p.fabbrica !== fabbrica) return avvisa(player, "§eTieni in mano un oggetto da potenziare qui (grado 1).");
+  if (grado(fabbrica) < 2) return avvisa(player, "§eSi potenzia solo con la fabbrica al grado 2 (Migliora).");
+  if (!paga(player, p.costo)) return;
+  inv.setItem(i, new ItemStack(COOP(p.in)));
+  avvisa(player, `§aPotenziato: ${NOMI[p.in]}`);
+  player.dimension.playSound("random.levelup", player.location);
+}
+
+function trasforma(player) {
+  const n = rottamiPerPezzo(grado("officina"));
+  const quanti = creativa(player) ? 1 : Math.floor((contaTutto(player).rottami ?? 0) / n);
+  if (quanti < 1) return avvisa(player, `§cServono ${n} Rottami per un Pezzo di ricambio.`);
+  if (!paga(player, { rottami: quanti * n })) return;
+  dai(player, "pezzi_ricambio", quanti);
+  avvisa(player, `§a${quanti} Pezzi di ricambio`);
+}
+
+function riparaAttrezzo(player) {
+  const { inv, i, oggetto } = inMano(player);
+  const d = oggetto?.getComponent("minecraft:durability");
+  if (!d) return avvisa(player, "§eTieni in mano un attrezzo da riparare.");
+  if (d.damage === 0) return avvisa(player, "§eÈ già come nuovo.");
+  if (!paga(player, { rottami: 1 })) return;
+  d.damage = 0;
+  inv.setItem(i, oggetto);
+  avvisa(player, "§aAttrezzo riparato.");
+}
+
+// --- Regola 15: la rastrelliera dell'Armeria. Il kit una volta a testa; al grado 2 proiettili ogni giorno.
+export function prendiKit(player) {
+  if (!player.getDynamicProperty("coop:tb_kit")) {
+    for (const k of KIT) dai(player, k.id, k.quanti);
+    player.setDynamicProperty("coop:tb_kit", true);
+    player.setDynamicProperty("coop:tb_proiettili_giorno", world.getDay());
+    avvisa(player, "§aHai preso il tuo kit: tubo, pistola, 12 proiettili e l'armatura di fortuna.");
+    return "kit";
+  }
+  if (grado("armeria") >= 2 && player.getDynamicProperty("coop:tb_proiettili_giorno") !== world.getDay()) {
+    player.setDynamicProperty("coop:tb_proiettili_giorno", world.getDay());
+    dai(player, "proiettili", PROIETTILI_AL_GIORNO);
+    avvisa(player, `§a${PROIETTILI_AL_GIORNO} Proiettili per oggi.`);
+    return "proiettili";
+  }
+  avvisa(player, grado("armeria") >= 2 ? "§eI proiettili di oggi li hai già presi." : "§eIl tuo kit l'hai già preso.");
+  return "niente";
+}
+
+// --- Regola 21: il serbatoio del garage.
+export const litri = () => world.getDynamicProperty("coop:tb_litri") ?? 0;
+export function versa(player) {
+  const { inv, i, oggetto } = inMano(player);
+  if (oggetto?.typeId !== COOP("tanica_benzina")) return avvisa(player, `§7Serbatoio: ${litri()} / ${capienza(grado("garage"))} litri. Tocca con una Tanica di benzina in mano per versarla.`);
+  const n = tanicheVersabili(litri(), oggetto.amount, grado("garage"));
+  if (n < 1) return avvisa(player, "§eIl serbatoio è pieno.");
+  if (n === oggetto.amount) inv.setItem(i, undefined);
+  else {
+    oggetto.amount -= n;
+    inv.setItem(i, oggetto);
+  }
+  world.setDynamicProperty("coop:tb_litri", litri() + n * LITRI_TANICA);
+  world.setDynamicProperty("coop:tb_taniche_versate", (world.getDynamicProperty("coop:tb_taniche_versate") ?? 0) + n);
+  player.dimension.playSound("bucket.empty_lava", player.location);
+  avvisa(player, `§aVersate ${n} taniche: ${litri()} / ${capienza(grado("garage"))} litri.`);
+}
+
+// --- Regola 19: l'estrattore petrolifero.
+export const estrattoreRiparato = () => world.getDynamicProperty("coop:tb_estrattore") === true;
+export function toccaEstrattore(player, block) {
+  if (!estrattoreRiparato()) {
+    if (!paga(player, { pezzi_ricambio: PEZZI_PER_ESTRATTORE })) return avvisa(player, `§cL'estrattore è rotto: servono ${PEZZI_PER_ESTRATTORE} Pezzi di ricambio (li fa l'Officina con i Rottami).`);
+    world.setDynamicProperty("coop:tb_estrattore", true);
+    world.setDynamicProperty("coop:tb_estrattore_giorno", world.getDay());
+    block.setPermutation(block.permutation.withState("coop:riparato", true));
+    player.dimension.playSound("random.anvil_use", block.location);
+    world.sendMessage(`§a${player.name} ha riparato l'Estrattore petrolifero! Fa benzina nella cassa accanto.`);
+    return;
+  }
+  const g = grado("estrattore");
+  const form = new ActionFormData()
+    .title("Estrattore petrolifero")
+    .body(`Funziona. Grado: ${stelle(g)}\nAdesso: ${GRADI.estrattore.effetti[g - 1]}\nLe taniche vanno nella cassa accanto.${g < MAX_GRADO ? `\n\nGrado ${g + 1}: ${GRADI.estrattore.effetti[g]}\nPer migliorare: ${testoCosto(GRADI.estrattore.costo)}` : ""}`);
+  if (g < MAX_GRADO) form.button("§2Migliora");
+  form.button("Chiudi");
+  form.show(player).then((r) => {
+    if (g < MAX_GRADO && r && !r.canceled && r.selection === 0) migliora(player, "estrattore");
+  }).catch(() => {});
+}
+// Ogni 5 secondi: fumo se è rotto, taniche nella cassa se è riparato (anche giorni dopo, quando torni).
+function lavoraEstrattore() {
+  const o = origineSalvata();
+  if (!o) return;
+  const dim = world.getDimension("overworld");
+  const pos = aMondo(o, ESTRATTORE);
+  try {
+    if (!dim.isChunkLoaded(pos)) return;
+    if (!estrattoreRiparato()) return dim.spawnParticle("minecraft:large_smoke_particle", { x: pos.x + 0.5, y: pos.y + 1.2, z: pos.z + 0.5 });
+    const p = produzione(world.getDynamicProperty("coop:tb_estrattore_giorno") ?? world.getDay(), world.getDay(), grado("estrattore"));
+    if (p.taniche < 1) return;
+    const cassa = dim.getBlock(aMondo(o, CASSA_ESTRATTORE))?.getComponent("minecraft:inventory")?.container;
+    if (!cassa) return;
+    cassa.addItem(new ItemStack(COOP("tanica_benzina"), p.taniche));
+    world.setDynamicProperty("coop:tb_estrattore_giorno", p.ultimoGiorno);
+  } catch {
+    // zona non caricata
+  }
+}
+system.runInterval(lavoraEstrattore, 100);
 
 system.beforeEvents.startup.subscribe(({ blockComponentRegistry }) => {
   blockComponentRegistry.registerCustomComponent("coop:pannello", {
     onPlayerInteract({ block, player }) {
       if (!player) return;
       const s = stanzaDi(block.location);
-      if (!s) return player.onScreenDisplay.setActionBar("§7Questo pannello non è in una stanza del bunker.");
-      apriPannello(player, s);
+      if (!s || s.libera) return avvisa(player, "§7Questo pannello non è in una stanza del bunker.");
+      system.run(() => apriPannello(player, s));
+    },
+  });
+  blockComponentRegistry.registerCustomComponent("coop:rastrelliera", {
+    onPlayerInteract({ player }) {
+      if (player) system.run(() => prendiKit(player));
+    },
+  });
+  blockComponentRegistry.registerCustomComponent("coop:serbatoio", {
+    onPlayerInteract({ player }) {
+      if (player) system.run(() => versa(player));
+    },
+  });
+  blockComponentRegistry.registerCustomComponent("coop:estrattore", {
+    onPlayerInteract({ block, player }) {
+      if (player) system.run(() => toccaEstrattore(player, block));
     },
   });
 });

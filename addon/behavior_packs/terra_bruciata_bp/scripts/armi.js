@@ -1,0 +1,86 @@
+// Terra Bruciata, regole 16 e 23: le pistole sparano dritte (il colpo arriva subito, come un raggio) e
+// consumano Proiettili; la Pistola arrugginita si inceppa 1 volta su 8. Le Bende curano 2 cuori.
+import { EntityComponentTypes, EntityDamageCause, GameMode, system } from "@minecraft/server";
+import { BENDE_CURA, PISTOLE, PORTATA_PISTOLA, siInceppa } from "./gradi.js";
+import { paga } from "./pannello.js";
+
+const ultimoColpo = new Map(); // giocatore -> tick dell'ultimo colpo (niente raffiche)
+
+function consuma(player, quanti = 1) {
+  const inv = player.getComponent(EntityComponentTypes.Inventory)?.container;
+  const it = inv?.getItem(player.selectedSlotIndex);
+  if (!it) return;
+  if (it.amount > quanti) {
+    it.amount -= quanti;
+    inv.setItem(player.selectedSlotIndex, it);
+  } else inv.setItem(player.selectedSlotIndex, undefined);
+}
+function usura(player) {
+  if (player.getGameMode() === GameMode.Creative) return;
+  const inv = player.getComponent(EntityComponentTypes.Inventory)?.container;
+  const it = inv?.getItem(player.selectedSlotIndex);
+  const d = it?.getComponent("minecraft:durability");
+  if (!d) return;
+  if (d.damage + 1 >= d.maxDurability) {
+    inv.setItem(player.selectedSlotIndex, undefined);
+    player.dimension.playSound("random.break", player.location);
+  } else {
+    d.damage += 1;
+    inv.setItem(player.selectedSlotIndex, it);
+  }
+}
+
+export function spara(player, id) {
+  const ora = system.currentTick;
+  if (ora - (ultimoColpo.get(player.id) ?? -99) < 8) return "attesa";
+  ultimoColpo.set(player.id, ora);
+  const dim = player.dimension;
+  if (!paga(player, { proiettili: 1 })) {
+    dim.playSound("random.click", player.location, { pitch: 1.6 });
+    return "vuota";
+  }
+  if (siInceppa(id, Math.random())) {
+    dim.playSound("random.click", player.location, { pitch: 0.7 });
+    player.onScreenDisplay.setActionBar("§eInceppata! Riprova.");
+    return "inceppata";
+  }
+  dim.playSound("firework.blast", player.location, { volume: 1.2, pitch: 0.6 });
+  const testa = player.getHeadLocation(), dir = player.getViewDirection();
+  const blocco = player.getBlockFromViewDirection({ maxDistance: PORTATA_PISTOLA });
+  const muro = blocco ? Math.hypot(blocco.block.x + 0.5 - testa.x, blocco.block.y + 0.5 - testa.y, blocco.block.z + 0.5 - testa.z) : PORTATA_PISTOLA;
+  const colpito = player.getEntitiesFromViewDirection({ maxDistance: PORTATA_PISTOLA }).find((h) => h.distance <= muro && h.entity.typeId !== "minecraft:item");
+  const fine = colpito ? colpito.distance : muro;
+  for (let d = 1.5; d < fine; d += 1.5) {
+    try {
+      dim.spawnParticle("minecraft:basic_crit_particle", { x: testa.x + dir.x * d, y: testa.y + dir.y * d - 0.1, z: testa.z + dir.z * d });
+    } catch {
+      // fuori dal mondo caricato
+    }
+  }
+  if (colpito) colpito.entity.applyDamage(PISTOLE[id].danno, { cause: EntityDamageCause.entityAttack, damagingEntity: player });
+  usura(player);
+  return colpito ? "colpito" : "mancato";
+}
+
+system.beforeEvents.startup.subscribe(({ itemComponentRegistry }) => {
+  itemComponentRegistry.registerCustomComponent("coop:pistola", {
+    onUse({ source, itemStack }) {
+      if (source?.typeId === "minecraft:player" && itemStack) {
+        const id = itemStack.typeId.replace("coop:", "");
+        system.run(() => spara(source, id));
+      }
+    },
+  });
+  itemComponentRegistry.registerCustomComponent("coop:bende", {
+    onCompleteUse({ source }) {
+      if (source?.typeId !== "minecraft:player") return;
+      system.run(() => {
+        const vita = source.getComponent(EntityComponentTypes.Health);
+        if (!vita || vita.currentValue >= vita.effectiveMax) return source.onScreenDisplay.setActionBar("§eSei già in forma.");
+        vita.setCurrentValue(Math.min(vita.effectiveMax, vita.currentValue + BENDE_CURA));
+        if (source.getGameMode() !== GameMode.Creative) consuma(source);
+        source.dimension.playSound("armor.equip_leather", source.location);
+      });
+    },
+  });
+});

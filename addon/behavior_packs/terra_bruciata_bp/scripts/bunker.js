@@ -1,7 +1,7 @@
 // Terra Bruciata, regole 4, 11, 13, 22: il bunker costruito dal codice, i giocatori che compaiono dentro,
 // la riga della prima volta in una stanza, l'infermiere golem che cura. La pianta è in bunker_dati.js.
 import { BlockPermutation, BlockVolume, system, world } from "@minecraft/server";
-import { aPezzi, BLOCCHI, CARTELLO_CREDITI, ESTRATTORE, PARTENZA, PORTONE_BUNKER, SPIEGAZIONI, STANZE, origineBunker, pezziBunker, postiStanza, stanza, stanzaIn } from "./bunker_dati.js";
+import { aPezzi, arredi, BLOCCHI, CARTELLO_CREDITI, ESTRATTORE, PARTENZA, PORTONE_BUNKER, SPIEGAZIONI, STANZE, origineBunker, pezziBunker, postiStanza, stanza, stanzaIn } from "./bunker_dati.js";
 import { piazzaPortone } from "./portone.js";
 import { conCoopSpace, prova, uguale } from "./prove.js";
 
@@ -52,7 +52,10 @@ function* lavoroBunker(dim, o) {
     yield;
   }
   cartello(dim, aMondo(o, CARTELLO_CREDITI), CARTELLO_CREDITI.verso, CARTELLO_CREDITI.testo);
-  yield;
+  for (const a of arredi()) {
+    dim.getBlock(aMondo(o, a.pos))?.setPermutation(BlockPermutation.resolve(a.blocco, a.stati));
+    yield;
+  }
 }
 
 // Costruisce il bunker con l'origine `o` (angolo nord-ovest del pavimento). Tiene caricata la zona finché lavora.
@@ -182,7 +185,9 @@ prova("bunker_costruito", async () => {
   const crediti = dim.getBlock(aMondo(o, CARTELLO_CREDITI))?.getComponent("minecraft:sign")?.getText() ?? "";
   if (!crediti.includes("Lepsy")) throw new Error(`cartello dei crediti: "${crediti}"`);
   uguale(dim.getBlock(aMondo(o, PARTENZA))?.typeId, "minecraft:air", "aria dove si rinasce");
-  uguale(dim.getBlock(aMondo(o, ESTRATTORE))?.typeId, "minecraft:air", "posto dell'estrattore libero");
+  uguale(dim.getBlock(aMondo(o, ESTRATTORE))?.typeId, "coop:estrattore", "estrattore nel cortile");
+  const mancano = arredi().filter((a) => dim.getBlock(aMondo(o, a.pos))?.typeId !== a.blocco).map((a) => a.blocco);
+  if (mancano.length) throw new Error(`arredi mancanti: ${[...new Set(mancano)].join(", ")}`);
   const centro = aMondo(o, postiStanza(stanza("infermeria")).centro);
   const golem = dim.getEntities({ type: GOLEM, location: centro, maxDistance: 8 });
   uguale(golem.length, 1, "infermiere nell'infermeria");

@@ -72,4 +72,59 @@ if (!ANTEPRIMA) {
   aggiorna(join(RP, "textures/terrain_texture.json"), {}, (d) => { d.texture_data.coop_pannello = { textures: "textures/blocks/pannello" }; });
   aggiorna(join(RP, "blocks.json"), {}, (d) => { d["coop:pannello"] = { sound: "metal" }; });
 }
-console.log(ANTEPRIMA ? "Anteprime in out/anteprima-tb." : "Blocchi: pannello.");
+// Blocco pieno con lati e cima; `varianti`: stato booleano che cambia le texture (es. rotto/riparato).
+function bloccoPieno({ id, nome, tex, stato, componenti = {} }) {
+  const mat = (t) => ({ "*": { texture: t.lato, render_method: "opaque" }, up: { texture: t.sopra, render_method: "opaque" }, down: { texture: t.sopra, render_method: "opaque" } });
+  json(join(BP, `blocks/${nome}.json`), {
+    format_version: "1.26.60",
+    "minecraft:block": {
+      description: { identifier: id, menu_category: { category: "items" }, ...(stato ? { states: { [stato]: [false, true] } } : {}) },
+      components: {
+        "minecraft:geometry": "minecraft:geometry.full_block",
+        "minecraft:material_instances": mat(tex[0]),
+        "minecraft:destructible_by_mining": { seconds_to_destroy: 4 },
+        "minecraft:destructible_by_explosion": { explosion_resistance: 30 },
+        "minecraft:map_color": "#5A5E58",
+        "minecraft:tags": ["coop:da_piccone", "minecraft:is_pickaxe_item_destructible"],
+        ...componenti,
+      },
+      ...(stato ? { permutations: [{ condition: `q.block_state('${stato}')`, components: { "minecraft:material_instances": mat(tex[1]) } }] } : {}),
+    },
+  });
+}
+const piastra = (x, y) => (x === 0 || y === 0 || x === 15 || y === 15 ? [40, 42, 40] : null);
+// Rastrelliera (regola 15): assi di legno con due tubi e una pistola appesi.
+png(join(RP, "textures/blocks/rastrelliera.png"), 16, 16, (x, y) => {
+  if ([2, 13].includes(x) || [3, 12].includes(y)) return mix([92, 62, 36], [118, 82, 50], hash(x, y, 40));
+  if ((x === 5 || x === 6) && y > 3 && y < 12) return metallo(x, y, 41);
+  if ((x === 8 || x === 9) && y > 3 && y < 12) return metallo(x, y, 42);
+  if (y >= 5 && y <= 6 && x >= 10 && x <= 12) return [50, 50, 54];
+  if (x >= 11 && x <= 12 && y >= 7 && y <= 9) return [80, 56, 40];
+  return [0, 0, 0, 0];
+});
+json(join(RP, "models/blocks/rastrelliera.geo.json"), {
+  format_version: "1.12.0",
+  "minecraft:geometry": [{
+    description: { identifier: "geometry.coop.rastrelliera", texture_width: 16, texture_height: 16, visible_bounds_width: 1, visible_bounds_height: 1, visible_bounds_offset: [0, 0.5, 0] },
+    bones: [{ name: "rastrelliera", pivot: [0, 0, 0], cubes: [cubo([-8, 0, 5], [16, 16, 3], { north: { uv: [0, 0], uv_size: [16, 16] }, lato: { uv: [2, 0], uv_size: [1, 16] } })] }],
+  }],
+});
+// Serbatoio (regola 21): cisterna verde militare con l'indicatore e le fasce.
+const serb = (x, y, s) => (y === 3 || y === 12 ? [60, 64, 56] : mix([84, 96, 64], [104, 118, 80], hash(x, y, s)));
+png(join(RP, "textures/blocks/serbatoio_lato.png"), 16, 16, (x, y) => piastra(x, y) ?? ((x - 8) ** 2 + (y - 7) ** 2 <= 6 ? ((x - 8) ** 2 + (y - 7) ** 2 <= 3 ? [230, 226, 200] : [30, 30, 30]) : serb(x, y, 43)));
+png(join(RP, "textures/blocks/serbatoio_sopra.png"), 16, 16, (x, y) => piastra(x, y) ?? ((x - 8) ** 2 + (y - 8) ** 2 <= 8 ? [44, 46, 44] : serb(x, y, 44)));
+// Estrattore (regola 19): rotto = ferro arrugginito e annerito; riparato = giallo e nero da cantiere.
+png(join(RP, "textures/blocks/estrattore_rotto.png"), 16, 16, (x, y) => piastra(x, y) ?? (hash(x, y, 45) > 0.75 ? [36, 32, 30] : metallo(x, y, 46)));
+png(join(RP, "textures/blocks/estrattore_rotto_sopra.png"), 16, 16, (x, y) => piastra(x, y) ?? ((x - 8) ** 2 + (y - 8) ** 2 <= 9 ? [20, 18, 16] : metallo(x, y, 47)));
+png(join(RP, "textures/blocks/estrattore.png"), 16, 16, (x, y) => piastra(x, y) ?? (y < 4 || y > 11 ? (((x + y) >> 1) % 2 ? [220, 180, 40] : [30, 30, 30]) : metallo(x, y, 48)));
+png(join(RP, "textures/blocks/estrattore_sopra.png"), 16, 16, (x, y) => piastra(x, y) ?? ((x - 8) ** 2 + (y - 8) ** 2 <= 9 ? [24, 20, 16] : mix([200, 164, 40], [226, 190, 60], hash(x, y, 49))));
+if (!ANTEPRIMA) {
+  bloccoAMuro({ id: "coop:rastrelliera", nome: "rastrelliera", geo: "geometry.coop.rastrelliera", texture: "coop_rastrelliera", selezione: { origin: [-8, 0, 5], size: [16, 16, 3] }, componenti: { "coop:rastrelliera": {} } });
+  bloccoPieno({ id: "coop:serbatoio", nome: "serbatoio", tex: [{ lato: "coop_serbatoio_lato", sopra: "coop_serbatoio_sopra" }], componenti: { "coop:serbatoio": {} } });
+  bloccoPieno({ id: "coop:estrattore", nome: "estrattore", stato: "coop:riparato", tex: [{ lato: "coop_estrattore_rotto", sopra: "coop_estrattore_rotto_sopra" }, { lato: "coop_estrattore", sopra: "coop_estrattore_sopra" }], componenti: { "coop:estrattore": {} } });
+  aggiorna(join(RP, "textures/terrain_texture.json"), {}, (d) => {
+    for (const t of ["rastrelliera", "serbatoio_lato", "serbatoio_sopra", "estrattore_rotto", "estrattore_rotto_sopra", "estrattore", "estrattore_sopra"]) d.texture_data[`coop_${t}`] = { textures: `textures/blocks/${t}` };
+  });
+  aggiorna(join(RP, "blocks.json"), {}, (d) => { d["coop:rastrelliera"] = { sound: "wood" }; d["coop:serbatoio"] = { sound: "metal" }; d["coop:estrattore"] = { sound: "metal" }; });
+}
+console.log(ANTEPRIMA ? "Anteprime in out/anteprima-tb." : "Blocchi: pannello, rastrelliera, serbatoio, estrattore.");

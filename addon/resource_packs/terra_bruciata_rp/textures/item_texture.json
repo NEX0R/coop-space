@@ -4,6 +4,66 @@
   "texture_data": {
     "coop_portone_bunker": {
       "textures": "textures/items/portone"
+    },
+    "coop_tubo_ferro": {
+      "textures": "textures/items/tubo_ferro"
+    },
+    "coop_tubo_chiodato": {
+      "textures": "textures/items/tubo_chiodato"
+    },
+    "coop_pistola_arrugginita": {
+      "textures": "textures/items/pistola_arrugginita"
+    },
+    "coop_pistola_revisionata": {
+      "textures": "textures/items/pistola_revisionata"
+    },
+    "coop_proiettili": {
+      "textures": "textures/items/proiettili"
+    },
+    "coop_crediti_aurora": {
+      "textures": "textures/items/crediti_aurora"
+    },
+    "coop_rottami": {
+      "textures": "textures/items/rottami"
+    },
+    "coop_pezzi_ricambio": {
+      "textures": "textures/items/pezzi_ricambio"
+    },
+    "coop_tanica_benzina": {
+      "textures": "textures/items/tanica_benzina"
+    },
+    "coop_bende": {
+      "textures": "textures/items/bende"
+    },
+    "coop_cibo_scatola": {
+      "textures": "textures/items/cibo_scatola"
+    },
+    "coop_pick_up": {
+      "textures": "textures/items/pick_up"
+    },
+    "coop_fortuna_elmo": {
+      "textures": "textures/items/fortuna_elmo"
+    },
+    "coop_fortuna_corpetto": {
+      "textures": "textures/items/fortuna_corpetto"
+    },
+    "coop_fortuna_gambali": {
+      "textures": "textures/items/fortuna_gambali"
+    },
+    "coop_fortuna_stivali": {
+      "textures": "textures/items/fortuna_stivali"
+    },
+    "coop_rinforzata_elmo": {
+      "textures": "textures/items/rinforzata_elmo"
+    },
+    "coop_rinforzata_corpetto": {
+      "textures": "textures/items/rinforzata_corpetto"
+    },
+    "coop_rinforzata_gambali": {
+      "textures": "textures/items/rinforzata_gambali"
+    },
+    "coop_rinforzata_stivali": {
+      "textures": "textures/items/rinforzata_stivali"
     }
   }
 }

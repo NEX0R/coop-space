@@ -1,6 +1,7 @@
 // Terra Bruciata: le prove delle regole pure di dati.js (scheda, "Prove automatiche").
 import { prova, uguale } from "./prove.js";
 import { BUNKER, CORTILE, PARTENZA, PORTONE_BUNKER, SPIEGAZIONI, STANZE, aPezzi, origineBunker, postiStanza, stanzaIn } from "./bunker_dati.js";
+import { GRADI, KIT, POTENZIA, RICETTE, mancanti, produzione, siInceppa, tanicheVersabili } from "./gradi.js";
 import { asseDaSguardo, eMondoNuovo, ePorticina, ordineFile, origineDa, partiPortone } from "./dati.js";
 
 prova("mondo_nuovo", () => {
@@ -42,4 +43,15 @@ prova("bunker_pianta", () => {
   uguale([Math.floor(o.x + PARTENZA.x), o.y + 1, Math.floor(o.z + PARTENZA.z)], [100, 64, -21], "origine dalla posizione del giocatore");
   const pezzi = aPezzi({ da: [-3, 0, 5], a: [30, 2, 40], blocco: "x" });
   uguale([pezzi.length, pezzi.reduce((n, q) => n + (q.a[0] - q.da[0] + 1) * (q.a[2] - q.da[2] + 1), 0)], [9, 34 * 36], "pezzi da 16x16");
+});
+prova("gradi_e_ricette", () => {
+  uguale(Object.keys(GRADI).length, 10, "9 stanze + estrattore con i gradi");
+  uguale(Object.values(GRADI).every((g) => g.effetti.length === 2 && Object.keys(g.costo).length > 0), true, "grado 1 e 2 con costo");
+  uguale(mancanti({ rottami: 5 }, { rottami: 8, pezzi_ricambio: 1 }), { rottami: 3, pezzi_ricambio: 1 }, "cosa manca");
+  uguale(mancanti({ rottami: 9 }, { rottami: 8 }), {}, "basta");
+  uguale(KIT.map((k) => k.quanti).reduce((a, b) => a + b), 18, "kit: tubo, pistola, 12 proiettili, 4 pezzi");
+  uguale(Object.values(POTENZIA).every((p) => RICETTE[p.fabbrica]), true, "si potenzia in una fabbrica");
+  uguale([siInceppa("pistola_arrugginita", 0.1), siInceppa("pistola_arrugginita", 0.2), siInceppa("pistola_revisionata", 0)], [true, false, false], "inceppamento 1 su 8");
+  uguale([produzione(4, 10, 1), produzione(4, 6, 2)], [{ taniche: 2, ultimoGiorno: 10 }, { taniche: 2, ultimoGiorno: 6 }], "taniche dell'estrattore");
+  uguale([tanicheVersabili(0, 3, 1), tanicheVersabili(180, 3, 1), tanicheVersabili(180, 3, 2)], [3, 1, 3], "serbatoio 200/400 litri");
 });

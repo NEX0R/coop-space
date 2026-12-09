@@ -69,6 +69,27 @@
     },
     "coop_pannello": {
       "textures": "textures/blocks/pannello"
+    },
+    "coop_rastrelliera": {
+      "textures": "textures/blocks/rastrelliera"
+    },
+    "coop_serbatoio_lato": {
+      "textures": "textures/blocks/serbatoio_lato"
+    },
+    "coop_serbatoio_sopra": {
+      "textures": "textures/blocks/serbatoio_sopra"
+    },
+    "coop_estrattore_rotto": {
+      "textures": "textures/blocks/estrattore_rotto"
+    },
+    "coop_estrattore_rotto_sopra": {
+      "textures": "textures/blocks/estrattore_rotto_sopra"
+    },
+    "coop_estrattore": {
+      "textures": "textures/blocks/estrattore"
+    },
+    "coop_estrattore_sopra": {
+      "textures": "textures/blocks/estrattore_sopra"
     }
   }
 }

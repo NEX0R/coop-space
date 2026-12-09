@@ -17,6 +17,11 @@ export const PIAZZALE = { x1: 14, x2: 32, z1: 33, z2: 44 };
 export const CORTILE = { x1: -9, x2: -1, z1: 18, z2: 30 };
 export const PORTA_CORTILE = { x: 0, z: 24 };
 export const ESTRATTORE = { x: -5, y: 1, z: 24 };
+export const CASSA_ESTRATTORE = { x: -5, y: 1, z: 26 };
+export const SERBATOIO = { x: 17, y: 1, z: 18 };
+export const POSTO_PICKUP = { x: 23.5, y: 1, z: 24.5 }; // in mezzo al garage
+export const RECINTO = { x1: 47, x2: 52, z1: 2, z2: 8 }; // stanza Animali
+export const CAMPO = { x1: 38, x2: 43, z1: 2, z2: 10, acqua: 6 }; // stanza Serra
 
 // Stanze. `porta`: x del centro della porta (3 blocchi) nel muro verso il corridoio.
 const nord = (i, id, nome) => ({ id, nome, x1: 1 + 9 * i, x2: 8 + 9 * i, z1: 1, z2: 11, lato: "nord", porta: 4 + 9 * i });
@@ -134,6 +139,46 @@ export function pezziBunker() {
   }
   return p;
 }
+
+// Regole 15-21: l'arredamento delle stanze. { pos, blocco, stati? } (pos locale).
+export function arredi() {
+  const a = [];
+  const metti = (x, y, z, blocco, stati) => a.push({ pos: { x, y, z }, blocco, ...(stati ? { stati } : {}) });
+  // Armeria: due rastrelliere sul muro di fondo (guardano verso la porta), barili.
+  metti(4, 2, 1, "coop:rastrelliera", { "minecraft:cardinal_direction": "south" });
+  metti(5, 2, 1, "coop:rastrelliera", { "minecraft:cardinal_direction": "south" });
+  metti(1, 1, 1, "minecraft:barrel");
+  metti(8, 1, 1, "minecraft:barrel");
+  // Fabbriche e infermeria: qualche mobile.
+  metti(11, 1, 2, "minecraft:smithing_table");
+  metti(13, 1, 2, "minecraft:grindstone");
+  metti(15, 1, 2, "minecraft:blast_furnace");
+  metti(20, 1, 2, "minecraft:smithing_table");
+  metti(22, 1, 2, "minecraft:loom");
+  metti(24, 1, 2, "minecraft:cauldron");
+  for (const x of [29, 30, 33, 34]) metti(x, 1, 2, "minecraft:white_wool");
+  // Serra: campo con un canale d'acqua in mezzo, grano, carote e patate.
+  for (let x = CAMPO.x1; x <= CAMPO.x2; x++)
+    for (let z = CAMPO.z1; z <= CAMPO.z2; z++) {
+      if (z === CAMPO.acqua) { metti(x, 0, z, "minecraft:water"); continue; }
+      metti(x, 0, z, "minecraft:farmland");
+      metti(x, 1, z, z < 4 || z > 8 ? "minecraft:wheat" : z < 6 ? "minecraft:carrots" : "minecraft:potatoes");
+    }
+  // Animali: recinto con il cancello verso la porta, fieno.
+  for (let x = RECINTO.x1; x <= RECINTO.x2; x++) for (const z of [RECINTO.z1, RECINTO.z2]) metti(x, 1, z, x === 49 && z === RECINTO.z2 ? "minecraft:fence_gate" : B_RECINTO);
+  for (let z = RECINTO.z1 + 1; z < RECINTO.z2; z++) for (const x of [RECINTO.x1, RECINTO.x2]) metti(x, 1, z, B_RECINTO);
+  metti(53, 1, 1, "minecraft:hay_block");
+  // Officina: banco, incudine, barili. Garage: serbatoio. Cortile: estrattore e la sua cassa.
+  metti(2, 1, 30, "minecraft:crafting_table");
+  metti(4, 1, 30, "minecraft:anvil");
+  metti(1, 1, 18, "minecraft:barrel");
+  metti(2, 1, 18, "minecraft:barrel");
+  metti(SERBATOIO.x, SERBATOIO.y, SERBATOIO.z, "coop:serbatoio");
+  metti(ESTRATTORE.x, ESTRATTORE.y, ESTRATTORE.z, "coop:estrattore");
+  metti(CASSA_ESTRATTORE.x, CASSA_ESTRATTORE.y, CASSA_ESTRATTORE.z, "minecraft:chest");
+  return a;
+}
+const B_RECINTO = "minecraft:oak_fence";
 
 // Divide un riempimento in pezzi di al massimo `lato` x `lato` in pianta (il gioco non vuole volumi enormi).
 export function aPezzi(r, lato = 16) {
