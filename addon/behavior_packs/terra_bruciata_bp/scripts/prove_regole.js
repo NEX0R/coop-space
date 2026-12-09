@@ -1,7 +1,7 @@
 // Terra Bruciata: le prove delle regole pure di dati.js (scheda, "Prove automatiche").
 import { prova, uguale } from "./prove.js";
 import { BUNKER, CORTILE, PARTENZA, PORTONE_BUNKER, SPIEGAZIONI, STANZE, aPezzi, origineBunker, postiStanza, stanzaIn } from "./bunker_dati.js";
-import { GRADI, KIT, POTENZIA, RICETTE, mancanti, produzione, siInceppa, tanicheVersabili } from "./gradi.js";
+import { GRADI, KIT, POTENZIA, RICETTE, esitoMigliora, mancanti, mancantiAnimali, produzione, rastrelliera, siInceppa, tanicheVersabili } from "./gradi.js";
 import { asseDaSguardo, eMondoNuovo, ePorticina, ordineFile, origineDa, partiPortone } from "./dati.js";
 
 prova("mondo_nuovo", () => {
@@ -54,4 +54,14 @@ prova("gradi_e_ricette", () => {
   uguale([siInceppa("pistola_arrugginita", 0.1), siInceppa("pistola_arrugginita", 0.2), siInceppa("pistola_revisionata", 0)], [true, false, false], "inceppamento 1 su 8");
   uguale([produzione(4, 10, 1), produzione(4, 6, 2)], [{ taniche: 2, ultimoGiorno: 10 }, { taniche: 2, ultimoGiorno: 6 }], "taniche dell'estrattore");
   uguale([tanicheVersabili(0, 3, 1), tanicheVersabili(180, 3, 1), tanicheVersabili(180, 3, 2)], [3, 1, 3], "serbatoio 200/400 litri");
+});
+prova("kit_animali_migliora", () => {
+  // Kit una volta per giocatore (ognuno ha la sua proprietà, quindi vale per qualsiasi numero di giocatori).
+  uguale([rastrelliera(false, 1, undefined, 3), rastrelliera(true, 1, 3, 4), rastrelliera(true, 2, 3, 4), rastrelliera(true, 2, 4, 4)], ["kit", "niente", "proiettili", "niente"], "rastrelliera");
+  uguale(mancantiAnimali({ "minecraft:chicken": 1 }, 1), { "minecraft:chicken": 1, "minecraft:cow": 1 }, "animali che mancano al grado 1");
+  uguale(mancantiAnimali({ "minecraft:chicken": 2, "minecraft:cow": 1 }, 2), { "minecraft:chicken": 1, "minecraft:cow": 1 }, "uno in più al grado 2");
+  const costo = GRADI.officina.costo;
+  uguale(esitoMigliora(1, { rottami: 8, crediti_aurora: 6 }, costo), { ok: true, nuovo: 2 }, "Migliora paga e sale");
+  uguale(esitoMigliora(1, { rottami: 8 }, costo).manca, { crediti_aurora: 6 }, "Migliora senza materiali");
+  uguale(esitoMigliora(2, { rottami: 99, crediti_aurora: 99 }, costo).perche, "massimo", "già al massimo");
 });

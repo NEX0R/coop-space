@@ -6,7 +6,7 @@ import { CASSA_ESTRATTORE, ESTRATTORE, SPIEGAZIONI } from "./bunker_dati.js";
 import { aMondo, grado, origineSalvata, stanzaDi } from "./bunker.js";
 import {
   COSTO_RIPARA, GRADI, KIT, LITRI_TANICA, MAX_GRADO, NOMI, PEZZI_PER_ESTRATTORE, POTENZIA, PROIETTILI_AL_GIORNO, RICETTE,
-  capienza, mancanti, produzione, riparaQui, rottamiPerPezzo, tanicheVersabili, testoCosto,
+  capienza, esitoMigliora, mancanti, produzione, rastrelliera, riparaQui, rottamiPerPezzo, tanicheVersabili, testoCosto,
 } from "./gradi.js";
 
 const COOP = (id) => `coop:${id}`;
@@ -84,7 +84,8 @@ export async function apriPannello(player, s) {
 
 export function migliora(player, id) {
   const g = grado(id);
-  if (g >= MAX_GRADO) return avvisa(player, "§eGià al grado massimo.");
+  const esito = esitoMigliora(g, creativa(player) ? GRADI[id].costo : contaTutto(player), GRADI[id].costo);
+  if (!esito.ok) return avvisa(player, esito.perche === "massimo" ? "§eGià al grado massimo." : `§cTi mancano: ${testoCosto(esito.manca)}`);
   if (!paga(player, GRADI[id].costo)) return;
   world.setDynamicProperty(`coop:tb_grado_${id}`, g + 1);
   world.sendMessage(`§a${player.name} ha migliorato: ${id === "estrattore" ? "Estrattore petrolifero" : NOMI_STANZE[id] ?? id} → grado ${g + 1}. ${GRADI[id].effetti[g]}`);
@@ -151,21 +152,18 @@ function riparaAttrezzo(player) {
 
 // --- Regola 15: la rastrelliera dell'Armeria. Il kit una volta a testa; al grado 2 proiettili ogni giorno.
 export function prendiKit(player) {
-  if (!player.getDynamicProperty("coop:tb_kit")) {
+  const esito = rastrelliera(player.getDynamicProperty("coop:tb_kit") === true, grado("armeria"), player.getDynamicProperty("coop:tb_proiettili_giorno"), world.getDay());
+  if (esito === "kit") {
     for (const k of KIT) dai(player, k.id, k.quanti);
     player.setDynamicProperty("coop:tb_kit", true);
     player.setDynamicProperty("coop:tb_proiettili_giorno", world.getDay());
     avvisa(player, "§aHai preso il tuo kit: tubo, pistola, 12 proiettili e l'armatura di fortuna.");
-    return "kit";
-  }
-  if (grado("armeria") >= 2 && player.getDynamicProperty("coop:tb_proiettili_giorno") !== world.getDay()) {
+  } else if (esito === "proiettili") {
     player.setDynamicProperty("coop:tb_proiettili_giorno", world.getDay());
     dai(player, "proiettili", PROIETTILI_AL_GIORNO);
     avvisa(player, `§a${PROIETTILI_AL_GIORNO} Proiettili per oggi.`);
-    return "proiettili";
-  }
-  avvisa(player, grado("armeria") >= 2 ? "§eI proiettili di oggi li hai già presi." : "§eIl tuo kit l'hai già preso.");
-  return "niente";
+  } else avvisa(player, grado("armeria") >= 2 ? "§eI proiettili di oggi li hai già presi." : "§eIl tuo kit l'hai già preso.");
+  return esito;
 }
 
 // --- Regola 21: il serbatoio del garage.

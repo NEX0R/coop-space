@@ -96,3 +96,26 @@ export function mancanti(inventario, costo) {
   return m;
 }
 export const testoCosto = (costo) => Object.entries(costo).map(([id, n]) => `${n} ${NOMI[id] ?? id}`).join(", ");
+
+// Regola 20: quanti animali mancano nel recinto ({ tipo: quanti }, {} se ci sono tutti).
+export function mancantiAnimali(ci, grado) {
+  const m = {};
+  for (const [tipo, n] of Object.entries(animali(grado))) if ((ci[tipo] ?? 0) < n) m[tipo] = n - (ci[tipo] ?? 0);
+  return m;
+}
+export const BENDE_RINASCITA = 2; // Accesso al grado 2
+
+// Regola 15: cosa dà la rastrelliera. "kit" la prima volta; al grado 2 "proiettili" una volta al giorno; se no "niente".
+export function rastrelliera(kitPreso, gradoArmeria, giornoProiettili, oggi) {
+  if (!kitPreso) return "kit";
+  if (gradoArmeria >= 2 && giornoProiettili !== oggi) return "proiettili";
+  return "niente";
+}
+
+// Regola 12: il pulsante Migliora. Paga e sale di un grado solo se non è già al massimo e ci sono tutti i materiali.
+export function esitoMigliora(g, inventario, costo) {
+  if (g >= MAX_GRADO) return { ok: false, perche: "massimo" };
+  const manca = mancanti(inventario, costo);
+  if (Object.keys(manca).length) return { ok: false, perche: "materiali", manca };
+  return { ok: true, nuovo: g + 1 };
+}
