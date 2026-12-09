@@ -11,8 +11,8 @@ export const eNotte = (ora) => ora >= 13000 && ora < 23000; // world.getTimeOfDa
 export const zombiePerGiocatore = (notte, d) => (notte ? 6 + 4 * anello(d) : 2 + 2 * anello(d));
 export const TETTO_ZOMBIE = 40; // in tutto il mondo
 export const tipoZombie = (notte, d, caso) => (notte && d > 150 && caso < 0.35 ? "coop:zombie_corridore" : "coop:zombie_lento");
-// Zona del bunker (coordinate locali, con piazzale, cortile e un margine): lì non compaiono.
-export const nelBunker = (l) => l.x >= -16 && l.x <= 80 && l.z >= -8 && l.z <= 52;
+// Zona del bunker (coordinate locali, con l'ingresso, il piazzale, la sala dell'estrattore e un margine): lì non compaiono.
+export const nelBunker = (l) => l.x >= -16 && l.x <= 80 && l.z >= -8 && l.z <= 78;
 // Dove compare: dietro il giocatore (fuori dalla vista), a 24-40 blocchi. yaw del gioco: 0 = sud.
 export function puntoComparsa(pos, yaw, casoAngolo, casoDistanza) {
   const a = ((yaw + 180 + (casoAngolo - 0.5) * 160) * Math.PI) / 180;

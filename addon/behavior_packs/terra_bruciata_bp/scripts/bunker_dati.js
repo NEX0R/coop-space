@@ -1,19 +1,29 @@
 // Terra Bruciata, regola 11: la pianta del bunker. Regole pure (senza @minecraft/server), provate da sole.
-// Coordinate LOCALI: x verso est, z verso sud, y = 0 il pavimento. Il portone è nel muro sud (verso il piazzale).
+// Coordinate LOCALI: x verso est, z verso sud, y = 0 il pavimento del bunker.
+// Tutto sotto terra (regola 11 cambiata il 09/12 da Nexor): il tetto è a y 6, sopra 3 strati di terra e
+// l'erba a y SUPERFICIE (10). In superficie resta solo l'edificio d'ingresso, con il portone; una rampa di
+// mezze lastre (si sale senza saltare, anche con il pick-up) scende dall'edificio fino al garage.
 //
 //   z 0        muro nord
 //   z 1-11     8 stanze a nord (larghe 8, muri in mezzo a x 9, 18, 27...)
 //   z 12       muro con le porte
 //   z 13-15    corridoio (x 1-71)
 //   z 16       muro con le porte
-//   z 17-31    a sud: Officina, Garage (portone), Accesso, 4 spazi liberi
-//   z 32       muro sud, con il portone (x 21-25) davanti al piazzale (z 33-44)
-//   fuori, a ovest dell'Officina: il cortile dell'Estrattore petrolifero (x -9..-1)
+//   z 17-31    a sud: Officina, Garage, Accesso, 4 spazi liberi
+//   z 32       muro sud, aperto nel garage (x 21-25) verso la rampa
+//   z 33-52    la rampa (x 21-25): sale da y 1 a y 11, mezzo blocco per ogni blocco
+//   z 40-58    l'edificio d'ingresso (x 19-27, alto 8 sopra l'erba), portone nel muro sud (z 58)
+//   z 59-61    la soletta di cemento davanti al portone; intorno, fino a z 72, il piazzale di ghiaia
+//   a ovest dell'Officina, sotto terra: la sala dell'Estrattore petrolifero (x -9..-1)
 
 export const BUNKER = { x2: 72, z2: 32, tetto: 6 }; // muri esterni da 0 a x2 e da 0 a z2
 export const CORRIDOIO = { x1: 1, x2: 71, z1: 13, z2: 15 };
-export const PORTONE_BUNKER = { x: 21, y: 1, z: 32, asse: 0 }; // angolo in basso a ovest del portone 5x4
-export const PIAZZALE = { x1: 14, x2: 32, z1: 33, z2: 44 };
+export const SUPERFICIE = 10; // y dell'erba sopra il bunker: si cammina a y 11
+export const RAMPA = { x1: 21, x2: 25, z1: 33, z2: 52 }; // 20 blocchi, mezzo blocco di salita ciascuno
+export const INGRESSO = { x1: 19, x2: 27, z1: 40, z2: 58, alto: 8 }; // l'edificio d'ingresso (muri esterni)
+export const PORTONE_BUNKER = { x: 21, y: SUPERFICIE + 1, z: 58, asse: 0 }; // angolo in basso a ovest del portone 5x4
+export const SOLETTA = { x1: 19, x2: 27, z1: 59, z2: 61 };
+export const PIAZZALE = { x1: 12, x2: 34, z1: 59, z2: 72 };
 export const CORTILE = { x1: -9, x2: -1, z1: 18, z2: 30 };
 export const PORTA_CORTILE = { x: 0, z: 24 };
 export const ESTRATTORE = { x: -5, y: 1, z: 24 };
@@ -81,7 +91,13 @@ export const PARTENZA = { x: 36.5, y: 1, z: 26.5 }; // dove si rinasce: in mezzo
 export const CARTELLO_CREDITI = { x: 40, y: 2, z: 24, verso: 4, testo: "§lTerra Bruciata§r\nun'idea di Lepsy,\nrealizzata con Nexor" };
 
 // Origine del bunker (angolo nord-ovest del pavimento) perché chi è in `pos` sia in mezzo all'Accesso.
-export const origineBunker = (pos) => ({ x: Math.floor(pos.x) - Math.floor(PARTENZA.x), y: Math.floor(pos.y) - 1, z: Math.floor(pos.z) - Math.floor(PARTENZA.z) });
+// Chi è in `pos` sta sul terreno: l'erba sopra il bunker sarà all'altezza del blocco sotto i suoi piedi.
+export const origineBunker = (pos) => ({ x: Math.floor(pos.x) - Math.floor(PARTENZA.x), y: Math.floor(pos.y) - 1 - SUPERFICIE, z: Math.floor(pos.z) - Math.floor(PARTENZA.z) });
+
+// La rampa: per ogni z, di quanti mezzi blocchi sale il punto dove si cammina sopra il pavimento del garage
+// (a z1 mezzo blocco, a z2 venti mezzi blocchi = 10, cioè l'erba), e a che y si cammina.
+export const mezziRampa = (z) => z - RAMPA.z1 + 1;
+export const sopraRampa = (z) => 1 + mezziRampa(z) / 2;
 
 export const BLOCCHI = {
   muro: "minecraft:light_gray_concrete",
@@ -92,17 +108,26 @@ export const BLOCCHI = {
   erba: "minecraft:grass_block",
   ghiaia: "minecraft:gravel",
   base: "minecraft:stone",
+  rampa: "minecraft:smooth_stone_slab",
   recinto: "minecraft:oak_fence",
   aria: "minecraft:air",
 };
 
 // I pezzi da mettere, in ordine. Riempimenti { da: [x,y,z], a: [x,y,z], blocco }.
 export function pezziBunker() {
-  const B = BLOCCHI, p = [];
+  const B = BLOCCHI, p = [], S = SUPERFICIE;
   const riempi = (x1, y1, z1, x2, y2, z2, blocco) => p.push({ da: [x1, y1, z1], a: [x2, y2, z2], blocco });
-  // Terreno: via tutto sopra il pavimento (bunker, piazzale, cortile e un margine), sotto una base di pietra.
-  riempi(-12, 1, -4, BUNKER.x2 + 4, 20, PIAZZALE.z2 + 2, B.aria);
-  riempi(-10, -3, -3, BUNKER.x2 + 3, -1, BUNKER.z2 + 2, B.base);
+  // Terreno: una base di pietra, poi tutto pieno di terra fino all'erba (riempie grotte e buchi), così il
+  // bunker è sempre sotto terra. Sopra l'erba il terreno resta com'è, tranne intorno all'ingresso.
+  const terreno = (x1, z1, x2, z2) => {
+    riempi(x1, -3, z1, x2, -1, z2, B.base);
+    riempi(x1, 0, z1, x2, S - 1, z2, B.terra);
+    riempi(x1, S, z1, x2, S, z2, B.erba);
+  };
+  terreno(-12, -4, BUNKER.x2 + 4, BUNKER.z2 + 4);
+  // Piazzale e ingresso: terreno spianato all'altezza dell'erba.
+  terreno(PIAZZALE.x1 - 2, BUNKER.z2 + 1, PIAZZALE.x2 + 2, PIAZZALE.z2 + 2);
+  riempi(PIAZZALE.x1 - 2, S + 1, BUNKER.z2 + 1, PIAZZALE.x2 + 2, S + 16, PIAZZALE.z2 + 2, B.aria);
   // Il guscio pieno, poi si scavano corridoio e stanze.
   riempi(0, 0, 0, BUNKER.x2, BUNKER.tetto, BUNKER.z2, B.muro);
   riempi(CORRIDOIO.x1, 1, CORRIDOIO.z1, CORRIDOIO.x2, 5, CORRIDOIO.z2, B.aria);
@@ -116,27 +141,36 @@ export function pezziBunker() {
   // Luci nel soffitto: una ogni 4 blocchi nelle stanze e nel corridoio.
   for (const r of [...STANZE, CORRIDOIO])
     for (let x = r.x1 + 1; x <= r.x2; x += 4) for (let z = r.z1 + 1; z <= r.z2; z += 4) riempi(x, BUNKER.tetto, z, x, BUNKER.tetto, z, B.luce);
-  // Vano del portone (il portone lo mette lo script), piazzale di ghiaia.
-  const g = PORTONE_BUNKER;
-  riempi(g.x, 1, g.z, g.x + 4, 4, g.z, B.aria);
-  riempi(PIAZZALE.x1, 0, PIAZZALE.z1, PIAZZALE.x2, 0, PIAZZALE.z2, B.ghiaia);
-  // Cortile dell'estrattore: ghiaia, recinto, porta dall'Officina.
+  // Sala dell'estrattore, sotto terra a ovest dell'Officina: cemento, pavimento di ghiaia, porta dall'Officina.
   const c = CORTILE;
+  riempi(c.x1 - 1, 0, c.z1 - 1, -1, BUNKER.tetto, c.z2 + 1, B.muro);
+  riempi(c.x1, 1, c.z1, c.x2, 5, c.z2, B.aria);
   riempi(c.x1, 0, c.z1, c.x2, 0, c.z2, B.ghiaia);
-  riempi(c.x1 - 1, 1, c.z1 - 1, c.x2, 1, c.z1 - 1, B.recinto);
-  riempi(c.x1 - 1, 1, c.z2 + 1, c.x2, 1, c.z2 + 1, B.recinto);
-  riempi(c.x1 - 1, 1, c.z1, c.x1 - 1, 1, c.z2, B.recinto);
+  for (let z = c.z1 + 2; z <= c.z2; z += 4) for (const x of [c.x1 + 1, c.x2 - 1]) riempi(x, BUNKER.tetto, z, x, BUNKER.tetto, z, B.luce);
   riempi(PORTA_CORTILE.x, 1, PORTA_CORTILE.z, PORTA_CORTILE.x, 2, PORTA_CORTILE.z, B.aria);
-  // Coperto di terra: due strati sul tetto e un terrapieno a gradini a nord e a est.
-  riempi(-1, BUNKER.tetto + 1, -1, BUNKER.x2 + 1, BUNKER.tetto + 1, BUNKER.z2 + 1, B.terra);
-  riempi(-1, BUNKER.tetto + 2, -1, BUNKER.x2 + 1, BUNKER.tetto + 2, BUNKER.z2 + 1, B.erba);
-  for (let k = 1; k <= 3; k++) {
-    const h = BUNKER.tetto + 2 - 2 * k;
-    riempi(-1 - k, 0, -1 - k, BUNKER.x2 + 1 + k, h - 1, -1 - k, B.terra);
-    riempi(-1 - k, h, -1 - k, BUNKER.x2 + 1 + k, h, -1 - k, B.erba);
-    riempi(BUNKER.x2 + 1 + k, 0, -1 - k, BUNKER.x2 + 1 + k, h - 1, BUNKER.z2 + 1, B.terra);
-    riempi(BUNKER.x2 + 1 + k, h, -1 - k, BUNKER.x2 + 1 + k, h, BUNKER.z2 + 1, B.erba);
+  // Rampa: un blocco di cemento dal garage all'edificio d'ingresso (sotto terra, tetto a y 9), poi l'edificio
+  // d'ingresso pieno fino a 8 sopra l'erba; dentro si scava il passaggio largo 5 e si mettono le mezze lastre.
+  const R = RAMPA, I = INGRESSO;
+  riempi(R.x1 - 1, 0, BUNKER.z2 + 1, R.x2 + 1, S - 1, I.z1 - 1, B.muro);
+  riempi(I.x1, 0, I.z1, I.x2, S + I.alto, I.z2, B.muro);
+  riempi(R.x1, 1, BUNKER.z2, R.x2, 5, BUNKER.z2, B.aria); // il garage si apre sulla rampa
+  for (let z = R.z1; z <= R.z2; z++) {
+    const m = mezziRampa(z), pieni = Math.floor(m / 2), cielo = z <= I.z1 ? S - 2 : S + I.alto - 1;
+    riempi(R.x1, pieni + 1, z, R.x2, cielo, z, B.aria);
+    if (m % 2) riempi(R.x1, pieni + 1, z, R.x2, pieni + 1, z, B.rampa);
   }
+  riempi(R.x1, S + 1, R.z2 + 1, R.x2, S + I.alto - 1, I.z2 - 1, B.aria); // il pianerottolo in cima
+  // Luci: nei muri lungo la rampa e nel tetto dell'edificio.
+  for (let z = R.z1 + 2; z < I.z2; z += 5) {
+    const y = Math.floor(sopraRampa(Math.min(z, R.z2))) + 2;
+    for (const x of [R.x1 - 1, R.x2 + 1]) riempi(x, y, z, x, y, z, B.luce);
+  }
+  for (let z = I.z1 + 3; z < I.z2; z += 4) riempi(R.x1 + 2, S + I.alto, z, R.x1 + 2, S + I.alto, z, B.luce);
+  // Vano del portone (il portone lo mette lo script), soletta di cemento, piazzale di ghiaia.
+  const g = PORTONE_BUNKER;
+  riempi(g.x, g.y, g.z, g.x + 4, g.y + 3, g.z, B.aria);
+  riempi(PIAZZALE.x1, S, PIAZZALE.z1, PIAZZALE.x2, S, PIAZZALE.z2, B.ghiaia);
+  riempi(SOLETTA.x1, S, SOLETTA.z1, SOLETTA.x2, S, SOLETTA.z2, B.muro);
   return p;
 }
 

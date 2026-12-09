@@ -1,6 +1,6 @@
 // Terra Bruciata: le prove delle regole pure di dati.js (scheda, "Prove automatiche").
 import { prova, uguale } from "./prove.js";
-import { BUNKER, CORTILE, PARTENZA, PORTONE_BUNKER, SPIEGAZIONI, STANZE, aPezzi, origineBunker, postiStanza, stanzaIn } from "./bunker_dati.js";
+import { BUNKER, CORTILE, INGRESSO, PARTENZA, PIAZZALE, PORTONE_BUNKER, RAMPA, SOLETTA, SPIEGAZIONI, STANZE, SUPERFICIE, aPezzi, mezziRampa, origineBunker, postiStanza, sopraRampa, stanzaIn } from "./bunker_dati.js";
 import { GRADI, KIT, POTENZIA, RICETTE, esitoMigliora, mancanti, mancantiAnimali, produzione, rastrelliera, siInceppa, tanicheVersabili } from "./gradi.js";
 import { ANELLI, anello, bottino, entrataVerso, missioneDopo, nelBunker, pezziAuto, postoAuto, postoInsediamento, puntiStrada, tipoZombie, zombiePerGiocatore, daRiempire, PEZZO_STRADA } from "./luoghi_dati.js";
 import { PICKUP, consumo, costoRiparaPickup, eUrto, pieno, puoAndare } from "./pickup_dati.js";
@@ -38,12 +38,18 @@ prova("bunker_pianta", () => {
     if (stanzaIn(p.x, p.y, p.z) !== s) throw new Error(`pannello fuori da ${s.id}`);
   }
   uguale(stanzaIn(PARTENZA.x, PARTENZA.y, PARTENZA.z)?.id, "accesso", "si rinasce nell'Accesso");
-  const g = stanzaIn(PORTONE_BUNKER.x + 2, 1, PORTONE_BUNKER.z - 1)?.id;
-  uguale([g, stanzaIn(PORTONE_BUNKER.x + 2, 1, PORTONE_BUNKER.z - 1) === stanzaIn(PORTONE_BUNKER.x + 6, 1, PORTONE_BUNKER.z - 1)], ["garage", true], "portone nel muro del garage");
+  // Regola 11 (09/12): sotto terra, la rampa dal garage all'edificio d'ingresso, il portone in superficie.
+  uguale([stanzaIn(RAMPA.x1, 1, BUNKER.z2 - 1)?.id, stanzaIn(RAMPA.x2, 1, BUNKER.z2 - 1)?.id], ["garage", "garage"], "la rampa parte dal garage");
+  uguale(BUNKER.tetto < SUPERFICIE - 2, true, "terra sopra il tetto del bunker");
+  const salite = [];
+  for (let z = RAMPA.z1; z <= RAMPA.z2; z++) salite.push(sopraRampa(z) - (z === RAMPA.z1 ? 1 : sopraRampa(z - 1)));
+  uguale([salite.every((s) => s === 0.5), sopraRampa(RAMPA.z2), mezziRampa(RAMPA.z1)], [true, SUPERFICIE + 1, 1], "rampa di mezzi blocchi dal pavimento all'erba");
+  uguale([PORTONE_BUNKER.y, PORTONE_BUNKER.z, PORTONE_BUNKER.x, PORTONE_BUNKER.x + 4], [SUPERFICIE + 1, INGRESSO.z2, RAMPA.x1, RAMPA.x2], "portone nel muro dell'edificio d'ingresso, largo quanto la rampa");
+  uguale([SOLETTA.z1, PIAZZALE.z1, RAMPA.z2 < INGRESSO.z2 - 1], [INGRESSO.z2 + 1, INGRESSO.z2 + 1, true], "soletta e piazzale davanti al portone, pianerottolo in cima");
   uguale(stanzaIn(CORTILE.x1, 1, CORTILE.z1), undefined, "cortile fuori dalle stanze");
   uguale(stanzaIn(10, 1, 14), undefined, "corridoio");
   const o = origineBunker({ x: 100.7, y: 64, z: -20.2 });
-  uguale([Math.floor(o.x + PARTENZA.x), o.y + 1, Math.floor(o.z + PARTENZA.z)], [100, 64, -21], "origine dalla posizione del giocatore");
+  uguale([Math.floor(o.x + PARTENZA.x), o.y + SUPERFICIE + 1, Math.floor(o.z + PARTENZA.z)], [100, 64, -21], "origine dalla posizione del giocatore (lui sull'erba sopra il bunker)");
   const pezzi = aPezzi({ da: [-3, 0, 5], a: [30, 2, 40], blocco: "x" });
   uguale([pezzi.length, pezzi.reduce((n, q) => n + (q.a[0] - q.da[0] + 1) * (q.a[2] - q.da[2] + 1), 0)], [9, 34 * 36], "pezzi da 16x16");
 });
@@ -92,7 +98,7 @@ prova("luoghi_regole", () => {
   uguale([0, 299, 300, 799, 800, 1999, 2000, 5000].map(anello), [0, 0, 1, 1, 2, 2, 3, 3], "anelli di distanza");
   uguale([zombiePerGiocatore(false, 100), zombiePerGiocatore(true, 100), zombiePerGiocatore(false, 400), zombiePerGiocatore(true, 900)], [2, 6, 4, 14], "zombie: pochi di giorno, tanti di notte, di più lontano");
   uguale([tipoZombie(false, 500, 0), tipoZombie(true, 100, 0), tipoZombie(true, 200, 0.1), tipoZombie(true, 200, 0.9)], ["coop:zombie_lento", "coop:zombie_lento", "coop:zombie_corridore", "coop:zombie_lento"], "corridori solo di notte e oltre 150");
-  uguale([nelBunker({ x: 36, y: 1, z: 26 }), nelBunker({ x: 23, y: 0, z: 44 }), nelBunker({ x: 120, y: 0, z: 20 })], [true, true, false], "niente zombie nel bunker e sul piazzale");
+  uguale([nelBunker({ x: 36, y: 1, z: 26 }), nelBunker({ x: 23, y: 0, z: 72 }), nelBunker({ x: 120, y: 0, z: 20 })], [true, true, false], "niente zombie nel bunker e sul piazzale");
   const c = { x: 0, z: 0 };
   let auto = 0;
   for (let cx = -6; cx <= 5; cx++) for (let cz = -6; cz <= 5; cz++) {
