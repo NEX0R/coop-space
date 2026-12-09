@@ -2,6 +2,7 @@
 // di Minecraft Creator Tools (contentType "structure", save: false). Il visualizzatore non regge strutture
 // grandi: un pezzo alla volta. Uso: node progetti/terra-bruciata/anteprima-bunker.mjs . out/anteprima-bunker
 //   <tutto|pianta|sezione> <x1,y1,z1,x2,y2,z2 locali> <nome>   es. tutto 8,-3,28,38,26,76 ingresso; sezione 8,-3,10,38,26,76 sezione
+import { pathToFileURL } from "node:url";
 import fs from "node:fs"; import path from "node:path";
 const [repo, out, taglio = "tutto", box = "-12,-3,-4,76,26,74", nomeFile = "bunker_" + taglio] = process.argv.slice(2);
 const [bx1, by1, bz1, bx2, by2, bz2] = box.split(",").map(Number);
