@@ -1,0 +1,20 @@
+{
+  "format_version": "1.21.70",
+  "minecraft:client_biome": {
+    "description": {
+      "identifier": "mega_taiga"
+    },
+    "components": {
+      "minecraft:fog_appearance": {
+        "fog_identifier": "minecraft:fog_mega_taiga"
+      },
+      "minecraft:sky_color": {
+        "sky_color": "#C9B07A"
+      },
+      "minecraft:water_appearance": {
+        "surface_color": "#6B6440",
+        "surface_opacity": 0.9
+      }
+    }
+  }
+}
