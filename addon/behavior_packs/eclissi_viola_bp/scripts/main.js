@@ -4,9 +4,9 @@ import { GameMode, Player, system, world } from "@minecraft/server";
 import { eMondoNuovo } from "./logica.js";
 import { FONDO, PARTENZA } from "./discarica_dati.js";
 import { accendiNebbia, chunkCostruito, controllaDiscarica, DISCARICA, spegniNebbia } from "./discarica.js";
-import { fineRisveglio, inizioRisveglio, PROLOGO, ridaiBraccio, riprendiPrologo } from "./prologo.js";
-import { annullaOndata, puntoDiRipresa } from "./ondate.js";
-import { PRIGIONE, vaiAlRifugio } from "./portale.js";
+import { fineRisveglio, inizioRisveglio, inScena, PROLOGO, ridaiBraccio, riprendiPrologo } from "./prologo.js";
+import { azzeraRipresa, puntoDiRipresa, rimettiMutati } from "./mutati.js";
+import { azzeraFine, PRIGIONE, togliBoss, vaiAlRifugio } from "./portale.js";
 
 // Sostituito da npm run package con la versione del pacchetto.
 const VERSIONE = "__VERSIONE_COOP__";
@@ -74,21 +74,35 @@ function aspettaChunk(player, punto, poi) {
   attese.set(player.id, id);
 }
 
+// Gli altri giocatori che stanno facendo il prologo nella Discarica.
+const compagni = (player) => world.getPlayers().filter((p) => p.id !== player.id && p.dimension.id === DISCARICA && p.getDynamicProperty(PROLOGO) === "discarica");
+
 function entraNellaDiscarica(player) {
+  // Senza nessun altro nel prologo, il vicolo ricomincia da capo: Mutati al loro posto, Boia via.
+  if (compagni(player).length === 0) {
+    rimettiMutati();
+    togliBoss();
+  }
   player.setDynamicProperty(PROLOGO, "discarica");
   if (player.getGameMode() === GameMode.Survival) player.setGameMode(GameMode.Adventure);
   accendiNebbia(player);
-  annullaOndata(player, true);
+  azzeraRipresa(player);
+  azzeraFine(player);
   inizioRisveglio(player);
   aspettaChunk(player, PARTENZA, () => fineRisveglio(player));
 }
 
-// Regola 13: chi muore nel prologo riparte dall'ultimo punto di ripresa, con il Braccio-spada e l'ondata
-// in corso che ricomincia. La scena d'apertura non si ripete.
+// Regola 13 (cambiata il 09/12): chi muore nel prologo riparte con il Braccio-spada accanto a un compagno vivo
+// nel vicolo, se c'è, se no dall'ultimo punto di ripresa. I Mutati restano quelli. La scena non si ripete.
 function riparti(player) {
-  annullaOndata(player, false);
   ridaiBraccio(player);
   accendiNebbia(player);
+  const compagno = compagni(player).find((p) => (p.getComponent("minecraft:health")?.currentValue ?? 0) > 0 && !inScena(p) && p.location.y >= FONDO);
+  if (compagno) {
+    player.teleport(compagno.location, { dimension: compagno.dimension });
+    player.onScreenDisplay.setActionBar(`§7Riparti accanto a §f${compagno.name}`);
+    return;
+  }
   aspettaChunk(player, puntoDiRipresa(player), () => accendiNebbia(player));
 }
 
@@ -101,11 +115,8 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
   if (player.getDynamicProperty(PROLOGO) === undefined && statoMondo() === "nuovo") entraNellaDiscarica(player);
   else if (player.dimension.id === DISCARICA) {
     accendiNebbia(player);
-    // Regola 14: chi era uscito a metà riprende dall'ultimo punto di ripresa (l'ondata a metà si rifà).
-    if (player.getDynamicProperty(PROLOGO) === "discarica") {
-      annullaOndata(player, false);
-      aspettaChunk(player, puntoDiRipresa(player));
-    }
+    // Regola 14: chi era uscito a metà riprende dall'ultimo punto di ripresa.
+    if (player.getDynamicProperty(PROLOGO) === "discarica") aspettaChunk(player, puntoDiRipresa(player));
     riprendiPrologo(player);
   }
 });

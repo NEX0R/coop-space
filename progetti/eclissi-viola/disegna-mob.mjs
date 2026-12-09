@@ -1,4 +1,4 @@
-// Mob di Eclissi Viola (Boia degli Scarti, Mutato e il suo cadavere), icona del Braccio-spada e sole eclissato, disegnati da
+// Mob di Eclissi Viola (Boia degli Scarti, Mutato e il suo cadavere), icone del Braccio-spada e della Mannaia del Boia, sole eclissato, disegnati da
 // codice con un seme fisso. Per ogni mob scrive insieme il modello (.geo.json) e la texture: le coordinate UV
 // vengono dallo stesso elenco di cubi, così combaciano sempre. Il Braccio-spada del Mutato e l'icona usano la
 // stessa tavolozza, così il braccio sul cadavere è la stessa spada che si raccoglie.
@@ -267,6 +267,46 @@ png(join(rp, "textures/items/braccio_spada.png"), 16, 16, (x, y) => {
   return ch === " " ? [0, 0, 0, 0] : [...TAVOLOZZA[ch], 255];
 });
 console.log("Icona del Braccio-spada scritta.");
+
+// ---------------------------------------------------------------------------------------------
+// Icona della Mannaia del Boia (16x16): la lama larga di ferro arrugginito, con il filo chiaro a sinistra
+// e una macchia di sangue, e il manico d'osso in diagonale. Stessi colori della mannaia nel modello del Boia.
+// ---------------------------------------------------------------------------------------------
+const TAVOLOZZA_MANNAIA = {
+  o: [34, 26, 28], // contorno
+  f: [200, 196, 190], // filo della lama
+  F: FERRO[0],
+  G: FERRO[1],
+  r: RUGGINE[0],
+  R: RUGGINE[1],
+  s: SANGUE[0],
+  S: SANGUE[1],
+  m: OSSO[1],
+  b: OSSO[0],
+};
+const ICONA_MANNAIA = [
+  "",
+  "   oooooooooo",
+  "  ofGGGGFFGGFo",
+  "  ofGFrRFFFGFo",
+  "  ofGFFrFFGFFo",
+  "  ofFGFFFFSsFo",
+  "  ofGFFGFSsFFo",
+  "  ofGGFFFFFRro",
+  "  ofFGFFGFFrRo",
+  "   oooooooobmo",
+  "           obmo",
+  "          obmo",
+  "         obmo",
+  "        obmo",
+  "       obmo",
+  "        oo",
+].map((r) => r.padEnd(16));
+png(join(rp, "textures/items/mannaia_boia.png"), 16, 16, (x, y) => {
+  const ch = ICONA_MANNAIA[y][x];
+  return ch === " " ? [0, 0, 0, 0] : [...TAVOLOZZA_MANNAIA[ch], 255];
+});
+console.log("Icona della Mannaia del Boia scritta.");
 
 // ---------------------------------------------------------------------------------------------
 // Sole eclissato (32x32, sostituisce textures/environment/sun.png): disco nero con un anello viola che

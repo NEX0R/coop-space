@@ -127,31 +127,35 @@ prova("discarica", async () => {
     for (const x of [-4, 4]) if (!CUMULI.includes(tipo(dim, x, FONDO + 5, 20))) throw new Error(`manca il muro del vicolo a x ${x}: ${tipo(dim, x, FONDO + 5, 20)}`);
     if (tipo(dim, 3, FONDO + 2, 7) !== "minecraft:crying_obsidian" && tipo(dim, -3, FONDO + 2, 13) !== "minecraft:crying_obsidian") throw new Error("mancano le luci deboli nei muri del vicolo");
 
-    // Regola 12: ondate di Mutati lungo il vicolo, mai più di 12 vivi; ogni ondata superata è un punto di ripresa.
+    // Regola 12 (09/12): i gruppi di Mutati sono già nel vicolo e dormono; nessuna comparsa davanti al giocatore.
     const mutati = () => dim.getEntities({ type: "coop:mutato" });
-    await caricaZona("ev_ondate", { x: -16, y: FONDO, z: 16 }, { x: 15, y: FONDO, z: 95 });
-    giocatore.teleport({ x: 0.5, y: FONDO + 1, z: 31.5 }, { dimension: dim });
-    if (!(await aspettaFinche(() => mutati().length >= 3, 200))) throw new Error(`a z 31 doveva partire la prima ondata (3 Mutati), ce ne sono ${mutati().length}`);
-    await attesa(20);
-    if (mutati().length !== 3) throw new Error(`la prima ondata doveva avere 3 Mutati, ne ha ${mutati().length}`);
+    const tra = (da, a) => mutati().filter((m) => m.location.z >= da && m.location.z < a);
+    await caricaZona("ev_gruppi", { x: -16, y: FONDO, z: 16 }, { x: 15, y: FONDO, z: 95 });
+    giocatore.teleport({ x: 0.5, y: FONDO + 1, z: 30.5 }, { dimension: dim });
+    if (!(await aspettaFinche(() => tra(40, 50).length === 2 && tra(70, 80).length === 3, 300))) throw new Error(`attesi i gruppi da 2 (z 44) e da 3 (z 74) già nel vicolo; ce ne sono ${tra(40, 50).length} e ${tra(70, 80).length}`);
     const vitaMutato = mutati()[0].getComponent("minecraft:health")?.effectiveMax;
     if (vitaMutato !== 14) throw new Error(`il Mutato doveva avere 14 di vita, ne ha ${vitaMutato}`);
-    for (const m of mutati()) m.kill();
-    // (Le proprietà dinamiche della mod non si leggono da questo pack: l'ondata superata si vede dalla
-    // seconda ondata che parte e dal punto di ripresa.)
-    if (!(await aspettaFinche(() => mutati().length === 0, 60))) throw new Error(`i Mutati uccisi non sono spariti (${mutati().length})`);
-    await attesa(30);
-    // Tetto: con 10 Mutati già vivi, la seconda ondata (4) ne fa comparire solo 2; gli altri 2 dopo.
-    for (let k = 0; k < 10; k++) dim.spawnEntity("coop:mutato", { x: 0.5, y: FONDO + 1, z: 22.5 });
-    giocatore.teleport({ x: 0.5, y: FONDO + 1, z: 61.5 }, { dimension: dim });
+    // Dormono: con il giocatore a 13 blocchi non si muovono.
+    const posti = tra(40, 50).map((m) => ({ ...m.location }));
     await attesa(60);
-    if (mutati().length !== 12) throw new Error(`con 10 Mutati già vivi e un'ondata da 4 dovevano essercene 12 (il tetto), ce ne sono ${mutati().length}`);
-    // Uccisi quelli, arrivano gli ultimi 2 della seconda ondata; uccisi anche loro, l'ondata è superata.
-    for (const m of mutati()) m.kill();
-    if (!(await aspettaFinche(() => mutati().filter((m) => (m.getComponent("minecraft:health")?.currentValue ?? 0) > 0).length === 2, 100))) throw new Error(`dopo il tetto dovevano comparire gli ultimi 2 Mutati dell'ondata, ce ne sono ${mutati().length}`);
-    await attesa(10);
-    for (const m of mutati()) m.kill();
-    await attesa(40);
+    if (tra(40, 50).some((m, i) => !vicino(m.location, posti[i], 0.6))) throw new Error("con il giocatore a 13 blocchi i Mutati del primo gruppo dovevano dormire (fermi), invece si sono mossi");
+    // Avvicinandosi si svegliano e attaccano.
+    giocatore.teleport({ x: 0.5, y: FONDO + 1, z: 37.5 }, { dimension: dim });
+    if (!(await aspettaFinche(() => tra(30, 50).some((m) => vicino(m.location, giocatore.location, 3)), 200))) throw new Error(`a 7 blocchi i Mutati dovevano svegliarsi e venire addosso; sono a ${tra(30, 60).map((m) => testo(m.location)).join(" / ")}`);
+    for (const m of tra(20, 60)) m.kill();
+    if (!(await aspettaFinche(() => tra(20, 60).length === 0, 60))) throw new Error(`i Mutati uccisi non sono spariti (${tra(20, 60).length})`);
+    // Si muore: i Mutati uccisi restano morti, gli altri restano quelli (nessuno in più, nessuno in meno).
+    const primaDellaMorte = mutati().length;
+    giocatore.kill();
+    await attesa(20);
+    giocatore.respawn();
+    if (!(await aspettaFinche(() => giocatore.dimension.id === DISCARICA && giocatore.location.y >= FONDO && Math.abs(giocatore.location.z - 30.5) < 1.5, 300))) throw new Error(`morto a z 37, doveva ripartire dal punto di ripresa (z 30.5); è in ${giocatore.dimension.id} a ${testo(giocatore.location)}`);
+    await attesa(60);
+    if (mutati().length !== primaDellaMorte || tra(20, 60).length !== 0) throw new Error(`dopo la morte i Mutati dovevano restare gli stessi (${primaDellaMorte}, nessuno a z 20-60); ora ${mutati().length}, ${tra(20, 60).length} a z 20-60`);
+    // Regola 13: si riparte con il Braccio-spada, che non cade a terra.
+    if (!(await aspettaFinche(() => oggetti(giocatore).includes("coop:braccio_spada"), 40))) throw new Error(`morto, doveva ripartire con il Braccio-spada; inventario: ${oggetti(giocatore).join(", ") || "vuoto"}`);
+    const caduti = dim.getEntities({ type: "minecraft:item" }).filter((i) => i.getComponent("minecraft:item")?.itemStack.typeId === "coop:braccio_spada");
+    if (caduti.length > 0) throw new Error("morendo il Braccio-spada è caduto a terra (doveva restare in tasca)");
 
     // Camminando lontano la Discarica si costruisce intorno al giocatore.
     await caricaZona("ev_lontano", { x: -16, y: FONDO, z: 80 }, { x: 63, y: FONDO, z: 127 });
@@ -159,57 +163,64 @@ prova("discarica", async () => {
     if (!(await aspettaFinche(() => tipo(dim, 0, FONDO - 1, 96) === "minecraft:bedrock" && CUMULI.includes(tipo(dim, 40, FONDO, 100)), 600))) {
       throw new Error(`la Discarica non si è costruita intorno a z 100 (segno: ${tipo(dim, 0, FONDO - 1, 96)}, fuori: ${tipo(dim, 40, FONDO, 100)})`);
     }
-
-    // Chi cade nel vuoto torna all'ultimo punto di ripresa (seconda ondata superata: z 60).
+    await attesa(20);
+    for (const m of mutati()) m.kill();
+    // Chi cade nel vuoto torna all'ultimo punto di ripresa (arrivato a z 100: il punto di z 90).
     giocatore.teleport({ x: 0.5, y: FONDO - 40, z: 100.5 }, { dimension: dim });
-    if (!(await aspettaFinche(() => giocatore.location.y >= FONDO && Math.abs(giocatore.location.z - 60.5) < 1.5, 60))) throw new Error(`caduto nel vuoto doveva tornare al punto di ripresa (z 60.5), è a ${testo(giocatore.location)}`);
-    // Regola 13: si muore davvero; si riparte dal punto di ripresa con il Braccio-spada, che non cade a terra.
-    giocatore.kill();
-    await attesa(20);
-    giocatore.respawn();
-    if (!(await aspettaFinche(() => giocatore.dimension.id === DISCARICA && giocatore.location.y >= FONDO && Math.abs(giocatore.location.z - 60.5) < 1.5, 300))) throw new Error(`morto, doveva ripartire dal punto di ripresa (z 60.5) nella Discarica; è in ${giocatore.dimension.id} a ${testo(giocatore.location)}`);
-    if (!(await aspettaFinche(() => oggetti(giocatore).includes("coop:braccio_spada"), 40))) throw new Error(`morto, doveva ripartire con il Braccio-spada; inventario: ${oggetti(giocatore).join(", ") || "vuoto"}`);
-    const caduti = dim.getEntities({ type: "minecraft:item" }).filter((i) => i.getComponent("minecraft:item")?.itemStack.typeId === "coop:braccio_spada");
-    if (caduti.length > 0) throw new Error("morendo il Braccio-spada è caduto a terra (doveva restare in tasca)");
-    // Regola 16: superate tutte le ondate (qui la 3, 4, 5 e 6), in fondo al vicolo arriva il Boia boss.
+    if (!(await aspettaFinche(() => giocatore.location.y >= FONDO && Math.abs(giocatore.location.z - 90.5) < 1.5, 60))) throw new Error(`caduto nel vuoto doveva tornare al punto di ripresa (z 90.5), è a ${testo(giocatore.location)}`);
+
+    // In due: un compagno comincia il suo prologo (il vicolo non ricomincia da capo: c'è già un giocatore).
     await caricaZona("ev_fine", { x: -16, y: FONDO, z: 128 }, { x: 15, y: FONDO, z: 223 });
-    for (const z of [90, 120, 150, 180]) {
-      giocatore.teleport({ x: 0.5, y: FONDO + 1, z: z + 1.5 }, { dimension: dim });
-      if (!(await aspettaFinche(() => mutati().length > 0, 200))) throw new Error(`a z ${z} doveva partire un'ondata di Mutati`);
-      await attesa(15);
-      for (const m of mutati()) m.kill();
-      if (!(await aspettaFinche(() => mutati().length === 0, 60))) throw new Error(`a z ${z} i Mutati uccisi non sono spariti`);
+    const compagno = spawnSimulatedPlayer({ dimension: mondo, x: 32.5, y: 101, z: 0.5 }, "Prova Compagno", GameMode.Survival);
+    try {
+      await attesa(20);
+      compagno.runCommand("scriptevent coop:ev_prologo");
+      if (!(await aspettaFinche(() => compagno.dimension.id === DISCARICA && compagno.inputPermissions.isPermissionCategoryEnabled(InputPermissionCategory.Movement), 900))) throw new Error(`il compagno doveva finire la scena d'apertura nella Discarica; è in ${compagno.dimension.id}`);
+      if (tra(20, 60).length !== 0) throw new Error("con un giocatore già nel prologo, il compagno che comincia non doveva rimettere i Mutati uccisi");
+      compagno.teleport({ x: 0.5, y: FONDO + 1, z: 150.5 }, { dimension: dim }); // a 14 blocchi dai gruppi di z 134 e 164: non li sveglia
+      // Regola 16: in fondo al vicolo arriva il Boia boss, con 30 di vita in più per il secondo giocatore.
+      const VARCO = { x: 0.5, y: FONDO + 1, z: 208.5 };
+      giocatore.teleport(VARCO, { dimension: dim });
+      if (!(await aspettaFinche(() => boie().length === 1, 100))) throw new Error(`in fondo al vicolo doveva arrivare il Boia boss (Boia: ${boie().length})`);
+      const boss = boie()[0];
+      const vitaBoss = () => boss.getComponent("minecraft:health")?.currentValue ?? 0;
+      if (boss.getComponent("minecraft:health")?.effectiveMax !== 90) throw new Error(`con due giocatori il Boia boss doveva avere 90 di vita, ne ha ${boss.getComponent("minecraft:health")?.effectiveMax}`);
       await attesa(30);
-      if (mutati().length > 0) throw new Error(`a z ${z} dopo l'ondata sono comparsi altri ${mutati().length} Mutati`);
+      if (giocatore.dimension.id !== DISCARICA) throw new Error("con il Boia vivo il portale doveva essere spento, invece il giocatore è passato");
+      // Morto uno dei due: rinasce accanto al compagno vivo, e il Boia non torna a vita piena.
+      boss.applyDamage(20);
+      if (!(await aspettaFinche(() => vitaBoss() <= 70, 20))) throw new Error(`il Boia non ha preso il colpo da 20 (vita ${vitaBoss()})`);
+      giocatore.kill();
+      await attesa(20);
+      giocatore.respawn();
+      if (!(await aspettaFinche(() => giocatore.dimension.id === DISCARICA && vicino(giocatore.location, compagno.location, 3), 300))) throw new Error(`morto con il compagno vivo, doveva rinascere accanto a lui (${testo(compagno.location)}); è in ${giocatore.dimension.id} a ${testo(giocatore.location)}`);
+      if (vitaBoss() > 70) throw new Error(`con il compagno ancora vivo il Boia non doveva tornare a vita piena, ha ${vitaBoss()}`);
+      // Rimasto da solo: chi muore riparte dal punto di ripresa (arrivato a z 208: il punto di z 180) e il Boia torna a vita piena.
+      compagno.remove();
+      giocatore.teleport(VARCO, { dimension: dim });
+      await attesa(20);
+      giocatore.kill();
+      await attesa(20);
+      giocatore.respawn();
+      if (!(await aspettaFinche(() => giocatore.dimension.id === DISCARICA && Math.abs(giocatore.location.z - 180.5) < 1.5, 300))) throw new Error(`morto da solo contro il Boia, doveva ripartire dal punto di ripresa (z 180.5); è in ${giocatore.dimension.id} a ${testo(giocatore.location)}`);
+      if (vitaBoss() !== boss.getComponent("minecraft:health")?.effectiveMax) throw new Error(`morti tutti, il Boia doveva tornare a vita piena, ha ${vitaBoss()}`);
+      // Morto il Boia: cade la Mannaia del Boia, il portale si accende e porta al Rifugio, in sopravvivenza.
+      giocatore.teleport({ x: 0.5, y: FONDO + 1, z: 200.5 }, { dimension: dim });
+      await attesa(10);
+      boss.kill();
+      const mannaie = () => dim.getEntities({ type: "minecraft:item" }).filter((i) => i.getComponent("minecraft:item")?.itemStack.typeId === "coop:mannaia_boia");
+      if (!(await aspettaFinche(() => mannaie().length === 1, 60))) throw new Error(`morto il Boia doveva cadere una Mannaia del Boia (una per il giocatore rimasto), ce ne sono ${mannaie().length}`);
+    } finally {
+      if (compagno.isValid) compagno.remove();
     }
-    // Nel varco con il Boia vivo il portale è spento: si resta nella Discarica.
-    const VARCO = { x: 0.5, y: FONDO + 1, z: 208.5 };
-    giocatore.teleport(VARCO, { dimension: dim });
-    if (!(await aspettaFinche(() => boie().length === 1, 100))) throw new Error(`superate le ondate, davanti al portale doveva arrivare il Boia boss (Boia: ${boie().length})`);
-    const boss = boie()[0];
-    const vitaBoss = () => boss.getComponent("minecraft:health")?.currentValue ?? 0;
-    if (boss.getComponent("minecraft:health")?.effectiveMax !== 60) throw new Error(`il Boia boss doveva avere 60 di vita, ne ha ${boss.getComponent("minecraft:health")?.effectiveMax}`);
-    await attesa(30);
-    if (giocatore.dimension.id !== DISCARICA) throw new Error("con il Boia vivo il portale doveva essere spento, invece il giocatore è passato");
-    // Chi muore ritrova il Boia a vita piena.
-    boss.applyDamage(20);
-    if (!(await aspettaFinche(() => vitaBoss() <= 40, 20))) throw new Error(`il Boia non ha preso il colpo da 20 (vita ${vitaBoss()})`);
-    giocatore.kill();
-    await attesa(20);
-    giocatore.respawn();
-    if (!(await aspettaFinche(() => giocatore.dimension.id === DISCARICA && Math.abs(giocatore.location.z - 180.5) < 1.5, 300))) throw new Error(`morto contro il Boia, doveva ripartire dall'ultima ondata (z 180.5); è in ${giocatore.dimension.id} a ${testo(giocatore.location)}`);
-    if (vitaBoss() !== 60) throw new Error(`morto il giocatore, il Boia doveva tornare a vita piena (60), ha ${vitaBoss()}`);
-    // Morto il Boia, il portale si accende e porta al Rifugio, in sopravvivenza.
-    boss.kill();
-    await attesa(10);
     await caricaZona("ev_rifugio", { x: -8, y: 64, z: -8 }, { x: 8, y: 64, z: 8 }, "coop:prigione");
-    giocatore.teleport(VARCO, { dimension: dim });
+    giocatore.teleport({ x: 0.5, y: FONDO + 1, z: 208.5 }, { dimension: dim });
     if (!(await aspettaFinche(() => giocatore.dimension.id === "coop:prigione", 100))) throw new Error(`morto il Boia, il portale doveva portare al Rifugio; il giocatore è in ${giocatore.dimension.id} a ${testo(giocatore.location)}`);
     const prigione = world.getDimension("coop:prigione");
     if (!(await aspettaFinche(() => tipo(prigione, 0, 64, 0) === "minecraft:stone_bricks" && tipo(prigione, 0, 65, 2) === "minecraft:standing_sign", 100))) throw new Error(`il Rifugio non è costruito (pavimento: ${tipo(prigione, 0, 64, 0)}, cartello: ${tipo(prigione, 0, 65, 2)})`);
     for (let y = 65; y <= 69; y++) if (tipo(prigione, 0, y, 0) !== "minecraft:air") throw new Error(`nel Rifugio manca l'aria a y ${y}: ${tipo(prigione, 0, y, 0)}`);
     if (giocatore.getGameMode() !== GameMode.Survival) throw new Error(`nel Rifugio attesa la sopravvivenza, è ${giocatore.getGameMode()}`);
-    return `${daSolo ? "entrato da solo (mondo nuovo)" : "entrato con /scriptevent coop:ev_prologo"}, inventario svuotato, scena del Boia (fermo, nessun danno, poi libero), 12 cadaveri e uno solo con le Braccia-spada, colpo e uso del cadavere giusto (resta, una lama in meno), tempo fermo, ondate di Mutati (3, poi tetto 12), vicolo e cumuli costruiti, ritorno dal vuoto e dopo la morte al punto di ripresa con il Braccio-spada, Boia boss da 60 dopo le 6 ondate (portale spento finché vive, a vita piena se muori), portale acceso verso il Rifugio (stanza, cartello, sopravvivenza)`;
+    return `${daSolo ? "entrato da solo (mondo nuovo)" : "entrato con /scriptevent coop:ev_prologo"}, inventario svuotato, scena del Boia (fermo, nessun danno, poi libero), 12 cadaveri e uno solo con le Braccia-spada, colpo e uso del cadavere giusto, tempo fermo, gruppi di Mutati già nel vicolo che dormono e si svegliano avvicinandosi, morte senza Mutati rimessi né persi, punti di ripresa ogni 30 blocchi, ritorno dal vuoto, in due: compagno che non rimette il vicolo, Boia da 90, rinascita accanto al compagno senza ricaricare il Boia, da solo Boia a vita piena, Mannaia del Boia a terra, portale verso il Rifugio (stanza, cartello, sopravvivenza)`;
   } finally {
     giocatore.remove();
     world.tickingAreaManager.removeAllTickingAreas();

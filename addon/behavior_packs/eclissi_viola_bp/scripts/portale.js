@@ -1,16 +1,16 @@
 // Eclissi Viola: fine del prologo (regole 14 e 16). Il Boia degli Scarti, boss davanti al Portale della
 // Discarica; il portale si accende quando il Boia è morto e porta al Rifugio provvisorio nella Prigione.
-import { BlockPermutation, BlockVolume, GameMode, MolangVariableMap, Player, system, world } from "@minecraft/server";
-import { ONDATE } from "./logica.js";
+import { BlockPermutation, BlockVolume, GameMode, ItemStack, MolangVariableMap, Player, system, world } from "@minecraft/server";
+import { GRUPPI, giocatoriBoss } from "./logica.js";
 import { ARENA_BOIA, FONDO, PORTALE, nelPortale } from "./discarica_dati.js";
 import { DISCARICA, spegniNebbia } from "./discarica.js";
 import { BOIA, PROLOGO } from "./prologo.js";
-import { annullaOndata, ondateSuperate } from "./ondate.js";
 
 export const PRIGIONE = "coop:prigione";
 const BATTUTO = "coop:ev_battuto"; // true quando il Boia boss è morto con il giocatore nel vicolo
 const BOSS = "coop:ev_boss"; // sul Boia boss: true
-const ARRIVO_ARENA = ARENA_BOIA.z - 20; // da qui, superate le ondate, il Boia si fa vedere
+const ARRIVO_ARENA = ARENA_BOIA.z - 20; // da qui il Boia si fa vedere
+const MANNAIA = "coop:mannaia_boia";
 const RIFUGIO = { x: 0, y: 64, z: 0 }; // centro del pavimento del Rifugio provvisorio
 const NEL_RIFUGIO = { x: 0.5, y: RIFUGIO.y + 1, z: -1.5 };
 const CARTELLO = { x: 0, y: RIFUGIO.y + 1, z: 2 };
@@ -32,10 +32,19 @@ function rimettiBoss(boss) {
   boss.teleport(ARENA_BOIA, { facingLocation: { x: 0.5, y: ARENA_BOIA.y, z: 0 } });
 }
 
+// Via il Boia boss (il vicolo ricomincia da capo).
+export function togliBoss() {
+  for (const b of bossVivi()) b.remove();
+}
+// Ricominciando il prologo il portale torna spento.
+export const azzeraFine = (player) => player.setDynamicProperty(BATTUTO, undefined);
+
 function chiamaBoss(player) {
   const dim = player.dimension;
+  // Regola 16: 60 di vita, 30 in più per ogni altro giocatore nel prologo (eventi coop:boss_1 ... coop:boss_4).
+  const quanti = giocatoriBoss(world.getPlayers().filter(nelPrologo).length);
   try {
-    const boss = dim.spawnEntity(BOIA, ARENA_BOIA, { spawnEvent: "coop:boss" });
+    const boss = dim.spawnEntity(BOIA, ARENA_BOIA, { spawnEvent: `coop:boss_${quanti}` });
     boss.setDynamicProperty(BOSS, true);
     dim.spawnParticle("minecraft:huge_explosion_emitter", ARENA_BOIA);
   } catch {
@@ -53,8 +62,8 @@ system.runInterval(() => {
   for (const player of world.getPlayers()) {
     if (!nelPrologo(player) || !vivo(player)) continue;
     const battuto = player.getDynamicProperty(BATTUTO) === true;
-    // Regola 16: superate le 6 ondate, in fondo al vicolo arriva il Boia (uno solo per tutti).
-    if (!battuto && boss.length === 0 && ondateSuperate(player) >= ONDATE.length && player.location.z >= ARRIVO_ARENA) chiamaBoss(player);
+    // Regola 16: in fondo al vicolo arriva il Boia (uno solo per tutti).
+    if (!battuto && boss.length === 0 && player.location.z >= ARRIVO_ARENA) chiamaBoss(player);
     // Il portale acceso: particelle nel varco.
     if (battuto && Math.abs(player.location.z - PORTALE.z) < 48) {
       for (let k = 0; k < 4; k++) {
@@ -75,10 +84,13 @@ system.runInterval(() => {
   }
 }, 5);
 
-// Chi muore ritrova il Boia davanti al portale a vita piena.
+// Il Boia torna davanti al portale a vita piena solo se sono morti tutti quelli del prologo: in due, chi
+// resta vivo continua il combattimento.
 world.afterEvents.entityDie.subscribe(({ deadEntity }) => {
   if (deadEntity instanceof Player) {
-    if (deadEntity.getDynamicProperty(PROLOGO) === "discarica") for (const b of bossVivi()) rimettiBoss(b);
+    if (deadEntity.getDynamicProperty(PROLOGO) !== "discarica") return;
+    const restaVivo = world.getPlayers().some((p) => p.id !== deadEntity.id && nelPrologo(p) && vivo(p));
+    if (!restaVivo) for (const b of bossVivi()) rimettiBoss(b);
     return;
   }
   let boss = false;
@@ -88,12 +100,26 @@ world.afterEvents.entityDie.subscribe(({ deadEntity }) => {
     // entità già sparita
   }
   if (!boss) return;
-  // Il boss è morto: il portale si accende per tutti quelli nel vicolo.
+  let dove = ARENA_BOIA;
+  try {
+    dove = { ...deadEntity.location, y: deadEntity.location.y + 0.5 };
+  } catch {
+    // entità già sparita: la Mannaia cade davanti al portale
+  }
+  // Il boss è morto: il portale si accende per tutti quelli nel vicolo, e cade una Mannaia per ognuno.
   for (const p of world.getPlayers()) {
-    if (!nelPrologo(p) || p.location.z < ONDATE[0].z) continue;
+    if (!nelPrologo(p) || p.location.z < GRUPPI[0].z) continue;
     p.setDynamicProperty(BATTUTO, true);
+    try {
+      const mannaia = new ItemStack(MANNAIA);
+      mannaia.keepOnDeath = true;
+      world.getDimension(DISCARICA).spawnItem(mannaia, dove);
+    } catch {
+      // zona non caricata: nessuna Mannaia
+    }
     p.playSound("random.levelup", { pitch: 0.6 });
     p.onScreenDisplay.setTitle({ rawtext: [{ text: "§5" }, { translate: "coop.ev.boia_caduto" }] }, { subtitle: { rawtext: [{ text: "§7" }, { translate: "coop.ev.portale_acceso" }] }, fadeInDuration: 10, stayDuration: 60, fadeOutDuration: 20 });
+    p.sendMessage({ rawtext: [{ text: "§5" }, { translate: "coop.ev.mannaia_caduta" }] });
   }
 });
 
@@ -114,7 +140,6 @@ function costruisciRifugio(dim) {
 export function vaiAlRifugio(player) {
   const dim = world.getDimension(PRIGIONE);
   player.setDynamicProperty(PROLOGO, "fatto");
-  annullaOndata(player, false);
   if (player.getGameMode() === GameMode.Adventure) player.setGameMode(GameMode.Survival);
   spegniNebbia(player);
   const dentro = () => player.teleport(NEL_RIFUGIO, { dimension: dim, facingLocation: { x: CARTELLO.x + 0.5, y: CARTELLO.y + 0.5, z: CARTELLO.z + 0.5 } });

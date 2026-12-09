@@ -27,8 +27,8 @@ Le dimensioni personalizzate sono nelle API stabili (`system.beforeEvents.startu
 2. Lo Scarto si sveglia sopra un cumulo di Mutati non riusciti nella **Discarica**.
 3. Arriva il **Boia degli Scarti**, il demone che finisce i sopravvissuti.
 4. Da uno dei cadaveri lo Scarto strappa un **braccio-spada**: è la sua prima arma (non c'è nessuna spada spezzata). Scritta: *"OBIETTIVO: uccidi tutti i demoni e scappa"*.
-5. Ucciso il Boia, segue un **vicolo** tra i cumuli con ondate di Mutati sempre più fitte, fino a un **portale** che porta al Rifugio (la prima volta si arriva così, a piedi).
-6. Nel prologo **non si muore**: la vita non scende mai sotto mezzo cuore.
+5. Un **vicolo** tra i cumuli, con gruppi di Mutati che dormono finché non ti avvicini, porta al **portale** verso il Rifugio (la prima volta si arriva così, a piedi). Davanti al portale c'è il **Boia** come boss: morendo lascia la **Mannaia del Boia**.
+6. Si muore davvero: si riparte accanto al compagno vivo o dall'ultimo punto di ripresa (cambiato il 07/12 e il 09/12, dettagli in `piano-prologo.md`).
 7. Dall'altra parte, la **Custode** (anziana umana) e il **Rifugio** nella Crepa, un buco della Prigione che i demoni non vedono.
 
 ## Il giro di gioco
@@ -47,7 +47,7 @@ Le armi sono **arti strappati ai Mutati e ai capi**: solo lo Scarto, "mezzo demo
 
 | Zona della Prigione | Capo | Arma |
 | --- | --- | --- |
-| Prologo (Discarica) | Boia degli Scarti | Braccio-spada (trovato in un cadavere) |
+| Prologo (Discarica) | Boia degli Scarti | Braccio-spada (trovato in un cadavere) e Mannaia del Boia (lasciata dal Boia) |
 | 1. I Recinti | il Sorvegliante | Braccio-ascia: lenta, colpisce tutt'intorno |
 | 2. Il Mattatoio | il Macellaio | Gambe-falce: velocissime, fanno sanguinare |
 | 3. I Pozzi del Prelievo (sedia del prelievo di Jowa, copiata con credito) | la Sanguisuga Madre | Lancia-siringa: ruba sangue a distanza |

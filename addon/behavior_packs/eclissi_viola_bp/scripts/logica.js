@@ -6,23 +6,28 @@ export function eMondoNuovo(tempoAssoluto) {
   return typeof tempoAssoluto === "number" && tempoAssoluto >= 0 && tempoAssoluto < TICK_MONDO_NUOVO;
 }
 
-// Regola 12: lungo il vicolo un'ondata ogni 30 blocchi, da 3 a 8 Mutati, mai più di 12 vivi insieme.
-export const ONDATE = [30, 60, 90, 120, 150, 180].map((z, i) => ({ z, mutati: 3 + i }));
-export const MAX_MUTATI = 12;
+// Regola 12 (cambiata il 09/12): lungo il vicolo 6 gruppi di Mutati già al loro posto, che dormono finché un
+// giocatore non arriva a DISTANZA_SVEGLIA blocchi o li colpisce. In tutto 20 (prima le ondate erano 33).
+export const GRUPPI = [
+  { z: 30, mutati: 2 },
+  { z: 60, mutati: 3 },
+  { z: 90, mutati: 3 },
+  { z: 120, mutati: 4 },
+  { z: 150, mutati: 4 },
+  { z: 180, mutati: 4 },
+];
+export const DISTANZA_SVEGLIA = 10;
 
-// Quale ondata parte con il giocatore a `z` che ne ha già superate `superate` (-1 = nessuna).
-export function ondataDaFarPartire(z, superate) {
-  const n = Number(superate) || 0;
-  return n < ONDATE.length && z >= ONDATE[n].z ? n : -1;
+// Punti di ripresa: uno ogni 30 blocchi di vicolo (le z dei gruppi). Dove riprende chi è arrivato fino a `z`
+// (null = il cumulo della partenza).
+export function zRipresa(z) {
+  let r = null;
+  for (const g of GRUPPI) if (Number(z) >= g.z) r = g.z;
+  return r;
 }
 
-// Quanti Mutati far comparire adesso: quelli che mancano all'ondata, senza superare il tetto.
-export function mutatiDaFare(rimasti, viviOra) {
-  return Math.max(0, Math.min(rimasti, MAX_MUTATI - viviOra));
+// Regola 16 (09/12): il Boia boss ha 60 di vita, 30 in più per ogni altro giocatore nel prologo (al massimo 4).
+export function giocatoriBoss(quanti) {
+  return Math.max(1, Math.min(4, Math.floor(Number(quanti) || 1)));
 }
-
-// Dove riprende chi ha superato `superate` ondate: la z del punto dell'ultima (null = la partenza).
-export function zRipresa(superate) {
-  const n = Math.min(Number(superate) || 0, ONDATE.length);
-  return n > 0 ? ONDATE[n - 1].z : null;
-}
+export const vitaBoss = (quanti) => 60 + 30 * (giocatoriBoss(quanti) - 1);

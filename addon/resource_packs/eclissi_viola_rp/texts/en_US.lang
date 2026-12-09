@@ -17,3 +17,5 @@ coop.ev.boia_caduto=The Executioner has fallen
 coop.ev.portale_acceso=the Dump Portal is lit
 coop.ev.rifugio=The Refuge
 coop.ev.rifugio_cartello=The Refuge: under construction
+item.coop:mannaia_boia.name=Executioner's Cleaver
+coop.ev.mannaia_caduta=The Executioner dropped his Cleaver.
