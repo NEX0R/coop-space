@@ -1,8 +1,8 @@
-// Terra Bruciata, regola 5: la patina. Colori di erba e foglie spenti (textures/colormap), cielo giallastro e
-// acqua torbida nei biomi principali (biomes/*.client_biome.json), icone dei due pack. Tutto da codice:
+// Terra Bruciata, regola 5: la patina. Colori di erba e foglie spenti (textures/colormap), cielo giallastro,
+// acqua torbida e nebbia marrone in tutti i biomi del mondo normale (biomes/*.client_biome.json), icone dei pack. Tutto da codice:
 // rilanciando esce uguale. Uso: node progetti/terra-bruciata/disegna-patina.mjs
 import { deflateSync } from "node:zlib";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const RP = "addon/resource_packs/terra_bruciata_rp";
@@ -33,30 +33,32 @@ function colormap(file, caldoSecco, umido, freddo) {
 colormap(join(RP, "textures/colormap/grass.png"), [158, 132, 78], [112, 116, 62], [118, 120, 96]);
 colormap(join(RP, "textures/colormap/foliage.png"), [130, 104, 58], [88, 92, 48], [96, 100, 78]);
 
-// --- Biomi principali: cielo giallastro, acqua torbida. La nebbia di ogni bioma resta quella di Minecraft
-// (la nebbia marrone di Terra Bruciata si accende dallo script con /fog). Le paludi tengono le loro colormap.
+// --- Biomi: tutti quelli del mondo normale (elenco dagli esempi Mojang, deferred_lighting_starter). Cielo
+// giallastro, acqua torbida e la nebbia marrone di Terra Bruciata (fogs/nebbia_terra.json): così c'è sempre,
+// anche all'orizzonte, senza comandi. Senza grass_appearance e foliage_appearance tutti i biomi, paludi
+// comprese, usano le colormap spente qui sopra.
+// (Cambiato il 09/12: prima la nebbia si accendeva con /fog e ai bordi del cielo restava l'azzurro di Minecraft.)
 const CIELO = "#C9B07A";
 const ACQUA = "#6B6440";
-const BIOMI = [
-  "plains", "sunflower_plains", "forest", "forest_hills", "flower_forest", "birch_forest", "birch_forest_hills",
-  "roofed_forest", "taiga", "taiga_hills", "mega_taiga", "cold_taiga", "savanna", "savanna_plateau", "desert",
-  "desert_hills", "mesa", "extreme_hills", "extreme_hills_plus_trees", "meadow", "cherry_grove", "jungle",
-  "jungle_edge", "swampland", "mangrove_swamp", "river", "beach", "stone_beach", "ocean", "deep_ocean",
-  "lukewarm_ocean", "deep_lukewarm_ocean", "warm_ocean", "cold_ocean", "deep_cold_ocean",
-];
-// Nebbie di Minecraft: minecraft:fog_<bioma>, tranne il prato (esempi Mojang, deferred_lighting_starter).
-const nebbiaDi = (b) => (b === "meadow" ? "minecraft:fog_default" : `minecraft:fog_${b}`);
+const BIOMI = `bamboo_jungle bamboo_jungle_hills beach birch_forest birch_forest_hills birch_forest_hills_mutated
+  birch_forest_mutated cherry_grove cold_beach cold_ocean cold_taiga cold_taiga_hills cold_taiga_mutated deep_cold_ocean
+  deep_dark deep_frozen_ocean deep_lukewarm_ocean deep_ocean deep_warm_ocean desert desert_hills desert_mutated
+  dripstone_caves extreme_hills extreme_hills_edge extreme_hills_mutated extreme_hills_plus_trees
+  extreme_hills_plus_trees_mutated flower_forest forest forest_hills frozen_ocean frozen_peaks frozen_river grove
+  ice_mountains ice_plains ice_plains_spikes jagged_peaks jungle jungle_edge jungle_edge_mutated jungle_hills
+  jungle_mutated legacy_frozen_ocean lukewarm_ocean lush_caves mangrove_swamp meadow mega_taiga mega_taiga_hills mesa
+  mesa_bryce mesa_plateau mesa_plateau_mutated mesa_plateau_stone mesa_plateau_stone_mutated mushroom_island
+  mushroom_island_shore ocean pale_garden plains redwood_taiga_hills_mutated redwood_taiga_mutated river roofed_forest
+  roofed_forest_mutated savanna savanna_mutated savanna_plateau savanna_plateau_mutated snowy_slopes stone_beach
+  stony_peaks sunflower_plains swampland swampland_mutated taiga taiga_hills taiga_mutated warm_ocean`.split(/\s+/);
+rmSync(join(RP, "biomes"), { recursive: true, force: true });
 mkdirSync(join(RP, "biomes"), { recursive: true });
 for (const b of BIOMI) {
   const componenti = {
-    "minecraft:fog_appearance": { fog_identifier: nebbiaDi(b) },
+    "minecraft:fog_appearance": { fog_identifier: "coop:nebbia_terra" },
     "minecraft:sky_color": { sky_color: CIELO },
     "minecraft:water_appearance": { surface_color: ACQUA, surface_opacity: 0.9 },
   };
-  if (b === "swampland" || b === "mangrove_swamp") {
-    componenti["minecraft:grass_appearance"] = { color: { color_map: "swamp_grass" } };
-    componenti["minecraft:foliage_appearance"] = { color: { color_map: b === "swampland" ? "swamp_foliage" : "mangrove_swamp_foliage" } };
-  }
   const json = { format_version: "1.21.70", "minecraft:client_biome": { description: { identifier: b }, components: componenti } };
   writeFileSync(join(RP, "biomes", `${b}.client_biome.json`), JSON.stringify(json, null, 2) + "\n");
 }

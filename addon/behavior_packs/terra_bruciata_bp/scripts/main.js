@@ -7,7 +7,6 @@ import "./prove_regole.js";
 
 // Sostituito da npm run package con la versione del pacchetto.
 const VERSIONE = "__VERSIONE_COOP__";
-const NEBBIA = "coop:nebbia_terra";
 
 // Regola 4: "nuovo" o "vecchio", deciso una volta sola la prima volta che la mod vede il mondo.
 export function statoMondo() {
@@ -20,18 +19,7 @@ export function statoMondo() {
 }
 world.afterEvents.worldLoad.subscribe(() => statoMondo());
 
-// Regola 5: la nebbia marrone (resource pack, fogs/nebbia_terra.json), accesa a ogni ingresso e rinascita.
-// "remove" prima di "push": la nebbia non si accumula.
-function accendiNebbia(player) {
-  try {
-    player.runCommand("fog @s remove tb");
-    player.runCommand(`fog @s push ${NEBBIA} tb`);
-  } catch (e) {
-    console.warn(`Terra Bruciata: nebbia non accesa (${e})`);
-  }
-}
-
+// Regola 5: la nebbia marrone, il cielo e i colori stanno tutti nel resource pack (biomi e colormap).
 world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
-  accendiNebbia(player);
   if (initialSpawn) player.sendMessage(`§6Terra Bruciata ${VERSIONE} attivo.`);
 });

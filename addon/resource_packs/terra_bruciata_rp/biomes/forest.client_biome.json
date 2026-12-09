@@ -6,7 +6,7 @@
     },
     "components": {
       "minecraft:fog_appearance": {
-        "fog_identifier": "minecraft:fog_forest"
+        "fog_identifier": "coop:nebbia_terra"
       },
       "minecraft:sky_color": {
         "sky_color": "#C9B07A"
