@@ -54,11 +54,11 @@ export function testoMappa(giocatore, yaw, tipo, segni, obiettivo) {
     if (q) g[q.r][q.c] = SEGNI[s.segno];
   }
   let sotto = "";
-  if (obiettivo) {
+  if (obiettivo?.x !== undefined) {
     const q = casella(giocatore, obiettivo) ?? sulBordo(giocatore, obiettivo);
     g[q.r][q.c] = SEGNI.obiettivo;
     sotto = `\n§fObiettivo: ${obiettivo.nome} §7(${distanza(giocatore, obiettivo)} m)`;
-  }
+  } else if (obiettivo) sotto = `\n§fObiettivo: ${obiettivo.nome}`;
   g[MAPPA.raggio][MAPPA.raggio] = SEGNI.freccia + freccia(yaw);
   return g.map((riga) => riga.map(carattere).join("")).join("\n") + sotto;
 }

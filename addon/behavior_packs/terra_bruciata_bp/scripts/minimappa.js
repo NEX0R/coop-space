@@ -13,7 +13,9 @@ function tipo(dim, cx, cz) {
   if (t) return t;
   let b;
   try {
-    b = dim.getTopmostBlock({ x: cx * MAPPA.blocchi + 3, z: cz * MAPPA.blocchi + 3 });
+    const punto = { x: cx * MAPPA.blocchi + 3, y: 0, z: cz * MAPPA.blocchi + 3 };
+    if (!dim.isChunkLoaded(punto)) return "ignoto";
+    b = dim.getTopmostBlock(punto);
   } catch {
     return "ignoto"; // non caricata: si riprova dopo
   }

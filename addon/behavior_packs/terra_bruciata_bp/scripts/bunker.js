@@ -3,6 +3,7 @@
 import { BlockPermutation, BlockVolume, system, world } from "@minecraft/server";
 import { aPezzi, arredi, BLOCCHI, CARTELLO_CREDITI, ESTRATTORE, PARTENZA, PORTONE_BUNKER, SPIEGAZIONI, STANZE, origineBunker, pezziBunker, postiStanza, stanza, stanzaIn } from "./bunker_dati.js";
 import { piazzaPortone } from "./portone.js";
+import { aggiornaMoto, benzina, ferisci, pickupNelGarage } from "./pickup.js";
 import { conCoopSpace, prova, uguale } from "./prove.js";
 
 const PROP = "coop:tb_bunker"; // origine del bunker nel mondo, in JSON
@@ -79,6 +80,11 @@ export function costruisciBunker(dim, o, salva = true) {
     });
     if (salva) world.setDynamicProperty(PROP, JSON.stringify(o));
     controllaGolem(dim, o);
+    // Regola 25: il pick-up nel garage, una volta sola per mondo.
+    if (salva && !world.getDynamicProperty("coop:tb_pickup")) {
+      pickupNelGarage(dim, o);
+      world.setDynamicProperty("coop:tb_pickup", true);
+    }
     try {
       world.tickingAreaManager.removeTickingArea(area);
     } catch {
@@ -192,5 +198,12 @@ prova("bunker_costruito", async () => {
   const golem = dim.getEntities({ type: GOLEM, location: centro, maxDistance: 8 });
   uguale(golem.length, 1, "infermiere nell'infermeria");
   golem.forEach((g) => g.remove());
-  return `portone 20, ${vere.length} pannelli, 6 spazi liberi, crediti, infermiere`;
+  // Il pick-up: benzina iniziale, non si rompe del tutto, si ferma quando è rotto.
+  const pk = pickupNelGarage(dim, o);
+  uguale(Math.round(benzina(pk)), 60, "benzina iniziale del pick-up");
+  aggiornaMoto(pk);
+  ferisci(pk, 500);
+  uguale([pk.isValid, pk.getComponent("minecraft:health").currentValue, pk.getDynamicProperty("coop:va")], [true, 1, false], "pick-up rotto: resta, salute 1, fermo");
+  pk.remove();
+  return `portone 20, ${vere.length} pannelli, 6 spazi liberi, crediti, infermiere, pick-up`;
 });

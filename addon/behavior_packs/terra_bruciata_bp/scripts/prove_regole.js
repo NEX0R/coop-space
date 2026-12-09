@@ -2,6 +2,8 @@
 import { prova, uguale } from "./prove.js";
 import { BUNKER, CORTILE, PARTENZA, PORTONE_BUNKER, SPIEGAZIONI, STANZE, aPezzi, origineBunker, postiStanza, stanzaIn } from "./bunker_dati.js";
 import { GRADI, KIT, POTENZIA, RICETTE, esitoMigliora, mancanti, mancantiAnimali, produzione, rastrelliera, siInceppa, tanicheVersabili } from "./gradi.js";
+import { ANELLI, anello, bottino, entrataVerso, missioneDopo, nelBunker, pezziAuto, postoAuto, postoInsediamento, puntiStrada, tipoZombie, zombiePerGiocatore, daRiempire, PEZZO_STRADA } from "./luoghi_dati.js";
+import { PICKUP, consumo, costoRiparaPickup, eUrto, pieno, puoAndare } from "./pickup_dati.js";
 import { MAPPA, casella, freccia, sulBordo, testoMappa, tipoCasella } from "./minimappa_dati.js";
 import { asseDaSguardo, eMondoNuovo, ePorticina, ordineFile, origineDa, partiPortone } from "./dati.js";
 
@@ -77,4 +79,40 @@ prova("minimappa", () => {
   const t = testoMappa(g, 0, () => "terreno", [], { nome: "Ruba la benzina", x: 403, z: 3 });
   const righe = t.split("\n");
   uguale([righe.length, [...righe[0]].length, righe[7][7], righe[7][14], righe[15]], [MAPPA.lato + 1, MAPPA.lato, "", "", "§fObiettivo: Ruba la benzina §7(400 m)"], "testo della minimappa");
+});
+prova("pickup_regole", () => {
+  uguale([consumo(60, 80), consumo(5, 80), consumo(60, 0)], [50, 0, 60], "benzina: 8 blocchi per litro, mai sotto 0");
+  uguale(PICKUP.benzinaIniziale * PICKUP.blocchiPerLitro >= 450 && PICKUP.benzinaIniziale * PICKUP.blocchiPerLitro < 900, true, "basta per l'andata, non per il ritorno");
+  uguale([pieno(60, 200), pieno(90, 5), pieno(100, 50)], [40, 5, 0], "pieno dal serbatoio");
+  uguale([costoRiparaPickup(1), costoRiparaPickup(2)], [4, 2], "riparare costa la metà al grado 2 del garage");
+  uguale([puoAndare(10, 60), puoAndare(0, 60), puoAndare(10, 1)], [true, false, false], "si ferma senza benzina o rotto");
+  uguale([eUrto(0.3, 0.01), eUrto(0.1, 0), eUrto(0.3, 0.2)], [true, false, false], "urto forte");
+});
+prova("luoghi_regole", () => {
+  uguale([0, 299, 300, 799, 800, 1999, 2000, 5000].map(anello), [0, 0, 1, 1, 2, 2, 3, 3], "anelli di distanza");
+  uguale([zombiePerGiocatore(false, 100), zombiePerGiocatore(true, 100), zombiePerGiocatore(false, 400), zombiePerGiocatore(true, 900)], [2, 6, 4, 14], "zombie: pochi di giorno, tanti di notte, di più lontano");
+  uguale([tipoZombie(false, 500, 0), tipoZombie(true, 100, 0), tipoZombie(true, 200, 0.1), tipoZombie(true, 200, 0.9)], ["coop:zombie_lento", "coop:zombie_lento", "coop:zombie_corridore", "coop:zombie_lento"], "corridori solo di notte e oltre 150");
+  uguale([nelBunker({ x: 36, y: 1, z: 26 }), nelBunker({ x: 23, y: 0, z: 44 }), nelBunker({ x: 120, y: 0, z: 20 })], [true, true, false], "niente zombie nel bunker e sul piazzale");
+  const c = { x: 0, z: 0 };
+  let auto = 0;
+  for (let cx = -6; cx <= 5; cx++) for (let cz = -6; cz <= 5; cz++) {
+    const p = postoAuto(cx, cz, c);
+    if (!p) continue;
+    auto++;
+    const d = Math.hypot(p.x, p.z);
+    if (d < 75 || d >= ANELLI[0]) throw new Error(`auto fuori dall'anello: ${d}`);
+  }
+  uguale(auto > 40 && auto < 80, true, `circa un'auto ogni 60 blocchi nell'anello 0-300 (${auto})`);
+  uguale([pezziAuto(0).length, pezziAuto(1).filter((q) => q.cassa).length], [18, 1], "auto: 18 blocchi, una cassa");
+  let k = 0;
+  const caso = () => [0.1, 0.5, 0.9][k++ % 3];
+  const b = bottino("cassa", caso);
+  uguale(b.every((r) => r.quanti >= 1) && b[0].id === "rottami", true, "bottino con i rottami");
+  const s = postoInsediamento(c, 0.25, 0.5);
+  uguale([s, Math.round(Math.hypot(s.x, s.z))], [{ x: 0, z: 400 }, 400], "insediamento a 350-450 blocchi");
+  uguale([entrataVerso(s, c), entrataVerso({ x: -400, z: 10 }, c)], ["nord", "est"], "entrata verso il bunker");
+  const strada = puntiStrada({ x: 0, z: 0 }, { x: 0, z: 100 });
+  uguale([strada.length, strada[0].length, strada.at(-1).at(-1)], [Math.ceil(101 / PEZZO_STRADA), PEZZO_STRADA, { x: 0, z: 100 }], "strada a pezzi di 16");
+  uguale([daRiempire(undefined, 0), daRiempire(4, 6), daRiempire(4, 7)], [true, false, true], "casse di nuovo piene dopo 3 giorni");
+  uguale([missioneDopo(1, 2, false), missioneDopo(1, 3, false), missioneDopo(2, 3, false), missioneDopo(2, 3, true), missioneDopo(3, 9, true)], [1, 2, 2, 3, 3], "missioni: 3 taniche, poi l'estrattore, poi Esplora");
 });

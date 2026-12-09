@@ -23,9 +23,9 @@ const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 // Disegna un mob: cubi = [nome, osso, origine, misura, pittore]; ossa = { nome: { parent, pivot } }.
 // geometrie = [{ id, radice, rotazioni }]: la stessa texture può servire più modelli (es. il mob vivo e il
 // suo cadavere sdraiato, che ha un osso "radice" ruotato e le braccia in un'altra posa).
-function disegnaMob({ nome, cubi, ossa, limiti, geometrie }) {
+function disegnaMob({ nome, cubi, ossa, limiti, geometrie, larghezza = 128 }) {
   // UV a scatola: ogni cubo occupa 2*(p+l) x (p+a). Disposti a scaffali su una tela larga 128.
-  const LARGO = 128;
+  const LARGO = larghezza;
   let ux = 0, uy = 0, riga = 0;
   for (const cubo of cubi) {
     const [l, a, p] = cubo[3].map(Math.ceil);
@@ -136,3 +136,86 @@ disegnaMob({
   limiti: { visible_bounds_width: 1.5, visible_bounds_height: 1.75, visible_bounds_offset: [0, 0.75, 0] },
   geometrie: [{ id: "geometry.coop.golem_infermiere" }],
 });
+
+// ---------------------------------------------------------------------------------------------
+// Pick-up malandato (regola 25): 2 blocchi di larghezza, 3 di lunghezza; il davanti è verso -z.
+// Vernice rossa sbiadita con la ruggine, cabina con i vetri scuri, cassone aperto, ruote nere.
+// ---------------------------------------------------------------------------------------------
+const VERNICE = [[118, 50, 38], [140, 66, 48]];
+const RUGGINE = [[96, 58, 30], [128, 80, 40]];
+const VETRO = [[38, 48, 54], [58, 72, 80]];
+const vernice = (x, y) => (hash(x >> 1, y >> 1, 41) > 0.78 ? mix(...RUGGINE, hash(x, y, 42)) : mix(...VERNICE, hash(x, y, 43)));
+const carrozzeria = (x, y, f, lx, ly, a) => (f !== "sopra" && f !== "sotto" && ly === a - 1 ? mix([30, 28, 26], [44, 40, 36], hash(x, y, 44)) : vernice(x, y));
+const cofano = (x, y, f, lx, ly) => (f === "fronte" && ly === 1 && (lx === 3 || lx === 4 || lx === 23 || lx === 24) ? [236, 224, 170] : vernice(x, y));
+const cabina = (x, y, f, lx, ly, a) => {
+  const largo = f === "fronte" || f === "retro" ? 28 : 14;
+  if (f !== "sopra" && f !== "sotto" && ly >= 1 && ly <= 6 && lx >= 2 && lx < largo - 2) return mix(...VETRO, hash(x, y, 45) * 0.6 + ((lx + ly) % 7 === 0 ? 0.4 : 0));
+  return vernice(x, y);
+};
+const metallo = (x, y) => mix([88, 88, 84], [118, 116, 110], hash(x, y, 46));
+const gomma = (x, y, f, lx, ly) => {
+  const centro = (f === "destra" || f === "sinistra") && Math.abs(lx - 3.5) < 2 && Math.abs(ly - 3.5) < 2;
+  return centro ? metallo(x, y) : mix([22, 22, 22], [36, 34, 32], hash(x, y, 47));
+};
+
+disegnaMob({
+  nome: "pickup",
+  larghezza: 256,
+  cubi: [
+    ["telaio", "body", [-15, 4, -24], [30, 5, 48], carrozzeria],
+    ["cofano", "body", [-14, 9, -24], [28, 4, 11], cofano],
+    ["cabina", "body", [-14, 9, -13], [28, 13, 14], cabina],
+    ["sponda_d", "body", [-15, 9, 1], [2, 6, 23], carrozzeria],
+    ["sponda_s", "body", [13, 9, 1], [2, 6, 23], carrozzeria],
+    ["sponda_r", "body", [-13, 9, 22], [26, 6, 2], carrozzeria],
+    ["paraurti", "body", [-15, 3, -26], [30, 3, 2], metallo],
+    ["ruota_ad", "body", [-17, 0, -21], [3, 8, 8], gomma],
+    ["ruota_as", "body", [14, 0, -21], [3, 8, 8], gomma],
+    ["ruota_pd", "body", [-17, 0, 10], [3, 8, 8], gomma],
+    ["ruota_ps", "body", [14, 0, 10], [3, 8, 8], gomma],
+  ],
+  ossa: { body: { pivot: [0, 0, 0] } },
+  limiti: { visible_bounds_width: 4, visible_bounds_height: 3, visible_bounds_offset: [0, 1, 0] },
+  geometrie: [{ id: "geometry.coop.pickup" }],
+});
+
+// ---------------------------------------------------------------------------------------------
+// Zombie di Terra Bruciata (regola 26): il modello dello zombie di Minecraft (geometry.zombie, 64x64),
+// con le nostre texture marroni: pelle grigio-terra, vestiti strappati color fango. Il corridore è più
+// magro e scuro, con gli occhi gialli.
+// ---------------------------------------------------------------------------------------------
+function zombie(nome, pelle, vestiti, occhi) {
+  // Zone della texture 64x64 dello zombie (UV a scatola): testa 0,0 (8x8x8), corpo 16,16 (8x12x4),
+  // braccio destro 40,16 (4x12x4), gamba destra 0,16 (4x12x4), braccio sinistro 32,48, gamba sinistra 16,48.
+  const zone = [
+    { u: 0, v: 0, l: 8, a: 8, p: 8, tipo: "testa" },
+    { u: 16, v: 16, l: 8, a: 12, p: 4, tipo: "corpo" },
+    { u: 40, v: 16, l: 4, a: 12, p: 4, tipo: "braccio" },
+    { u: 32, v: 48, l: 4, a: 12, p: 4, tipo: "braccio" },
+    { u: 0, v: 16, l: 4, a: 12, p: 4, tipo: "gamba" },
+    { u: 16, v: 48, l: 4, a: 12, p: 4, tipo: "gamba" },
+  ];
+  png(join(rp, `textures/entity/${nome}.png`), 64, 64, (x, y) => {
+    for (const z of zone) {
+      if (x < z.u || y < z.v || x >= z.u + 2 * (z.p + z.l) || y >= z.v + z.p + z.a) continue;
+      const dx = x - z.u, dy = y - z.v;
+      if (dy < z.p && (dx < z.p || dx >= z.p + 2 * z.l)) return [0, 0, 0, 0];
+      const fronte = dy >= z.p && dx >= z.p && dx < z.p + z.l, ly = dy - z.p, lx = dx - z.p;
+      const macchia = hash(x >> 1, y >> 1, nome.length) > 0.82;
+      if (z.tipo === "testa") {
+        if (fronte && ly === 4 && (lx === 1 || lx === 2 || lx === 5 || lx === 6)) return [...occhi, 255];
+        if (fronte && ly === 6 && lx >= 2 && lx <= 5) return [40, 26, 20, 255];
+        return [...mix(...pelle, hash(x, y, 51)), 255];
+      }
+      if (z.tipo === "corpo" || (z.tipo === "gamba" && ly < 10) || (z.tipo === "braccio" && ly < 4)) {
+        if (macchia) return [...mix(...pelle, hash(x, y, 52)), 255]; // strappi
+        return [...mix(...vestiti, hash(x, y, 53)), 255];
+      }
+      return [...mix(...pelle, hash(x, y, 54)), 255];
+    }
+    return [0, 0, 0, 0];
+  });
+  console.log(`${nome}: texture 64x64.`);
+}
+zombie("zombie_lento", [[104, 104, 82], [124, 120, 94]], [[92, 66, 42], [112, 82, 52]], [176, 30, 24]);
+zombie("zombie_corridore", [[86, 80, 64], [104, 96, 76]], [[60, 44, 30], [78, 58, 38]], [236, 200, 40]);
