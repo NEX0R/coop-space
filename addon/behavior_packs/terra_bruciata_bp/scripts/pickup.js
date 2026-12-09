@@ -50,8 +50,8 @@ system.runInterval(() => {
     if (prima && eUrto(prima.vel, vel)) ferisci(e, PICKUP.dannoUrto);
     if (vel >= PICKUP.velocitaInveste) {
       const dir = { x: (pos.x - prima.pos.x) / fatto, z: (pos.z - prima.pos.z) / fatto };
-      const davanti = { x: pos.x + dir.x * 1.8, y: pos.y + 0.5, z: pos.z + dir.z * 1.8 };
-      for (const z of e.dimension.getEntities({ location: davanti, maxDistance: 1.8 })) {
+      const davanti = { x: pos.x + dir.x * 3.6, y: pos.y + 0.5, z: pos.z + dir.z * 3.6 };
+      for (const z of e.dimension.getEntities({ location: davanti, maxDistance: 2.6 })) {
         if (!ZOMBIE.includes(z.typeId)) continue;
         z.applyDamage(PICKUP.dannoInveste, autista ? { damagingEntity: autista, cause: "entityAttack" } : { cause: "entityAttack" });
         try {

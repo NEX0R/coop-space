@@ -7,43 +7,138 @@
       "is_summonable": true
     },
     "component_groups": {
-      "coop:in_moto": { "minecraft:movement": { "value": 0.2 } },
-      "coop:fermo": { "minecraft:movement": { "value": 0 } }
+      "coop:in_moto": {
+        "minecraft:movement": {
+          "value": 0.2
+        }
+      },
+      "coop:fermo": {
+        "minecraft:movement": {
+          "value": 0
+        }
+      }
     },
     "components": {
-      "minecraft:type_family": { "family": ["coop_pickup", "inanimate"] },
-      "minecraft:health": { "value": 60, "max": 60 },
-      "minecraft:damage_sensor": { "triggers": [{ "cause": "all", "deals_damage": "no" }] },
-      "minecraft:movement": { "value": 0.2 },
+      "minecraft:type_family": {
+        "family": [
+          "coop_pickup",
+          "inanimate"
+        ]
+      },
+      "minecraft:health": {
+        "value": 60,
+        "max": 60
+      },
+      "minecraft:damage_sensor": {
+        "triggers": [
+          {
+            "cause": "all",
+            "deals_damage": "no"
+          }
+        ]
+      },
+      "minecraft:movement": {
+        "value": 0.2
+      },
       "minecraft:movement.basic": {},
       "minecraft:jump.static": {},
       "minecraft:physics": {},
-      "minecraft:collision_box": { "width": 1.9, "height": 1.4 },
+      "minecraft:collision_box": {
+        "width": 3.8,
+        "height": 2.8
+      },
       "minecraft:persistent": {},
-      "minecraft:pushable": { "is_pushable": false, "is_pushable_by_piston": false },
-      "minecraft:knockback_resistance": { "value": 1 },
+      "minecraft:pushable": {
+        "is_pushable": false,
+        "is_pushable_by_piston": false
+      },
+      "minecraft:knockback_resistance": {
+        "value": 1
+      },
       "minecraft:input_ground_controlled": {},
-      "minecraft:variable_max_auto_step": { "base_value": 1.0625, "controlled_value": 1.0625, "jump_prevented_value": 1.0625 },
+      "minecraft:variable_max_auto_step": {
+        "base_value": 1.0625,
+        "controlled_value": 1.0625,
+        "jump_prevented_value": 1.0625
+      },
       "minecraft:rideable": {
         "seat_count": 4,
         "controlling_seat": 0,
         "crouching_skip_interact": true,
-        "family_types": ["player"],
+        "family_types": [
+          "player"
+        ],
         "interact_text": "action.interact.ride.boat",
         "seats": [
-          { "position": [0.42, 0.45, 0.25] },
-          { "position": [-0.42, 0.45, 0.25] },
-          { "position": [0.4, 0.65, -0.85] },
-          { "position": [-0.4, 0.65, -0.85] }
+          {
+            "position": [
+              0.84,
+              0.9,
+              0.5
+            ]
+          },
+          {
+            "position": [
+              -0.84,
+              0.9,
+              0.5
+            ]
+          },
+          {
+            "position": [
+              0.8,
+              1.3,
+              -1.7
+            ]
+          },
+          {
+            "position": [
+              -0.8,
+              1.3,
+              -1.7
+            ]
+          }
         ]
       },
-      "minecraft:inventory": { "container_type": "container", "inventory_size": 18, "private": false },
+      "minecraft:inventory": {
+        "container_type": "container",
+        "inventory_size": 18,
+        "private": false
+      },
       "minecraft:conditional_bandwidth_optimization": {}
     },
     "events": {
-      "minecraft:entity_spawned": { "add": { "component_groups": ["coop:in_moto"] } },
-      "coop:in_moto": { "remove": { "component_groups": ["coop:fermo"] }, "add": { "component_groups": ["coop:in_moto"] } },
-      "coop:fermo": { "remove": { "component_groups": ["coop:in_moto"] }, "add": { "component_groups": ["coop:fermo"] } }
+      "minecraft:entity_spawned": {
+        "add": {
+          "component_groups": [
+            "coop:in_moto"
+          ]
+        }
+      },
+      "coop:in_moto": {
+        "remove": {
+          "component_groups": [
+            "coop:fermo"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "coop:in_moto"
+          ]
+        }
+      },
+      "coop:fermo": {
+        "remove": {
+          "component_groups": [
+            "coop:in_moto"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "coop:fermo"
+          ]
+        }
+      }
     }
   }
 }
