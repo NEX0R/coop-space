@@ -9,6 +9,7 @@ import "./bunker.js";
 import "./pannello.js";
 import "./armi.js";
 import "./stanze.js";
+import "./minimappa.js";
 
 // Sostituito da npm run package con la versione del pacchetto.
 const VERSIONE = "__VERSIONE_COOP__";

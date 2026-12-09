@@ -1,0 +1,181 @@
+{
+  "namespace": "hud",
+  "tb_minimappa_pc": {
+    "type": "panel",
+    "anchor_from": "bottom_left",
+    "anchor_to": "bottom_left",
+    "size": [
+      96,
+      108
+    ],
+    "offset": [
+      4,
+      -36
+    ],
+    "layer": 5,
+    "controls": [
+      {
+        "sfondo": {
+          "type": "image",
+          "texture": "textures/ui/Black",
+          "alpha": 0.45,
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "layer": 0
+        }
+      },
+      {
+        "disegno": {
+          "type": "label",
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "offset": [
+            3,
+            3
+          ],
+          "size": [
+            "100%c",
+            "default"
+          ],
+          "layer": 1,
+          "color": [
+            1,
+            1,
+            1
+          ],
+          "shadow": false,
+          "font_scale_factor": 0.6,
+          "text": "#testo",
+          "bindings": [
+            {
+              "binding_name": "#hud_title_text_string"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#hud_title_text_string - 'TBMAP1')",
+              "target_property_name": "#testo"
+            }
+          ]
+        }
+      }
+    ],
+    "bindings": [
+      {
+        "binding_name": "#hud_title_text_string"
+      },
+      {
+        "binding_type": "view",
+        "source_property_name": "(not ((#hud_title_text_string - 'TBMAP1') = #hud_title_text_string))",
+        "target_property_name": "#visible"
+      }
+    ]
+  },
+  "tb_minimappa_telefono": {
+    "type": "panel",
+    "anchor_from": "left_middle",
+    "anchor_to": "left_middle",
+    "size": [
+      96,
+      108
+    ],
+    "offset": [
+      4,
+      -24
+    ],
+    "layer": 5,
+    "controls": [
+      {
+        "sfondo": {
+          "type": "image",
+          "texture": "textures/ui/Black",
+          "alpha": 0.45,
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "layer": 0
+        }
+      },
+      {
+        "disegno": {
+          "type": "label",
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "offset": [
+            3,
+            3
+          ],
+          "size": [
+            "100%c",
+            "default"
+          ],
+          "layer": 1,
+          "color": [
+            1,
+            1,
+            1
+          ],
+          "shadow": false,
+          "font_scale_factor": 0.6,
+          "text": "#testo",
+          "bindings": [
+            {
+              "binding_name": "#hud_title_text_string"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#hud_title_text_string - 'TBMAP2')",
+              "target_property_name": "#testo"
+            }
+          ]
+        }
+      }
+    ],
+    "bindings": [
+      {
+        "binding_name": "#hud_title_text_string"
+      },
+      {
+        "binding_type": "view",
+        "source_property_name": "(not ((#hud_title_text_string - 'TBMAP2') = #hud_title_text_string))",
+        "target_property_name": "#visible"
+      }
+    ]
+  },
+  "root_panel": {
+    "modifications": [
+      {
+        "array_name": "controls",
+        "operation": "insert_back",
+        "value": [
+          {
+            "tb_minimappa_pc@hud.tb_minimappa_pc": {}
+          },
+          {
+            "tb_minimappa_telefono@hud.tb_minimappa_telefono": {}
+          }
+        ]
+      }
+    ]
+  },
+  "hud_title_text": {
+    "modifications": [
+      {
+        "array_name": "bindings",
+        "operation": "insert_back",
+        "value": [
+          {
+            "binding_name": "#hud_title_text_string"
+          },
+          {
+            "binding_type": "view",
+            "source_property_name": "(((#hud_title_text_string - 'TBMAP1') - 'TBMAP2') = #hud_title_text_string)",
+            "target_property_name": "#visible"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -2,6 +2,7 @@
 import { prova, uguale } from "./prove.js";
 import { BUNKER, CORTILE, PARTENZA, PORTONE_BUNKER, SPIEGAZIONI, STANZE, aPezzi, origineBunker, postiStanza, stanzaIn } from "./bunker_dati.js";
 import { GRADI, KIT, POTENZIA, RICETTE, esitoMigliora, mancanti, mancantiAnimali, produzione, rastrelliera, siInceppa, tanicheVersabili } from "./gradi.js";
+import { MAPPA, casella, freccia, sulBordo, testoMappa, tipoCasella } from "./minimappa_dati.js";
 import { asseDaSguardo, eMondoNuovo, ePorticina, ordineFile, origineDa, partiPortone } from "./dati.js";
 
 prova("mondo_nuovo", () => {
@@ -64,4 +65,16 @@ prova("kit_animali_migliora", () => {
   uguale(esitoMigliora(1, { rottami: 8, crediti_aurora: 6 }, costo), { ok: true, nuovo: 2 }, "Migliora paga e sale");
   uguale(esitoMigliora(1, { rottami: 8 }, costo).manca, { crediti_aurora: 6 }, "Migliora senza materiali");
   uguale(esitoMigliora(2, { rottami: 99, crediti_aurora: 99 }, costo).perche, "massimo", "già al massimo");
+});
+prova("minimappa", () => {
+  uguale([0, -90, 90, 180, -180, -45, 135].map(freccia), [4, 2, 6, 0, 0, 3, 7], "freccia: sud, est, ovest, nord, nord, sud-est, nord-ovest");
+  const g = { x: 3, z: 3 }; // casella (0,0) del mondo
+  uguale(casella(g, { x: 9, z: -3 }), { c: 8, r: 6 }, "una casella a est e una a nord");
+  uguale(casella(g, { x: 3 + 6 * 8, z: 3 }), null, "fuori dalla mappa");
+  uguale(sulBordo(g, { x: 3 + 6 * 100, z: 3 }), { c: 14, r: 7 }, "obiettivo lontano a est: bordo destro");
+  uguale(sulBordo(g, { x: 3 - 6 * 50, z: 3 - 6 * 50 }), { c: 0, r: 0 }, "a nord-ovest: angolo in alto a sinistra");
+  uguale(["minecraft:gravel", "minecraft:water", "minecraft:light_gray_concrete", "minecraft:grass_block", undefined].map(tipoCasella), ["strada", "acqua", "costruzione", "terreno", "ignoto"], "tipi di casella");
+  const t = testoMappa(g, 0, () => "terreno", [], { nome: "Ruba la benzina", x: 403, z: 3 });
+  const righe = t.split("\n");
+  uguale([righe.length, [...righe[0]].length, righe[7][7], righe[7][14], righe[15]], [MAPPA.lato + 1, MAPPA.lato, "", "", "§fObiettivo: Ruba la benzina §7(400 m)"], "testo della minimappa");
 });
