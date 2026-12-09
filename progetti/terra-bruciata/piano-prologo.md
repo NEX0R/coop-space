@@ -68,7 +68,7 @@ Lo stato dei passi si scrive qui sotto, nei passi stessi ("**Fatto gg/mm**: …"
 
 ## Passi (commit e push a ogni passo con `npm run verify` a 0 errori e 0 avvisi)
 
-0. **Prerequisito mod separate** (regola 3). Se la #70 è fusa: `git merge origin/main` e avanti. Se no, chiedi a Nexor (AskUserQuestion): (a, consigliato) provare e approvare prima la #70, che è completa; (b) estrarre l'infrastruttura delle mod separate in una pull request piccola a parte da `main` (non tocca `addon/`: la approva Claude a build verde), poi avanti qui.
+0. **Prerequisito mod separate** (regola 3). Se la #70 è fusa: `git merge origin/main` e avanti. Se no, chiedi a Nexor (AskUserQuestion): (a, consigliato) provare e approvare prima la #70, che è completa; (b) estrarre l'infrastruttura delle mod separate in una pull request piccola a parte da `main` (non tocca `addon/`: la approva Claude a build verde), poi avanti qui. **Scelta di Nexor 09/12: (a)**, prima la #70. Sistemata la sua build (verify leggeva il JSON del validatore da un tubo, che su Linux si fermava a 64 KB: ora da un file). Si riprende da qui con `git merge origin/main` appena la #70 è fusa.
 1. **Pacchetti vuoti, mondo nuovo, patina** (regole 1, 2, 4, 5). Controllo: `npm run package` crea `terra-bruciata.mcaddon` e il suo mondo; `coop-space.mcaddon` non contiene Terra Bruciata. **PUNTO DI STOP**: `npm run prova-mc` per Nexor (e il mondo di prova per Lepsy dal sito): i colori vanno bene?
 2. **Portone** (regole 8-10), provato su una piattaforma davanti al punto di partenza. Prova da giocatore. **PUNTO DI STOP**: Nexor e Lepsy aprono porticina e portone (sensazione e grafica).
 3. **Bunker** (regole 11-13, 22, cartello dei crediti), punto di rinascita, golem infermiere.
