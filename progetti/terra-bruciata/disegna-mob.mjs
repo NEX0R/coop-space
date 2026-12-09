@@ -59,7 +59,8 @@ function disegnaMob({ nome, cubi, ossa, limiti, geometrie, larghezza = 128 }) {
   png(join(rp, `textures/entity/${nome}.png`), LARGO, ALTO, (x, y) => {
     const t = faccia(x, y);
     if (!t) return [0, 0, 0, 0];
-    return [...t.c[4](x, y, t.f, t.lx, t.ly, t.a ?? 0), 255];
+    const c = t.c[4](x, y, t.f, t.lx, t.ly, t.a ?? 0);
+    return c.length === 4 ? c : [...c, 255]; // un pittore può dare anche la trasparenza
   });
 
   const modelli = geometrie.map(({ id, radice, rotazioni = {} }) => {
@@ -139,7 +140,8 @@ disegnaMob({
 
 // ---------------------------------------------------------------------------------------------
 // Pick-up malandato (regola 25): 2 blocchi di larghezza, 3 di lunghezza; il davanti è verso -z.
-// Vernice rossa sbiadita con la ruggine, cabina con i vetri scuri, cassone aperto, ruote nere.
+// Vernice rossa sbiadita con la ruggine, cabina con i vetri rotti (trasparenti, con qualche scheggia
+// sul bordo: così da fuori si vede chi guida; corretto il 10/12), cassone aperto, ruote nere.
 // ---------------------------------------------------------------------------------------------
 const VERNICE = [[118, 50, 38], [140, 66, 48]];
 const RUGGINE = [[96, 58, 30], [128, 80, 40]];
@@ -149,7 +151,10 @@ const carrozzeria = (x, y, f, lx, ly, a) => (f !== "sopra" && f !== "sotto" && l
 const cofano = (x, y, f, lx, ly) => (f === "fronte" && ly === 1 && (lx === 3 || lx === 4 || lx === 23 || lx === 24) ? [236, 224, 170] : vernice(x, y));
 const cabina = (x, y, f, lx, ly, a) => {
   const largo = f === "fronte" || f === "retro" ? 28 : 14;
-  if (f !== "sopra" && f !== "sotto" && ly >= 1 && ly <= 6 && lx >= 2 && lx < largo - 2) return mix(...VETRO, hash(x, y, 45) * 0.6 + ((lx + ly) % 7 === 0 ? 0.4 : 0));
+  if (f !== "sopra" && f !== "sotto" && ly >= 1 && ly <= 6 && lx >= 2 && lx < largo - 2) {
+    const bordo = ly === 1 || ly === 6 || lx === 2 || lx === largo - 3;
+    return bordo && hash(x, y, 45) > 0.45 ? [...mix(...VETRO, hash(x, y, 48)), 255] : [0, 0, 0, 0];
+  }
   return vernice(x, y);
 };
 const metallo = (x, y) => mix([88, 88, 84], [118, 116, 110], hash(x, y, 46));
@@ -180,22 +185,22 @@ disegnaMob({
 });
 
 // ---------------------------------------------------------------------------------------------
-// Zombie di Terra Bruciata (regola 26): il modello dello zombie di Minecraft (geometry.zombie, 64x64),
+// Zombie di Terra Bruciata (regola 26): il modello dello zombie di Minecraft (geometry.zombie.v1.8, 64x32),
 // con le nostre texture marroni: pelle grigio-terra, vestiti strappati color fango. Il corridore è più
 // magro e scuro, con gli occhi gialli.
 // ---------------------------------------------------------------------------------------------
 function zombie(nome, pelle, vestiti, occhi) {
-  // Zone della texture 64x64 dello zombie (UV a scatola): testa 0,0 (8x8x8), corpo 16,16 (8x12x4),
-  // braccio destro 40,16 (4x12x4), gamba destra 0,16 (4x12x4), braccio sinistro 32,48, gamba sinistra 16,48.
+  // Zone della texture dello zombie (UV a scatola). Il modello geometry.zombie.v1.8 vuole una texture
+  // 64x32 (corretto il 10/12: con 64x64 il gioco la schiacciava a metà e le skin sembravano rotte):
+  // testa 0,0 (8x8x8), cappello 32,0 (vuoto), corpo 16,16 (8x12x4), braccio 40,16 e gamba 0,16
+  // (4x12x4); braccio e gamba sinistri usano le stesse zone dei destri, specchiate.
   const zone = [
     { u: 0, v: 0, l: 8, a: 8, p: 8, tipo: "testa" },
     { u: 16, v: 16, l: 8, a: 12, p: 4, tipo: "corpo" },
     { u: 40, v: 16, l: 4, a: 12, p: 4, tipo: "braccio" },
-    { u: 32, v: 48, l: 4, a: 12, p: 4, tipo: "braccio" },
     { u: 0, v: 16, l: 4, a: 12, p: 4, tipo: "gamba" },
-    { u: 16, v: 48, l: 4, a: 12, p: 4, tipo: "gamba" },
   ];
-  png(join(rp, `textures/entity/${nome}.png`), 64, 64, (x, y) => {
+  png(join(rp, `textures/entity/${nome}.png`), 64, 32, (x, y) => {
     for (const z of zone) {
       if (x < z.u || y < z.v || x >= z.u + 2 * (z.p + z.l) || y >= z.v + z.p + z.a) continue;
       const dx = x - z.u, dy = y - z.v;
@@ -215,7 +220,7 @@ function zombie(nome, pelle, vestiti, occhi) {
     }
     return [0, 0, 0, 0];
   });
-  console.log(`${nome}: texture 64x64.`);
+  console.log(`${nome}: texture 64x32.`);
 }
 zombie("zombie_lento", [[104, 104, 82], [124, 120, 94]], [[92, 66, 42], [112, 82, 52]], [176, 30, 24]);
 zombie("zombie_corridore", [[86, 80, 64], [104, 96, 76]], [[60, 44, 30], [78, 58, 38]], [236, 200, 40]);
