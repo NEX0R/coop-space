@@ -141,7 +141,8 @@ prova("discarica", async () => {
     if (tra(40, 50).some((m, i) => !vicino(m.location, posti[i], 0.6))) throw new Error("con il giocatore a 13 blocchi i Mutati del primo gruppo dovevano dormire (fermi), invece si sono mossi");
     // Avvicinandosi si svegliano e attaccano.
     giocatore.teleport({ x: 0.5, y: FONDO + 1, z: 37.5 }, { dimension: dim });
-    if (!(await aspettaFinche(() => tra(30, 50).some((m) => vicino(m.location, giocatore.location, 3)), 200))) throw new Error(`a 7 blocchi i Mutati dovevano svegliarsi e venire addosso; sono a ${tra(30, 60).map((m) => testo(m.location)).join(" / ")}`);
+    // 400 tick: sul server della build (più lento) trovare la strada può chiedere più di 10 secondi.
+    if (!(await aspettaFinche(() => tra(30, 50).some((m) => vicino(m.location, giocatore.location, 3)), 400))) throw new Error(`a 7 blocchi i Mutati dovevano svegliarsi e venire addosso; sono a ${tra(30, 60).map((m) => `${testo(m.location)} (${m.getDynamicProperty("coop:ev_sveglio") === true ? "svegli" : "addormentati"})`).join(" / ")}; giocatore a ${testo(giocatore.location)}`);
     for (const m of tra(20, 60)) m.kill();
     if (!(await aspettaFinche(() => tra(20, 60).length === 0, 60))) throw new Error(`i Mutati uccisi non sono spariti (${tra(20, 60).length})`);
     // Si muore: i Mutati uccisi restano morti, gli altri restano quelli (nessuno in più, nessuno in meno).
