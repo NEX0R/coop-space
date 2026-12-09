@@ -1,0 +1,26 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "coop:golem_infermiere",
+      "materials": { "default": "entity_alphatest" },
+      "textures": { "default": "textures/entity/golem_infermiere" },
+      "geometry": { "default": "geometry.coop.golem_infermiere" },
+      "animations": {
+        "look_at_target_default": "animation.humanoid.look_at_target.default",
+        "move": "animation.humanoid.move",
+        "bob": "animation.humanoid.bob",
+        "look_at_target_controller": "controller.animation.humanoid.look_at_target",
+        "move_controller": "controller.animation.humanoid.move",
+        "bob_controller": "controller.animation.humanoid.bob"
+      },
+      "scripts": {
+        "initialize": ["v.gliding_speed_value = 1.0;"],
+        "pre_animation": ["v.tcos0 = (Math.cos(q.modified_distance_moved * 38.17) * q.modified_move_speed / v.gliding_speed_value) * 57.3;"],
+        "animate": ["look_at_target_controller", "move_controller", "bob_controller"]
+      },
+      "render_controllers": ["controller.render.default"],
+      "spawn_egg": { "base_color": "#B86A46", "overlay_color": "#C81E22" }
+    }
+  }
+}

@@ -3,3 +3,6 @@ pack.name=Terra Bruciata - grafica
 pack.description=Si attiva da sola con Terra Bruciata.
 tile.coop:portone.name=Portone del bunker
 item.coop:portone_bunker.name=Portone del bunker
+tile.coop:pannello.name=Pannello del bunker
+entity.coop:golem_infermiere.name=Infermiere golem di rame
+item.spawn_egg.entity.coop:golem_infermiere.name=Infermiere golem di rame

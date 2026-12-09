@@ -5,6 +5,8 @@ import { system, world } from "@minecraft/server";
 import { eMondoNuovo } from "./dati.js";
 import "./prove_regole.js";
 import "./portone.js";
+import "./bunker.js";
+import "./pannello.js";
 
 // Sostituito da npm run package con la versione del pacchetto.
 const VERSIONE = "__VERSIONE_COOP__";

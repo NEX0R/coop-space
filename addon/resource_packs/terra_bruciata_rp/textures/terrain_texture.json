@@ -66,6 +66,9 @@
     },
     "coop_portone_c4_r3": {
       "textures": "textures/blocks/portone/c4_r3"
+    },
+    "coop_pannello": {
+      "textures": "textures/blocks/pannello"
     }
   }
 }

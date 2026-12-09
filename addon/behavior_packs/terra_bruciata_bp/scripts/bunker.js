@@ -1,0 +1,191 @@
+// Terra Bruciata, regole 4, 11, 13, 22: il bunker costruito dal codice, i giocatori che compaiono dentro,
+// la riga della prima volta in una stanza, l'infermiere golem che cura. La pianta è in bunker_dati.js.
+import { BlockPermutation, BlockVolume, system, world } from "@minecraft/server";
+import { aPezzi, BLOCCHI, CARTELLO_CREDITI, ESTRATTORE, PARTENZA, PORTONE_BUNKER, SPIEGAZIONI, STANZE, origineBunker, pezziBunker, postiStanza, stanza, stanzaIn } from "./bunker_dati.js";
+import { piazzaPortone } from "./portone.js";
+import { conCoopSpace, prova, uguale } from "./prove.js";
+
+const PROP = "coop:tb_bunker"; // origine del bunker nel mondo, in JSON
+const GOLEM = "coop:golem_infermiere";
+let costruzione = null; // promessa della costruzione in corso
+
+export function origineSalvata() {
+  const v = world.getDynamicProperty(PROP);
+  return typeof v === "string" ? JSON.parse(v) : undefined;
+}
+export const aMondo = (o, p) => ({ x: o.x + p.x, y: o.y + p.y, z: o.z + p.z });
+export const aLocale = (o, p) => ({ x: Math.floor(p.x) - o.x, y: Math.floor(p.y) - o.y, z: Math.floor(p.z) - o.z });
+
+// Grado di una stanza (regola 14): proprietà del mondo, condivisa. Le regole dei gradi sono in gradi.js.
+export const grado = (id) => world.getDynamicProperty(`coop:tb_grado_${id}`) ?? 1;
+
+// Quale stanza del bunker contiene il giocatore (o un punto)?
+export function stanzaDi(pos) {
+  const o = origineSalvata();
+  if (!o) return undefined;
+  const l = aLocale(o, pos);
+  return stanzaIn(l.x, l.y, l.z);
+}
+
+function cartello(dim, pos, verso, testo) {
+  const b = dim.getBlock(pos);
+  if (!b) return;
+  b.setPermutation(BlockPermutation.resolve("minecraft:wall_sign", { facing_direction: verso }));
+  const s = b.getComponent("minecraft:sign");
+  s?.setText(testo);
+  s?.setWaxed(true);
+}
+
+function* lavoroBunker(dim, o) {
+  for (const r of pezziBunker())
+    for (const q of aPezzi(r)) {
+      const da = aMondo(o, { x: q.da[0], y: q.da[1], z: q.da[2] });
+      const a = aMondo(o, { x: q.a[0], y: q.a[1], z: q.a[2] });
+      dim.fillBlocks(new BlockVolume(da, a), q.blocco);
+      yield;
+    }
+  piazzaPortone(dim, aMondo(o, PORTONE_BUNKER), PORTONE_BUNKER.asse, true);
+  for (const s of STANZE) {
+    const p = postiStanza(s);
+    cartello(dim, aMondo(o, p.cartello), p.cartello.verso, s.libera ? "§lSpazio libero§r\n(per dopo)" : `§l${s.nome}`);
+    if (!s.libera) dim.getBlock(aMondo(o, p.pannello))?.setPermutation(BlockPermutation.resolve("coop:pannello", { "minecraft:cardinal_direction": p.pannello.verso }));
+    yield;
+  }
+  cartello(dim, aMondo(o, CARTELLO_CREDITI), CARTELLO_CREDITI.verso, CARTELLO_CREDITI.testo);
+  yield;
+}
+
+// Costruisce il bunker con l'origine `o` (angolo nord-ovest del pavimento). Tiene caricata la zona finché lavora.
+export function costruisciBunker(dim, o, salva = true) {
+  costruzione = (async () => {
+    const area = `tb_bunker_${o.x}_${o.z}`;
+    try {
+      await world.tickingAreaManager.createTickingArea(area, { dimension: dim, from: aMondo(o, { x: -14, y: -4, z: -6 }), to: aMondo(o, { x: 78, y: 22, z: 48 }) });
+    } catch (e) {
+      console.warn(`Terra Bruciata: zona del bunker non tenuta caricata (${e?.message ?? e}), provo lo stesso`);
+    }
+    await new Promise((fatto, errore) => {
+      system.runJob((function* () {
+        try {
+          yield* lavoroBunker(dim, o);
+          fatto();
+        } catch (e) {
+          errore(e);
+        }
+      })());
+    });
+    if (salva) world.setDynamicProperty(PROP, JSON.stringify(o));
+    controllaGolem(dim, o);
+    try {
+      world.tickingAreaManager.removeTickingArea(area);
+    } catch {
+      // già tolta
+    }
+  })();
+  return costruzione.finally(() => (costruzione = null));
+}
+
+// Regola 4: chi entra per la prima volta compare nell'Accesso, con il punto di rinascita lì.
+function accogli(player) {
+  const o = origineSalvata();
+  if (!o) return;
+  const dim = world.getDimension("overworld");
+  const pos = aMondo(o, PARTENZA);
+  player.teleport(pos, { dimension: dim, rotation: { x: 0, y: 180 } });
+  player.setSpawnPoint({ dimension: dim, ...pos });
+  player.setDynamicProperty("coop:tb_arrivato", true);
+}
+
+world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
+  if (!initialSpawn || player.getDynamicProperty("coop:tb_arrivato")) return;
+  if (origineSalvata()) return accogli(player);
+  if (world.getDynamicProperty("coop:tb_mondo") !== "nuovo" || costruzione) return costruzione?.then(() => accogli(player));
+  // Insieme a Coop Space (anteprima del gruppo, prima che Terra Bruciata sia una mod separata) il bunker
+  // automatico no: sul server di prova rovinerebbe le zone delle prove degli altri. C'è /scriptevent coop:tb_bunker.
+  if (conCoopSpace()) return;
+  // Mondo nuovo, primo giocatore: il bunker nasce intorno a lui.
+  const o = origineBunker(player.location);
+  player.onScreenDisplay.setTitle("§6Terra Bruciata", { subtitle: "Il bunker si sta preparando...", fadeInDuration: 10, stayDuration: 100, fadeOutDuration: 20 });
+  player.addEffect("resistance", 400, { amplifier: 255, showParticles: false });
+  costruisciBunker(world.getDimension("overworld"), o).then(() => {
+    world.setDefaultSpawnLocation(aMondo(o, PARTENZA));
+    for (const p of world.getPlayers()) if (!p.getDynamicProperty("coop:tb_arrivato")) accogli(p);
+  });
+});
+
+// Regola 30: /scriptevent coop:tb_bunker costruisce il bunker vicino a chi lo scrive (anche in un mondo vecchio).
+system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
+  if (id !== "coop:tb_bunker" || sourceEntity?.typeId !== "minecraft:player") return;
+  const o = origineBunker(sourceEntity.location);
+  sourceEntity.sendMessage("§6Costruisco il bunker qui intorno...");
+  costruisciBunker(sourceEntity.dimension, o).then(() => {
+    world.setDefaultSpawnLocation(aMondo(o, PARTENZA));
+    accogli(sourceEntity);
+    sourceEntity.sendMessage("§aBunker pronto: sei nell'Accesso.");
+  });
+});
+
+// Regola 22: l'infermiere golem. Uno solo, nell'Infermeria; se manca (o è scappato) torna.
+function controllaGolem(dim, o) {
+  const inf = postiStanza(stanza("infermeria"));
+  const centro = aMondo(o, inf.centro);
+  try {
+    if (!dim.isChunkLoaded(centro)) return;
+  } catch {
+    return;
+  }
+  const golem = dim.getEntities({ type: GOLEM, location: centro, maxDistance: 24 });
+  for (const g of golem.slice(1)) g.remove();
+  let g = golem[0];
+  if (g && stanzaDi(g.location)?.id !== "infermeria") g.teleport({ x: centro.x, y: centro.y, z: centro.z });
+  if (!g) g = dim.spawnEntity(GOLEM, centro);
+  g.nameTag = `Infermiere ${"★".repeat(grado("infermeria"))}`;
+}
+
+// Ogni secondo: la riga della prima volta in una stanza (regola 13); ogni 10 secondi l'infermiere cura.
+let secondi = 0;
+system.runInterval(() => {
+  const o = origineSalvata();
+  if (!o) return;
+  secondi++;
+  const cura = secondi % 10 === 0;
+  for (const player of world.getPlayers()) {
+    if (player.dimension.id !== "minecraft:overworld") continue;
+    const s = stanzaDi(player.location);
+    if (!s) continue;
+    const viste = String(player.getDynamicProperty("coop:tb_stanze_viste") ?? "");
+    if (SPIEGAZIONI[s.id] && !viste.split(",").includes(s.id)) {
+      player.setDynamicProperty("coop:tb_stanze_viste", viste ? `${viste},${s.id}` : s.id);
+      player.onScreenDisplay.setActionBar(`§e${SPIEGAZIONI[s.id]}`);
+    }
+    if (cura && s.id === "infermeria") {
+      const vita = player.getComponent("minecraft:health");
+      if (vita && vita.currentValue < vita.effectiveMax) vita.setCurrentValue(Math.min(vita.effectiveMax, vita.currentValue + 2 * grado("infermeria")));
+    }
+  }
+  if (secondi % 5 === 0) controllaGolem(world.getDimension("overworld"), o);
+}, 20);
+
+// Prova senza giocatori: bunker in una zona sua, controlla portone, pannelli, cartelli e infermiere.
+prova("bunker_costruito", async () => {
+  for (const b of Object.values(BLOCCHI)) BlockPermutation.resolve(b); // nomi Bedrock giusti
+  const dim = world.getDimension("overworld");
+  const o = { x: 512, y: 80, z: 512 };
+  await costruisciBunker(dim, o, false);
+  const conta = (tipo, pos) => (dim.getBlock(aMondo(o, pos))?.typeId === tipo ? 1 : 0);
+  let portone = 0;
+  for (let c = 0; c < 5; c++) for (let r = 0; r < 4; r++) portone += conta("coop:portone", { x: PORTONE_BUNKER.x + c, y: 1 + r, z: PORTONE_BUNKER.z });
+  uguale(portone, 20, "parti del portone del bunker");
+  const vere = STANZE.filter((s) => !s.libera);
+  uguale(vere.reduce((n, s) => n + conta("coop:pannello", postiStanza(s).pannello), 0), vere.length, "pannelli nelle stanze");
+  uguale(STANZE.filter((s) => s.libera).reduce((n, s) => n + conta(BLOCCHI.chiuso, { x: s.porta, y: 1, z: postiStanza(s).zMuro }), 0), 6, "spazi liberi chiusi");
+  const crediti = dim.getBlock(aMondo(o, CARTELLO_CREDITI))?.getComponent("minecraft:sign")?.getText() ?? "";
+  if (!crediti.includes("Lepsy")) throw new Error(`cartello dei crediti: "${crediti}"`);
+  uguale(dim.getBlock(aMondo(o, PARTENZA))?.typeId, "minecraft:air", "aria dove si rinasce");
+  uguale(dim.getBlock(aMondo(o, ESTRATTORE))?.typeId, "minecraft:air", "posto dell'estrattore libero");
+  const centro = aMondo(o, postiStanza(stanza("infermeria")).centro);
+  const golem = dim.getEntities({ type: GOLEM, location: centro, maxDistance: 8 });
+  uguale(golem.length, 1, "infermiere nell'infermeria");
+  golem.forEach((g) => g.remove());
+  return `portone 20, ${vere.length} pannelli, 6 spazi liberi, crediti, infermiere`;
+});

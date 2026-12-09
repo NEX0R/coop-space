@@ -13,7 +13,7 @@ export function uguale(trovato, atteso, cosa) {
 
 // Se c'è anche Coop Space (anteprima del gruppo, prima che Terra Bruciata sia una mod separata) la riga
 // "COOP-TEST FINE" la scrive lui: qui no, se no prova-server smetterebbe di leggere troppo presto.
-function conCoopSpace() {
+export function conCoopSpace() {
   try {
     new ItemStack("coop:blocco_ottone");
     return true;
