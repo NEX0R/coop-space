@@ -5,8 +5,10 @@ export const MAX_BARILI = 6; // nel cassone del pick-up
 export const LITRI_BARILE = 100; // nel serbatoio del bunker
 export const TANICHE_PER_BARILE = LITRI_BARILE / LITRI_TANICA; // per la missione 1: 1 barile = 5 taniche
 
-// Caricare un barile sul pick-up: quanti ce ne sono dopo (mai più di 6), e se è entrato.
-export const caricaBarile = (n) => (n < MAX_BARILI ? { n: n + 1, ok: true } : { n, ok: false });
+// Caricare un barile sul pick-up: quanti ce ne sono dopo (mai più di 6, o di 2 con il superstite nel cassone:
+// regola 57), e se è entrato.
+export const maxBarili = (conSuperstite) => (conSuperstite ? 2 : MAX_BARILI);
+export const caricaBarile = (n, conSuperstite = false) => (n < maxBarili(conSuperstite) ? { n: n + 1, ok: true } : { n, ok: false });
 // Scaricare i barili nel serbatoio: entrano solo quelli che ci stanno interi (100 litri l'uno).
 export function scaricaBarili(n, litri, capienza) {
   const k = Math.max(0, Math.min(n, Math.floor((capienza - litri) / LITRI_BARILE)));

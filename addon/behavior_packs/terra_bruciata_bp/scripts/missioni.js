@@ -11,6 +11,7 @@ import { testoCosto } from "./gradi.js";
 import { MISSIONI, ULTIMA, premioDi, missioneFinita, passiMissione, prossimaMissione, righeTabella, titoloTabella } from "./missioni_dati.js";
 import { prova, uguale, zonaDiProva } from "./prove.js";
 import { progettiImparati } from "./guerra.js";
+import { campo, statoCampo } from "./campo.js";
 
 const TABELLA = "coop_tb_missione";
 const numero = (k) => world.getDynamicProperty(k) ?? 0;
@@ -56,6 +57,8 @@ export function statoMissioni() {
     paraurtiMontato: world.getDynamicProperty("coop:tb_montato_paraurti") === true || pickup.some((e) => e.getProperty("coop:paraurti") === true),
     zombieInvestiti: numero("coop:tb_zombie_investiti"),
     spuntoniImparati: !!progettiImparati().spuntoni,
+    // Missione "Recluta il superstite" (regola 58).
+    ...statoCampo(),
   };
 }
 
@@ -68,6 +71,7 @@ function obiettivoDi(n, passi) {
   else if (n === 2) dove = o ? aMondo(o, ESTRATTORE) : undefined;
   else if (n === 4) dove = passi[0]?.fatto ? bunker : grado("estrattore") >= 3 && o ? aMondo(o, ESTRATTORE) : s; // il barile: insediamento o estrattore
   else if (n === 5 && !passi[0]?.fatto) dove = s; // il Progetto: paraurti è nel deposito dell'insediamento
+  else if (n === 7) dove = passi[2]?.fatto ? bunker : campo(); // prima il campo dei predoni, poi il bunker
   else if (n !== ULTIMA) dove = bunker;
   return dove ? { nome: MISSIONI[n], x: Math.floor(dove.x), z: Math.floor(dove.z) } : { nome: MISSIONI[n] };
 }
@@ -150,7 +154,7 @@ system.afterEvents.scriptEventReceive.subscribe(({ id, message, sourceEntity }) 
 });
 
 // Prova sul server (regola 52): taniche nel cassone di un pick-up → passo "Prendi le taniche" spuntato; 3 taniche
-// versate → missione 2. Le proprietà del mondo tornano com'erano.
+// versate → missione 2 (Recluta il superstite). Le proprietà del mondo tornano com'erano.
 prova("missioni", async () => {
   const dim = world.getDimension("overworld");
   const chiavi = ["coop:tb_missione", "coop:tb_passi", "coop:tb_taniche_prese", "coop:tb_taniche_versate", "coop:tb_obiettivo"];
@@ -168,8 +172,8 @@ prova("missioni", async () => {
     uguale([r.n, r.passi.map((p) => p.fatto)], [1, [true, true, false]], "missione 1: insediamento e taniche spuntati, manca versarle");
     uguale(world.scoreboard.getObjective(TABELLA)?.getParticipants().length, 4, "la tabella ha 3 passi e il premio");
     r = aggiornaMissioni({ ...stato, insediamento: false, tanichePrese: 0, tanicheVersate: 3 });
-    uguale(r.n, 2, "3 taniche versate: missione 2 (i passi spuntati restano spuntati)");
-    uguale(world.scoreboard.getObjective(TABELLA)?.displayName, "§6Missione 2: Ripara l'estrattore", "titolo della tabella");
+    uguale(r.n, 7, "3 taniche versate: missione 2, il superstite (i passi spuntati restano spuntati)");
+    uguale(world.scoreboard.getObjective(TABELLA)?.displayName, "§6Missione 2: Recluta il superstite", "titolo della tabella");
     return `missione 1 → 2, tabella: ${world.scoreboard.getObjective(TABELLA)?.getParticipants().length} righe`;
   } finally {
     if (e.isValid) e.remove();

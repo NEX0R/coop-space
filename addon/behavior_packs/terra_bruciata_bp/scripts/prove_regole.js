@@ -10,6 +10,8 @@ import { asseDaSguardo, eMondoNuovo, ePorticina, ordineFile, origineDa, partiPor
 import { TANICHE_PER_BARILE, bariliProdotti, caricaBarile, dovePosare, scaricaBarili } from "./barili_dati.js";
 import { MONTAGGI, RUOTE, ZOMBIE_DA_INVESTIRE, dannoConParaurti, dannoUrto, esitoMonta, nellaZonaSpuntoni, perditaInvestendo, premioGuerra } from "./guerra_dati.js";
 import { cassaLontana } from "./luoghi_dati.js";
+import { DISTANZA_CAMPO, PORTA_GABBIA, POSTI_PREDONI, GABBIA, TENDE, FALO, RAGGIO_CAMPO, pezziCampo, postoCampo, predoniFiniti, predoniPerGiocatori, puoSalireNelCassone } from "./campo_dati.js";
+import { maxBarili } from "./barili_dati.js";
 import { MISSIONI, ORDINE_MISSIONI, PREMI, premioDi, missioneFinita, passiMissione, prossimaMissione, righeTabella, titoloTabella } from "./missioni_dati.js";
 
 prova("mondo_nuovo", () => {
@@ -156,8 +158,8 @@ prova("luoghi_regole", () => {
   uguale(fatti(3, { gradoPickup: 2 }), [false, true], "missione 3: i passi non sono in fila");
   uguale(fatti(3, { stanzeGrado2: 5 }), [true, false], "3 stanze al grado 2");
   uguale([missioneFinita(1, passiMissione(1, { ...st0, tanicheVersate: 3 })), missioneFinita(6, [{ fatto: true }])], [true, false], "missione finita; Esplora non finisce mai");
-  uguale(ORDINE_MISSIONI.map(prossimaMissione), [2, 3, 4, 5, 6, 6], "ordine delle missioni");
-  uguale(Object.keys(PREMI).map(Number), [1, 2, 3, 4, 5], "un premio per le missioni 1-5");
+  uguale(ORDINE_MISSIONI.map(prossimaMissione), [7, 2, 3, 4, 5, 6, 6], "ordine delle missioni (il superstite è la seconda)");
+  uguale(Object.keys(PREMI).map(Number), [1, 2, 3, 4, 5, 7], "un premio per ogni missione tranne Esplora");
   uguale(fatti(4, { barileCaricato: true, litri: 250 }), [true, true, false, false], "missione 4: caricato vuol dire anche preso");
   uguale(fatti(4, { barilePreso: true, barileCaricato: true, gradoGarage: 2, litri: 400 }), [true, true, true, true], "missione 4 finita a 400 litri");
   uguale(passiMissione(4, { ...st0, litri: 120 })[3].conto, [120, 400], "il conto dei litri");
@@ -169,7 +171,7 @@ prova("luoghi_regole", () => {
   uguale([bariliProdotti(undefined, 7, 3), bariliProdotti(4, 6, 3), bariliProdotti(4, 6, 2)], [{ barili: 0, ultimoGiorno: 7 }, { barili: 2, ultimoGiorno: 6 }, { barili: 0, ultimoGiorno: 6 }], "estrattore: 1 barile al giorno dal grado 3");
   uguale([GRADI.estrattore.effetti[1].includes("Barile"), GRADI.estrattore.effetti[2].includes("1 Barile di petrolio")], [false, true], "testo dell'estrattore al grado 3");
   uguale(righeTabella(1, passiMissione(1, { ...st0, insediamento: true, tanichePrese: 2 }), "6 Rottami"), ["§a✔ Raggiungi l'insediamento", "§f- Prendi le taniche 2/3", "§f- Versale nel serbatoio o nel pick-up 0/3", "§7Premio: 6 Rottami"], "righe della tabella");
-  uguale([titoloTabella(3), titoloTabella(6)], ["§6Missione 3: Rimetti in piedi il bunker", "§6Esplora"], "titoli della tabella");
+  uguale([titoloTabella(3), titoloTabella(6), titoloTabella(7)], ["§6Missione 4: Rimetti in piedi il bunker", "§6Esplora", "§6Missione 2: Recluta il superstite"], "titoli della tabella");
 });
 
 // Regole 33-37 (10/12): guida dallo script, gradi del pick-up, investire.
@@ -233,8 +235,38 @@ prova("guerra_regole", () => {
   uguale(passiMissione(5, { progettoParaurti: true, paraurtiMontato: true, zombieInvestiti: 4 })[2].conto, [4, ZOMBIE_DA_INVESTIRE], "zombie investiti 4/10");
   uguale(missioneFinita(5, passiMissione(5, { progettoParaurti: true, paraurtiMontato: true, zombieInvestiti: 12 })), true, "10 zombie: missione finita");
   uguale([premioDi(5, {}), premioDi(5, { spuntoniImparati: true }), premioGuerra(false)], [{ progetto_spuntoni: 1 }, { rottami: 8, pezzi_ricambio: 4 }, { progetto_spuntoni: 1 }], "premio: il progetto, o il costo se già imparato");
-  uguale(titoloTabella(5), "§6Missione 5: Pick-up da guerra", "titolo della missione 5");
+  uguale(titoloTabella(5), "§6Missione 6: Pick-up da guerra", "titolo della missione 5 (sesta)");
   // La baracca più lontana dall'entrata a sud è a nord.
   const casse = [{ x: 0, z: 18, tipo: "cassa" }, { x: -14, z: -11, tipo: "cassa" }, { x: 0, z: -30, tipo: "deposito" }];
   uguale(cassaLontana(casse, "sud"), casse[1], "cassa più lontana dall'entrata (non il deposito)");
+});
+
+// Regole 53-58 (Lepsy, 10/12): campo dei predoni, superstite e missione "Recluta il superstite".
+prova("campo_regole", () => {
+  const b = { x: 100, z: 50 };
+  const c = postoCampo(b, { x: 500, z: 50 });
+  uguale(c, { x: 100, z: 50 + DISTANZA_CAMPO }, "campo a 220 blocchi, girato di 90 gradi dall'insediamento");
+  const c2 = postoCampo(b, { x: 100 + 300, z: 50 + 300 });
+  uguale(Math.abs(Math.hypot(c2.x - b.x, c2.z - b.z) - DISTANZA_CAMPO) < 1.5, true, "sempre a 220 blocchi (arrotondato al blocco)");
+  uguale(Math.abs((c2.x - b.x) * 300 + (c2.z - b.z) * 300) < 300, true, "ad angolo retto con l'insediamento");
+  uguale([predoniPerGiocatori(1), predoniPerGiocatori(3).length, predoniPerGiocatori(3).slice(5)], [["mischia", "mischia", "mischia", "tiratore", "tiratore"], 7, ["mischia", "tiratore"]], "3 di mischia + 2 tiratori, +1 per giocatore");
+  uguale(POSTI_PREDONI.length >= 8, true, "posti per 4 giocatori");
+  uguale([puoSalireNelCassone(0), puoSalireNelCassone(2), puoSalireNelCassone(3)], [true, true, false], "nel cassone con al massimo 2 barili");
+  uguale([maxBarili(false), maxBarili(true)], [6, 2], "con il superstite al massimo 2 barili");
+  uguale([predoniFiniti(4, 5), predoniFiniti(5, 5), predoniFiniti(0, 0)], [false, true, false], "predoni finiti");
+  // I pezzi: dentro il campo, la gabbia con la porta verso il falò, le tende non toccano gabbia e falò.
+  const { pezzi, casse } = pezziCampo();
+  uguale(pezzi.every((q) => [...q.da, ...q.a].every((v, i) => i % 3 === 1 || Math.abs(v) <= RAGGIO_CAMPO)), true, "tutto dentro il raggio");
+  uguale(casse.length, TENDE.length, "una cassa per tenda");
+  const dentroTenda = (x, z) => TENDE.some((t) => x >= t.x && x <= t.x + 5 && z >= t.z && z <= t.z + 4);
+  uguale([dentroTenda(FALO.x, FALO.z), dentroTenda(GABBIA.x, GABBIA.z), POSTI_PREDONI.some((p) => dentroTenda(p.x, p.z))], [false, false, false], "tende lontane da falò, gabbia e predoni");
+  uguale(PORTA_GABBIA.every((p) => p.z === GABBIA.z + GABBIA.lato - 1 && p.z < FALO.z), true, "porta della gabbia verso il falò");
+  // Missione 7.
+  const p = (s, gia) => passiMissione(7, s, gia).map((x) => x.fatto);
+  uguale(p({}), [false, false, false, false], "missione 7 all'inizio");
+  uguale(passiMissione(7, { campoRaggiunto: true, predoniMorti: 2, predoniTotali: 6 })[1].conto, [2, 6], "predoni 2/6");
+  uguale(p({ reclutato: true }), [true, true, true, false], "reclutato: i passi prima sono fatti");
+  uguale(missioneFinita(7, passiMissione(7, { superstiteNelBunker: true })), true, "portato al bunker: finita");
+  uguale(PREMI[7], { bende: 6, cibo_scatola: 2 }, "premio: 6 Bende e 2 Cibo in scatola");
+  uguale(MISSIONI[7], "Recluta il superstite", "nome della missione 7");
 });

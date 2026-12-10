@@ -18,10 +18,10 @@
         }
       },
       "coop:aspetta": {
-        "minecraft:behavior.stay_while_sitting": {
-          "priority": 1
-        },
-        "minecraft:sittable": {}
+        "minecraft:behavior.look_at_player": {
+          "priority": 7,
+          "look_distance": 12
+        }
       }
     },
     "components": {

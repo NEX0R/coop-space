@@ -5,8 +5,10 @@ import { PEZZI_PER_ESTRATTORE } from "./gradi.js";
 import { ZOMBIE_DA_INVESTIRE, premioGuerra } from "./guerra_dati.js";
 
 // Gli id restano quelli di sempre (mondi già avviati); il numero mostrato è la posizione in ORDINE_MISSIONI.
-export const MISSIONI = { 1: "Ruba la benzina", 2: "Ripara l'estrattore", 3: "Rimetti in piedi il bunker", 4: "Il pieno del bunker", 5: "Pick-up da guerra", 6: "Esplora" };
-export const ORDINE_MISSIONI = [1, 2, 3, 4, 5, 6];
+export const MISSIONI = { 1: "Ruba la benzina", 2: "Ripara l'estrattore", 3: "Rimetti in piedi il bunker", 4: "Il pieno del bunker", 5: "Pick-up da guerra", 6: "Esplora", 7: "Recluta il superstite" };
+// Regola 58 (Lepsy, 10/12): "Recluta il superstite" ha id 7 ma è la seconda. Nei mondi già oltre la missione 1
+// non si torna indietro (si va avanti da dove si è).
+export const ORDINE_MISSIONI = [1, 7, 2, 3, 4, 5, 6];
 export const ULTIMA = 6; // "Esplora": resta aperta fino alla fase 2
 export const prossimaMissione = (n) => ORDINE_MISSIONI[ORDINE_MISSIONI.indexOf(n) + 1] ?? ULTIMA;
 
@@ -19,15 +21,17 @@ export const PREMI = {
   3: { rottami: 10, pezzi_ricambio: 4 },
   4: { crediti_aurora: 2 },
   5: premioGuerra(false), // il Progetto: spuntoni (o il costo per montarli, se sono già imparati: premioDi)
+  7: { bende: 6, cibo_scatola: 2 },
 };
 export const premioDi = (n, s = {}) => (n === 5 ? premioGuerra(!!s.spuntoniImparati) : PREMI[n]);
 // Missioni dove i passi vanno in fila: un passo dopo fatto spunta anche quelli prima (se hai versato le taniche,
 // le hai anche prese).
-const IN_FILA = new Set([1, 2, 5]);
+const IN_FILA = new Set([1, 2, 5, 7]);
 
 // I passi di una missione dallo stato del mondo `s`:
 // { insediamento, tanichePrese, tanicheVersate, pezzi, estrattore, stanzeGrado2, gradoPickup,
-//   barilePreso, barileCaricato, gradoGarage, litri, progettoParaurti, paraurtiMontato, zombieInvestiti, spuntoniImparati }.
+//   barilePreso, barileCaricato, gradoGarage, litri, progettoParaurti, paraurtiMontato, zombieInvestiti, spuntoniImparati,
+//   campoRaggiunto, predoniMorti, predoniTotali, reclutato, superstiteNelBunker }.
 // `giaFatti`: i passi spuntati prima (restano spuntati anche se, per esempio, i Pezzi si spendono).
 export function passiMissione(n, s, giaFatti = []) {
   const conto = (a, b) => ({ conto: [Math.min(a ?? 0, b), b] });
@@ -60,6 +64,13 @@ export function passiMissione(n, s, giaFatti = []) {
       { testo: "Trova il Progetto: paraurti", fatto: !!s.progettoParaurti },
       { testo: "Montalo nell'Officina", fatto: !!s.paraurtiMontato },
       { testo: "Investi zombie", ...conto(s.zombieInvestiti, ZOMBIE_DA_INVESTIRE) },
+    ];
+  else if (n === 7)
+    passi = [
+      { testo: "Raggiungi il campo dei predoni", fatto: !!s.campoRaggiunto },
+      { testo: "Elimina i predoni", ...conto(s.predoniMorti, s.predoniTotali || 5) },
+      { testo: "Accetta il superstite", fatto: !!s.reclutato },
+      { testo: "Portalo al bunker", fatto: !!s.superstiteNelBunker },
     ];
   else return [{ testo: "Esplora la Terra Bruciata", fatto: false }];
   passi = passi.map((p, i) => ({ ...p, fatto: !!giaFatti[i] || (p.conto ? p.conto[0] >= p.conto[1] : p.fatto) }));

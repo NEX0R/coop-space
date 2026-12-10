@@ -166,6 +166,11 @@ const gomma = (x, y, f, lx, ly) => {
 const fustoPickup = (x, y, f, lx, ly) => (f !== "sopra" && f !== "sotto" && (ly === 1 || ly === 6) ? [64, 26, 20] : f === "fronte" && ly >= 3 && ly <= 4 && lx >= 1 && lx <= 4 ? [222, 184, 48] : mix([118, 34, 28], [150, 50, 38], hash(x, y, 49)));
 const tubo = (x, y) => mix([58, 58, 56], [84, 82, 78], hash(x, y, 50));
 const lama = (x, y) => mix([170, 172, 168], [206, 208, 204], hash(x, y, 51));
+// Regola 57: il superstite seduto nel cassone (giacca marrone, pantaloni scuri, pelle chiara, occhi blu).
+const giacca = (x, y) => mix([104, 76, 46], [124, 92, 58], hash(x, y, 60));
+const pantaloni = (x, y) => mix([52, 54, 62], [66, 68, 78], hash(x, y, 61));
+const pelleS = (x, y) => mix([196, 150, 116], [212, 166, 130], hash(x, y, 62));
+const testaS = (x, y, f, lx, ly) => (f === "fronte" && ly === 2 && (lx === 1 || lx === 3) ? [50, 80, 120] : f === "fronte" && ly === 4 && lx >= 1 && lx <= 3 ? [120, 70, 56] : f === "sopra" || (f !== "sotto" && ly === 0) ? mix([70, 46, 28], [88, 60, 36], hash(x, y, 63)) : pelleS(x, y));
 
 disegnaMob({
   nome: "pickup",
@@ -194,12 +199,21 @@ disegnaMob({
       [`spuntone_${i}`, "spuntoni", [lato < 0 ? x - 4 : x, 3, z], [4, 2, 2], lama],
       [`punta_${i}`, "spuntoni", [lato < 0 ? x - 6 : x + 4, 3.5, z + 0.5], [2, 1, 1], lama],
     ]),
+    // Regola 57: seduto in fondo al cassone, con la schiena alla sponda e lo sguardo verso la cabina
+    // (al posto dei barili 4-6: con lui a bordo se ne caricano al massimo 2).
+    ["s_busto", "superstite", [0, 9, 16], [7, 9, 4], giacca],
+    ["s_testa", "superstite", [1, 18, 15.5], [5, 5, 5], testaS],
+    ["s_braccio_d", "superstite", [-2, 11, 13], [2, 6, 3], giacca],
+    ["s_braccio_s", "superstite", [7, 11, 13], [2, 6, 3], giacca],
+    ["s_gamba_d", "superstite", [0.5, 9, 9], [3, 3, 7], pantaloni],
+    ["s_gamba_s", "superstite", [3.5, 9, 9], [3, 3, 7], pantaloni],
   ],
   ossa: {
     body: { pivot: [0, 0, 0] },
     ...Object.fromEntries([1, 2, 3, 4, 5, 6].map((i) => [`barile_${i}`, { parent: "body", pivot: [0, 0, 0] }])),
     paraurti_guerra: { parent: "body", pivot: [0, 0, 0] },
     spuntoni: { parent: "body", pivot: [0, 0, 0] },
+    superstite: { parent: "body", pivot: [0, 0, 0] },
   },
   limiti: { visible_bounds_width: 4, visible_bounds_height: 3, visible_bounds_offset: [0, 1, 0] },
   geometrie: [{ id: "geometry.coop.pickup" }],

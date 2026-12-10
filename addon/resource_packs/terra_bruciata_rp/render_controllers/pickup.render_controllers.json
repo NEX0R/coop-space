@@ -14,7 +14,8 @@
         { "barile_5": "q.property('coop:barili') >= 5" },
         { "barile_6": "q.property('coop:barili') >= 6" },
         { "paraurti_guerra": "q.property('coop:paraurti')" },
-        { "spuntoni": "q.property('coop:spuntoni')" }
+        { "spuntoni": "q.property('coop:spuntoni')" },
+        { "superstite": "q.property('coop:superstite')" }
       ]
     }
   }

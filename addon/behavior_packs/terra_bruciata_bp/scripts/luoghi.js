@@ -27,7 +27,7 @@ const segna = (k, s, v) => {
 
 // Il terreno vero in una colonna: il primo blocco solido sotto alberi, foglie e piante. undefined se non caricato.
 const NON_TERRENO = /(leaves|_log|air|tallgrass|short_grass|tall_grass|fern|flower|bush|vine|snow_layer|sapling|mushroom|poppy|dandelion|tulip|orchid|allium|bluet|daisy|lily|rose|peony|lilac|sunflower)/;
-function terreno(dim, x, z) {
+export function terreno(dim, x, z) {
   let b;
   try {
     if (!dim.isChunkLoaded({ x, y: 0, z })) return undefined;
@@ -38,7 +38,7 @@ function terreno(dim, x, z) {
   for (let k = 0; b && k < 40 && NON_TERRENO.test(b.typeId); k++) b = b.below();
   return b;
 }
-function riempiCasse(dim, cassa, roba) {
+export function riempiCasse(dim, cassa, roba) {
   const c = dim.getBlock(cassa)?.getComponent("minecraft:inventory")?.container;
   if (!c) return;
   for (const r of roba)

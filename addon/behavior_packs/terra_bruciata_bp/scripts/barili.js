@@ -7,7 +7,7 @@ import { CASSA_ESTRATTORE } from "./bunker_dati.js";
 import { aMondo, grado, origineSalvata, stanzaDi } from "./bunker.js";
 import { estrattoreRiparato, litri } from "./pannello.js";
 import { capienza } from "./gradi.js";
-import { MAX_BARILI, POSTI_BARILI_ESTRATTORE, TANICHE_PER_BARILE, bariliProdotti, caricaBarile, dovePosare, scaricaBarili } from "./barili_dati.js";
+import { MAX_BARILI, POSTI_BARILI_ESTRATTORE, TANICHE_PER_BARILE, bariliProdotti, caricaBarile, dovePosare, maxBarili, scaricaBarili } from "./barili_dati.js";
 import { prova, uguale, zonaDiProva } from "./prove.js";
 
 export const BLOCCO_BARILE = "coop:barile_petrolio";
@@ -54,13 +54,14 @@ export function prendiBarile(player, block) {
 
 // Toccare il pick-up con il barile in mano: si carica nel cassone (massimo 6).
 export function caricaSulPickup(player, pickup) {
-  const c = caricaBarile(bariliSul(pickup));
-  if (!c.ok) return avvisa(player, `§cIl cassone è pieno: ${MAX_BARILI} barili.`);
+  const conSuperstite = pickup.getProperty("coop:superstite") === true;
+  const c = caricaBarile(bariliSul(pickup), conSuperstite);
+  if (!c.ok) return avvisa(player, conSuperstite ? `§cCon il superstite nel cassone c'è posto per ${maxBarili(true)} barili.` : `§cIl cassone è pieno: ${MAX_BARILI} barili.`);
   if (!togliBarile(player)) return;
   pickup.setProperty("coop:barili", c.n);
   world.setDynamicProperty("coop:tb_barile_caricato", true);
   player.dimension.playSound("random.anvil_land", pickup.location, { volume: 0.4, pitch: 1.4 });
-  avvisa(player, `§aBarile caricato: ${c.n}/${MAX_BARILI} nel cassone.`);
+  avvisa(player, `§aBarile caricato: ${c.n}/${maxBarili(conSuperstite)} nel cassone.`);
 }
 
 // Il serbatoio, con il pick-up nel garage: scarica i barili del cassone. true se ne ha scaricato almeno uno.
