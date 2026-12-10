@@ -146,7 +146,38 @@ export function puntiStrada(da, a) {
   }
   return pezzi;
 }
-// Il blocco della strada in un punto: ghiaia, terra battuta, qualche buca.
-export const bloccoStrada = (caso) => (caso < 0.06 ? "buca" : caso < 0.55 ? "minecraft:gravel" : caso < 0.85 ? "minecraft:coarse_dirt" : "minecraft:grass_path");
+// Il blocco della strada in un punto (regola 64, più leggibile): ghiaia e sentiero, un po' di terra grossa,
+// rare buche (ghiaia un blocco più in basso, mai un buco nel vuoto).
+export const bloccoStrada = (caso) => (caso < 0.04 ? "buca" : caso < 0.6 ? "minecraft:gravel" : caso < 0.89 ? "minecraft:grass_path" : "minecraft:coarse_dirt");
+
+// Regola 64: il piano della strada. `fondo[i]` = altezza del fondo nel punto i (per l'acqua: la superficie + 1).
+// Un avvallamento più stretto di 2·LARGO_PONTE punti diventa un ponte in piano (chiusura: il minimo tra il massimo
+// a sinistra e il massimo a destra). Dà l'altezza del piano per ogni punto; dove il piano è più alto del fondo c'è il ponte.
+export const LARGO_PONTE = 12;
+export function pianoStrada(fondo) {
+  return fondo.map((_, i) => {
+    let sx = -Infinity, dx = -Infinity;
+    for (let k = Math.max(0, i - LARGO_PONTE); k <= i; k++) sx = Math.max(sx, fondo[k]);
+    for (let k = i; k <= Math.min(fondo.length - 1, i + LARGO_PONTE); k++) dx = Math.max(dx, fondo[k]);
+    return Math.min(sx, dx);
+  });
+}
+// Un pilone ogni 4 punti del ponte, se il piano è almeno 2 blocchi sopra il fondo (o sull'acqua).
+export const pilone = (i, piano, fondo, acqua) => i % 4 === 0 && (acqua || piano - fondo >= 2);
+// Paletti ai lati della strada: ogni 12 punti, alternati a destra e a sinistra, a 2 blocchi dal centro.
+export const paletto = (i) => (i % 12 === 6 ? (i % 24 === 6 ? 1 : -1) : 0);
+
+// Regola 65: dove controllare che una zona non sia in acqua (il centro e 8 punti sul bordo) e dove cercare
+// un posto asciutto se lo è (il centro, poi anelli a 1, 2 e 3 volte il raggio, 8 direzioni).
+export function campioniZona(c, raggio) {
+  const p = [{ x: c.x, z: c.z }];
+  for (let k = 0; k < 8; k++) p.push({ x: Math.round(c.x + Math.cos((k * Math.PI) / 4) * raggio), z: Math.round(c.z + Math.sin((k * Math.PI) / 4) * raggio) });
+  return p;
+}
+export function candidatiPosto(c, raggio) {
+  const p = [{ x: c.x, z: c.z }];
+  for (const m of [1, 2, 3]) for (let k = 0; k < 8; k++) p.push({ x: Math.round(c.x + Math.cos((k * Math.PI) / 4) * raggio * m), z: Math.round(c.z + Math.sin((k * Math.PI) / 4) * raggio * m) });
+  return p;
+}
 
 // Le missioni: missioni_dati.js.

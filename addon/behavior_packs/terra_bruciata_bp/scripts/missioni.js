@@ -170,7 +170,8 @@ prova("missioni", async () => {
     uguale(stato.tanichePrese, 3, "le taniche nel cassone del pick-up contano come prese");
     let r = aggiornaMissioni({ ...stato, insediamento: true });
     uguale([r.n, r.passi.map((p) => p.fatto)], [1, [true, true, false]], "missione 1: insediamento e taniche spuntati, manca versarle");
-    uguale(world.scoreboard.getObjective(TABELLA)?.getParticipants().length, 4, "la tabella ha 3 passi e il premio");
+    const premio1 = premioDi(1);
+    uguale(world.scoreboard.getObjective(TABELLA)?.getParticipants().length, righeTabella(1, r.passi, premio1 ? testoCosto(premio1) : "").length, "la tabella ha una riga per pezzo di testo (i passi vanno a capo) e il premio");
     r = aggiornaMissioni({ ...stato, insediamento: false, tanichePrese: 0, tanicheVersate: 3 });
     uguale(r.n, 7, "3 taniche versate: missione 2, il superstite (i passi spuntati restano spuntati)");
     uguale(world.scoreboard.getObjective(TABELLA)?.displayName, "§6Missione 2: Recluta il superstite", "titolo della tabella");

@@ -2,7 +2,7 @@
 import { prova, uguale } from "./prove.js";
 import { BUNKER, CORTILE, PARTENZA, PIAZZALE, PIAZZOLA, PORTONE_BUNKER, RAMPA, SPIEGAZIONI, STANZE, STILI_ENTRATA, SUPERFICIE, aPezzi, mezziRampa, origineBunker, passaggioPickup, pezziBunker, postiStanza, sopraRampa, stanza, stanzaIn } from "./bunker_dati.js";
 import { GRADI, KIT, POTENZIA, RICETTE, esitoMigliora, mancanti, mancantiAnimali, produzione, rastrelliera, siInceppa, tanicheVersabili } from "./gradi.js";
-import { ANELLI, anello, bottino, entrataVerso, nelBunker, VEICOLI, bottinoAuto, sceltaAuto, postoAuto, postoInsediamento, puntiStrada, tipoZombie, zombiePerGiocatore, daRiempire, PEZZO_STRADA } from "./luoghi_dati.js";
+import { ANELLI, anello, bottino, entrataVerso, nelBunker, VEICOLI, bottinoAuto, sceltaAuto, postoAuto, postoInsediamento, puntiStrada, tipoZombie, zombiePerGiocatore, daRiempire, PEZZO_STRADA, pianoStrada, pilone, paletto, campioniZona, candidatiPosto, bloccoStrada } from "./luoghi_dati.js";
 import { GUIDA, PICKUP, avanti, benzinaMax, consumo, costoRiparaPickup, dannoInvestimento, eUrto, nellaSagoma, passoGuida, pieno, puoAndare, saluteMax, siInveste, velMaxSecondo } from "./pickup_dati.js";
 import { capienza, costoGrado, maxGrado, pianteSerra, proiettiliAlGiorno, ricettaAlGrado, rinascita, rottamiPerPezzo } from "./gradi.js";
 import { MAPPA, casella, freccia, segnalini, sulBordo, testoMappa, tipoCasella } from "./minimappa_dati.js";
@@ -178,7 +178,7 @@ prova("luoghi_regole", () => {
   uguale([TANICHE_PER_BARILE, dovePosare({ x: 1, y: 2, z: 3 }, "Up"), dovePosare({ x: 1, y: 2, z: 3 }, "West")], [5, { x: 1, y: 3, z: 3 }, { x: 0, y: 2, z: 3 }], "un barile = 5 taniche; dove si posa");
   uguale([bariliProdotti(undefined, 7, 3), bariliProdotti(4, 6, 3), bariliProdotti(4, 6, 2)], [{ barili: 0, ultimoGiorno: 7 }, { barili: 2, ultimoGiorno: 6 }, { barili: 0, ultimoGiorno: 6 }], "estrattore: 1 barile al giorno dal grado 3");
   uguale([GRADI.estrattore.effetti[1].includes("Barile"), GRADI.estrattore.effetti[2].includes("1 Barile di petrolio")], [false, true], "testo dell'estrattore al grado 3");
-  uguale(righeTabella(1, passiMissione(1, { ...st0, insediamento: true, tanichePrese: 2 }), "6 Rottami"), ["§a✔ Vai all'insediamento", "§f- Prendi le taniche 2/3", "§f- Versale nel serbatoio", "§f  o nel pick-up 0/3", "§7Premio: 6 Rottami"], "righe della tabella");
+  uguale(righeTabella(1, passiMissione(1, { ...st0, insediamento: true, tanichePrese: 2 }), "6 Rottami"), ["§a✔ Vai all'insediamento", "§f- Prendi le", "§f  taniche 2/3", "§f- Versale nel", "§f  serbatoio o nel", "§f  pick-up 0/3", "§7Premio: 6 Rottami"], "righe della tabella");
   // Regola 62: nessuna riga oltre la larghezza che il gioco mostra, in tutte le missioni e con il premio più lungo.
   for (const n of ORDINE_MISSIONI) {
     const righe = righeTabella(n, passiMissione(n, st0), "6 Bende, 2 Cibo in scatola, 12 Proiettili");
@@ -190,6 +190,16 @@ prova("luoghi_regole", () => {
 });
 
 // Regole 33-37 (10/12): guida dallo script, gradi del pick-up, investire.
+prova("strada_ponti_zone", () => {
+  // Un fosso di 5 punti (acqua o burrone) tra due rive a 70: ponte in piano a 70; una collina resta collina.
+  uguale(pianoStrada([70, 70, 64, 60, 60, 63, 70, 71]), [70, 70, 70, 70, 70, 70, 70, 71], "fosso: ponte in piano");
+  uguale(pianoStrada([60, 65, 70, 65, 60]), [60, 65, 70, 65, 60], "collina: la strada la segue");
+  uguale([pilone(4, 70, 60, false), pilone(4, 70, 69, false), pilone(4, 70, 69, true), pilone(5, 70, 60, false)], [true, false, true, false], "piloni ogni 4 punti");
+  uguale([paletto(6), paletto(18), paletto(7)], [1, -1, 0], "paletti alternati");
+  uguale([campioniZona({ x: 0, z: 0 }, 10).length, campioniZona({ x: 0, z: 0 }, 10)[1]], [9, { x: 10, z: 0 }], "9 punti per controllare l'acqua");
+  uguale([candidatiPosto({ x: 0, z: 0 }, 20).length, candidatiPosto({ x: 0, z: 0 }, 20)[9]], [25, { x: 40, z: 0 }], "posti asciutti da provare");
+  uguale([0.01, 0.3, 0.7, 0.95].map(bloccoStrada), ["buca", "minecraft:gravel", "minecraft:grass_path", "minecraft:coarse_dirt"], "fondo della strada");
+});
 prova("pickup_guida", () => {
   const vai = (st, mv, n, g = 1, acqua = false) => {
     for (let i = 0; i < n; i++) st = passoGuida(st.v, st.yaw, mv, g, acqua);

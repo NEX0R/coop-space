@@ -7,7 +7,7 @@ import { aMondo, origineSalvata } from "./bunker.js";
 import { dimenticaMappa } from "./minimappa.js";
 import {
   BARACCHE, BARILI_DEPOSITO, cassaLontana, RAGGIO_INSEDIAMENTO, TANICHE_PER_GIOCATORE, TORRE, bottino, bloccoStrada, cellaAuto, daRiempire, entrataVerso,
-  bottinoAuto, pezziInsediamento, postoAuto, sceltaAuto, postoInsediamento, puntiStrada, zombieInsediamento,
+  bottinoAuto, pezziInsediamento, postoAuto, sceltaAuto, postoInsediamento, puntiStrada, zombieInsediamento, pianoStrada, pilone, paletto, campioniZona, candidatiPosto, LARGO_PONTE,
 } from "./luoghi_dati.js";
 import { progettiImparati } from "./guerra.js";
 import { MONTAGGI } from "./guerra_dati.js";
@@ -179,6 +179,14 @@ function vicinoInsediamento(dim, o, player) {
   if (Math.hypot(s.x - player.location.x, s.z - player.location.z) > VICINO) return;
   const y = world.getDynamicProperty("coop:tb_insediamento_y");
   if (y === undefined) {
+    // Regola 65: mai in acqua. Se si sposta, la strada si rifà verso il posto nuovo.
+    const q = postoAsciutto(dim, s, RAGGIO_INSEDIAMENTO);
+    if (!q) return;
+    if (q.x !== s.x || q.z !== s.z) {
+      world.setDynamicProperty("coop:tb_insediamento", JSON.stringify({ ...s, x: q.x, z: q.z }));
+      world.setDynamicProperty("coop:tb_strada", undefined);
+      return;
+    }
     const t = terreno(dim, s.x, s.z);
     if (t) costruisciInsediamento(dim, aMondo(o, CENTRO), s, t.isLiquid ? t.location.y + 1 : t.location.y);
     return;
@@ -189,7 +197,48 @@ function vicinoInsediamento(dim, o, player) {
   }
 }
 
-// --- Regola 7: la strada rotta, dal piazzale all'entrata, a pezzi di 16 blocchi.
+// --- Regola 7 e 64: la strada rotta, dal piazzale all'entrata, a pezzi di 16 blocchi. Sopra si liberano 4 blocchi
+// (gli alberi toccati si tolgono interi: niente tronchi o foglie sospesi); fossi, burroni e acqua diventano un ponte
+// di assi in piano con i piloni fino al fondo; paletti ai lati ogni 12 blocchi.
+const ALBERO = /(_log|_wood|leaves|vine|cocoa|bee_nest|mangrove_roots|_stem|wart_block|shroomlight)$/;
+function abbattiAlbero(dim, inizio) {
+  const coda = [inizio], visti = new Set();
+  const { x: x0, y: y0, z: z0 } = inizio.location;
+  while (coda.length && visti.size < 300) {
+    const b = coda.pop();
+    const k = `${b.location.x},${b.location.y},${b.location.z}`;
+    if (visti.has(k)) continue;
+    visti.add(k);
+    b.setPermutation(BlockPermutation.resolve("minecraft:air"));
+    for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) {
+      const l = { x: b.location.x + dx, y: b.location.y + dy, z: b.location.z + dz };
+      if (Math.abs(l.x - x0) > 5 || Math.abs(l.z - z0) > 5 || l.y < y0 - 1) continue;
+      let n;
+      try {
+        n = dim.getBlock(l);
+      } catch {
+        continue;
+      }
+      if (n && ALBERO.test(n.typeId)) coda.push(n);
+    }
+  }
+}
+function liberaSopra(dim, base) {
+  for (let h = 1; h <= 4; h++) {
+    const b = base.above(h);
+    if (!b || b.isAir || b.isLiquid || b.typeId.startsWith("coop:")) continue;
+    if (ALBERO.test(b.typeId)) abbattiAlbero(dim, b);
+    else b.setPermutation(BlockPermutation.resolve("minecraft:air"));
+  }
+}
+// Il fondo di un punto: { y, acqua } (per l'acqua y è la superficie + 1); undefined se non è caricato.
+function fondoStrada(dim, p) {
+  const t = terreno(dim, p.x, p.z);
+  if (!t) return undefined;
+  const acqua = t.isLiquid || /water/.test(t.typeId);
+  return { y: acqua ? t.location.y + 1 : t.location.y, acqua, t };
+}
+const metti = (b, id) => b?.setPermutation(BlockPermutation.resolve(id));
 function strada(dim, o, player) {
   const s = insediamento();
   if (!s) return;
@@ -197,33 +246,98 @@ function strada(dim, o, player) {
   const verso = entrataVerso(s, aMondo(o, CENTRO)), R = RAGGIO_INSEDIAMENTO + 3;
   const a = { x: s.x + (verso === "est" ? R : verso === "ovest" ? -R : 0), z: s.z + (verso === "sud" ? R : verso === "nord" ? -R : 0) };
   const fatti = insieme("coop:tb_strada");
-  puntiStrada(da, a).forEach((punti, k) => {
+  const pezzi = puntiStrada(da, a), tutti = pezzi.flat();
+  const l = Math.hypot(a.x - da.x, a.z - da.z) || 1;
+  const n = { x: -(a.z - da.z) / l, z: (a.x - da.x) / l }; // di lato
+  const lato = (p, m) => ({ x: Math.round(p.x + n.x * m), z: Math.round(p.z + n.z * m) });
+  let inizio = 0;
+  pezzi.forEach((punti, k) => {
+    const i0 = inizio;
+    inizio += punti.length;
     if (fatti.has(String(k))) return;
     const m = punti[Math.floor(punti.length / 2)];
     if (Math.hypot(m.x - player.location.x, m.z - player.location.z) > 64) return;
+    // Il fondo del pezzo e di LARGO_PONTE punti prima e dopo (per decidere i ponti); tutto caricato, se no dopo.
+    const w0 = Math.max(0, i0 - LARGO_PONTE), w1 = Math.min(tutti.length - 1, i0 + punti.length - 1 + LARGO_PONTE);
     const fondi = [];
-    for (const p of punti)
-      for (let dx = -1; dx <= 1; dx++)
-        for (let dz = -1; dz <= 1; dz++) {
-          const t = terreno(dim, p.x + dx, p.z + dz);
-          if (!t) return; // un pezzo non caricato: tutto il pezzo dopo
-          fondi.push(t);
+    for (let i = w0; i <= w1; i++) {
+      const f = fondoStrada(dim, tutti[i]);
+      if (!f) return;
+      fondi.push(f);
+    }
+    const piano = pianoStrada(fondi.map((f) => f.y));
+    for (let j = 0; j < punti.length; j++) {
+      const i = i0 + j, f = fondi[i - w0], y = piano[i - w0], p = punti[j];
+      const ponte = f.acqua || y > f.y;
+      for (const c of [lato(p, -1), lato(p, 0), lato(p, 1), { x: p.x + 1, z: p.z }, { x: p.x, z: p.z + 1 }]) {
+        if (ponte) {
+          const b = dim.getBlock({ x: c.x, y, z: c.z });
+          if (!b) continue;
+          metti(b, "minecraft:spruce_planks");
+          liberaSopra(dim, b);
+          continue;
         }
-    for (const t of fondi) {
-      const b = bloccoStrada(Math.random());
-      if (t.isLiquid) t.setPermutation(BlockPermutation.resolve("minecraft:spruce_planks")); // ponticello
-      else if (b === "buca") {
-        t.below()?.setPermutation(BlockPermutation.resolve("minecraft:gravel"));
-        t.setPermutation(BlockPermutation.resolve("minecraft:air"));
-      } else {
-        t.setPermutation(BlockPermutation.resolve(b));
-        const sopra = t.above();
-        if (sopra && !sopra.isAir && !sopra.isLiquid) sopra.setPermutation(BlockPermutation.resolve("minecraft:air"));
+        const t = terreno(dim, c.x, c.z);
+        if (!t || t.isLiquid) continue;
+        const scelto = bloccoStrada(Math.random());
+        if (scelto === "buca") {
+          metti(t, "minecraft:air");
+          metti(t.below(), "minecraft:gravel");
+        } else metti(t, scelto);
+        liberaSopra(dim, t);
+      }
+      // Piloni del ponte: staccionata dai due lati, dal piano fino al fondo (anche dentro l'acqua).
+      if (ponte && pilone(i, y, f.y, f.acqua))
+        for (const c of [lato(p, -1), lato(p, 1)])
+          for (let yy = y - 1, k2 = 0; k2 < 40; yy--, k2++) {
+            const b = dim.getBlock({ x: c.x, y: yy, z: c.z });
+            if (!b || !(b.isAir || b.isLiquid || ALBERO.test(b.typeId) || /grass|fern|flower|kelp|seagrass/.test(b.typeId))) break;
+            metti(b, "minecraft:spruce_fence");
+          }
+      // Paletti ai lati (sul ponte fanno da parapetto).
+      const pl = paletto(i);
+      if (pl) {
+        const c = lato(p, 2 * pl);
+        if (ponte) metti(dim.getBlock({ x: c.x, y, z: c.z }), "minecraft:spruce_planks"), metti(dim.getBlock({ x: c.x, y: y + 1, z: c.z }), "minecraft:spruce_fence");
+        else {
+          const t = terreno(dim, c.x, c.z);
+          if (t && !t.isLiquid && t.above()?.isAir) metti(t.above(), "minecraft:spruce_fence");
+        }
       }
     }
     segna("coop:tb_strada", fatti, String(k));
     dimenticaMappa();
   });
+}
+
+// --- Regola 65: una zona (insediamento, campo) non va mai in acqua. Se il centro o il bordo sono bagnati si cerca il
+// posto asciutto più vicino (candidatiPosto). Dà il posto, oppure undefined se serve aspettare che il terreno si carichi.
+export function bagnato(dim, x, z) {
+  let b;
+  try {
+    if (!dim.isChunkLoaded({ x, y: 0, z })) return undefined;
+    b = dim.getTopmostBlock({ x, z });
+  } catch {
+    return undefined;
+  }
+  for (let k = 0; b && k < 40; k++) {
+    if (b.isLiquid || b.isWaterlogged || /water|kelp|seagrass/.test(b.typeId)) return true;
+    if (!NON_TERRENO.test(b.typeId)) return false;
+    b = b.below();
+  }
+  return false;
+}
+export function postoAsciutto(dim, c, raggio) {
+  let tuttiCaricati = true;
+  for (const q of candidatiPosto(c, raggio)) {
+    const prove = campioniZona(q, raggio).map((p) => bagnato(dim, p.x, p.z));
+    if (prove.includes(undefined)) {
+      tuttiCaricati = false;
+      continue;
+    }
+    if (!prove.includes(true)) return q;
+  }
+  return tuttiCaricati ? c : undefined; // tutto acqua intorno: resta dov'era (costruito sulla superficie)
 }
 
 // Le missioni (regole 27-29 e 46-52) sono in missioni.js.
