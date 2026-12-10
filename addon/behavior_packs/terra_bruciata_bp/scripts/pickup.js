@@ -4,7 +4,7 @@ import { EntityComponentTypes, system, world } from "@minecraft/server";
 import { POSTO_PICKUP } from "./bunker_dati.js";
 import { aMondo, grado, stanzaDi } from "./bunker.js";
 import { litri, paga } from "./pannello.js";
-import { LITRI_TANICA } from "./gradi.js";
+import { LITRI_TANICA, garageRiparaDaSolo } from "./gradi.js";
 import { prova, uguale } from "./prove.js";
 import { GUIDA, PICKUP, avanti, benzinaMax, consumo, costoRiparaPickup, dannoInvestimento, eUrto, nellaSagoma, passoGuida, pieno, puoAndare, saluteMax, siInveste } from "./pickup_dati.js";
 
@@ -149,6 +149,11 @@ system.runInterval(() => {
     const fatto = prima ? Math.hypot(pos.x - prima.pos.x, pos.z - prima.pos.z) : 0;
     const vel = fatto / 10;
     ultimo.set(e.id, { pos, vel });
+    // Garage dal grado 4: il pick-up nella sala si ripara da solo, +5 ogni 10 secondi (regola 38).
+    if (giro % 20 === 0 && garageRiparaDaSolo(grado("garage")) && stanzaDi(pos)?.id === "garage") {
+      const h = salute(e);
+      if (h && h.currentValue < saluteMax(g)) h.setCurrentValue(Math.min(saluteMax(g), h.currentValue + 5));
+    }
     const autista = e.getComponent(EntityComponentTypes.Rideable)?.getRiders()?.[0];
     if (autista && fatto > 0.05 && fatto < 30) e.setDynamicProperty("coop:benzina", consumo(benzina(e), fatto));
     if (prima && eUrto(prima.vel, vel)) ferisci(e, PICKUP.dannoUrto);

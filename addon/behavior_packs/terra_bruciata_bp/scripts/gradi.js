@@ -1,30 +1,81 @@
 // Terra Bruciata, regole 14-21: gradi delle stanze, ricette delle fabbriche, kit, pistole, serbatoio, estrattore.
 // Regole pure (senza @minecraft/server), provate da sole. I nomi degli oggetti sono senza "coop:".
 
-export const MAX_GRADO = 2; // fase 1: grado 1 e grado 2
-// Effetti dei gradi (uno per grado) e costo per salire al grado 2.
+export const MAX_GRADO = 6; // regola 37 (10/12): 6 gradi per tutto
+// Un valore per grado (1…6); fuori dai limiti vale il più vicino.
+const perGrado = (valori) => (g) => valori[Math.max(1, Math.min(valori.length, g ?? 1)) - 1];
+const G = [1, 2, 3, 4, 5, 6];
+
+// Regola 38: i valori dei gradi 1-6.
+export const rottamiPerPezzo = perGrado([3, 2, 2, 2, 1, 1]);
+export const capienza = (g) => 200 * Math.max(1, Math.min(6, g ?? 1)); // serbatoio: 200 … 1200 litri
+export const pezziRiparaPickup = perGrado([4, 2, 2, 2, 1, 1]);
+export const proiettiliAlGiorno = perGrado([0, 6, 12, 18, 24, 32]);
+export const pianteSerra = perGrado([0, 6, 10, 14, 18, 24]); // ogni 15 secondi crescono di un passo
+export const galline = perGrado([2, 3, 3, 4, 5, 6]);
+export const mucche = perGrado([1, 2, 2, 3, 3, 4]);
+export const tanicheAlGiorno = perGrado([1 / 3, 1, 2, 3, 4, 6]); // estrattore
+export const curaInfermiere = (g) => 2 * Math.max(1, Math.min(6, g ?? 1)); // punti vita ogni 10 secondi (g cuori)
+export const infermiereTogliMali = (g) => g >= 4; // veleno, fame, debolezza, lentezza
+// Accesso: cosa si ha in tasca rinascendo, e quanti secondi di Resistenza.
+export const rinascita = (g) => ({
+  bende: g >= 4 ? 4 : g >= 2 ? 2 : 0,
+  cibo_scatola: g >= 3 ? 2 : 0,
+  resistenza: g >= 6 ? 60 : g >= 5 ? 30 : 0,
+});
+export const garageRiparaDaSolo = (g) => g >= 4; // +5 salute ogni 10 secondi al pick-up nella sala
+export const officinaRiparaGratis = (g) => g >= 5;
+export const riparaFabbrica = (g) => (g >= 3 ? { rottami: 1 } : { rottami: 2 });
+export const scontoRicette = (g) => g >= 4; // un quarto in meno, arrotondato per eccesso
+export const proiettiliPerRicetta = (g) => (g >= 5 ? 12 : 6);
+// Una ricetta della fabbrica al grado g: dal 4 costa un quarto in meno (per eccesso), dal 5 i Proiettili escono 12.
+export function ricettaAlGrado(r, g) {
+  const costo = scontoRicette(g) ? Object.fromEntries(Object.entries(r.costo).map(([k, n]) => [k, Math.ceil(n * 0.75)])) : r.costo;
+  return { ...r, costo, quanti: r.id === "proiettili" ? proiettiliPerRicetta(g) : r.quanti };
+}
+
+const testoRinascita = (g) => {
+  const r = rinascita(g), cosa = [r.bende && `${r.bende} Bende`, r.cibo_scatola && `${r.cibo_scatola} Cibo in scatola`].filter(Boolean);
+  return `Si rinasce qui${cosa.length ? ` con ${cosa.join(" e ")}` : ""}${r.resistenza ? `, più Resistenza per ${r.resistenza} secondi` : ""}.`;
+};
+const testoFabbrica = (g, armi) =>
+  [
+    armi ? "Crea e ripara tubo, pistola e proiettili" : "Crea e ripara l'Armatura di fortuna",
+    g >= 2 && (armi ? "Potenzia: Tubo chiodato e Pistola revisionata" : "Potenzia: Armatura rinforzata"),
+    g >= 3 && "riparare costa 1 Rottame",
+    g >= 4 && "ricette un quarto in meno",
+    g >= 5 && armi && "12 Proiettili per ricetta",
+  ].filter(Boolean).join("; ") + ".";
+// Effetti dei gradi (uno per grado) e costo per salire al grado 2 (dal 3 in su × MOLTIPLICATORI).
 export const GRADI = {
-  accesso: { effetti: ["Si rinasce qui.", "Si rinasce con 2 Bende in tasca."], costo: { rottami: 6, crediti_aurora: 4 } },
-  garage: { effetti: ["Serbatoio da 200 litri.", "Serbatoio da 400 litri; riparare il pick-up costa la metà."], costo: { rottami: 10, pezzi_ricambio: 2 } },
-  officina: { effetti: ["3 Rottami = 1 Pezzo di ricambio.", "2 Rottami = 1 Pezzo di ricambio."], costo: { rottami: 8, crediti_aurora: 6 } },
-  armeria: { effetti: ["Il kit, una volta a testa.", "In più 6 Proiettili al giorno a testa dalla rastrelliera."], costo: { rottami: 8, crediti_aurora: 8 } },
-  fabbrica_armi: { effetti: ["Crea e ripara tubo, pistola e proiettili.", "Potenzia: Tubo chiodato e Pistola revisionata."], costo: { rottami: 12, pezzi_ricambio: 3 } },
-  fabbrica_armature: { effetti: ["Crea e ripara l'Armatura di fortuna.", "Potenzia: Armatura rinforzata."], costo: { rottami: 12, pezzi_ricambio: 3 } },
-  infermeria: { effetti: ["L'infermiere cura 1 cuore ogni 10 secondi.", "L'infermiere cura 2 cuori ogni 10 secondi."], costo: { bende: 4, pezzi_ricambio: 2, crediti_aurora: 6 } },
-  serra: { effetti: ["Le piante crescono piano.", "Le piante crescono più in fretta."], costo: { rottami: 6, crediti_aurora: 4 } },
-  animali: { effetti: ["2 galline e 1 mucca.", "3 galline e 2 mucche."], costo: { rottami: 6, cibo_scatola: 4 } },
-  estrattore: { effetti: ["1 Tanica di benzina ogni 3 giorni.", "1 Tanica di benzina ogni giorno."], costo: { rottami: 8, pezzi_ricambio: 4 } },
+  accesso: { effetti: G.map(testoRinascita), costo: { rottami: 6, crediti_aurora: 4 } },
+  garage: {
+    effetti: G.map((g) => `Serbatoio da ${capienza(g)} litri; riparare il pick-up costa ${pezziRiparaPickup(g)} Pezzi${garageRiparaDaSolo(g) ? "; il pick-up nella sala si ripara da solo" : ""}.`),
+    costo: { rottami: 10, pezzi_ricambio: 2 },
+  },
+  officina: { effetti: G.map((g) => `${rottamiPerPezzo(g)} Rottami = 1 Pezzo di ricambio${officinaRiparaGratis(g) ? "; ripara gli attrezzi gratis" : ""}.`), costo: { rottami: 8, crediti_aurora: 6 } },
+  armeria: { effetti: G.map((g) => (g === 1 ? "Il kit, una volta a testa." : `Il kit, più ${proiettiliAlGiorno(g)} Proiettili al giorno a testa dalla rastrelliera.`)), costo: { rottami: 8, crediti_aurora: 8 } },
+  fabbrica_armi: { effetti: G.map((g) => testoFabbrica(g, true)), costo: { rottami: 12, pezzi_ricambio: 3 } },
+  fabbrica_armature: { effetti: G.map((g) => testoFabbrica(g, false)), costo: { rottami: 12, pezzi_ricambio: 3 } },
+  infermeria: {
+    effetti: G.map((g) => `L'infermiere cura ${g} ${g === 1 ? "cuore" : "cuori"} ogni 10 secondi${infermiereTogliMali(g) ? " e toglie veleno, fame, debolezza e lentezza" : ""}.`),
+    costo: { bende: 4, pezzi_ricambio: 2, crediti_aurora: 6 },
+  },
+  serra: { effetti: G.map((g) => (g === 1 ? "Le piante crescono piano." : `${pianteSerra(g)} piante crescono di un passo ogni 15 secondi.`)), costo: { rottami: 6, crediti_aurora: 4 } },
+  animali: { effetti: G.map((g) => `${galline(g)} galline e ${mucche(g)} ${mucche(g) === 1 ? "mucca" : "mucche"}.`), costo: { rottami: 6, cibo_scatola: 4 } },
+  estrattore: {
+    effetti: G.map((g) => (g === 1 ? "1 Tanica di benzina ogni 3 giorni." : `${tanicheAlGiorno(g)} ${tanicheAlGiorno(g) === 1 ? "Tanica" : "Taniche"} di benzina al giorno.`)),
+    costo: { rottami: 8, pezzi_ricambio: 4 },
+  },
 };
 
-// Regola 37 (10/12): il pick-up ha 6 gradi (le stanze per ora 2: Nexor ha chiesto prima solo il pick-up).
-// Si migliora dal pannello del Garage. Costo per salire al grado g = costo base × 1, 2, 3, 5, 8 (g = 2…6).
+// Costo per salire al grado g = costo base × 1, 2, 3, 5, 8 (g = 2…6).
 export const MOLTIPLICATORI = { 2: 1, 3: 2, 4: 3, 5: 5, 6: 8 };
 GRADI.pickup = {
-  effetti: [1, 2, 3, 4, 5, 6].map((g) => `Velocità ${9 + 3 * g} blocchi/s, salute ${50 + 10 * g}, benzina ${80 + 20 * g} L.`),
+  effetti: G.map((g) => `Velocità ${9 + 3 * g} blocchi/s, salute ${50 + 10 * g}, benzina ${80 + 20 * g} L.`),
   costo: { rottami: 10, pezzi_ricambio: 4 },
-  max: 6,
 };
-export const maxGrado = (id) => GRADI[id]?.max ?? MAX_GRADO;
+export const maxGrado = () => MAX_GRADO;
 // Quanto costa salire al grado `nuovo`.
 export function costoGrado(id, nuovo) {
   const m = MOLTIPLICATORI[nuovo] ?? 1;
@@ -76,7 +127,6 @@ export const KIT = [
   { id: "proiettili", quanti: 12 },
   ...PEZZI_ARMATURA.map((p) => ({ id: `fortuna_${p}`, quanti: 1 })),
 ];
-export const PROIETTILI_AL_GIORNO = 6;
 
 // Regola 16: pistole. Danno, e se si inceppa (caso in [0, 1)).
 export const PISTOLE = { pistola_arrugginita: { danno: 6, inceppa: 1 / 8 }, pistola_revisionata: { danno: 8, inceppa: 0 } };
@@ -85,24 +135,24 @@ export const PORTATA_PISTOLA = 32;
 export const BENDE_CURA = 4; // 2 cuori
 
 // Regola 19: officina ed estrattore.
-export const rottamiPerPezzo = (grado) => (grado >= 2 ? 2 : 3);
 export const PEZZI_PER_ESTRATTORE = 6;
-export const giorniPerTanica = (grado) => (grado >= 2 ? 1 : 3);
 // Quante taniche ha fatto l'estrattore dall'ultima volta, e da che giorno ricominciare a contare.
 export function produzione(ultimoGiorno, oggi, grado) {
-  const n = Math.max(0, Math.floor((oggi - ultimoGiorno) / giorniPerTanica(grado)));
-  return { taniche: n, ultimoGiorno: ultimoGiorno + n * giorniPerTanica(grado) };
+  const giorni = Math.max(0, oggi - ultimoGiorno), alGiorno = tanicheAlGiorno(grado);
+  if (alGiorno < 1) {
+    const n = Math.floor(giorni * alGiorno);
+    return { taniche: n, ultimoGiorno: ultimoGiorno + Math.round(n / alGiorno) };
+  }
+  return { taniche: giorni * alGiorno, ultimoGiorno: ultimoGiorno + giorni };
 }
 
 // Regola 21: serbatoio del garage.
 export const LITRI_TANICA = 20;
-export const capienza = (grado) => (grado >= 2 ? 400 : 200);
 // Quante taniche si possono versare (tutte quelle in mano, finché c'è posto).
 export const tanicheVersabili = (litri, inMano, grado) => Math.max(0, Math.min(inMano, Math.floor((capienza(grado) - litri) / LITRI_TANICA)));
 
 // Regola 20: animali e serra.
-export const animali = (grado) => ({ "minecraft:chicken": grado >= 2 ? 3 : 2, "minecraft:cow": grado >= 2 ? 2 : 1 });
-export const curaInfermiere = (grado) => 2 * grado; // punti vita ogni 10 secondi
+export const animali = (grado) => ({ "minecraft:chicken": galline(grado), "minecraft:cow": mucche(grado) });
 
 // Pagare: `inventario` è { id: quanti }. Restituisce cosa manca ({} se basta tutto).
 export function mancanti(inventario, costo) {
@@ -118,7 +168,6 @@ export function mancantiAnimali(ci, grado) {
   for (const [tipo, n] of Object.entries(animali(grado))) if ((ci[tipo] ?? 0) < n) m[tipo] = n - (ci[tipo] ?? 0);
   return m;
 }
-export const BENDE_RINASCITA = 2; // Accesso al grado 2
 
 // Regola 15: cosa dà la rastrelliera. "kit" la prima volta; al grado 2 "proiettili" una volta al giorno; se no "niente".
 export function rastrelliera(kitPreso, gradoArmeria, giornoProiettili, oggi) {

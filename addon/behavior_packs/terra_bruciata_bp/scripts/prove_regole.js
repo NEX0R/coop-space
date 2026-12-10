@@ -4,7 +4,7 @@ import { BUNKER, CORTILE, PARTENZA, PIAZZALE, PIAZZOLA, PORTONE_BUNKER, RAMPA, S
 import { GRADI, KIT, POTENZIA, RICETTE, esitoMigliora, mancanti, mancantiAnimali, produzione, rastrelliera, siInceppa, tanicheVersabili } from "./gradi.js";
 import { ANELLI, anello, bottino, entrataVerso, nelBunker, pezziAuto, postoAuto, postoInsediamento, puntiStrada, tipoZombie, zombiePerGiocatore, daRiempire, PEZZO_STRADA } from "./luoghi_dati.js";
 import { GUIDA, PICKUP, avanti, benzinaMax, consumo, costoRiparaPickup, dannoInvestimento, eUrto, nellaSagoma, passoGuida, pieno, puoAndare, saluteMax, siInveste, velMaxSecondo } from "./pickup_dati.js";
-import { costoGrado, maxGrado } from "./gradi.js";
+import { capienza, costoGrado, maxGrado, pianteSerra, proiettiliAlGiorno, ricettaAlGrado, rinascita, rottamiPerPezzo } from "./gradi.js";
 import { MAPPA, casella, freccia, sulBordo, testoMappa, tipoCasella } from "./minimappa_dati.js";
 import { asseDaSguardo, eMondoNuovo, ePorticina, ordineFile, origineDa, partiPortone } from "./dati.js";
 import { MISSIONI, ORDINE_MISSIONI, PREMI, missioneFinita, passiMissione, prossimaMissione, righeTabella, titoloTabella } from "./missioni_dati.js";
@@ -77,7 +77,7 @@ prova("bunker_pianta", () => {
 });
 prova("gradi_e_ricette", () => {
   uguale(Object.keys(GRADI).length, 11, "9 stanze + estrattore + pick-up con i gradi");
-  uguale(Object.values(GRADI).every((g) => g.effetti.length === (g.max ?? 2) && Object.keys(g.costo).length > 0), true, "un effetto per grado e un costo");
+  uguale(Object.values(GRADI).every((g) => g.effetti.length === 6 && Object.keys(g.costo).length > 0), true, "un effetto per grado e un costo");
   uguale(mancanti({ rottami: 5 }, { rottami: 8, pezzi_ricambio: 1 }), { rottami: 3, pezzi_ricambio: 1 }, "cosa manca");
   uguale(mancanti({ rottami: 9 }, { rottami: 8 }), {}, "basta");
   uguale(KIT.map((k) => k.quanti).reduce((a, b) => a + b), 18, "kit: tubo, pistola, 12 proiettili, 4 pezzi");
@@ -94,7 +94,7 @@ prova("kit_animali_migliora", () => {
   const costo = GRADI.officina.costo;
   uguale(esitoMigliora(1, { rottami: 8, crediti_aurora: 6 }, costo), { ok: true, nuovo: 2 }, "Migliora paga e sale");
   uguale(esitoMigliora(1, { rottami: 8 }, costo).manca, { crediti_aurora: 6 }, "Migliora senza materiali");
-  uguale(esitoMigliora(2, { rottami: 99, crediti_aurora: 99 }, costo).perche, "massimo", "già al massimo");
+  uguale(esitoMigliora(6, { rottami: 99, crediti_aurora: 99 }, costo).perche, "massimo", "già al massimo (grado 6)");
 });
 prova("minimappa", () => {
   uguale([0, -90, 90, 180, -180, -45, 135].map(freccia), [4, 2, 6, 0, 0, 3, 7], "freccia: sud, est, ovest, nord, nord, sud-est, nord-ovest");
@@ -185,7 +185,11 @@ prova("pickup_guida", () => {
   uguale([nellaSagoma({ x: 0, y: 0.5, z: 3 }, 0), nellaSagoma({ x: 0, y: 0.5, z: -3.5 }, 0), nellaSagoma({ x: 2.1, y: 0, z: 0 }, 0), nellaSagoma({ x: 2.4, y: 0, z: 0 }, 0)], [true, false, true, false], "sagoma che investe");
   uguale([dannoInvestimento(0.2), dannoInvestimento(0.25), dannoInvestimento(0.5), dannoInvestimento(-0.3)], [0, 5, 10, 6], "danno per velocità, da 5 blocchi/s");
   uguale([siInveste("coop:zombie_lento"), siInveste("minecraft:cow"), siInveste("minecraft:player"), siInveste("minecraft:item")], [true, true, false, false], "mai i giocatori");
-  uguale([maxGrado("pickup"), maxGrado("garage")], [6, 2], "il pick-up ha 6 gradi");
+  uguale([maxGrado("pickup"), maxGrado("garage")], [6, 6], "6 gradi per tutto");
+  uguale([capienza(1), capienza(6), rottamiPerPezzo(5), proiettiliAlGiorno(6), pianteSerra(3), costoRiparaPickup(6)], [200, 1200, 1, 32, 10, 1], "valori dei gradi 1-6");
+  uguale([rinascita(1), rinascita(3), rinascita(6)], [{ bende: 0, cibo_scatola: 0, resistenza: 0 }, { bende: 2, cibo_scatola: 2, resistenza: 0 }, { bende: 4, cibo_scatola: 2, resistenza: 60 }], "Accesso: cosa si ha rinascendo");
+  uguale([produzione(0, 3, 1), produzione(0, 2, 3), produzione(5, 6, 6)], [{ taniche: 1, ultimoGiorno: 3 }, { taniche: 4, ultimoGiorno: 2 }, { taniche: 6, ultimoGiorno: 6 }], "estrattore: taniche per grado");
+  uguale([ricettaAlGrado({ id: "proiettili", quanti: 6, costo: { rottami: 2 } }, 5), ricettaAlGrado({ id: "tubo_ferro", quanti: 1, costo: { rottami: 4 } }, 3)], [{ id: "proiettili", quanti: 12, costo: { rottami: 2 } }, { id: "tubo_ferro", quanti: 1, costo: { rottami: 4 } }], "ricette: sconto dal 4, 12 proiettili dal 5");
   uguale([costoGrado("pickup", 2), costoGrado("pickup", 6)], [{ rottami: 10, pezzi_ricambio: 4 }, { rottami: 80, pezzi_ricambio: 32 }], "costo dei gradi × 1 … × 8");
   uguale(pieno(150, 500, benzinaMax(4)), 10, "pieno fino alla benzina del grado");
 });

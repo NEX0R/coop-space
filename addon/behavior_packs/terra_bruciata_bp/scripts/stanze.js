@@ -3,7 +3,7 @@
 import { system, world } from "@minecraft/server";
 import { CAMPO, RECINTO } from "./bunker_dati.js";
 import { aMondo, grado, origineSalvata } from "./bunker.js";
-import { animali, mancantiAnimali, BENDE_RINASCITA } from "./gradi.js";
+import { animali, mancantiAnimali, pianteSerra, rinascita } from "./gradi.js";
 import { dai } from "./pannello.js";
 
 const PIANTE = ["minecraft:wheat", "minecraft:carrots", "minecraft:potatoes"];
@@ -11,7 +11,7 @@ const PIANTE = ["minecraft:wheat", "minecraft:carrots", "minecraft:potatoes"];
 // Serra al grado 2: ogni 15 secondi 6 piante a caso del campo crescono di un passo (al grado 1 crescono da sole, piano).
 function serra(dim, o) {
   if (grado("serra") < 2) return;
-  for (let k = 0; k < 6; k++) {
+  for (let k = 0; k < pianteSerra(grado("serra")); k++) {
     const x = CAMPO.x1 + Math.floor(Math.random() * (CAMPO.x2 - CAMPO.x1 + 1));
     const z = CAMPO.z1 + Math.floor(Math.random() * (CAMPO.z2 - CAMPO.z1 + 1));
     const b = dim.getBlock(aMondo(o, { x, y: 1, z }));
@@ -50,6 +50,9 @@ system.runInterval(() => {
 // Accesso al grado 2: chi rinasce (dopo essere morto) ha 2 Bende in tasca.
 world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
   if (initialSpawn || !origineSalvata() || grado("accesso") < 2) return;
-  dai(player, "bende", BENDE_RINASCITA);
-  player.onScreenDisplay.setActionBar("§aL'Accesso ti ha dato 2 Bende.");
+  const r = rinascita(grado("accesso"));
+  if (r.bende) dai(player, "bende", r.bende);
+  if (r.cibo_scatola) dai(player, "cibo_scatola", r.cibo_scatola);
+  if (r.resistenza) player.addEffect("resistance", r.resistenza * 20, { amplifier: 0 });
+  player.onScreenDisplay.setActionBar(`§aL'Accesso ti ha dato ${r.bende} Bende${r.cibo_scatola ? ` e ${r.cibo_scatola} Cibo in scatola` : ""}.`);
 });

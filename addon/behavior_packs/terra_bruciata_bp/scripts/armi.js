@@ -1,8 +1,9 @@
 // Terra Bruciata, regole 16 e 23: le pistole sparano dritte (il colpo arriva subito, come un raggio) e
 // consumano Proiettili; la Pistola arrugginita si inceppa 1 volta su 8. Le Bende curano 2 cuori.
-import { EntityComponentTypes, EntityDamageCause, GameMode, system } from "@minecraft/server";
+import { EntityComponentTypes, EntityDamageCause, GameMode, ItemStack, system, world } from "@minecraft/server";
 import { BENDE_CURA, PISTOLE, PORTATA_PISTOLA, siInceppa } from "./gradi.js";
 import { paga } from "./pannello.js";
+import { prova, uguale } from "./prove.js";
 
 const ultimoColpo = new Map(); // giocatore -> tick dell'ultimo colpo (niente raffiche)
 
@@ -83,4 +84,24 @@ system.beforeEvents.startup.subscribe(({ itemComponentRegistry }) => {
       });
     },
   });
+});
+
+// Regola 44 (10/12, Nexor: "il cibo in scatola si mangia anche senza fame"): con la fame piena il morso si annulla.
+// In più l'oggetto ha "can_always_eat": false. Vale per Sopravvivenza e Avventura.
+world.beforeEvents.itemUse.subscribe((ev) => {
+  if (ev.itemStack?.typeId !== "coop:cibo_scatola") return;
+  const fame = ev.source.getComponent(EntityComponentTypes.Hunger);
+  if (!fame || fame.currentValue < fame.effectiveMax) return;
+  ev.cancel = true;
+  system.run(() => ev.source.onScreenDisplay.setActionBar("§eNon hai fame."));
+});
+prova("cibo_solo_con_fame", () => {
+  const cibo = new ItemStack("coop:cibo_scatola").getComponent("minecraft:food");
+  uguale(!!cibo, true, "il Cibo in scatola è un cibo");
+  let sempre = "non letto";
+  try {
+    sempre = cibo.canAlwaysEat; // su alcuni server la proprietà non si legge: allora vale il controllo della fame
+  } catch {}
+  uguale(sempre === true, false, "il Cibo in scatola non si mangia senza fame");
+  return `si mangia sempre: ${sempre}`;
 });

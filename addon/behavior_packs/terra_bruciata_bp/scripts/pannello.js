@@ -5,8 +5,8 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { CASSA_ESTRATTORE, ESTRATTORE, SPIEGAZIONI } from "./bunker_dati.js";
 import { aMondo, grado, origineSalvata, stanzaDi } from "./bunker.js";
 import {
-  COSTO_RIPARA, GRADI, KIT, LITRI_TANICA, MAX_GRADO, NOMI, PEZZI_PER_ESTRATTORE, POTENZIA, PROIETTILI_AL_GIORNO, RICETTE,
-  capienza, costoGrado, esitoMigliora, maxGrado, mancanti, produzione, rastrelliera, riparaQui, rottamiPerPezzo, tanicheVersabili, testoCosto,
+  GRADI, KIT, LITRI_TANICA, MAX_GRADO, NOMI, PEZZI_PER_ESTRATTORE, POTENZIA, RICETTE,
+  capienza, costoGrado, esitoMigliora, maxGrado, mancanti, produzione, officinaRiparaGratis, proiettiliAlGiorno, rastrelliera, ricettaAlGrado, riparaFabbrica, riparaQui, rottamiPerPezzo, tanicheVersabili, testoCosto,
 } from "./gradi.js";
 
 const COOP = (id) => `coop:${id}`;
@@ -69,7 +69,7 @@ export async function apriPannello(player, s) {
   const g = grado(s.id), info = GRADI[s.id];
   const righe = [SPIEGAZIONI[s.id] ?? "", "", `Grado: ${stelle(g)}`];
   if (info) righe.push(`Adesso: ${info.effetti[g - 1]}`);
-  if (info && g < MAX_GRADO) righe.push(`Grado ${g + 1}: ${info.effetti[g]}`, `Per migliorare: ${testoCosto(info.costo)}`);
+  if (info && g < MAX_GRADO) righe.push(`Grado ${g + 1}: ${info.effetti[g]}`, `Per migliorare: ${testoCosto(costoGrado(s.id, g + 1))}`);
   if (s.id === "garage") {
     const gp = grado("pickup");
     righe.push("", `Serbatoio: ${litri()} / ${capienza(grado("garage"))} litri`, "", `Pick-up: ${stelle(gp, maxGrado("pickup"))}`, `Adesso: ${GRADI.pickup.effetti[gp - 1]}`);
@@ -77,7 +77,7 @@ export async function apriPannello(player, s) {
   }
   const azioni = [];
   if (RICETTE[s.id]) azioni.push(["Crea", () => menuCrea(player, s.id)], ["Ripara l'oggetto in mano", () => ripara(player, s.id)], ["Potenzia l'oggetto in mano", () => potenzia(player, s.id)]);
-  if (s.id === "officina") azioni.push([`Rottami in Pezzi di ricambio (${rottamiPerPezzo(grado("officina"))} = 1)`, () => trasforma(player)], ["Ripara l'attrezzo in mano (1 Rottame)", () => riparaAttrezzo(player)]);
+  if (s.id === "officina") azioni.push([`Rottami in Pezzi di ricambio (${rottamiPerPezzo(grado("officina"))} = 1)`, () => trasforma(player)], [`Ripara l'attrezzo in mano (${officinaRiparaGratis(grado("officina")) ? "gratis" : "1 Rottame"})`, () => riparaAttrezzo(player)]);
   if (info && g < MAX_GRADO) azioni.push(["§2Migliora", () => migliora(player, s.id)]);
   if (s.id === "garage" && grado("pickup") < maxGrado("pickup")) azioni.push(["§2Migliora il pick-up", () => migliora(player, "pickup")]);
   const form = new ActionFormData().title(`Pannello: ${s.nome}`).body(righe.join("\n"));
@@ -99,7 +99,7 @@ export function migliora(player, id) {
 const NOMI_STANZE = { pickup: "Pick-up", accesso: "Accesso", garage: "Garage", officina: "Officina", armeria: "Armeria", fabbrica_armi: "Fabbrica di armi", fabbrica_armature: "Fabbrica di armature", infermeria: "Infermeria", serra: "Serra", animali: "Animali" };
 
 async function menuCrea(player, fabbrica) {
-  const ricette = RICETTE[fabbrica];
+  const ricette = RICETTE[fabbrica].map((r) => ricettaAlGrado(r, grado(fabbrica)));
   const form = new ActionFormData().title("Crea").body("Scegli cosa creare. I materiali si tolgono dall'inventario.");
   for (const r of ricette) form.button(`${r.quanti > 1 ? `${r.quanti} ` : ""}${NOMI[r.id]}\n§8${testoCosto(r.costo)}`);
   const s = await form.show(player).catch(() => undefined);
@@ -117,7 +117,7 @@ function ripara(player, fabbrica) {
   if (!oggetto || !riparaQui(fabbrica, id)) return avvisa(player, "§eTieni in mano un oggetto da riparare qui.");
   const d = oggetto.getComponent("minecraft:durability");
   if (!d || d.damage === 0) return avvisa(player, "§eÈ già come nuovo.");
-  if (!paga(player, COSTO_RIPARA)) return;
+  if (!paga(player, riparaFabbrica(grado(fabbrica)))) return;
   d.damage = 0;
   inv.setItem(i, oggetto);
   avvisa(player, `§aRiparato: ${NOMI[id]}`);
@@ -165,8 +165,9 @@ export function prendiKit(player) {
     avvisa(player, "§aHai preso il tuo kit: tubo, pistola, 12 proiettili e l'armatura di fortuna.");
   } else if (esito === "proiettili") {
     player.setDynamicProperty("coop:tb_proiettili_giorno", world.getDay());
-    dai(player, "proiettili", PROIETTILI_AL_GIORNO);
-    avvisa(player, `§a${PROIETTILI_AL_GIORNO} Proiettili per oggi.`);
+    const n = proiettiliAlGiorno(grado("armeria"));
+    dai(player, "proiettili", n);
+    avvisa(player, `§a${n} Proiettili per oggi.`);
   } else avvisa(player, grado("armeria") >= 2 ? "§eI proiettili di oggi li hai già presi." : "§eIl tuo kit l'hai già preso.");
   return esito;
 }

@@ -1,4 +1,5 @@
 // Terra Bruciata, regola 25: il pick-up. Regole pure (senza @minecraft/server), provate da sole.
+import { pezziRiparaPickup } from "./gradi.js";
 export const PICKUP = {
   benzinaMax: 100, // litri
   benzinaIniziale: 60, // basta per circa 480 blocchi: il primo insediamento (350-450) sì, il ritorno no
@@ -12,7 +13,7 @@ export const consumo = (benzina, blocchi) => Math.max(0, +(benzina - blocchi / P
 // Il pieno dal serbatoio del bunker: quanti litri passano.
 export const pieno = (benzina, litriSerbatoio, max = PICKUP.benzinaMax) => Math.max(0, Math.min(max - benzina, litriSerbatoio));
 // Riparare il pick-up: Pezzi di ricambio (al grado 2 del garage costa la metà).
-export const costoRiparaPickup = (gradoGarage) => (gradoGarage >= 2 ? 2 : 4);
+export const costoRiparaPickup = (gradoGarage) => pezziRiparaPickup(gradoGarage); // 4, 2, 2, 2, 1, 1
 // Si muove? Si ferma senza benzina e quando è rotto (salute 1, non sparisce).
 export const puoAndare = (benzina, salute) => benzina > 0 && salute > 1;
 // Un urto forte: andava veloce e adesso è quasi fermo.

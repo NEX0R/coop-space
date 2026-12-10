@@ -170,6 +170,8 @@ system.runInterval(() => {
     if (cura && s.id === "infermeria") {
       const vita = player.getComponent("minecraft:health");
       if (vita && vita.currentValue < vita.effectiveMax) vita.setCurrentValue(Math.min(vita.effectiveMax, vita.currentValue + 2 * grado("infermeria")));
+      // Dal grado 4 l'infermiere toglie anche i mali (regola 38).
+      if (grado("infermeria") >= 4) for (const m of ["poison", "hunger", "weakness", "slowness"]) player.removeEffect(m);
     }
   }
   if (secondi % 5 === 0) controllaGolem(world.getDimension("overworld"), o);
