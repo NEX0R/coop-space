@@ -43,3 +43,5 @@ entity.coop:predone.name=Predone
 item.spawn_egg.entity.coop:predone.name=Genera Predone
 entity.coop:superstite.name=Superstite
 item.spawn_egg.entity.coop:superstite.name=Genera Superstite
+entity.coop:auto_abbandonata.name=Auto abbandonata
+item.spawn_egg.entity.coop:auto_abbandonata.name=Auto abbandonata

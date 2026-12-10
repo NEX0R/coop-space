@@ -63,6 +63,7 @@ function disegnaMob({ nome, cubi, ossa, limiti, geometrie, larghezza = 128 }) {
     return c.length === 4 ? c : [...c, 255]; // un pittore può dare anche la trasparenza
   });
 
+  if (!geometrie.length) return console.log(`${nome}: texture ${LARGO}x${ALTO} (modello di un altro mob).`);
   const modelli = geometrie.map(({ id, radice, rotazioni = {} }) => {
     const bones = Object.entries(ossa).map(([name, o]) => ({
       name,
@@ -143,20 +144,27 @@ disegnaMob({
 // Vernice rossa sbiadita con la ruggine, cabina con i vetri rotti (trasparenti, con qualche scheggia
 // sul bordo: così da fuori si vede chi guida; corretto il 10/12), cassone aperto, ruote nere.
 // ---------------------------------------------------------------------------------------------
-const VERNICE = [[118, 50, 38], [140, 66, 48]];
 const RUGGINE = [[96, 58, 30], [128, 80, 40]];
 const VETRO = [[38, 48, 54], [58, 72, 80]];
-const vernice = (x, y) => (hash(x >> 1, y >> 1, 41) > 0.78 ? mix(...RUGGINE, hash(x, y, 42)) : mix(...VERNICE, hash(x, y, 43)));
-const carrozzeria = (x, y, f, lx, ly, a) => (f !== "sopra" && f !== "sotto" && ly === a - 1 ? mix([30, 28, 26], [44, 40, 36], hash(x, y, 44)) : vernice(x, y));
-const cofano = (x, y, f, lx, ly) => (f === "fronte" && ly === 1 && (lx === 3 || lx === 4 || lx === 23 || lx === 24) ? [236, 224, 170] : vernice(x, y));
-const cabina = (x, y, f, lx, ly, a) => {
-  const largo = f === "fronte" || f === "retro" ? 28 : 14;
-  if (f !== "sopra" && f !== "sotto" && ly >= 1 && ly <= 6 && lx >= 2 && lx < largo - 2) {
-    const bordo = ly === 1 || ly === 6 || lx === 2 || lx === largo - 3;
-    return bordo && hash(x, y, 45) > 0.45 ? [...mix(...VETRO, hash(x, y, 48)), 255] : [0, 0, 0, 0];
-  }
-  return vernice(x, y);
-};
+// I pittori della carrozzeria per una vernice (il pick-up e, dalla regola 43, le auto abbandonate dei 5 colori).
+// `rotta`: più ruggine e vetri quasi tutti spariti.
+function pittoriCarrozzeria(VERNICE, rotta = false) {
+  const soglia = rotta ? 0.6 : 0.78;
+  const vernice = (x, y) => (hash(x >> 1, y >> 1, 41) > soglia ? mix(...RUGGINE, hash(x, y, 42)) : mix(...VERNICE, hash(x, y, 43)));
+  const carrozzeria = (x, y, f, lx, ly, a) => (f !== "sopra" && f !== "sotto" && ly === a - 1 ? mix([30, 28, 26], [44, 40, 36], hash(x, y, 44)) : vernice(x, y));
+  const cofano = (x, y, f, lx, ly) => (f === "fronte" && ly === 1 && (lx === 3 || lx === 4 || lx === 23 || lx === 24) ? (rotta ? [70, 66, 54] : [236, 224, 170]) : vernice(x, y));
+  const cabina = (x, y, f, lx, ly, a) => {
+    const largo = f === "fronte" || f === "retro" ? 28 : 14;
+    if (f !== "sopra" && f !== "sotto" && ly >= 1 && ly <= 6 && lx >= 2 && lx < largo - 2) {
+      const bordo = ly === 1 || ly === 6 || lx === 2 || lx === largo - 3;
+      return bordo && hash(x, y, 45) > (rotta ? 0.75 : 0.45) ? [...mix(...VETRO, hash(x, y, 48)), 255] : [0, 0, 0, 0];
+    }
+    return vernice(x, y);
+  };
+  return { carrozzeria, cofano, cabina };
+}
+const VERNICE = [[118, 50, 38], [140, 66, 48]];
+const { carrozzeria, cofano, cabina } = pittoriCarrozzeria(VERNICE);
 const metallo = (x, y) => mix([88, 88, 84], [118, 116, 110], hash(x, y, 46));
 const gomma = (x, y, f, lx, ly) => {
   const centro = (f === "destra" || f === "sinistra") && Math.abs(lx - 3.5) < 2 && Math.abs(ly - 3.5) < 2;
@@ -172,10 +180,7 @@ const pantaloni = (x, y) => mix([52, 54, 62], [66, 68, 78], hash(x, y, 61));
 const pelleS = (x, y) => mix([196, 150, 116], [212, 166, 130], hash(x, y, 62));
 const testaS = (x, y, f, lx, ly) => (f === "fronte" && ly === 2 && (lx === 1 || lx === 3) ? [50, 80, 120] : f === "fronte" && ly === 4 && lx >= 1 && lx <= 3 ? [120, 70, 56] : f === "sopra" || (f !== "sotto" && ly === 0) ? mix([70, 46, 28], [88, 60, 36], hash(x, y, 63)) : pelleS(x, y));
 
-disegnaMob({
-  nome: "pickup",
-  larghezza: 256,
-  cubi: [
+const cubiPickup = ({ carrozzeria, cofano, cabina }) => [
     ["telaio", "body", [-15, 4, -24], [30, 5, 48], carrozzeria],
     ["cofano", "body", [-14, 9, -24], [28, 4, 11], cofano],
     ["cabina", "body", [-14, 9, -13], [28, 13, 14], cabina],
@@ -207,7 +212,11 @@ disegnaMob({
     ["s_braccio_s", "superstite", [7, 11, 13], [2, 6, 3], giacca],
     ["s_gamba_d", "superstite", [0.5, 9, 9], [3, 3, 7], pantaloni],
     ["s_gamba_s", "superstite", [3.5, 9, 9], [3, 3, 7], pantaloni],
-  ],
+];
+disegnaMob({
+  nome: "pickup",
+  larghezza: 256,
+  cubi: cubiPickup({ carrozzeria, cofano, cabina }),
   ossa: {
     body: { pivot: [0, 0, 0] },
     ...Object.fromEntries([1, 2, 3, 4, 5, 6].map((i) => [`barile_${i}`, { parent: "body", pivot: [0, 0, 0] }])),
@@ -218,6 +227,17 @@ disegnaMob({
   limiti: { visible_bounds_width: 4, visible_bounds_height: 3, visible_bounds_offset: [0, 1, 0] },
   geometrie: [{ id: "geometry.coop.pickup" }],
 });
+// Regola 43: le auto abbandonate usano il modello del pick-up (senza barili, paraurti, spuntoni e superstite:
+// li nasconde il render controller), con una texture per colore. L'ordine è quello di VEICOLI in luoghi_dati.js.
+export const COLORI_AUTO = {
+  rosso: [[118, 50, 38], [140, 66, 48]],
+  blu: [[62, 84, 112], [80, 102, 130]],
+  verde: [[72, 84, 50], [90, 102, 62]],
+  bianco: [[178, 172, 156], [200, 194, 178]],
+  giallo: [[196, 156, 40], [216, 178, 60]],
+};
+for (const [colore, v] of Object.entries(COLORI_AUTO))
+  disegnaMob({ nome: `auto_${colore}`, larghezza: 256, cubi: cubiPickup(pittoriCarrozzeria(v, true)), ossa: {}, geometrie: [] });
 
 // ---------------------------------------------------------------------------------------------
 // Zombie di Terra Bruciata (regola 26): il modello dello zombie di Minecraft (geometry.zombie.v1.8, 64x32),

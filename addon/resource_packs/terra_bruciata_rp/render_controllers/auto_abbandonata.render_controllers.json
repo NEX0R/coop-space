@@ -1,0 +1,59 @@
+{
+  "format_version": "1.10.0",
+  "render_controllers": {
+    "controller.render.coop.auto_abbandonata": {
+      "arrays": {
+        "textures": {
+          "Array.colori": [
+            "Texture.rosso",
+            "Texture.blu",
+            "Texture.verde",
+            "Texture.bianco",
+            "Texture.giallo"
+          ]
+        }
+      },
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Array.colori[q.property('coop:colore')]"
+      ],
+      "part_visibility": [
+        {
+          "*": true
+        },
+        {
+          "barile_1": false
+        },
+        {
+          "barile_2": false
+        },
+        {
+          "barile_3": false
+        },
+        {
+          "barile_4": false
+        },
+        {
+          "barile_5": false
+        },
+        {
+          "barile_6": false
+        },
+        {
+          "paraurti_guerra": false
+        },
+        {
+          "spuntoni": false
+        },
+        {
+          "superstite": false
+        }
+      ]
+    }
+  }
+}

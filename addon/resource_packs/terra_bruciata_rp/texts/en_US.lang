@@ -43,3 +43,5 @@ entity.coop:predone.name=Raider
 item.spawn_egg.entity.coop:predone.name=Spawn Raider
 entity.coop:superstite.name=Survivor
 item.spawn_egg.entity.coop:superstite.name=Spawn Survivor
+entity.coop:auto_abbandonata.name=Abandoned Car
+item.spawn_egg.entity.coop:auto_abbandonata.name=Abandoned Car

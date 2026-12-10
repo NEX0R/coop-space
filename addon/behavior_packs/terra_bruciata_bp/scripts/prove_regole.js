@@ -2,7 +2,7 @@
 import { prova, uguale } from "./prove.js";
 import { BUNKER, CORTILE, PARTENZA, PIAZZALE, PIAZZOLA, PORTONE_BUNKER, RAMPA, SPIEGAZIONI, STANZE, STILI_ENTRATA, SUPERFICIE, aPezzi, mezziRampa, origineBunker, passaggioPickup, pezziBunker, postiStanza, sopraRampa, stanza, stanzaIn } from "./bunker_dati.js";
 import { GRADI, KIT, POTENZIA, RICETTE, esitoMigliora, mancanti, mancantiAnimali, produzione, rastrelliera, siInceppa, tanicheVersabili } from "./gradi.js";
-import { ANELLI, anello, bottino, entrataVerso, nelBunker, pezziAuto, postoAuto, postoInsediamento, puntiStrada, tipoZombie, zombiePerGiocatore, daRiempire, PEZZO_STRADA } from "./luoghi_dati.js";
+import { ANELLI, anello, bottino, entrataVerso, nelBunker, VEICOLI, bottinoAuto, sceltaAuto, postoAuto, postoInsediamento, puntiStrada, tipoZombie, zombiePerGiocatore, daRiempire, PEZZO_STRADA } from "./luoghi_dati.js";
 import { GUIDA, PICKUP, avanti, benzinaMax, consumo, costoRiparaPickup, dannoInvestimento, eUrto, nellaSagoma, passoGuida, pieno, puoAndare, saluteMax, siInveste, velMaxSecondo } from "./pickup_dati.js";
 import { capienza, costoGrado, maxGrado, pianteSerra, proiettiliAlGiorno, ricettaAlGrado, rinascita, rottamiPerPezzo } from "./gradi.js";
 import { MAPPA, casella, freccia, sulBordo, testoMappa, tipoCasella } from "./minimappa_dati.js";
@@ -136,7 +136,12 @@ prova("luoghi_regole", () => {
     if (d < 75 || d >= ANELLI[0]) throw new Error(`auto fuori dall'anello: ${d}`);
   }
   uguale(auto > 40 && auto < 80, true, `circa un'auto ogni 60 blocchi nell'anello 0-300 (${auto})`);
-  uguale([pezziAuto(0).length, pezziAuto(1).filter((q) => q.cassa).length], [18, 1], "auto: 18 blocchi, una cassa");
+  // Regola 43: veicolo e colore a caso dall'elenco, sempre gli stessi per la stessa cella; dentro sempre del cibo.
+  const scelte = [];
+  for (let cx = -6; cx <= 5; cx++) for (let cz = -6; cz <= 5; cz++) scelte.push(sceltaAuto(cx, cz));
+  uguale(new Set(scelte.map((a) => a.nome)).size, VEICOLI[0].colori.length, "escono tutti i 5 colori");
+  uguale([sceltaAuto(2, 3), scelte.every((a) => a.tipo === "coop:auto_abbandonata" && a.rotazione >= -180 && a.rotazione <= 180)], [sceltaAuto(2, 3), true], "stessa cella, stessa auto");
+  uguale([0.01, 0.99].map((k) => bottinoAuto(() => k).some((r) => r.id === "cibo_scatola")), [true, true], "nell'auto sempre del Cibo in scatola");
   let k = 0;
   const caso = () => [0.1, 0.5, 0.9][k++ % 3];
   const b = bottino("cassa", caso);

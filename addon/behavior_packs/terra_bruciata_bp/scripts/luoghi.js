@@ -7,11 +7,11 @@ import { aMondo, origineSalvata } from "./bunker.js";
 import { dimenticaMappa } from "./minimappa.js";
 import {
   BARACCHE, BARILI_DEPOSITO, cassaLontana, RAGGIO_INSEDIAMENTO, TANICHE_PER_GIOCATORE, TORRE, bottino, bloccoStrada, cellaAuto, daRiempire, entrataVerso,
-  pezziAuto, pezziInsediamento, postoAuto, postoInsediamento, puntiStrada, zombieInsediamento,
+  bottinoAuto, pezziInsediamento, postoAuto, sceltaAuto, postoInsediamento, puntiStrada, zombieInsediamento,
 } from "./luoghi_dati.js";
 import { progettiImparati } from "./guerra.js";
 import { MONTAGGI } from "./guerra_dati.js";
-import { prova, uguale } from "./prove.js";
+import { prova, uguale, zonaDiProva } from "./prove.js";
 
 const CENTRO = { x: 36, y: 0, z: 16 };
 const VICINO = 96;
@@ -68,12 +68,18 @@ function auto(dim, o, player) {
       if (!t) continue; // non caricato: dopo
       segna("coop:tb_auto", fatte, k);
       if (t.isLiquid) continue;
-      for (const q of pezziAuto(p.asse)) {
-        const pos = { x: p.x + q.dx, y: t.location.y + 1 + q.dy, z: p.z + q.dz };
-        dim.getBlock(pos)?.setPermutation(BlockPermutation.resolve(q.blocco));
-        if (q.cassa) riempiCasse(dim, pos, bottino("auto", Math.random));
-      }
+      mettiAuto(dim, { x: p.x + 0.5, y: t.location.y + 1, z: p.z + 0.5 }, sceltaAuto(cx, cz));
     }
+}
+// Regola 43: l'auto è un'entità ferma con il modello del pick-up, del colore scelto, con il bottino dentro.
+// (Le auto di blocchi già fatte nei mondi vecchi restano: le celle fatte sono in coop:tb_auto.)
+export function mettiAuto(dim, pos, scelta) {
+  const e = dim.spawnEntity(scelta.tipo, pos);
+  e.setProperty("coop:colore", scelta.colore);
+  e.setRotation({ x: 0, y: scelta.rotazione });
+  const c = e.getComponent("minecraft:inventory")?.container;
+  for (const r of bottinoAuto(Math.random)) c?.addItem(new ItemStack(`coop:${r.id}`, r.quanti));
+  return e;
 }
 
 // --- Regola 27: dove sta l'insediamento (scelto una volta, a caso).
@@ -257,7 +263,7 @@ prova("insediamento_costruito", async () => {
   const dim = world.getDimension("overworld");
   const s = { x: 1024, z: -2048 }, centro = { x: 1024, z: -2048 + 400 };
   // Nomi Bedrock giusti (un nome Java fa fallire il comando senza avvisi).
-  const nomi = new Set([...pezziInsediamento("sud").pezzi.map((q) => q.blocco), ...pezziAuto(0).map((q) => q.blocco), ...[0.01, 0.3, 0.7, 0.9].map(bloccoStrada).filter((b) => b !== "buca"), "minecraft:spruce_planks", "minecraft:chest"]);
+  const nomi = new Set([...pezziInsediamento("sud").pezzi.map((q) => q.blocco), ...[0.01, 0.3, 0.7, 0.9].map(bloccoStrada).filter((b) => b !== "buca"), "minecraft:spruce_planks", "minecraft:chest"]);
   for (const n of nomi) BlockPermutation.resolve(n);
   try {
     // 1 giocatore: sul server di prova ci possono essere i giocatori simulati delle altre prove (10/12: 18 taniche).
@@ -276,6 +282,16 @@ prova("insediamento_costruito", async () => {
     };
     uguale([progetto(deposito, "progetto_paraurti"), progetto(cassaLontana(casse, "sud"), "progetto_spuntoni")], [true, true], "progetti: paraurti nel deposito, spuntoni nella baracca più lontana");
     uguale(dim.getBlock({ x: s.x + TORRE.x, y: 85, z: s.z + TORRE.z })?.typeId, "minecraft:spruce_log", "torre dell'acqua");
+    // Regola 43: l'auto abbandonata nasce del colore scelto, con il bottino dentro (sempre del Cibo in scatola).
+    await zonaDiProva("tb_prova_auto", { x: s.x - 8, y: 76, z: s.z - 8 }, { x: s.x + 8, y: 90, z: s.z + 8 });
+    const auto = mettiAuto(dim, { x: s.x + 0.5, y: 82, z: s.z + 0.5 }, { tipo: "coop:auto_abbandonata", colore: 3, rotazione: 90 });
+    await new Promise((r) => system.runTimeout(r, 2)); // le proprietà valgono dal tick dopo
+    const roba = auto.getComponent("minecraft:inventory").container;
+    let ciboAuto = 0;
+    for (let i = 0; i < roba.size; i++) if (roba.getItem(i)?.typeId === "coop:cibo_scatola") ciboAuto += roba.getItem(i).amount;
+    uguale([auto.getProperty("coop:colore"), ciboAuto > 0, Math.round(auto.getRotation().y)], [3, true, 90], "auto bianca, girata, con il cibo dentro");
+    auto.remove();
+    world.tickingAreaManager.removeTickingArea("tb_prova_auto");
     uguale(BARILI_DEPOSITO.map((b) => dim.getBlock({ x: s.x + b.x, y: 80 + b.y, z: s.z + b.z })?.typeId), ["coop:barile_petrolio", "coop:barile_petrolio"], "2 barili nel deposito");
     const z = dim.getEntities({ location: { x: s.x, y: 81, z: s.z }, maxDistance: 30 }).filter((e) => e.typeId.startsWith("coop:zombie"));
     z.forEach((e) => e.remove());

@@ -34,24 +34,23 @@ export function postoAuto(cx, cz, centro) {
   const z = Math.round(centro.z + (cz + 0.5) * CELLA_AUTO + (hash(cx, cz, 8) - 0.5) * 36);
   const d = Math.hypot(x - centro.x, z - centro.z);
   if (d < 75 || d >= ANELLI[0]) return null; // non addosso al bunker, solo nel primo anello
-  return { x, z, asse: hash(cx, cz, 9) < 0.5 ? 0 : 1 };
+  return { x, z };
 }
 export const cellaAuto = (v, c) => Math.floor((v - c) / CELLA_AUTO);
-// L'auto: 2x4 blocchi (asse 0: lunga verso z). { dx, dy, dz, blocco }; la cassa del bottino ha `cassa: true`.
-export function pezziAuto(asse) {
-  const p = [];
-  const metti = (a, dy, b, blocco, cassa) => p.push({ dx: asse === 0 ? a : b, dy, dz: asse === 0 ? b : a, blocco, ...(cassa ? { cassa } : {}) });
-  for (const a of [0, 1]) {
-    for (const b of [0, 3]) metti(a, 0, b, "minecraft:coal_block");
-    for (const b of [1, 2]) metti(a, 0, b, "minecraft:red_terracotta");
-    metti(a, 1, 0, "minecraft:red_terracotta");
-    metti(a, 1, 1, "minecraft:tinted_glass");
-    metti(a, 1, 3, "minecraft:red_terracotta");
-    metti(a, 2, 1, "minecraft:red_terracotta");
-  }
-  metti(0, 1, 2, "minecraft:chest", true);
-  metti(1, 1, 2, "minecraft:red_terracotta");
-  return p;
+// Regola 43: le auto abbandonate sono entità con il modello del pick-up rovinato. Ogni veicolo ha i suoi colori
+// (l'indice è la proprietà `coop:colore`, nell'ordine delle texture del file client): un veicolo o un colore nuovo
+// si aggiunge qui e comincia a uscire da solo.
+export const VEICOLI = [{ tipo: "coop:auto_abbandonata", colori: ["rosso", "blu", "verde", "bianco", "giallo"] }];
+// Veicolo, colore e rotazione di un'auto, dalla sua cella (sempre gli stessi per la stessa cella).
+export function sceltaAuto(cx, cz) {
+  const tutte = VEICOLI.flatMap((v) => v.colori.map((nome, colore) => ({ tipo: v.tipo, colore, nome })));
+  return { ...tutte[Math.floor(hash(cx, cz, 10) * tutte.length) % tutte.length], rotazione: Math.round(hash(cx, cz, 11) * 360) - 180 };
+}
+// Dentro un'auto: il bottino di sempre, con sempre almeno un Cibo in scatola (regola 43: "Rottami e Cibo in scatola").
+export function bottinoAuto(caso) {
+  const b = bottino("auto", caso);
+  if (!b.some((r) => r.id === "cibo_scatola")) b.push({ id: "cibo_scatola", quanti: 1 });
+  return b;
 }
 
 // Bottino (regola 23): `caso()` dà numeri in [0, 1). Restituisce [{ id, quanti }] (id senza "coop:").
