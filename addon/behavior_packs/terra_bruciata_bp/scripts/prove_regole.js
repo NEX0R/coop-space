@@ -152,12 +152,12 @@ prova("pickup_guida", () => {
   };
   uguale([1, 2, 3, 4, 5, 6].map(velMaxSecondo), [12, 15, 18, 21, 24, 27], "velocità massima per grado");
   uguale([saluteMax(1), saluteMax(6), benzinaMax(1), benzinaMax(6)], [60, 110, 100, 200], "salute e benzina per grado");
-  let s = vai({ v: 0, yaw: 0 }, { x: 0, y: 1 }, 20);
-  uguale(s.v > 0.05 && s.v < 0.2, true, "dopo 1 secondo va piano (accelera)");
-  s = vai(s, { x: 0, y: 1 }, 60);
-  uguale(s.v, 0.6, "dopo 4 secondi è al massimo (12 blocchi/s)");
+  let s = vai({ v: 0, yaw: 0 }, { x: 0, y: 1 }, 10);
+  uguale(s.v > 0.05 && s.v < 0.2, true, "dopo mezzo secondo va piano (accelera)");
+  s = vai(s, { x: 0, y: 1 }, 30);
+  uguale(s.v, 0.6, "dopo 2 secondi è al massimo (12 blocchi/s)");
   uguale(vai(s, { x: 0, y: 1 }, 100, 6).v, 1.35, "al grado 6 arriva a 27 blocchi/s");
-  uguale(vai(s, { x: 0, y: -1 }, 30).v, 0, "frena in 1,5 secondi");
+  uguale(vai(s, { x: 0, y: -1 }, 20).v, 0, "frena in 1 secondo");
   uguale(vai(s, { x: 0, y: 0 }, 60).v, 0, "senza tasti si ferma da solo");
   const r = vai({ v: 0, yaw: 0 }, { x: 0, y: -1 }, 200);
   uguale(Math.abs(r.v + 0.6 / 3) < 1e-4, true, "retromarcia al massimo a 1/3");

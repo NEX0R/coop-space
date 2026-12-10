@@ -28,8 +28,8 @@ export const velMax = (g) => velMaxSecondo(g) / 20;
 export const saluteMax = (g) => 60 + 10 * (g16(g) - 1); // 60 … 110
 export const benzinaMax = (g) => 100 + 20 * (g16(g) - 1); // 100 … 200 litri
 export const GUIDA = {
-  tickAccelera: 80, // da fermo al massimo in 4 secondi
-  tickFrena: 30, // dal massimo a fermo in 1,5 secondi
+  tickAccelera: 40, // da fermo al massimo in 2 secondi (10/12, Nexor: "l'accelerazione è troppo lenta"; erano 4)
+  tickFrena: 20, // dal massimo a fermo in 1 secondo (erano 1,5)
   tickAttrito: 60, // senza tasti si ferma in circa 3 secondi
   retro: 1 / 3, // la retromarcia va al massimo a 1/3
   morto: 0.2, // sotto questo il joystick non conta
@@ -37,6 +37,7 @@ export const GUIDA = {
   sterzoVeloce: 2, // …a tutta velocità
   acquaMax: 2 / 20, // in acqua al massimo 2 blocchi al secondo
   velInveste: 5 / 20, // sopra 5 blocchi al secondo ferisce i mob
+  gravita: 0.08, // blocchi a tick, ogni tick (come il gioco)
 };
 // Un tick di guida: velocità `v` (negativa = retromarcia), rotazione `yaw`, joystick `mv` {x, y}, grado del pick-up.
 export function passoGuida(v, yaw, mv, g, inAcqua = false) {

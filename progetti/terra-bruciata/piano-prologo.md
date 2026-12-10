@@ -220,6 +220,28 @@ Regole nuove, numerate dopo la 30. Solo API stabili (`@minecraft/server` 2.11.0:
 - **Fatto 10/12**: mondo "Terra Bruciata - prova" **rifatto con i pack 0.344.899** (pick-up che sale la rampa; nome anche in `level.dat`); il mondo 0.344.852 è in `~/minecraft-mondi-vecchi/`. Domanda a Nexor su guida, collisione e uscita dal bunker.
 - Dopo: `prova-server` tutto verde, commit, mondo "Terra Bruciata - prova" rifatto (procedura del passo 9; **togliere il collegamento `node_modules` con `rm` prima di `git worktree remove --force`**), domanda a Nexor su guida e collisione. Poi le altre regole della scheda (stanze a 6 gradi, barili, paraurti e spuntoni, auto colorate, cibo, armi e armature a 6 livelli).
 
+**Prova di Nexor del 10/12 (0.344.899)**: uscita dal bunker e collisione **approvate**, particelle sparite; la visuale libera va bene. Da correggere: "l'auto non ha gravità in stato di guida, salgo un blocco e sopra il burrone ci fluttuo", "l'accelerazione è troppo lenta". **Fatto 10/12**: la caduta la calcola lo script (−0,08 a tick, attrito dell'aria 0,98, a terra con `isOnGround`; con `clearVelocity` a ogni tick la gravità del gioco non si accumulava); accelerazione in **2 secondi** (erano 4), frenata in **1 secondo** (era 1,5). Prova: in `tb_pickup_guidato` il pick-up guidato nel vuoto 6 blocchi sopra il suolo deve toccare terra entro 30 tick.
+
+## Missioni da seguire (richiesta di Nexor del 10/12, proposta di Claude)
+
+Nexor: "tenere tracciabilità delle quest, creare un incentivo alla complessità del gioco: si prende il carburante, poi? Se prendo il carburante vorrei vedere spuntata la quest". Oggi la missione 1 si chiude solo versando 3 taniche nel **serbatoio**: prenderle, o versarle nel pick-up, non spunta niente, e dopo l'estrattore resta solo "Esplora".
+
+46. **Elenco sempre visibile** a destra dello schermo (la tabella laterale del gioco, `world.scoreboard` con la posizione `sidebar`, API stabile, va anche sul telefono): titolo "§6Missione N: nome", sotto i **passi** con ☐ / §a✔, e accanto a ogni passo il conto (es. "Taniche prese 2/3"). Condivisa da tutti (le missioni sono di gruppo). Il numero a destra della tabella (il gioco lo mette sempre) è il numero del passo.
+47. **Passi che si spuntano da soli**, appena succede la cosa, con un suono e una riga in chat "✔ …":
+    - Missione 1 "Ruba la benzina": ☐ Raggiungi l'insediamento → ☐ Prendi le taniche dal deposito (n/3, conta chi le ha nell'inventario o nel cassone del pick-up) → ☐ Portale al bunker e versale nel serbatoio **o nel pick-up** (n/3; oggi vale solo il serbatoio).
+    - Missione 2 "Ripara l'estrattore": ☐ Fai i Pezzi di ricambio nell'Officina (n/servono) → ☐ Tocca l'estrattore per ripararlo.
+    - Missione 3 "Rimetti in piedi il bunker": ☐ Porta 3 stanze al grado 2 (n/3) → ☐ Migliora il pick-up al grado 2.
+    - Missione 4 "Il pieno del bunker": ☐ Prendi un barile di petrolio → ☐ Caricalo sul pick-up → ☐ Serbatoio a 400 L (n/400). (Usa i barili, regole 39-40.)
+    - Missione 5 "Pick-up da guerra": ☐ Trova il Progetto: paraurti → ☐ Montalo nell'Officina → ☐ Investi 10 zombie (n/10). (Regole 41-42.)
+    - Missione 6 "Esplora": libera, aspetta la fase 2 (moto, mercati neri, secondo insediamento).
+48. **Ricompense** (l'incentivo): a fine missione un premio nel serbatoio o in una cassa del bunker, scritto nella tabella prima di cominciare ("Premio: …"): M1 6 Rottami + 2 Pezzi; M2 1 Crediti Aurora + 12 Proiettili; M3 10 Rottami + 4 Pezzi; M4 2 Crediti Aurora; M5 il Progetto: spuntoni. Valori in `luoghi_dati.js`, con prova.
+49. **Sulla minimappa e con un titolo** come oggi: l'obiettivo segue il passo (insediamento → bunker → estrattore …).
+50. Chi entra dopo (o in un mondo vecchio) vede subito la tabella giusta: i passi già fatti restano spuntati (proprietà del mondo).
+51. `/scriptevent coop:tb_missione <n>` salta a qualsiasi missione 1-6 (trucchi, come oggi).
+52. **Prove**: regole pure (passi e conti per ogni missione, ricompense, ordine) in `prove_regole.js`; sul server: missione 1, taniche nell'inventario di un giocatore finto o nel cassone → passo 2 spuntato, versate nel pick-up → missione 2. Da guardare nel gioco: la tabella sul PC e sul telefono.
+
+**Ordine proposto**: prima le missioni 1-3 e la tabella (usano cose che ci sono già), poi le regole 37-45 rimaste (barili, paraurti e spuntoni, auto colorate, cibo, armi e armature a 6 livelli) insieme alle missioni 4-5 che le usano.
+
 **Domande aperte per Nexor** (fatte il 10/12)
 - (a) "Maledizioni": nel mondo "Terra Bruciata - prova" c'è solo Terra Bruciata. Che effetti ha visto sul pick-up (fumo o particelle colorate, fuoco, lampeggio rosso)? La regola 31 li toglie tutti comunque.
 - (b) Barili: proposta della regola 40 (pieni dall'insediamento e dall'estrattore, si scaricano nel serbatoio, 100 L).

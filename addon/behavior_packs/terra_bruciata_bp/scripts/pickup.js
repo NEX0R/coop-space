@@ -6,7 +6,7 @@ import { aMondo, grado, stanzaDi } from "./bunker.js";
 import { litri, paga } from "./pannello.js";
 import { LITRI_TANICA } from "./gradi.js";
 import { prova, uguale } from "./prove.js";
-import { PICKUP, avanti, benzinaMax, consumo, costoRiparaPickup, dannoInvestimento, eUrto, nellaSagoma, passoGuida, pieno, puoAndare, saluteMax, siInveste } from "./pickup_dati.js";
+import { GUIDA, PICKUP, avanti, benzinaMax, consumo, costoRiparaPickup, dannoInvestimento, eUrto, nellaSagoma, passoGuida, pieno, puoAndare, saluteMax, siInveste } from "./pickup_dati.js";
 
 const TIPO = "coop:pickup";
 export const benzina = (e) => e.getDynamicProperty("coop:benzina") ?? PICKUP.benzinaIniziale;
@@ -37,7 +37,7 @@ export function pickupNelGarage(dim, o) {
 // Regole 33-35 (10/12): la guida la fa lo script, non la visuale. Ogni tick si legge il joystick (o i tasti) di
 // chi guida: avanti accelera, indietro frena e va in retromarcia, destra/sinistra sterza. Il pick-up si muove
 // con clearVelocity + applyImpulse (gravità e gradini restano quelli del gioco) e si gira con setRotation.
-const stati = new Map(); // id -> { v, yaw, pos }
+const stati = new Map(); // id -> { v, yaw, pos, vy }
 export function guidaUnTick(e, mv, autista) {
   const vai = puoAndare(benzina(e), salute(e)?.currentValue ?? 0);
   const pos = e.location;
@@ -47,13 +47,16 @@ export function guidaUnTick(e, mv, autista) {
   // Contro un muro: la velocità diventa quella vera (non si "accumula" contro l'ostacolo).
   const fatto = Math.hypot(pos.x - st.pos.x, pos.z - st.pos.z);
   if (Math.abs(st.v) > 0.1 && fatto < Math.abs(st.v) * 0.3) st.v = Math.sign(st.v) * fatto;
+  // La caduta la calcola lo script, come la gravità del gioco (−0,08 a tick, attrito dell'aria 0,98): con
+  // clearVelocity a ogni tick quella del gioco non si accumulava e il pick-up restava sospeso sui burroni (10/12).
+  // Mai velocità verso l'alto presa dal gioco ("uscendo dal bunker si è messa a volare"): sale solo con salita().
+  let vy = e.isOnGround ? -GUIDA.gravita : Math.max(-3.92, ((st.vy ?? 0) - GUIDA.gravita) * 0.98);
   st = { ...passoGuida(st.v, st.yaw, vai ? mv : { x: 0, y: 0 }, grado("pickup"), e.isInWater), pos };
-  // Mai velocità verso l'alto (10/12, "uscendo dal bunker si è messa a volare"): ricopiandola a ogni tick, ogni
-  // spinta del gioco (salto contro un gradino, spinta fuori da un blocco) si sommava. Sale solo con i gradini automatici.
-  let vy = Math.min(0, e.getVelocity().y);
   const f = avanti(st.yaw);
   const sale = salita(e, f, st.v);
-  if (sale > 0) vy = sale;
+  if (sale > 0 && sale > vy) vy = sale; // solo se davanti c'è davvero un gradino
+  if (e.isInWater) vy = Math.max(vy, -0.1); // in acqua scende piano
+  st.vy = vy;
   e.setRotation({ x: 0, y: st.yaw });
   e.clearVelocity();
   e.applyImpulse({ x: f.x * st.v, y: vy, z: f.z * st.v });
@@ -268,7 +271,17 @@ prova("pickup_guidato", async () => {
     }
     if (bersaglio.isValid) bersaglio.remove();
     uguale([colpi >= 1, salute(e).currentValue === prima - colpi], [true, true], `il bersaglio davanti viene investito, il pick-up perde 1 a colpo perde salute (colpi ${colpi}, salute ${prima} → ${salute(e).currentValue}, v ${st.v}, pick-up a z ${e.location.z.toFixed(1)}, bersaglio a z ${l.z.toFixed(1)} + 6)`);
-    return `dritto ${(dritto.z - via.z).toFixed(1)} blocchi in 3 s, sterza, niente effetti, investe (colpi: ${colpi})`;
+    // Guidato nel vuoto, 6 blocchi sopra il suolo: deve cadere (10/12, "salgo un blocco e sopra il burrone ci fluttuo").
+    stati.delete(e.id);
+    e.teleport({ x: 300.5, y: 105, z: 0.5 }, { rotation: { x: 0, y: 0 } });
+    let caduto = -1;
+    for (let i = 0; i < 40; i++) {
+      guidaUnTick(e, { x: 0, y: 1 });
+      await tick();
+      if (caduto < 0 && e.location.y < 99.5) caduto = i + 1;
+    }
+    uguale(caduto > 0 && caduto <= 30, true, `guidato nel vuoto cade (a terra dopo ${caduto} tick, y ${e.location.y.toFixed(2)})`);
+    return `dritto ${(dritto.z - via.z).toFixed(1)} blocchi in 3 s, sterza, niente effetti, investe (colpi: ${colpi}), nel vuoto cade in ${caduto} tick`;
   } finally {
     if (e.isValid) e.remove();
     dim.runCommand("fill 280 98 -8 330 108 60 air");
