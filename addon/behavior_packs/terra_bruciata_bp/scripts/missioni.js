@@ -8,8 +8,9 @@ import { titoloATutti } from "./minimappa.js";
 import { insediamento } from "./luoghi.js";
 import { RAGGIO_INSEDIAMENTO } from "./luoghi_dati.js";
 import { testoCosto } from "./gradi.js";
-import { MISSIONI, PREMI, ULTIMA, missioneFinita, passiMissione, prossimaMissione, righeTabella, titoloTabella } from "./missioni_dati.js";
+import { MISSIONI, ULTIMA, premioDi, missioneFinita, passiMissione, prossimaMissione, righeTabella, titoloTabella } from "./missioni_dati.js";
 import { prova, uguale, zonaDiProva } from "./prove.js";
+import { progettiImparati } from "./guerra.js";
 
 const TABELLA = "coop_tb_missione";
 const numero = (k) => world.getDynamicProperty(k) ?? 0;
@@ -50,6 +51,11 @@ export function statoMissioni() {
     barileCaricato: world.getDynamicProperty("coop:tb_barile_caricato") === true || pickup.some((e) => Number(e.getProperty("coop:barili") ?? 0) > 0),
     gradoGarage: grado("garage"),
     litri: litri(),
+    // Missione 5 (regole 41-42): il progetto trovato (in tasca o già imparato), il paraurti montato, gli zombie investiti.
+    progettoParaurti: !!progettiImparati().paraurti || tasche("coop:progetto_paraurti") > 0,
+    paraurtiMontato: world.getDynamicProperty("coop:tb_montato_paraurti") === true || pickup.some((e) => e.getProperty("coop:paraurti") === true),
+    zombieInvestiti: numero("coop:tb_zombie_investiti"),
+    spuntoniImparati: !!progettiImparati().spuntoni,
   };
 }
 
@@ -61,6 +67,7 @@ function obiettivoDi(n, passi) {
   if (n === 1) dove = passi[1]?.fatto ? bunker : s;
   else if (n === 2) dove = o ? aMondo(o, ESTRATTORE) : undefined;
   else if (n === 4) dove = passi[0]?.fatto ? bunker : grado("estrattore") >= 3 && o ? aMondo(o, ESTRATTORE) : s; // il barile: insediamento o estrattore
+  else if (n === 5 && !passi[0]?.fatto) dove = s; // il Progetto: paraurti è nel deposito dell'insediamento
   else if (n !== ULTIMA) dove = bunker;
   return dove ? { nome: MISSIONI[n], x: Math.floor(dove.x), z: Math.floor(dove.z) } : { nome: MISSIONI[n] };
 }
@@ -72,8 +79,8 @@ export function impostaMissione(n) {
 }
 
 // Il premio a ogni giocatore presente; quello che non entra in tasca cade ai suoi piedi.
-function premia(n) {
-  const premio = PREMI[n];
+function premia(n, stato) {
+  const premio = premioDi(n, stato);
   if (!premio) return;
   for (const p of world.getPlayers()) {
     const inv = p.getComponent(EntityComponentTypes.Inventory)?.container;
@@ -87,8 +94,9 @@ function premia(n) {
 }
 
 let ultimaTabella = "";
-function tabella(n, passi) {
-  const titolo = titoloTabella(n), righe = righeTabella(n, passi, PREMI[n] ? testoCosto(PREMI[n]) : "");
+function tabella(n, passi, stato) {
+  const premio = premioDi(n, stato);
+  const titolo = titoloTabella(n), righe = righeTabella(n, passi, premio ? testoCosto(premio) : "");
   const chiave = `${titolo}\n${righe.join("\n")}`;
   if (chiave === ultimaTabella && world.scoreboard.getObjective(TABELLA)) return;
   ultimaTabella = chiave;
@@ -115,12 +123,12 @@ export function aggiornaMissioni(stato = statoMissioni()) {
   }
   if (missioneFinita(n, passi)) {
     world.sendMessage(`§a✔ Missione finita: ${MISSIONI[n]}.`);
-    premia(n);
+    premia(n, stato);
     impostaMissione(prossimaMissione(n));
     return aggiornaMissioni(stato);
   }
   world.setDynamicProperty("coop:tb_obiettivo", JSON.stringify(obiettivoDi(n, passi)));
-  tabella(n, passi);
+  tabella(n, passi, stato);
   return { n, passi };
 }
 

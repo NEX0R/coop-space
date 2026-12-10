@@ -123,6 +123,12 @@ export function pezziInsediamento(entrata) {
   return { pezzi: p, casse };
 }
 // Da che parte guarda l'entrata: verso il bunker.
+// Regola 41: la cassa (di una baracca) più lontana dall'entrata, dove sta il Progetto: spuntoni.
+export function cassaLontana(casse, entrata) {
+  const R = RAGGIO_INSEDIAMENTO, e = { nord: [0, -R], sud: [0, R], est: [R, 0], ovest: [-R, 0] }[entrata] ?? [0, R];
+  const d = (c) => Math.hypot(c.x - e[0], c.z - e[1]);
+  return casse.filter((c) => c.tipo === "cassa").reduce((a, c) => (d(c) > d(a) ? c : a));
+}
 export function entrataVerso(insediamento, centro) {
   const dx = centro.x - insediamento.x, dz = centro.z - insediamento.z;
   return Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? "est" : "ovest") : dz > 0 ? "sud" : "nord";

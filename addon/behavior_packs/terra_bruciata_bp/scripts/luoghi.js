@@ -6,9 +6,11 @@ import { ESTRATTORE, PIAZZALE, aPezzi } from "./bunker_dati.js";
 import { aMondo, origineSalvata } from "./bunker.js";
 import { dimenticaMappa } from "./minimappa.js";
 import {
-  BARACCHE, BARILI_DEPOSITO, RAGGIO_INSEDIAMENTO, TANICHE_PER_GIOCATORE, TORRE, bottino, bloccoStrada, cellaAuto, daRiempire, entrataVerso,
+  BARACCHE, BARILI_DEPOSITO, cassaLontana, RAGGIO_INSEDIAMENTO, TANICHE_PER_GIOCATORE, TORRE, bottino, bloccoStrada, cellaAuto, daRiempire, entrataVerso,
   pezziAuto, pezziInsediamento, postoAuto, postoInsediamento, puntiStrada, zombieInsediamento,
 } from "./luoghi_dati.js";
+import { progettiImparati } from "./guerra.js";
+import { MONTAGGI } from "./guerra_dati.js";
 import { prova, uguale } from "./prove.js";
 
 const CENTRO = { x: 36, y: 0, z: 16 };
@@ -117,6 +119,7 @@ function costruisciInsediamento(dim, centro, s, y, giocatori) {
     );
     world.setDynamicProperty("coop:tb_insediamento_y", y);
     riempi(dim, s, y, casse, true, giocatori);
+    mettiProgetti(dim, s, y, entrataVerso(s, centro));
     try {
       world.tickingAreaManager.removeTickingArea(area);
     } catch {
@@ -124,6 +127,19 @@ function costruisciInsediamento(dim, centro, s, y, giocatori) {
     }
     dimenticaMappa();
   })().finally(() => lavori--);
+}
+// Regola 41: i progetti, una volta per mondo: paraurti nel deposito, spuntoni nella baracca più lontana dall'entrata.
+// Se l'insediamento c'era già (mondi vecchi) arrivano al primo riempimento.
+function mettiProgetti(dim, s, y, entrata) {
+  const messi = JSON.parse(String(world.getDynamicProperty("coop:tb_progetti_messi") ?? "{}")), imparati = progettiImparati();
+  const { casse } = pezziInsediamento(entrata);
+  const dove = { paraurti: casse.find((c) => c.tipo === "deposito"), spuntoni: cassaLontana(casse, entrata) };
+  for (const [tipo, c] of Object.entries(dove)) {
+    if (messi[tipo] || imparati[tipo] || !c) continue;
+    riempiCasse(dim, { x: s.x + c.x, y: y + c.y, z: s.z + c.z }, [{ id: MONTAGGI[tipo].progetto, quanti: 1 }]);
+    messi[tipo] = true;
+  }
+  world.setDynamicProperty("coop:tb_progetti_messi", JSON.stringify(messi));
 }
 // Riempie le casse (bottino), il deposito (solo la prima volta) e rimette gli zombie al loro posto.
 // `quanti` (solo nelle prove): giocatori da contare, se no quelli del mondo.
@@ -161,8 +177,10 @@ function vicinoInsediamento(dim, o, player) {
     if (t) costruisciInsediamento(dim, aMondo(o, CENTRO), s, t.isLiquid ? t.location.y + 1 : t.location.y);
     return;
   }
-  if (daRiempire(world.getDynamicProperty("coop:tb_insediamento_giorno"), world.getDay()))
+  if (daRiempire(world.getDynamicProperty("coop:tb_insediamento_giorno"), world.getDay())) {
     riempi(dim, s, y, pezziInsediamento(entrataVerso(s, aMondo(o, CENTRO))).casse.filter((c) => c.tipo !== "deposito"), false);
+    mettiProgetti(dim, s, y, entrataVerso(s, aMondo(o, CENTRO)));
+  }
 }
 
 // --- Regola 7: la strada rotta, dal piazzale all'entrata, a pezzi di 16 blocchi.
@@ -251,12 +269,18 @@ prova("insediamento_costruito", async () => {
     let taniche = 0;
     for (let i = 0; i < (c?.size ?? 0); i++) if (c.getItem(i)?.typeId === "coop:tanica_benzina") taniche += c.getItem(i).amount;
     uguale(taniche, TANICHE_PER_GIOCATORE, "3 taniche per giocatore (1 senza giocatori)");
+    const progetto = (cassa, id) => {
+      const k = dim.getBlock({ x: s.x + cassa.x, y: 80 + cassa.y, z: s.z + cassa.z })?.getComponent("minecraft:inventory")?.container;
+      for (let i = 0; i < (k?.size ?? 0); i++) if (k.getItem(i)?.typeId === `coop:${id}`) return true;
+      return false;
+    };
+    uguale([progetto(deposito, "progetto_paraurti"), progetto(cassaLontana(casse, "sud"), "progetto_spuntoni")], [true, true], "progetti: paraurti nel deposito, spuntoni nella baracca più lontana");
     uguale(dim.getBlock({ x: s.x + TORRE.x, y: 85, z: s.z + TORRE.z })?.typeId, "minecraft:spruce_log", "torre dell'acqua");
     uguale(BARILI_DEPOSITO.map((b) => dim.getBlock({ x: s.x + b.x, y: 80 + b.y, z: s.z + b.z })?.typeId), ["coop:barile_petrolio", "coop:barile_petrolio"], "2 barili nel deposito");
     const z = dim.getEntities({ location: { x: s.x, y: 81, z: s.z }, maxDistance: 30 }).filter((e) => e.typeId.startsWith("coop:zombie"));
     z.forEach((e) => e.remove());
     return `${casse.length} casse, ${taniche} taniche, ${z.length} zombie (senza giocatori spariscono presto)`;
   } finally {
-    for (const k of ["coop:tb_insediamento_y", "coop:tb_insediamento_giorno"]) world.setDynamicProperty(k, undefined);
+    for (const k of ["coop:tb_insediamento_y", "coop:tb_insediamento_giorno", "coop:tb_progetti_messi"]) world.setDynamicProperty(k, undefined);
   }
 });

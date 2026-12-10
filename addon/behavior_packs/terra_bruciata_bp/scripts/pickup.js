@@ -7,6 +7,7 @@ import { litri, paga } from "./pannello.js";
 import { LITRI_TANICA, garageRiparaDaSolo } from "./gradi.js";
 import { prova, uguale, zonaDiProva } from "./prove.js";
 import { caricaSulPickup } from "./barili.js";
+import { dannoConParaurti, dannoUrto, perditaInvestendo } from "./guerra_dati.js";
 import { GUIDA, PICKUP, avanti, benzinaMax, consumo, costoRiparaPickup, dannoInvestimento, eUrto, nellaSagoma, passoGuida, pieno, puoAndare, saluteMax, siInveste } from "./pickup_dati.js";
 
 const TIPO = "coop:pickup";
@@ -98,7 +99,8 @@ function altezzaBlocco(b) {
 export const velocita = (e) => stati.get(e.id)?.v ?? 0;
 const colpiti = new Map(); // id del mob -> tick dell'ultimo colpo
 function investi(e, st, autista) {
-  const danno = dannoInvestimento(st.v);
+  const paraurti = e.getProperty("coop:paraurti") === true;
+  const danno = dannoConParaurti(dannoInvestimento(st.v), paraurti); // regola 42: doppio con il paraurti
   if (!danno) return 0;
   let n = 0;
   const c = e.location, f = avanti(st.yaw), verso = Math.sign(st.v);
@@ -116,7 +118,9 @@ function investi(e, st, autista) {
     } catch {
       // alcuni mob non si spingono
     }
-    ferisci(e, 1);
+    if (perditaInvestendo(paraurti)) ferisci(e, perditaInvestendo(paraurti));
+    // Missione 5: gli zombie investiti con il paraurti montato.
+    if (paraurti && m.typeId.startsWith("coop:zombie")) world.setDynamicProperty("coop:tb_zombie_investiti", (world.getDynamicProperty("coop:tb_zombie_investiti") ?? 0) + 1);
     n++;
   }
   return n;
@@ -157,7 +161,7 @@ system.runInterval(() => {
     }
     const autista = e.getComponent(EntityComponentTypes.Rideable)?.getRiders()?.[0];
     if (autista && fatto > 0.05 && fatto < 30) e.setDynamicProperty("coop:benzina", consumo(benzina(e), fatto));
-    if (prima && eUrto(prima.vel, vel)) ferisci(e, PICKUP.dannoUrto);
+    if (prima && eUrto(prima.vel, vel)) ferisci(e, dannoUrto(PICKUP.dannoUrto, e.getProperty("coop:paraurti") === true));
     // Regola 31: il pick-up non ha mai effetti (niente particelle colorate) e non brucia.
     for (const ef of e.getEffects()) e.removeEffect(ef.typeId);
     e.extinguishFire(false);

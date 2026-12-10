@@ -2,10 +2,11 @@
 // le missioni in fila, i passi che si spuntano da soli e i premi. Solo regole pure, provate in prove_regole.js.
 
 import { PEZZI_PER_ESTRATTORE } from "./gradi.js";
+import { ZOMBIE_DA_INVESTIRE, premioGuerra } from "./guerra_dati.js";
 
-// La missione 5 ("Pick-up da guerra") arriva con il paraurti (regole 41-42).
-export const MISSIONI = { 1: "Ruba la benzina", 2: "Ripara l'estrattore", 3: "Rimetti in piedi il bunker", 4: "Il pieno del bunker", 6: "Esplora" };
-export const ORDINE_MISSIONI = [1, 2, 3, 4, 6];
+// Gli id restano quelli di sempre (mondi già avviati); il numero mostrato è la posizione in ORDINE_MISSIONI.
+export const MISSIONI = { 1: "Ruba la benzina", 2: "Ripara l'estrattore", 3: "Rimetti in piedi il bunker", 4: "Il pieno del bunker", 5: "Pick-up da guerra", 6: "Esplora" };
+export const ORDINE_MISSIONI = [1, 2, 3, 4, 5, 6];
 export const ULTIMA = 6; // "Esplora": resta aperta fino alla fase 2
 export const prossimaMissione = (n) => ORDINE_MISSIONI[ORDINE_MISSIONI.indexOf(n) + 1] ?? ULTIMA;
 
@@ -17,14 +18,16 @@ export const PREMI = {
   2: { crediti_aurora: 1, proiettili: 12 },
   3: { rottami: 10, pezzi_ricambio: 4 },
   4: { crediti_aurora: 2 },
+  5: premioGuerra(false), // il Progetto: spuntoni (o il costo per montarli, se sono già imparati: premioDi)
 };
+export const premioDi = (n, s = {}) => (n === 5 ? premioGuerra(!!s.spuntoniImparati) : PREMI[n]);
 // Missioni dove i passi vanno in fila: un passo dopo fatto spunta anche quelli prima (se hai versato le taniche,
 // le hai anche prese).
-const IN_FILA = new Set([1, 2]);
+const IN_FILA = new Set([1, 2, 5]);
 
 // I passi di una missione dallo stato del mondo `s`:
 // { insediamento, tanichePrese, tanicheVersate, pezzi, estrattore, stanzeGrado2, gradoPickup,
-//   barilePreso, barileCaricato, gradoGarage, litri }.
+//   barilePreso, barileCaricato, gradoGarage, litri, progettoParaurti, paraurtiMontato, zombieInvestiti, spuntoniImparati }.
 // `giaFatti`: i passi spuntati prima (restano spuntati anche se, per esempio, i Pezzi si spendono).
 export function passiMissione(n, s, giaFatti = []) {
   const conto = (a, b) => ({ conto: [Math.min(a ?? 0, b), b] });
@@ -51,6 +54,12 @@ export function passiMissione(n, s, giaFatti = []) {
       { testo: "Caricalo sul pick-up", fatto: !!s.barileCaricato },
       { testo: "Porta il Garage al grado 2", fatto: (s.gradoGarage ?? 1) >= 2 },
       { testo: "Litri nel serbatoio", ...conto(s.litri, LITRI_MISSIONE) },
+    ];
+  else if (n === 5)
+    passi = [
+      { testo: "Trova il Progetto: paraurti", fatto: !!s.progettoParaurti },
+      { testo: "Montalo nell'Officina", fatto: !!s.paraurtiMontato },
+      { testo: "Investi zombie", ...conto(s.zombieInvestiti, ZOMBIE_DA_INVESTIRE) },
     ];
   else return [{ testo: "Esplora la Terra Bruciata", fatto: false }];
   passi = passi.map((p, i) => ({ ...p, fatto: !!giaFatti[i] || (p.conto ? p.conto[0] >= p.conto[1] : p.fatto) }));

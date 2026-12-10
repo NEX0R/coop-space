@@ -8,7 +8,9 @@ import { capienza, costoGrado, maxGrado, pianteSerra, proiettiliAlGiorno, ricett
 import { MAPPA, casella, freccia, sulBordo, testoMappa, tipoCasella } from "./minimappa_dati.js";
 import { asseDaSguardo, eMondoNuovo, ePorticina, ordineFile, origineDa, partiPortone } from "./dati.js";
 import { TANICHE_PER_BARILE, bariliProdotti, caricaBarile, dovePosare, scaricaBarili } from "./barili_dati.js";
-import { MISSIONI, ORDINE_MISSIONI, PREMI, missioneFinita, passiMissione, prossimaMissione, righeTabella, titoloTabella } from "./missioni_dati.js";
+import { MONTAGGI, RUOTE, ZOMBIE_DA_INVESTIRE, dannoConParaurti, dannoUrto, esitoMonta, nellaZonaSpuntoni, perditaInvestendo, premioGuerra } from "./guerra_dati.js";
+import { cassaLontana } from "./luoghi_dati.js";
+import { MISSIONI, ORDINE_MISSIONI, PREMI, premioDi, missioneFinita, passiMissione, prossimaMissione, righeTabella, titoloTabella } from "./missioni_dati.js";
 
 prova("mondo_nuovo", () => {
   uguale([0, 1199, 1200, 50000, -1, undefined].map(eMondoNuovo), [true, true, false, false, false, false], "mondo nuovo");
@@ -154,8 +156,8 @@ prova("luoghi_regole", () => {
   uguale(fatti(3, { gradoPickup: 2 }), [false, true], "missione 3: i passi non sono in fila");
   uguale(fatti(3, { stanzeGrado2: 5 }), [true, false], "3 stanze al grado 2");
   uguale([missioneFinita(1, passiMissione(1, { ...st0, tanicheVersate: 3 })), missioneFinita(6, [{ fatto: true }])], [true, false], "missione finita; Esplora non finisce mai");
-  uguale(ORDINE_MISSIONI.map(prossimaMissione), [2, 3, 4, 6, 6], "ordine delle missioni");
-  uguale(Object.keys(PREMI).map(Number), [1, 2, 3, 4], "un premio per le missioni 1-4");
+  uguale(ORDINE_MISSIONI.map(prossimaMissione), [2, 3, 4, 5, 6, 6], "ordine delle missioni");
+  uguale(Object.keys(PREMI).map(Number), [1, 2, 3, 4, 5], "un premio per le missioni 1-5");
   uguale(fatti(4, { barileCaricato: true, litri: 250 }), [true, true, false, false], "missione 4: caricato vuol dire anche preso");
   uguale(fatti(4, { barilePreso: true, barileCaricato: true, gradoGarage: 2, litri: 400 }), [true, true, true, true], "missione 4 finita a 400 litri");
   uguale(passiMissione(4, { ...st0, litri: 120 })[3].conto, [120, 400], "il conto dei litri");
@@ -203,4 +205,36 @@ prova("pickup_guida", () => {
   uguale([ricettaAlGrado({ id: "proiettili", quanti: 6, costo: { rottami: 2 } }, 5), ricettaAlGrado({ id: "tubo_ferro", quanti: 1, costo: { rottami: 4 } }, 3)], [{ id: "proiettili", quanti: 12, costo: { rottami: 2 } }, { id: "tubo_ferro", quanti: 1, costo: { rottami: 4 } }], "ricette: sconto dal 4, 12 proiettili dal 5");
   uguale([costoGrado("pickup", 2), costoGrado("pickup", 6)], [{ rottami: 10, pezzi_ricambio: 4 }, { rottami: 80, pezzi_ricambio: 32 }], "costo dei gradi × 1 … × 8");
   uguale(pieno(150, 500, benzinaMax(4)), 10, "pieno fino alla benzina del grado");
+});
+
+// Regole 41-42 e missione 5: paraurti da guerra e spuntoni.
+prova("guerra_regole", () => {
+  const base = { imparato: true, gradoOfficina: 3, pickup: true, montato: false };
+  uguale(esitoMonta("paraurti", base), { ok: true }, "si monta con tutto");
+  uguale(esitoMonta("paraurti", { ...base, imparato: false }).perche, "progetto", "senza progetto no");
+  uguale([esitoMonta("paraurti", { ...base, gradoOfficina: 1 }).perche, esitoMonta("paraurti", { ...base, gradoOfficina: 2 }).ok], ["grado", true], "paraurti dall'Officina 2");
+  uguale([esitoMonta("spuntoni", { ...base, gradoOfficina: 2 }).perche, esitoMonta("spuntoni", base).ok], ["grado", true], "spuntoni dall'Officina 3");
+  uguale(esitoMonta("spuntoni", { ...base, pickup: false }).perche, "pickup", "serve il pick-up nella sala");
+  uguale(esitoMonta("spuntoni", { ...base, montato: true }).perche, "montato", "una volta sola");
+  uguale([MONTAGGI.paraurti.costo, MONTAGGI.spuntoni.costo], [{ rottami: 12, pezzi_ricambio: 4 }, { rottami: 8, pezzi_ricambio: 4 }], "costi della regola 41");
+  uguale([dannoConParaurti(10, true), dannoConParaurti(10, false), perditaInvestendo(true), perditaInvestendo(false), dannoUrto(4, true), dannoUrto(4, false)], [20, 10, 0, 1, 2, 4], "paraurti: doppio danno, niente perdita, urti a metà");
+  // Spuntoni (muso verso +z): 2 blocchi di fianco a ogni ruota, non davanti, non sotto il pick-up.
+  for (const r of RUOTE) uguale(nellaZonaSpuntoni({ x: r.largo + Math.sign(r.largo) * 1.5, y: 0, z: r.lungo }, 0), true, `di fianco alla ruota ${r.lungo}/${r.largo}`);
+  uguale(nellaZonaSpuntoni({ x: 1.9 + 2.5, y: 0, z: 1.7 }, 0), false, "oltre 2 blocchi no");
+  uguale(nellaZonaSpuntoni({ x: 0, y: 0, z: 4 }, 0), false, "davanti no");
+  uguale(nellaZonaSpuntoni({ x: 0, y: 0, z: 0 }, 0), false, "in mezzo no");
+  uguale(nellaZonaSpuntoni({ x: 3.4, y: 0, z: 0.15 }, 0), false, "tra le ruote no");
+  uguale(nellaZonaSpuntoni({ x: -1.7, y: 0, z: 3.4 }, 90), true, "girato di 90 gradi: il fianco è verso +z");
+  // Missione 5.
+  uguale(MISSIONI[5], "Pick-up da guerra", "nome della missione 5");
+  const p = (s) => passiMissione(5, s).map((x) => x.fatto);
+  uguale(p({}), [false, false, false], "missione 5 all'inizio");
+  uguale(p({ paraurtiMontato: true }), [true, true, false], "montato: trovato anche il progetto");
+  uguale(passiMissione(5, { progettoParaurti: true, paraurtiMontato: true, zombieInvestiti: 4 })[2].conto, [4, ZOMBIE_DA_INVESTIRE], "zombie investiti 4/10");
+  uguale(missioneFinita(5, passiMissione(5, { progettoParaurti: true, paraurtiMontato: true, zombieInvestiti: 12 })), true, "10 zombie: missione finita");
+  uguale([premioDi(5, {}), premioDi(5, { spuntoniImparati: true }), premioGuerra(false)], [{ progetto_spuntoni: 1 }, { rottami: 8, pezzi_ricambio: 4 }, { progetto_spuntoni: 1 }], "premio: il progetto, o il costo se già imparato");
+  uguale(titoloTabella(5), "§6Missione 5: Pick-up da guerra", "titolo della missione 5");
+  // La baracca più lontana dall'entrata a sud è a nord.
+  const casse = [{ x: 0, z: 18, tipo: "cassa" }, { x: -14, z: -11, tipo: "cassa" }, { x: 0, z: -30, tipo: "deposito" }];
+  uguale(cassaLontana(casse, "sud"), casse[1], "cassa più lontana dall'entrata (non il deposito)");
 });

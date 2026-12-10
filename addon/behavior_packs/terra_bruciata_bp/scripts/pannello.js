@@ -5,6 +5,7 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { CASSA_ESTRATTORE, ESTRATTORE, SPIEGAZIONI } from "./bunker_dati.js";
 import { aMondo, grado, origineSalvata, stanzaDi } from "./bunker.js";
 import { scaricaNelSerbatoio } from "./barili.js";
+import { azioniOfficina, imparaProgetti } from "./guerra.js";
 import {
   GRADI, KIT, LITRI_TANICA, MAX_GRADO, NOMI, PEZZI_PER_ESTRATTORE, POTENZIA, RICETTE,
   capienza, costoGrado, esitoMigliora, maxGrado, mancanti, produzione, officinaRiparaGratis, proiettiliAlGiorno, rastrelliera, ricettaAlGrado, riparaFabbrica, riparaQui, rottamiPerPezzo, tanicheVersabili, testoCosto,
@@ -67,6 +68,7 @@ const inMano = (player) => {
 
 // --- Il menu del pannello.
 export async function apriPannello(player, s) {
+  if (s.id === "officina") imparaProgetti(player); // regola 41: i progetti in tasca si imparano qui
   const g = grado(s.id), info = GRADI[s.id];
   const righe = [SPIEGAZIONI[s.id] ?? "", "", `Grado: ${stelle(g)}`];
   if (info) righe.push(`Adesso: ${info.effetti[g - 1]}`);
@@ -79,6 +81,7 @@ export async function apriPannello(player, s) {
   const azioni = [];
   if (RICETTE[s.id]) azioni.push(["Crea", () => menuCrea(player, s.id)], ["Ripara l'oggetto in mano", () => ripara(player, s.id)], ["Potenzia l'oggetto in mano", () => potenzia(player, s.id)]);
   if (s.id === "officina") azioni.push([`Rottami in Pezzi di ricambio (${rottamiPerPezzo(grado("officina"))} = 1)`, () => trasforma(player)], [`Ripara l'attrezzo in mano (${officinaRiparaGratis(grado("officina")) ? "gratis" : "1 Rottame"})`, () => riparaAttrezzo(player)]);
+  if (s.id === "officina") azioni.push(...azioniOfficina(player));
   if (info && g < MAX_GRADO) azioni.push(["§2Migliora", () => migliora(player, s.id)]);
   if (s.id === "garage" && grado("pickup") < maxGrado("pickup")) azioni.push(["§2Migliora il pick-up", () => migliora(player, "pickup")]);
   const form = new ActionFormData().title(`Pannello: ${s.nome}`).body(righe.join("\n"));

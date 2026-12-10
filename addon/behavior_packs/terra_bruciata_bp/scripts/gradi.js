@@ -54,7 +54,7 @@ export const GRADI = {
     effetti: G.map((g) => `Serbatoio da ${capienza(g)} litri; riparare il pick-up costa ${pezziRiparaPickup(g)} Pezzi${garageRiparaDaSolo(g) ? "; il pick-up nella sala si ripara da solo" : ""}.`),
     costo: { rottami: 10, pezzi_ricambio: 2 },
   },
-  officina: { effetti: G.map((g) => `${rottamiPerPezzo(g)} Rottami = 1 Pezzo di ricambio${officinaRiparaGratis(g) ? "; ripara gli attrezzi gratis" : ""}.`), costo: { rottami: 8, crediti_aurora: 6 } },
+  officina: { effetti: G.map((g) => `${rottamiPerPezzo(g)} Rottami = 1 Pezzo di ricambio${g >= 3 ? "; monta paraurti e spuntoni (con i progetti)" : g >= 2 ? "; monta il paraurti (con il progetto)" : ""}${officinaRiparaGratis(g) ? "; ripara gli attrezzi gratis" : ""}.`), costo: { rottami: 8, crediti_aurora: 6 } },
   armeria: { effetti: G.map((g) => (g === 1 ? "Il kit, una volta a testa." : `Il kit, più ${proiettiliAlGiorno(g)} Proiettili al giorno a testa dalla rastrelliera.`)), costo: { rottami: 8, crediti_aurora: 8 } },
   fabbrica_armi: { effetti: G.map((g) => testoFabbrica(g, true)), costo: { rottami: 12, pezzi_ricambio: 3 } },
   fabbrica_armature: { effetti: G.map((g) => testoFabbrica(g, false)), costo: { rottami: 12, pezzi_ricambio: 3 } },
@@ -87,7 +87,7 @@ export function costoGrado(id, nuovo) {
 export const NOMI = {
   tubo_ferro: "Tubo di ferro", tubo_chiodato: "Tubo chiodato", pistola_arrugginita: "Pistola arrugginita", pistola_revisionata: "Pistola revisionata",
   proiettili: "Proiettili", crediti_aurora: "Crediti Aurora", rottami: "Rottami", pezzi_ricambio: "Pezzi di ricambio", tanica_benzina: "Tanica di benzina",
-  bende: "Bende", cibo_scatola: "Cibo in scatola",
+  bende: "Bende", cibo_scatola: "Cibo in scatola", progetto_paraurti: "Progetto: paraurti", progetto_spuntoni: "Progetto: spuntoni",
   fortuna_elmo: "Elmo di fortuna", fortuna_corpetto: "Corpetto di fortuna", fortuna_gambali: "Gambali di fortuna", fortuna_stivali: "Stivali di fortuna",
   rinforzata_elmo: "Elmo rinforzato", rinforzata_corpetto: "Corpetto rinforzato", rinforzata_gambali: "Gambali rinforzati", rinforzata_stivali: "Stivali rinforzati",
 };
