@@ -41,6 +41,7 @@ export const distanza = (a, b) => Math.round(Math.hypot(a.x - b.x, a.z - b.z));
 
 // Il testo della minimappa: `tipo(cx, cz)` dà il tipo della casella del mondo; `segni` sono [{ pos, segno }],
 // disegnati in ordine (l'ultimo vince); la freccia del giocatore è sempre al centro.
+// Dà { mappa, sotto }: la mappa va nel titolo, la riga dell'obiettivo nel sottotitolo (l'HUD la mostra più grande).
 export function testoMappa(giocatore, yaw, tipo, segni, obiettivo) {
   const g = [];
   const gx = cellaDi(giocatore.x), gz = cellaDi(giocatore.z);
@@ -57,8 +58,17 @@ export function testoMappa(giocatore, yaw, tipo, segni, obiettivo) {
   if (obiettivo?.x !== undefined) {
     const q = casella(giocatore, obiettivo) ?? sulBordo(giocatore, obiettivo);
     g[q.r][q.c] = SEGNI.obiettivo;
-    sotto = `\n§fObiettivo: ${obiettivo.nome} §7(${distanza(giocatore, obiettivo)} m)`;
-  } else if (obiettivo) sotto = `\n§fObiettivo: ${obiettivo.nome}`;
+    sotto = `§fObiettivo: ${obiettivo.nome} §7(${distanza(giocatore, obiettivo)} m)`;
+  } else if (obiettivo) sotto = `§fObiettivo: ${obiettivo.nome}`;
   g[MAPPA.raggio][MAPPA.raggio] = SEGNI.freccia + freccia(yaw);
-  return g.map((riga) => riga.map(carattere).join("")).join("\n") + sotto;
+  return { mappa: g.map((riga) => riga.map(carattere).join("")).join("\n"), sotto };
+}
+
+// La Locator Bar (barra dei segnalini sopra la barra degli oggetti, API stabile): la direzione dei luoghi anche lontani.
+// Dà i segnalini da mostrare: chiave, posizione, colore (0-1) e forma (nomi di WaypointTexture).
+export function segnalini(bunker, obiettivo) {
+  const s = [];
+  if (bunker) s.push({ chiave: "bunker", pos: bunker, colore: { red: 0.3, green: 0.85, blue: 0.4 }, forma: "minecraft:square" });
+  if (obiettivo?.x !== undefined) s.push({ chiave: "obiettivo", pos: { x: obiettivo.x, y: obiettivo.y ?? 64, z: obiettivo.z }, colore: { red: 1, green: 0.25, blue: 0.2 }, forma: "minecraft:small_star" });
+  return s;
 }

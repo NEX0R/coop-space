@@ -1,9 +1,10 @@
 // Terra Bruciata, regola 24: la minimappa nell'HUD. Lo script manda ogni secondo il disegno nel testo del titolo,
 // con un prefisso che ui/hud_screen.json del resource pack riconosce (il titolo normale allora non si vede).
-import { PlatformType, system, world } from "@minecraft/server";
+import { LocationWaypoint, PlatformType, system, world } from "@minecraft/server";
 import { PARTENZA } from "./bunker_dati.js";
 import { aMondo, origineSalvata } from "./bunker.js";
-import { MAPPA, PREFISSO, testoMappa, tipoCasella } from "./minimappa_dati.js";
+import { prova, uguale } from "./prove.js";
+import { MAPPA, PREFISSO, segnalini, testoMappa, tipoCasella } from "./minimappa_dati.js";
 
 // Il terreno si legge una volta per casella e si tiene in memoria.
 const memoria = new Map();
@@ -44,6 +45,33 @@ export function obiettivo() {
   return typeof v === "string" ? JSON.parse(v) : undefined;
 }
 
+// I segnalini della Locator Bar di ogni giocatore: si rimettono se mancano (dopo un rientro) e si spostano se l'obiettivo cambia.
+const punti = new Map();
+function aggiornaSegnalini(player, bunker, ob) {
+  let miei = punti.get(player.id);
+  if (!miei) punti.set(player.id, (miei = new Map()));
+  const voluti = segnalini(bunker, ob);
+  for (const [k, w] of miei)
+    if (!voluti.some((v) => v.chiave === k)) {
+      try { player.locatorBar.removeWaypoint(w); } catch {}
+      miei.delete(k);
+    }
+  for (const v of voluti) {
+    const dove = { dimension: player.dimension, ...v.pos };
+    let w = miei.get(v.chiave);
+    try {
+      if (!w || !w.isValid) {
+        w = new LocationWaypoint(dove, { textureBoundsList: [{ lowerBound: 0, texture: v.forma }] }, v.colore);
+        miei.set(v.chiave, w);
+      } else w.setDimensionLocation(dove);
+      if (!player.locatorBar.hasWaypoint(w)) player.locatorBar.addWaypoint(w);
+    } catch {
+      // barra piena o segnalino non valido: si riprova al giro dopo
+    }
+  }
+}
+world.afterEvents.playerLeave.subscribe((e) => punti.delete(e.playerId));
+
 system.runInterval(() => {
   const o = origineSalvata();
   if (!o) return;
@@ -52,6 +80,7 @@ system.runInterval(() => {
   const giocatori = world.getPlayers({ excludeTags: ["coop:tb_senza_mappa"] });
   for (const player of giocatori) {
     if (player.dimension.id !== "minecraft:overworld") continue;
+    aggiornaSegnalini(player, bunker, ob);
     if ((pausa.get(player.id) ?? 0) > system.currentTick) continue;
     const dim = player.dimension;
     const pos = player.location;
@@ -59,7 +88,17 @@ system.runInterval(() => {
     for (const p of dim.getEntities({ type: "coop:pickup", location: pos, maxDistance: 64 })) segni.push({ pos: p.location, segno: "pickup" });
     for (const c of giocatori) if (c.id !== player.id && c.dimension.id === dim.id) segni.push({ pos: c.location, segno: "compagno" });
     const telefono = player.clientSystemInfo?.platformType === PlatformType.Mobile;
-    const testo = testoMappa(pos, player.getRotation().y, (cx, cz) => tipo(dim, cx, cz), segni, ob);
-    player.onScreenDisplay.setTitle((telefono ? PREFISSO.telefono : PREFISSO.pc) + testo, { fadeInDuration: 0, stayDuration: 60, fadeOutDuration: 0 });
+    const { mappa, sotto } = testoMappa(pos, player.getRotation().y, (cx, cz) => tipo(dim, cx, cz), segni, ob);
+    const prefisso = telefono ? PREFISSO.telefono : PREFISSO.pc;
+    // Il sottotitolo ha lo stesso prefisso: l'HUD lo mostra sotto la mappa (con "" resterebbe quello di prima).
+    player.onScreenDisplay.setTitle(prefisso + mappa, { subtitle: prefisso + (sotto || " "), fadeInDuration: 0, stayDuration: 60, fadeOutDuration: 0 });
   }
 }, 20);
+
+// Il segnalino della Locator Bar si crea davvero nel gioco (senza giocatori: solo l'oggetto, non la barra).
+prova("segnalini_locator_bar", () => {
+  const dim = world.getDimension("overworld");
+  const v = segnalini({ x: 0, y: 64, z: 0 }, { nome: "prova", x: 100, z: 0 });
+  const w = v.map((s) => new LocationWaypoint({ dimension: dim, ...s.pos }, { textureBoundsList: [{ lowerBound: 0, texture: s.forma }] }, s.colore));
+  uguale(w.map((x) => x.getDimensionLocation().x), [0, 100], "segnalini creati");
+});

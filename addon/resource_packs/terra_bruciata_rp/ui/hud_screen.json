@@ -5,8 +5,8 @@
     "anchor_from": "bottom_left",
     "anchor_to": "bottom_left",
     "size": [
-      100,
-      112
+      80,
+      98
     ],
     "offset": [
       4,
@@ -31,14 +31,6 @@
           "type": "label",
           "anchor_from": "top_left",
           "anchor_to": "top_left",
-          "offset": [
-            3,
-            3
-          ],
-          "size": [
-            "100% - 6px",
-            "100% - 6px"
-          ],
           "layer": 1,
           "color": [
             1,
@@ -46,7 +38,6 @@
             1
           ],
           "shadow": false,
-          "font_scale_factor": 0.6,
           "text": "#testo",
           "bindings": [
             {
@@ -57,7 +48,51 @@
               "source_property_name": "(#hud_title_text_string - 'TBMAP1')",
               "target_property_name": "#testo"
             }
-          ]
+          ],
+          "offset": [
+            4,
+            4
+          ],
+          "size": [
+            76,
+            "default"
+          ],
+          "font_scale_factor": 0.3,
+          "line_padding": 6
+        }
+      },
+      {
+        "obiettivo": {
+          "type": "label",
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "layer": 1,
+          "color": [
+            1,
+            1,
+            1
+          ],
+          "shadow": false,
+          "text": "#testo",
+          "bindings": [
+            {
+              "binding_name": "#hud_subtitle_text_string"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#hud_subtitle_text_string - 'TBMAP1')",
+              "target_property_name": "#testo"
+            }
+          ],
+          "offset": [
+            4,
+            78
+          ],
+          "size": [
+            "100% - 8px",
+            "default"
+          ],
+          "font_scale_factor": 0.5
         }
       }
     ],
@@ -77,8 +112,8 @@
     "anchor_from": "left_middle",
     "anchor_to": "left_middle",
     "size": [
-      100,
-      112
+      80,
+      98
     ],
     "offset": [
       4,
@@ -103,14 +138,6 @@
           "type": "label",
           "anchor_from": "top_left",
           "anchor_to": "top_left",
-          "offset": [
-            3,
-            3
-          ],
-          "size": [
-            "100% - 6px",
-            "100% - 6px"
-          ],
           "layer": 1,
           "color": [
             1,
@@ -118,7 +145,6 @@
             1
           ],
           "shadow": false,
-          "font_scale_factor": 0.6,
           "text": "#testo",
           "bindings": [
             {
@@ -129,7 +155,51 @@
               "source_property_name": "(#hud_title_text_string - 'TBMAP2')",
               "target_property_name": "#testo"
             }
-          ]
+          ],
+          "offset": [
+            4,
+            4
+          ],
+          "size": [
+            76,
+            "default"
+          ],
+          "font_scale_factor": 0.3,
+          "line_padding": 6
+        }
+      },
+      {
+        "obiettivo": {
+          "type": "label",
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "layer": 1,
+          "color": [
+            1,
+            1,
+            1
+          ],
+          "shadow": false,
+          "text": "#testo",
+          "bindings": [
+            {
+              "binding_name": "#hud_subtitle_text_string"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#hud_subtitle_text_string - 'TBMAP2')",
+              "target_property_name": "#testo"
+            }
+          ],
+          "offset": [
+            4,
+            78
+          ],
+          "size": [
+            "100% - 8px",
+            "default"
+          ],
+          "font_scale_factor": 0.5
         }
       }
     ],

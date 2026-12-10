@@ -2,8 +2,8 @@
 // (Minecraft tiene in memoria i pack per versione). Minecraft deve essere fuori dal mondo.
 import { cpSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-const addon = "new URL("../../../addon", import.meta.url).pathname.replace(/^\/([A-Z]:)/, "$1")";
-const mondo = "process.env.MONDO_TB";
+const addon = new URL("../../../addon", import.meta.url).pathname.replace(/^\/([A-Z]:)/, "$1");
+const mondo = process.env.MONDO_TB;
 const ver = [0, 345, Math.floor(Date.now() / 1000) % 100000];
 const coppie = [["behavior_packs", "terra_bruciata_bp", "world_behavior_packs.json"], ["resource_packs", "terra_bruciata_rp", "world_resource_packs.json"]];
 const uuids = coppie.map(([t, n]) => JSON.parse(readFileSync(join(addon, t, n, "manifest.json"), "utf8")).header.uuid);
