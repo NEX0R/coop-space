@@ -20,7 +20,7 @@ export const GRADI = {
 // Si migliora dal pannello del Garage. Costo per salire al grado g = costo base × 1, 2, 3, 5, 8 (g = 2…6).
 export const MOLTIPLICATORI = { 2: 1, 3: 2, 4: 3, 5: 5, 6: 8 };
 GRADI.pickup = {
-  effetti: [1, 2, 3, 4, 5, 6].map((g) => `Velocità ${6 + 2 * g} blocchi/s, salute ${50 + 10 * g}, benzina ${80 + 20 * g} L.`),
+  effetti: [1, 2, 3, 4, 5, 6].map((g) => `Velocità ${9 + 3 * g} blocchi/s, salute ${50 + 10 * g}, benzina ${80 + 20 * g} L.`),
   costo: { rottami: 10, pezzi_ricambio: 4 },
   max: 6,
 };

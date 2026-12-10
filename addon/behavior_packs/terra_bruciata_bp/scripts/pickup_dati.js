@@ -23,7 +23,7 @@ export const eUrto = (primaVel, oraVel) => primaVel >= PICKUP.urtoForte && oraVe
 // crescendo si gira a destra (90 = verso -x). Il vettore del joystick: y > 0 avanti, x > 0 SINISTRA.
 export const MAX_GRADO_PICKUP = 6;
 const g16 = (g) => Math.min(MAX_GRADO_PICKUP, Math.max(1, Math.floor(g || 1)));
-export const velMaxSecondo = (g) => 6 + 2 * g16(g); // 8, 10, 12, 14, 16, 18 blocchi al secondo
+export const velMaxSecondo = (g) => 9 + 3 * g16(g); // 12, 15, 18, 21, 24, 27 blocchi al secondo (Nexor 10/12: "più veloce", era 8-18)
 export const velMax = (g) => velMaxSecondo(g) / 20;
 export const saluteMax = (g) => 60 + 10 * (g16(g) - 1); // 60 … 110
 export const benzinaMax = (g) => 100 + 20 * (g16(g) - 1); // 100 … 200 litri
