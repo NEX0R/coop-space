@@ -13,7 +13,7 @@ import { cassaLontana } from "./luoghi_dati.js";
 import { DISTANZA_CAMPO, PORTA_GABBIA, POSTI_PREDONI, GABBIA, TENDE, FALO, RAGGIO_CAMPO, pezziCampo, postoCampo, predoniFiniti, predoniPerGiocatori, puoSalireNelCassone } from "./campo_dati.js";
 import { maxBarili } from "./barili_dati.js";
 import { LINEE, NOMI, PISTOLE, esitoPotenzia, livelloDi } from "./gradi.js";
-import { MISSIONI, ORDINE_MISSIONI, PREMI, premioDi, missioneFinita, passiMissione, prossimaMissione, righeTabella, titoloTabella } from "./missioni_dati.js";
+import { MISSIONI, ORDINE_MISSIONI, PREMI, premioDi, missioneFinita, passiMissione, prossimaMissione, righeTabella, titoloTabella, larghezza, aCapo, MAX_RIGA } from "./missioni_dati.js";
 
 prova("mondo_nuovo", () => {
   uguale([0, 1199, 1200, 50000, -1, undefined].map(eMondoNuovo), [true, true, false, false, false, false], "mondo nuovo");
@@ -176,7 +176,14 @@ prova("luoghi_regole", () => {
   uguale([TANICHE_PER_BARILE, dovePosare({ x: 1, y: 2, z: 3 }, "Up"), dovePosare({ x: 1, y: 2, z: 3 }, "West")], [5, { x: 1, y: 3, z: 3 }, { x: 0, y: 2, z: 3 }], "un barile = 5 taniche; dove si posa");
   uguale([bariliProdotti(undefined, 7, 3), bariliProdotti(4, 6, 3), bariliProdotti(4, 6, 2)], [{ barili: 0, ultimoGiorno: 7 }, { barili: 2, ultimoGiorno: 6 }, { barili: 0, ultimoGiorno: 6 }], "estrattore: 1 barile al giorno dal grado 3");
   uguale([GRADI.estrattore.effetti[1].includes("Barile"), GRADI.estrattore.effetti[2].includes("1 Barile di petrolio")], [false, true], "testo dell'estrattore al grado 3");
-  uguale(righeTabella(1, passiMissione(1, { ...st0, insediamento: true, tanichePrese: 2 }), "6 Rottami"), ["§a✔ Raggiungi l'insediamento", "§f- Prendi le taniche 2/3", "§f- Versale nel serbatoio o nel pick-up 0/3", "§7Premio: 6 Rottami"], "righe della tabella");
+  uguale(righeTabella(1, passiMissione(1, { ...st0, insediamento: true, tanichePrese: 2 }), "6 Rottami"), ["§a✔ Vai all'insediamento", "§f- Prendi le taniche 2/3", "§f- Versale nel serbatoio", "§f  o nel pick-up 0/3", "§7Premio: 6 Rottami"], "righe della tabella");
+  // Regola 62: nessuna riga oltre la larghezza che il gioco mostra, in tutte le missioni e con il premio più lungo.
+  for (const n of ORDINE_MISSIONI) {
+    const righe = righeTabella(n, passiMissione(n, st0), "6 Bende, 2 Cibo in scatola, 12 Proiettili");
+    for (const r of righe) uguale(larghezza(r.replace(/^§.(✔ |- |  )?/, "")) <= MAX_RIGA, true, `riga non troppo lunga: ${r}`);
+    uguale(new Set(righe).size, righe.length, `righe diverse nella missione ${n}`);
+  }
+  uguale(aCapo("Raggiungi il campo dei predoni"), ["Raggiungi il campo", "dei predoni"], "a capo tra le parole");
   uguale([titoloTabella(3), titoloTabella(6), titoloTabella(7)], ["§6Missione 4: Rimetti in piedi il bunker", "§6Esplora", "§6Missione 2: Recluta il superstite"], "titoli della tabella");
 });
 

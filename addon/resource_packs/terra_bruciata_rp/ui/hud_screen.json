@@ -5,8 +5,8 @@
     "anchor_from": "bottom_left",
     "anchor_to": "bottom_left",
     "size": [
-      96,
-      108
+      100,
+      112
     ],
     "offset": [
       4,
@@ -36,8 +36,8 @@
             3
           ],
           "size": [
-            "100%c",
-            "default"
+            "100% - 6px",
+            "100% - 6px"
           ],
           "layer": 1,
           "color": [
@@ -77,8 +77,8 @@
     "anchor_from": "left_middle",
     "anchor_to": "left_middle",
     "size": [
-      96,
-      108
+      100,
+      112
     ],
     "offset": [
       4,
@@ -108,8 +108,8 @@
             3
           ],
           "size": [
-            "100%c",
-            "default"
+            "100% - 6px",
+            "100% - 6px"
           ],
           "layer": 1,
           "color": [

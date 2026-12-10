@@ -38,7 +38,7 @@ export function passiMissione(n, s, giaFatti = []) {
   let passi;
   if (n === 1)
     passi = [
-      { testo: "Raggiungi l'insediamento", fatto: !!s.insediamento },
+      { testo: "Vai all'insediamento", fatto: !!s.insediamento },
       { testo: "Prendi le taniche", ...conto(Math.max(s.tanichePrese ?? 0, s.tanicheVersate ?? 0), TANICHE_MISSIONE) },
       { testo: "Versale nel serbatoio o nel pick-up", ...conto(s.tanicheVersate, TANICHE_MISSIONE) },
     ];
@@ -79,11 +79,41 @@ export function passiMissione(n, s, giaFatti = []) {
 }
 export const missioneFinita = (n, passi) => n !== ULTIMA && passi.length > 0 && passi.every((p) => p.fatto);
 
-// Le righe della tabella a destra dello schermo (regola 46). Ogni riga è diversa (il gioco le tiene per nome).
-export function righeTabella(n, passi, testoPremio) {
-  const righe = passi.map((p) => `${p.fatto ? "§a✔ " : "§f- "}${p.testo}${p.conto ? ` ${p.conto[0]}/${p.conto[1]}` : ""}`);
-  if (testoPremio) righe.push(`§7Premio: ${testoPremio}`);
-  if (n === ULTIMA) righe.push("§7Altre missioni con la fase 2");
+// Larghezza in pixel di un testo nel font del gioco (i colori § non contano). Serve perché la tabella a destra
+// taglia ogni riga oltre circa 100 pixel (screenshot del 10/12: "Raggiungi il campo d…").
+const STRETTE = { i: 2, l: 3, t: 4, I: 4, " ": 4, ".": 2, ",": 2, ":": 2, ";": 2, "!": 2, "'": 2, "|": 2, "`": 3, f: 5, k: 5, "(": 5, ")": 5, "[": 4, "]": 4, "<": 5, ">": 5, "*": 5 };
+export const larghezza = (testo) => [...testo.replace(/§./g, "")].reduce((t, c) => t + (STRETTE[c] ?? 6), 0);
+export const MAX_RIGA = 103; // "Accetta il superstite" (103) si vedeva intera, "Raggiungi il campo de" (105) no 
+// Spezza un testo in righe di al massimo `max` pixel, tra le parole.
+export function aCapo(testo, max = MAX_RIGA) {
+  const righe = [];
+  let riga = "";
+  // Un conto ("2/3") resta attaccato alla parola prima, così non finisce da solo su una riga.
+  const parole = testo.split(" ").reduce((a, p) => (/^\d+\/\d+$/.test(p) && a.length ? [...a.slice(0, -1), `${a.at(-1)} ${p}`] : [...a, p]), []);
+  for (const parola of parole) {
+    const prova = riga ? `${riga} ${parola}` : parola;
+    if (riga && larghezza(prova) > max) {
+      righe.push(riga);
+      riga = parola;
+    } else riga = prova;
+  }
+  if (riga) righe.push(riga);
   return righe;
+}
+
+// Le righe della tabella a destra dello schermo (regola 46). Ogni riga è diversa (il gioco le tiene per nome):
+// le righe lunghe vanno a capo (regola 62), con due spazi davanti; i doppioni prendono un §r in più in fondo.
+export function righeTabella(n, passi, testoPremio) {
+  const righe = [];
+  const metti = (inizio, colore, testo) => aCapo(testo).forEach((r, i) => righe.push(`${colore}${i ? "  " : inizio}${r}`));
+  for (const p of passi) metti(p.fatto ? "✔ " : "- ", p.fatto ? "§a" : "§f", `${p.testo}${p.conto ? ` ${p.conto[0]}/${p.conto[1]}` : ""}`);
+  if (testoPremio) metti("", "§7", `Premio: ${testoPremio}`);
+  if (n === ULTIMA) metti("", "§7", "Altre missioni con la fase 2");
+  const viste = new Set();
+  return righe.map((r) => {
+    while (viste.has(r)) r += "§r";
+    viste.add(r);
+    return r;
+  });
 }
 export const titoloTabella = (n) => (n === ULTIMA ? "§6Esplora" : `§6Missione ${ORDINE_MISSIONI.indexOf(n) + 1}: ${MISSIONI[n]}`);
