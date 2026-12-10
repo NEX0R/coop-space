@@ -76,12 +76,20 @@ function salita(e, f, v) {
         continue; // fuori dai chunk caricati
       }
       if (!colpo) continue;
-      // faceLocation: relativa al blocco (0-1) o già assoluta, secondo la versione: vanno bene tutte e due.
-      const fy = colpo.faceLocation.y;
-      const cima = (fy > 1.001 || fy < -0.001 ? fy : colpo.block.location.y + fy) - l.y;
+      // L'altezza del gradino si calcola dal blocco: sul server faceLocation.y della faccia di sopra vale 0 (10/12).
+      const cima = colpo.block.location.y + altezzaBlocco(colpo.block) - l.y;
       if (cima > 0.001 && cima <= 1.0625) su = Math.max(su, cima);
     }
   return su > 0 ? su + 0.02 : 0;
+}
+// Lastre di sotto: mezzo blocco; tutto il resto (blocchi pieni, lastre di sopra o doppie): un blocco.
+function altezzaBlocco(b) {
+  if (!b.typeId.includes("slab")) return 1;
+  try {
+    return b.permutation.getState("minecraft:vertical_half") === "bottom" ? 0.5 : 1;
+  } catch {
+    return 1;
+  }
 }
 export const velocita = (e) => stati.get(e.id)?.v ?? 0;
 const colpiti = new Map(); // id del mob -> tick dell'ultimo colpo
