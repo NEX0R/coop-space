@@ -54,7 +54,7 @@ png(join(RP, "font/glyph_E7.png"), 256, 256, (x, y) => {
 
 // L'HUD: due riquadri (PC in basso a sinistra, telefono sopra il joystick) che mostrano il testo del titolo
 // quando comincia con il loro prefisso; il titolo normale in quel caso si nasconde.
-// Taratura del 11/12 (schermo/taratura.py, foto misurata a 2560x1494): un glifo è 16·f unità per lato, una riga
+// Taratura del 10/12 (schermo/taratura.py, foto misurata a 2560x1494): un glifo è 16·f unità per lato, una riga
 // f·(10 + line_padding) unità; con line_padding 6 le caselle sono quadrate a qualsiasi scala. Con f = 0.3 una casella
 // è 4,8 unità (24 px su quello schermo): 15 caselle = 72 unità.
 const F = 0.3, LATO = Math.ceil(16 * F * 15);
