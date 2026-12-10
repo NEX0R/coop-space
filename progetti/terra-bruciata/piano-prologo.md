@@ -164,7 +164,7 @@ Regole nuove, numerate dopo la 30. Solo API stabili (`@minecraft/server` 2.11.0:
     - **Garage**: serbatoio 200/400/600/800/1000/1200 L; riparare il pick-up costa 4/2/2/2/1/1 Pezzi; dal grado 4 il pick-up parcheggiato nella sala si ripara da solo (+5 salute ogni 10 s).
     - **Officina**: rottami per 1 Pezzo 3/2/2/2/1/1; dal grado 2 monta il **paraurti**, dal grado 3 gli **spuntoni** (con i progetti, regola 41); dal grado 5 ripara gli attrezzi gratis.
     - **Armeria**: 1 il kit; proiettili al giorno a testa 0/6/12/18/24/32.
-    - **Fabbrica di armi / di armature**: 1 crea e ripara; 2 potenzia; 3 riparare costa 1 Rottame; 4 ricette -25%; 5 proiettili 12 per ricetta (solo armi) / armature create già potenziate se la fabbrica è al 5 (solo armature); 6 ricette a metà prezzo.
+    - **Fabbrica di armi / di armature**: al grado *g* potenzia fino al livello *g* (regola 45); dal grado 3 riparare costa 1 Rottame; dal grado 4 le ricette costano un quarto in meno; dal grado 5 i Proiettili escono 12 per ricetta (armi).
     - **Infermeria**: cura *g* cuori ogni 10 s (1-6); dal grado 4 toglie anche veleno, fame, debolezza e lentezza.
     - **Serra**: piante che crescono di un passo ogni 15 s: 0/6/10/14/18/24.
     - **Animali**: galline 2/3/3/4/5/6, mucche 1/2/2/3/3/4.
@@ -184,14 +184,23 @@ Regole nuove, numerate dopo la 30. Solo API stabili (`@minecraft/server` 2.11.0:
 **Cibo in scatola (richiesta 9)**
 44. `coop:cibo_scatola`: `can_always_eat` falso, si mangia solo con la fame.
 
+**Armi e armature a 6 livelli (risposta di Nexor del 10/12 alla domanda c: "anche armi e armature")**
+45. Ogni linea ha 6 livelli; il livello *n* si ottiene con **Potenzia** dal livello *n*-1, solo con la fabbrica almeno al grado *n* (così i gradi della fabbrica servono). Costo di Potenzia: (3 Rottami + 1 Pezzo) × 1, 2, 3, 5, 8 per i livelli 2-6. La durabilità cresce con il livello.
+    - **Mischia**: Tubo di ferro 5 → Tubo chiodato 7 → Mazza da cantiere (Sledgehammer) 8 → Machete 9 → Ascia da pompiere (Fire Axe) 10 → Lama dentata (Serrated Blade) 12.
+    - **Pistole** (Proiettili): Pistola arrugginita 6, s'inceppa 1 su 8 → Pistola revisionata 8 → Revolver 10 → Carabina (Carbine) 12, portata 40 → Fucile da caccia (Hunting Rifle) 14, portata 48 → Fucile Aurora (Aurora Rifle) 16, portata 64.
+    - **Armature** (4 pezzi ciascuna): di fortuna (circa cuoio) → rinforzata (circa maglia) → di lamiera (Sheet Metal, tra maglia e ferro) → antisommossa (Riot, circa ferro) → militare (Military, tra ferro e diamante) → Aurora (circa diamante).
+    - Icone e texture nuove da `disegna-oggetti.mjs`, nomi it/en; 16 oggetti di armatura nuovi e 8 armi nuove.
+
 **Prove automatiche**
-- Regole pure (`prova(...)`): accelerazione, frenata, retromarcia e sterzo (passo per tick), velocità/salute/benzina per grado del pick-up, costi ed effetti dei gradi 1-6 di tutto, danno a mob per velocità (niente sotto 5 b/s, niente ai giocatori), posizioni delle 4 ruote e zone degli spuntoni, barili (massimo 6, uno in mano, 100 L ciascuno), scelta di veicolo e colore delle auto.
+- Regole pure (`prova(...)`): livelli e Potenzia delle armi e armature (livello giusto per il grado della fabbrica), accelerazione, frenata, retromarcia e sterzo (passo per tick), velocità/salute/benzina per grado del pick-up, costi ed effetti dei gradi 1-6 di tutto, danno a mob per velocità (niente sotto 5 b/s, niente ai giocatori), posizioni delle 4 ruote e zone degli spuntoni, barili (massimo 6, uno in mano, 100 L ciascuno), scelta di veicolo e colore delle auto.
 - Sul server: un pick-up guidato con un vettore finto (la funzione di guida chiamata dalla prova) va avanti, accelera e sterza; un effetto dato al pick-up sparisce; un mob davanti al pick-up veloce prende danno e un supporto per armature fermo no; barile caricato e scaricato nel serbatoio (+100 L); `coop:auto_abbandonata` nasce con il cassone pieno; `cibo_scatola` senza `can_always_eat`.
 - **Da guardare nel gioco** (il server di prova non ha joystick): com'è guidare sul PC e sul telefono, il barile in mano, paraurti e spuntoni, i colori delle auto. Le anteprime con `renderProjectContent` prima del resoconto.
 
 **Nomi (it / en)**: Barile di petrolio / Oil Barrel; Progetto: paraurti / Bumper Blueprint; Progetto: spuntoni / Wheel Spikes Blueprint; Auto abbandonata / Abandoned Car.
 
-**Domande aperte per Nexor** (nella stessa domanda di approvazione)
+**Risposte di Nexor (10/12)**: (a) sul pick-up ha visto **particelle colorate** (come le pozioni): nessuno script di Terra Bruciata dà effetti con particelle, la regola 31 li toglie comunque e la prova controlla che spariscano; (b) barili **come proposto** (regola 40); (c) 6 gradi per tutte le stanze **e anche per armi e armature** (regola 45). Manca l'ok alla scheda intera.
+
+**Domande aperte per Nexor** (fatte il 10/12)
 - (a) "Maledizioni": nel mondo "Terra Bruciata - prova" c'è solo Terra Bruciata. Che effetti ha visto sul pick-up (fumo o particelle colorate, fuoco, lampeggio rosso)? La regola 31 li toglie tutti comunque.
 - (b) Barili: proposta della regola 40 (pieni dall'insediamento e dall'estrattore, si scaricano nel serbatoio, 100 L).
 - (c) Sei gradi anche per **tutte le stanze**, non solo pick-up ed estrattore: proposta sì (regola 37).
