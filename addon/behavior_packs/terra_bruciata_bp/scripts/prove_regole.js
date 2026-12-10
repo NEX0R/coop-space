@@ -2,11 +2,12 @@
 import { prova, uguale } from "./prove.js";
 import { BUNKER, CORTILE, PARTENZA, PIAZZALE, PIAZZOLA, PORTONE_BUNKER, RAMPA, SPIEGAZIONI, STANZE, STILI_ENTRATA, SUPERFICIE, aPezzi, mezziRampa, origineBunker, passaggioPickup, pezziBunker, postiStanza, sopraRampa, stanza, stanzaIn } from "./bunker_dati.js";
 import { GRADI, KIT, POTENZIA, RICETTE, esitoMigliora, mancanti, mancantiAnimali, produzione, rastrelliera, siInceppa, tanicheVersabili } from "./gradi.js";
-import { ANELLI, anello, bottino, entrataVerso, missioneDopo, nelBunker, pezziAuto, postoAuto, postoInsediamento, puntiStrada, tipoZombie, zombiePerGiocatore, daRiempire, PEZZO_STRADA } from "./luoghi_dati.js";
+import { ANELLI, anello, bottino, entrataVerso, nelBunker, pezziAuto, postoAuto, postoInsediamento, puntiStrada, tipoZombie, zombiePerGiocatore, daRiempire, PEZZO_STRADA } from "./luoghi_dati.js";
 import { GUIDA, PICKUP, avanti, benzinaMax, consumo, costoRiparaPickup, dannoInvestimento, eUrto, nellaSagoma, passoGuida, pieno, puoAndare, saluteMax, siInveste, velMaxSecondo } from "./pickup_dati.js";
 import { costoGrado, maxGrado } from "./gradi.js";
 import { MAPPA, casella, freccia, sulBordo, testoMappa, tipoCasella } from "./minimappa_dati.js";
 import { asseDaSguardo, eMondoNuovo, ePorticina, ordineFile, origineDa, partiPortone } from "./dati.js";
+import { MISSIONI, ORDINE_MISSIONI, PREMI, missioneFinita, passiMissione, prossimaMissione, righeTabella, titoloTabella } from "./missioni_dati.js";
 
 prova("mondo_nuovo", () => {
   uguale([0, 1199, 1200, 50000, -1, undefined].map(eMondoNuovo), [true, true, false, false, false, false], "mondo nuovo");
@@ -141,7 +142,21 @@ prova("luoghi_regole", () => {
   const strada = puntiStrada({ x: 0, z: 0 }, { x: 0, z: 100 });
   uguale([strada.length, strada[0].length, strada.at(-1).at(-1)], [Math.ceil(101 / PEZZO_STRADA), PEZZO_STRADA, { x: 0, z: 100 }], "strada a pezzi di 16");
   uguale([daRiempire(undefined, 0), daRiempire(4, 6), daRiempire(4, 7)], [true, false, true], "casse di nuovo piene dopo 3 giorni");
-  uguale([missioneDopo(1, 2, false), missioneDopo(1, 3, false), missioneDopo(2, 3, false), missioneDopo(2, 3, true), missioneDopo(3, 9, true)], [1, 2, 2, 3, 3], "missioni: 3 taniche, poi l'estrattore, poi Esplora");
+  // Missioni (regole 46-52).
+  const st0 = { insediamento: false, tanichePrese: 0, tanicheVersate: 0, pezzi: 0, estrattore: false, stanzeGrado2: 0, gradoPickup: 1 };
+  const fatti = (n, s, gia) => passiMissione(n, { ...st0, ...s }, gia).map((p) => p.fatto);
+  uguale(fatti(1, {}), [false, false, false], "missione 1 all'inizio");
+  uguale(fatti(1, { insediamento: true, tanichePrese: 2 }), [true, false, false], "insediamento spuntato, 2 taniche su 3");
+  uguale(passiMissione(1, { ...st0, tanichePrese: 2 })[1].conto, [2, 3], "il conto delle taniche");
+  uguale(fatti(1, { tanicheVersate: 3 }), [true, true, true], "versate: spunta anche i passi prima");
+  uguale(fatti(2, { pezzi: 1 }, [true]), [true, false], "un passo spuntato resta spuntato");
+  uguale(fatti(3, { gradoPickup: 2 }), [false, true], "missione 3: i passi non sono in fila");
+  uguale(fatti(3, { stanzeGrado2: 5 }), [true, false], "3 stanze al grado 2");
+  uguale([missioneFinita(1, passiMissione(1, { ...st0, tanicheVersate: 3 })), missioneFinita(6, [{ fatto: true }])], [true, false], "missione finita; Esplora non finisce mai");
+  uguale(ORDINE_MISSIONI.map(prossimaMissione), [2, 3, 6, 6], "ordine delle missioni");
+  uguale(Object.keys(PREMI).map(Number), [1, 2, 3], "un premio per le missioni 1-3");
+  uguale(righeTabella(1, passiMissione(1, { ...st0, insediamento: true, tanichePrese: 2 }), "6 Rottami"), ["§a✔ Raggiungi l'insediamento", "§f- Prendi le taniche 2/3", "§f- Versale nel serbatoio o nel pick-up 0/3", "§7Premio: 6 Rottami"], "righe della tabella");
+  uguale([titoloTabella(3), titoloTabella(6)], ["§6Missione 3: Rimetti in piedi il bunker", "§6Esplora"], "titoli della tabella");
 });
 
 // Regole 33-37 (10/12): guida dallo script, gradi del pick-up, investire.

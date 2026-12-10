@@ -178,6 +178,8 @@ world.beforeEvents.playerInteractWithEntity.subscribe((ev) => {
     system.run(() => {
       if (!paga(player, { tanica_benzina: 1 })) return;
       target.setDynamicProperty("coop:benzina", Math.min(benzinaMax(grado("pickup")), benzina(target) + LITRI_TANICA));
+      // Missione 1 (regola 47): anche le taniche versate nel pick-up contano.
+      world.setDynamicProperty("coop:tb_taniche_versate", (world.getDynamicProperty("coop:tb_taniche_versate") ?? 0) + 1);
       player.dimension.playSound("bucket.empty_lava", target.location);
       player.onScreenDisplay.setActionBar(`§aBenzina: ${Math.round(benzina(target))} L`);
       aggiornaMoto(target);

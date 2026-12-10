@@ -240,6 +240,15 @@ Nexor: "tenere tracciabilità delle quest, creare un incentivo alla complessità
 51. `/scriptevent coop:tb_missione <n>` salta a qualsiasi missione 1-6 (trucchi, come oggi).
 52. **Prove**: regole pure (passi e conti per ogni missione, ricompense, ordine) in `prove_regole.js`; sul server: missione 1, taniche nell'inventario di un giocatore finto o nel cassone → passo 2 spuntato, versate nel pick-up → missione 2. Da guardare nel gioco: la tabella sul PC e sul telefono.
 
+**Approvata da Nexor il 10/12** ("va bene così", con l'ordine proposto).
+
+**Fatto 10/12 (tabella e missioni 1-3)**:
+- `missioni_dati.js` (regole pure): `MISSIONI` (1, 2, 3 e 6 "Esplora"; 4 e 5 arrivano con barili e paraurti), `ORDINE_MISSIONI`, `prossimaMissione`, `PREMI`, `passiMissione` (passi con conto; nelle missioni 1 e 2 un passo dopo fatto spunta quelli prima; i passi già spuntati restano spuntati), `missioneFinita`, `righeTabella`, `titoloTabella`.
+- `missioni.js`: ogni secondo `statoMissioni()` (giocatore entro 26 blocchi dal centro dell'insediamento; taniche prese = il massimo visto tra tasche di tutti e cassoni dei pick-up, `coop:tb_taniche_prese`; Pezzi nelle tasche; estrattore; stanze al grado 2; grado del pick-up) e `aggiornaMissioni()`: passi nuovi in chat "✔ …" con suono, `coop:tb_passi`; missione finita → premio a ogni giocatore presente (quello che non entra in tasca cade ai piedi; nella scheda era "nel serbatoio o in una cassa": così non serve tornare al bunker e non si perde), titolo e la prossima. Tabella laterale `coop_tb_missione` rifatta solo quando cambia (titolo "Missione N: nome", passi con ✔ o -, "Premio: …"). Minimappa: missione 1 verso l'insediamento, dopo le taniche verso il bunker; missione 2 l'estrattore; missione 3 il bunker. `/scriptevent coop:tb_missione <1|2|3|6>`. Le missioni sono uscite da `luoghi.js` e `luoghi_dati.js`.
+- `pickup.js`: anche la tanica versata nel pick-up conta in `coop:tb_taniche_versate`.
+- Prove: regole in `tb_luoghi_regole` (passi, conti, ordine, premi, righe e titoli); sul server `tb_missioni` (taniche nel cassone contano come prese, missione 1 → 2, righe della tabella). 15 prove `tb_` superate.
+- **Da guardare nel gioco**: la tabella a destra sul PC e sul telefono (il gioco mette un numero rosso a destra di ogni riga: è il numero della riga).
+
 **Ordine proposto**: prima le missioni 1-3 e la tabella (usano cose che ci sono già), poi le regole 37-45 rimaste (barili, paraurti e spuntoni, auto colorate, cibo, armi e armature a 6 livelli) insieme alle missioni 4-5 che le usano.
 
 **Domande aperte per Nexor** (fatte il 10/12)

@@ -4,11 +4,10 @@
 import { BlockPermutation, BlockVolume, ItemStack, system, world } from "@minecraft/server";
 import { ESTRATTORE, PIAZZALE, aPezzi } from "./bunker_dati.js";
 import { aMondo, origineSalvata } from "./bunker.js";
-import { estrattoreRiparato } from "./pannello.js";
-import { dimenticaMappa, titoloATutti } from "./minimappa.js";
+import { dimenticaMappa } from "./minimappa.js";
 import {
-  BARACCHE, MISSIONI, RAGGIO_INSEDIAMENTO, TANICHE_PER_GIOCATORE, TORRE, bottino, bloccoStrada, cellaAuto, daRiempire, entrataVerso,
-  missioneDopo, pezziAuto, pezziInsediamento, postoAuto, postoInsediamento, puntiStrada, zombieInsediamento,
+  BARACCHE, RAGGIO_INSEDIAMENTO, TANICHE_PER_GIOCATORE, TORRE, bottino, bloccoStrada, cellaAuto, daRiempire, entrataVerso,
+  pezziAuto, pezziInsediamento, postoAuto, postoInsediamento, puntiStrada, zombieInsediamento,
 } from "./luoghi_dati.js";
 import { prova, uguale } from "./prove.js";
 
@@ -197,34 +196,10 @@ function strada(dim, o, player) {
   });
 }
 
-// --- Regole 27-29: le missioni e l'obiettivo condiviso (minimappa, titolo a tutti).
-export function impostaMissione(n) {
-  world.setDynamicProperty("coop:tb_missione", n);
-  const o = origineSalvata(), s = insediamento();
-  let ob = { nome: MISSIONI[n] };
-  if (n === 1 && s) ob = { ...ob, x: s.x, z: s.z };
-  if (n === 2 && o) {
-    const e = aMondo(o, ESTRATTORE);
-    ob = { ...ob, x: e.x, z: e.z };
-  }
-  world.setDynamicProperty("coop:tb_obiettivo", JSON.stringify(ob));
-  titoloATutti(n === 3 ? "§6Esplora" : `§6Missione ${n}`, `§f${MISSIONI[n]}`);
-}
-function missioni() {
-  if (!origineSalvata()) return;
-  const n = world.getDynamicProperty("coop:tb_missione");
-  if (n === undefined) return impostaMissione(1);
-  const dopo = missioneDopo(n, world.getDynamicProperty("coop:tb_taniche_versate") ?? 0, estrattoreRiparato());
-  if (dopo !== n) {
-    world.sendMessage(`§a✔ Missione ${n} finita: ${MISSIONI[n]}.`);
-    impostaMissione(dopo);
-  }
-}
-
+// Le missioni (regole 27-29 e 46-52) sono in missioni.js.
 system.runInterval(() => {
   const o = origineSalvata();
   if (!o) return;
-  missioni();
   const dim = world.getDimension("overworld");
   for (const player of world.getPlayers()) {
     if (player.dimension.id !== dim.id) continue;
@@ -238,7 +213,7 @@ system.runInterval(() => {
   }
 }, 40);
 
-// Regola 30: comandi di prova (servono i trucchi). coop:tb_insediamento porta all'insediamento; coop:tb_missione <n>.
+// Regola 30: comandi di prova (servono i trucchi). coop:tb_insediamento porta all'insediamento (coop:tb_missione è in missioni.js).
 system.afterEvents.scriptEventReceive.subscribe(({ id, message, sourceEntity }) => {
   if (sourceEntity?.typeId !== "minecraft:player") return;
   if (id === "coop:tb_insediamento") {
@@ -248,12 +223,6 @@ system.afterEvents.scriptEventReceive.subscribe(({ id, message, sourceEntity }) 
     sourceEntity.teleport({ x: s.x + 0.5, y: (y ?? 100) + 2, z: s.z + RAGGIO_INSEDIAMENTO + 6.5 });
     if (y === undefined) sourceEntity.addEffect("slow_falling", 400, { showParticles: false });
     sourceEntity.sendMessage(`§6Insediamento a ${s.x} ${s.z}.`);
-  }
-  if (id === "coop:tb_missione") {
-    const n = Number(message);
-    if (!MISSIONI[n]) return sourceEntity.sendMessage("§cMissioni: 1, 2 o 3.");
-    if (n === 2) world.setDynamicProperty("coop:tb_taniche_versate", Math.max(3, world.getDynamicProperty("coop:tb_taniche_versate") ?? 0));
-    impostaMissione(n);
   }
 });
 

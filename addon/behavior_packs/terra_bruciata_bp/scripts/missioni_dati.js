@@ -1,0 +1,59 @@
+// Terra Bruciata, regole 46-52 (10/12, Nexor: "tenere traccia delle missioni, si prende il carburante e poi?"):
+// le missioni in fila, i passi che si spuntano da soli e i premi. Solo regole pure, provate in prove_regole.js.
+
+import { PEZZI_PER_ESTRATTORE } from "./gradi.js";
+
+// Le missioni 4 ("Il pieno del bunker") e 5 ("Pick-up da guerra") arrivano con i barili e il paraurti (regole 39-42).
+export const MISSIONI = { 1: "Ruba la benzina", 2: "Ripara l'estrattore", 3: "Rimetti in piedi il bunker", 6: "Esplora" };
+export const ORDINE_MISSIONI = [1, 2, 3, 6];
+export const ULTIMA = 6; // "Esplora": resta aperta fino alla fase 2
+export const prossimaMissione = (n) => ORDINE_MISSIONI[ORDINE_MISSIONI.indexOf(n) + 1] ?? ULTIMA;
+
+export const TANICHE_MISSIONE = 3;
+export const STANZE_MISSIONE = 3;
+export const PREMI = {
+  1: { rottami: 6, pezzi_ricambio: 2 },
+  2: { crediti_aurora: 1, proiettili: 12 },
+  3: { rottami: 10, pezzi_ricambio: 4 },
+};
+// Missioni dove i passi vanno in fila: un passo dopo fatto spunta anche quelli prima (se hai versato le taniche,
+// le hai anche prese).
+const IN_FILA = new Set([1, 2]);
+
+// I passi di una missione dallo stato del mondo `s`:
+// { insediamento, tanichePrese, tanicheVersate, pezzi, estrattore, stanzeGrado2, gradoPickup }.
+// `giaFatti`: i passi spuntati prima (restano spuntati anche se, per esempio, i Pezzi si spendono).
+export function passiMissione(n, s, giaFatti = []) {
+  const conto = (a, b) => ({ conto: [Math.min(a ?? 0, b), b] });
+  let passi;
+  if (n === 1)
+    passi = [
+      { testo: "Raggiungi l'insediamento", fatto: !!s.insediamento },
+      { testo: "Prendi le taniche", ...conto(Math.max(s.tanichePrese ?? 0, s.tanicheVersate ?? 0), TANICHE_MISSIONE) },
+      { testo: "Versale nel serbatoio o nel pick-up", ...conto(s.tanicheVersate, TANICHE_MISSIONE) },
+    ];
+  else if (n === 2)
+    passi = [
+      { testo: "Fai i Pezzi di ricambio in Officina", ...conto(s.pezzi, PEZZI_PER_ESTRATTORE) },
+      { testo: "Tocca l'estrattore per ripararlo", fatto: !!s.estrattore },
+    ];
+  else if (n === 3)
+    passi = [
+      { testo: "Porta 3 stanze al grado 2", ...conto(s.stanzeGrado2, STANZE_MISSIONE) },
+      { testo: "Migliora il pick-up al grado 2", fatto: (s.gradoPickup ?? 1) >= 2 },
+    ];
+  else return [{ testo: "Esplora la Terra Bruciata", fatto: false }];
+  passi = passi.map((p, i) => ({ ...p, fatto: !!giaFatti[i] || (p.conto ? p.conto[0] >= p.conto[1] : p.fatto) }));
+  if (IN_FILA.has(n)) for (let i = passi.length - 2; i >= 0; i--) if (passi[i + 1].fatto) passi[i].fatto = true;
+  return passi;
+}
+export const missioneFinita = (n, passi) => n !== ULTIMA && passi.length > 0 && passi.every((p) => p.fatto);
+
+// Le righe della tabella a destra dello schermo (regola 46). Ogni riga è diversa (il gioco le tiene per nome).
+export function righeTabella(n, passi, testoPremio) {
+  const righe = passi.map((p) => `${p.fatto ? "§a✔ " : "§f- "}${p.testo}${p.conto ? ` ${p.conto[0]}/${p.conto[1]}` : ""}`);
+  if (testoPremio) righe.push(`§7Premio: ${testoPremio}`);
+  if (n === ULTIMA) righe.push("§7Altre missioni con la fase 2");
+  return righe;
+}
+export const titoloTabella = (n) => (n === ULTIMA ? "§6Esplora" : `§6Missione ${ORDINE_MISSIONI.indexOf(n) + 1}: ${MISSIONI[n]}`);

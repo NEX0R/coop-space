@@ -142,11 +142,4 @@ export function puntiStrada(da, a) {
 // Il blocco della strada in un punto: ghiaia, terra battuta, qualche buca.
 export const bloccoStrada = (caso) => (caso < 0.06 ? "buca" : caso < 0.55 ? "minecraft:gravel" : caso < 0.85 ? "minecraft:coarse_dirt" : "minecraft:grass_path");
 
-// Regole 27-29: le missioni. 1 "Ruba la benzina" (3 taniche nel serbatoio), 2 "Ripara l'estrattore", 3 "Esplora".
-export const MISSIONI = { 1: "Ruba la benzina", 2: "Ripara l'estrattore", 3: "Esplora" };
-export const TANICHE_MISSIONE = 3;
-export function missioneDopo(n, tanicheVersate, estrattoreRiparato) {
-  if (n === 1 && tanicheVersate >= TANICHE_MISSIONE) return 2;
-  if (n === 2 && estrattoreRiparato) return 3;
-  return n;
-}
+// Le missioni: missioni_dati.js.
