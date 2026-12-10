@@ -1,6 +1,6 @@
 # Icone pixel-art con FLUX-3 klein (già sul PC), usando il motore di Unsloth Studio. Uso (con il Python di Studio):
 #   ~/.unsloth/studio/unsloth_studio/Scripts/python.exe -I disegna-flux.py <cartella di uscita>
-# Tempi misurati l'11/12: caricamento 159 s, 6 s a immagine 512x512 (la prima 19 s), VRAM ~1,3 GB. Mai con Minecraft aperto.
+# Tempi misurati il 10/12: caricamento 159 s, 6 s a immagine 512x512 (la prima 19 s), VRAM ~1,3 GB. Mai con Minecraft aperto.
 import sys, time, subprocess, os
 sys.path.insert(0, os.path.dirname(os.path.dirname(__import__("studio").__file__)))
 from studio.backend.core.inference.diffusion import get_diffusion_backend

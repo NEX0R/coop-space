@@ -11,7 +11,7 @@ const BORDO = [40, 32, 24];
 const fondo = { 0: [[112, 96, 58], [128, 110, 66]], 1: [[120, 116, 108], [140, 136, 126]], 2: [[62, 74, 70], [74, 88, 82]], 3: [[110, 48, 36], [132, 62, 44]], 4: [[30, 26, 22], [38, 34, 28]] };
 // Ogni casella: 16x16, con un filo scuro a destra e in basso così la griglia si legge. Colonna e riga 15 trasparenti:
 // Bedrock toglie le colonne trasparenti a destra e aggiunge 1 pixel di spazio, così ogni glifo avanza di 16 pixel
-// e la riga (line_padding 6) è alta 16: caselle quadrate (taratura del 11/12, schermo/taratura.py).
+// e la riga (line_padding 6) è alta 16: caselle quadrate (taratura del 10/12, schermo/taratura.py).
 function casella(n, x, y) {
   if (x === 15 || y === 15) return [0, 0, 0, 0];
   if (x === 14 || y === 14) return [...BORDO, 255];
