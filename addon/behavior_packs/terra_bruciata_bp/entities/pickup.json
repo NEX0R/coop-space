@@ -41,7 +41,6 @@
         "value": 0.2
       },
       "minecraft:movement.basic": {},
-      "minecraft:jump.static": {},
       "minecraft:physics": {},
       "minecraft:collision_box": {
         "width": 3,

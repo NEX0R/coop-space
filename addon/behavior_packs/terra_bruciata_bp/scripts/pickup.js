@@ -48,13 +48,40 @@ export function guidaUnTick(e, mv, autista) {
   const fatto = Math.hypot(pos.x - st.pos.x, pos.z - st.pos.z);
   if (Math.abs(st.v) > 0.1 && fatto < Math.abs(st.v) * 0.3) st.v = Math.sign(st.v) * fatto;
   st = { ...passoGuida(st.v, st.yaw, vai ? mv : { x: 0, y: 0 }, grado("pickup"), e.isInWater), pos };
-  const vy = e.getVelocity().y;
+  // Mai velocità verso l'alto (10/12, "uscendo dal bunker si è messa a volare"): ricopiandola a ogni tick, ogni
+  // spinta del gioco (salto contro un gradino, spinta fuori da un blocco) si sommava. Sale solo con i gradini automatici.
+  let vy = Math.min(0, e.getVelocity().y);
   const f = avanti(st.yaw);
+  const sale = salita(e, f, st.v);
+  if (sale > 0) vy = sale;
   e.setRotation({ x: 0, y: st.yaw });
   e.clearVelocity();
   e.applyImpulse({ x: f.x * st.v, y: vy, z: f.z * st.v });
   stati.set(e.id, st);
   return { ...st, colpi };
+}
+// Quanto deve salire per stare sul suolo subito davanti (o dietro, in retromarcia): raggi verso il basso davanti al
+// muso; si sale solo fino a 1 blocco e 1/16 (lastre, gradini, terra), un muro più alto lo ferma.
+function salita(e, f, v) {
+  if (v === 0) return 0; // basta spingere: contro il gradino la velocità torna quasi a zero
+  const l = e.location, verso = Math.sign(v), lato = { x: f.z, z: -f.x };
+  let su = 0;
+  for (const avantiDi of [1.6, 1.6 + Math.abs(v)])
+    for (const fianco of [-1.2, 0, 1.2]) {
+      const da = { x: l.x + f.x * verso * avantiDi + lato.x * fianco, y: l.y + 1.1, z: l.z + f.z * verso * avantiDi + lato.z * fianco };
+      let colpo;
+      try {
+        colpo = e.dimension.getBlockFromRay(da, { x: 0, y: -1, z: 0 }, { maxDistance: 1.15, includePassableBlocks: false, includeLiquidBlocks: false });
+      } catch {
+        continue; // fuori dai chunk caricati
+      }
+      if (!colpo) continue;
+      // faceLocation: relativa al blocco (0-1) o già assoluta, secondo la versione: vanno bene tutte e due.
+      const fy = colpo.faceLocation.y;
+      const cima = (fy > 1.001 || fy < -0.001 ? fy : colpo.block.location.y + fy) - l.y;
+      if (cima > 0.001 && cima <= 1.0625) su = Math.max(su, cima);
+    }
+  return su > 0 ? su + 0.02 : 0;
 }
 export const velocita = (e) => stati.get(e.id)?.v ?? 0;
 const colpiti = new Map(); // id del mob -> tick dell'ultimo colpo

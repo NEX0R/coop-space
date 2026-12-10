@@ -1,9 +1,9 @@
 // Terra Bruciata, regole 4, 11, 13, 22: il bunker costruito dal codice, i giocatori che compaiono dentro,
 // la riga della prima volta in una stanza, l'infermiere golem che cura. La pianta è in bunker_dati.js.
 import { BlockPermutation, BlockVolume, system, world } from "@minecraft/server";
-import { aPezzi, arredi, BLOCCHI, CARTELLO_CREDITI, ESTRATTORE, PARTENZA, PORTONE_BUNKER, RAMPA, SPIEGAZIONI, STANZE, mezziRampa, origineBunker, passaggioPickup, pezziBunker, postiStanza, stanza, stanzaIn } from "./bunker_dati.js";
-import { piazzaPortone } from "./portone.js";
-import { aggiornaMoto, benzina, ferisci, pickupNelGarage } from "./pickup.js";
+import { aPezzi, arredi, BLOCCHI, CARTELLO_CREDITI, ESTRATTORE, PARTENZA, PIAZZALE, PORTONE_BUNKER, POSTO_PICKUP, RAMPA, SUPERFICIE, SPIEGAZIONI, STANZE, mezziRampa, origineBunker, passaggioPickup, pezziBunker, postiStanza, stanza, stanzaIn } from "./bunker_dati.js";
+import { muoviSerranda, piazzaPortone } from "./portone.js";
+import { aggiornaMoto, benzina, ferisci, guidaUnTick, pickupNelGarage } from "./pickup.js";
 import { conCoopSpace, prova, uguale } from "./prove.js";
 
 const PROP = "coop:tb_bunker"; // origine del bunker nel mondo, in JSON
@@ -220,5 +220,37 @@ prova("bunker_costruito", async () => {
   ferisci(pk, 500);
   uguale([pk.isValid, pk.getComponent("minecraft:health").currentValue, pk.getDynamicProperty("coop:va")], [true, 1, false], "pick-up rotto: resta, salute 1, fermo");
   pk.remove();
-  return `portone 20, ${vere.length} pannelli, 6 spazi liberi, crediti, infermiere, pick-up`;
+  // Il pick-up esce davvero: portone aperto, joystick avanti dal garage su per la rampa fino al piazzale
+  // (richiesta di Nexor del 10/12: "uscendo dal bunker si è messa a volare"). Non deve mai staccarsi dal suolo.
+  await world.tickingAreaManager.createTickingArea("tb_prova_uscita", { dimension: dim, from: aMondo(o, { x: 10, y: -2, z: 16 }), to: aMondo(o, { x: 36, y: 24, z: 75 }) });
+  await muoviSerranda(dim, aMondo(o, PORTONE_BUNKER), PORTONE_BUNKER.asse, true);
+  const esce = dim.spawnEntity("coop:pickup", aMondo(o, POSTO_PICKUP));
+  esce.addTag("coop:tb_prova");
+  esce.setDynamicProperty("coop:benzina", 100);
+  esce.setRotation({ x: 0, y: 0 });
+  const tick = () => new Promise((r) => system.runTimeout(r, 1));
+  const terra = o.y + SUPERFICIE + 1; // y del piazzale
+  let piuAlto = -999, quando = 0, alto = "";
+  try {
+    for (let i = 0; i < 240 && esce.location.z < o.z + PIAZZALE.z1 + 6; i++) {
+      guidaUnTick(esce, { x: 0, y: 1 });
+      await tick();
+      const l = esce.location;
+      // Il suolo atteso: pavimento del bunker (y 1) fino alla rampa, poi mezzo blocco ogni blocco, poi il piazzale.
+      const zr = Math.floor(l.z) - o.z;
+      const suolo = o.y + (zr < RAMPA.z1 ? 1 : zr > RAMPA.z2 ? SUPERFICIE + 1 : 1 + mezziRampa(zr) / 2);
+      if (l.y - suolo > piuAlto) {
+        piuAlto = l.y - suolo;
+        quando = i;
+        alto = `z ${zr}, y ${(l.y - o.y).toFixed(2)}, v ${JSON.stringify(esce.getVelocity())}`;
+      }
+    }
+    const fine = esce.location;
+    uguale(piuAlto < 1.6, true, `il pick-up non vola (al massimo ${piuAlto.toFixed(2)} blocchi sopra il suolo, al tick ${quando}: ${alto})`);
+    uguale([fine.z >= o.z + PIAZZALE.z1, Math.abs(fine.y - terra) < 0.6], [true, true], `arriva sul piazzale (z ${(fine.z - o.z).toFixed(1)}, y ${(fine.y - o.y).toFixed(2)})`);
+  } finally {
+    if (esce.isValid) esce.remove();
+    world.tickingAreaManager.removeTickingArea("tb_prova_uscita");
+  }
+  return `portone 20, ${vere.length} pannelli, 6 spazi liberi, crediti, infermiere, pick-up che esce dalla rampa (al massimo ${piuAlto.toFixed(2)} sopra il suolo)`;
 });
