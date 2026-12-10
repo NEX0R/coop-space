@@ -38,3 +38,8 @@ item.coop:rinforzata_corpetto.name=Corpetto (armatura rinforzata)
 item.coop:rinforzata_gambali.name=Gambali (armatura rinforzata)
 item.coop:rinforzata_stivali.name=Stivali (armatura rinforzata)
 tile.coop:barile_petrolio.name=Barile di petrolio
+
+entity.coop:predone.name=Predone
+item.spawn_egg.entity.coop:predone.name=Genera Predone
+entity.coop:superstite.name=Superstite
+item.spawn_egg.entity.coop:superstite.name=Genera Superstite

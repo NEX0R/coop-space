@@ -38,3 +38,8 @@ item.coop:rinforzata_corpetto.name=Reinforced Armor Chestplate
 item.coop:rinforzata_gambali.name=Reinforced Armor Leggings
 item.coop:rinforzata_stivali.name=Reinforced Armor Boots
 tile.coop:barile_petrolio.name=Oil Barrel
+
+entity.coop:predone.name=Raider
+item.spawn_egg.entity.coop:predone.name=Spawn Raider
+entity.coop:superstite.name=Survivor
+item.spawn_egg.entity.coop:superstite.name=Spawn Survivor

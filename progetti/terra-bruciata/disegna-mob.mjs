@@ -245,3 +245,6 @@ function zombie(nome, pelle, vestiti, occhi) {
 }
 zombie("zombie_lento", [[104, 104, 82], [124, 120, 94]], [[92, 66, 42], [112, 82, 52]], [176, 30, 24]);
 zombie("zombie_corridore", [[86, 80, 64], [104, 96, 76]], [[60, 44, 30], [78, 58, 38]], [236, 200, 40]);
+// Regole 54-55 (10/12): predone (pelle abbronzata, vestiti scuri e fazzoletto rosso) e superstite (giacca marrone).
+zombie("predone", [[168, 120, 90], [184, 136, 104]], [[48, 40, 36], [66, 54, 46]], [40, 30, 24]);
+zombie("superstite", [[196, 150, 116], [212, 166, 130]], [[104, 76, 46], [124, 92, 58]], [50, 80, 120]);

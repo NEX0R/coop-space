@@ -24,6 +24,11 @@
           "type": "bool",
           "default": false,
           "client_sync": true
+        },
+        "coop:superstite": {
+          "type": "bool",
+          "default": false,
+          "client_sync": true
         }
       }
     },
