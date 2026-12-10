@@ -3,7 +3,8 @@ import { prova, uguale } from "./prove.js";
 import { BUNKER, CORTILE, PARTENZA, PIAZZALE, PIAZZOLA, PORTONE_BUNKER, RAMPA, SPIEGAZIONI, STANZE, STILI_ENTRATA, SUPERFICIE, aPezzi, mezziRampa, origineBunker, passaggioPickup, pezziBunker, postiStanza, sopraRampa, stanza, stanzaIn } from "./bunker_dati.js";
 import { GRADI, KIT, POTENZIA, RICETTE, esitoMigliora, mancanti, mancantiAnimali, produzione, rastrelliera, siInceppa, tanicheVersabili } from "./gradi.js";
 import { ANELLI, anello, bottino, entrataVerso, missioneDopo, nelBunker, pezziAuto, postoAuto, postoInsediamento, puntiStrada, tipoZombie, zombiePerGiocatore, daRiempire, PEZZO_STRADA } from "./luoghi_dati.js";
-import { PICKUP, consumo, costoRiparaPickup, eUrto, pieno, puoAndare } from "./pickup_dati.js";
+import { GUIDA, PICKUP, avanti, benzinaMax, consumo, costoRiparaPickup, dannoInvestimento, eUrto, nellaSagoma, passoGuida, pieno, puoAndare, saluteMax, siInveste, velMaxSecondo } from "./pickup_dati.js";
+import { costoGrado, maxGrado } from "./gradi.js";
 import { MAPPA, casella, freccia, sulBordo, testoMappa, tipoCasella } from "./minimappa_dati.js";
 import { asseDaSguardo, eMondoNuovo, ePorticina, ordineFile, origineDa, partiPortone } from "./dati.js";
 
@@ -74,8 +75,8 @@ prova("bunker_pianta", () => {
   uguale([pezzi.length, pezzi.reduce((n, q) => n + (q.a[0] - q.da[0] + 1) * (q.a[2] - q.da[2] + 1), 0)], [9, 34 * 36], "pezzi da 16x16");
 });
 prova("gradi_e_ricette", () => {
-  uguale(Object.keys(GRADI).length, 10, "9 stanze + estrattore con i gradi");
-  uguale(Object.values(GRADI).every((g) => g.effetti.length === 2 && Object.keys(g.costo).length > 0), true, "grado 1 e 2 con costo");
+  uguale(Object.keys(GRADI).length, 11, "9 stanze + estrattore + pick-up con i gradi");
+  uguale(Object.values(GRADI).every((g) => g.effetti.length === (g.max ?? 2) && Object.keys(g.costo).length > 0), true, "un effetto per grado e un costo");
   uguale(mancanti({ rottami: 5 }, { rottami: 8, pezzi_ricambio: 1 }), { rottami: 3, pezzi_ricambio: 1 }, "cosa manca");
   uguale(mancanti({ rottami: 9 }, { rottami: 8 }), {}, "basta");
   uguale(KIT.map((k) => k.quanti).reduce((a, b) => a + b), 18, "kit: tubo, pistola, 12 proiettili, 4 pezzi");
@@ -141,4 +142,35 @@ prova("luoghi_regole", () => {
   uguale([strada.length, strada[0].length, strada.at(-1).at(-1)], [Math.ceil(101 / PEZZO_STRADA), PEZZO_STRADA, { x: 0, z: 100 }], "strada a pezzi di 16");
   uguale([daRiempire(undefined, 0), daRiempire(4, 6), daRiempire(4, 7)], [true, false, true], "casse di nuovo piene dopo 3 giorni");
   uguale([missioneDopo(1, 2, false), missioneDopo(1, 3, false), missioneDopo(2, 3, false), missioneDopo(2, 3, true), missioneDopo(3, 9, true)], [1, 2, 2, 3, 3], "missioni: 3 taniche, poi l'estrattore, poi Esplora");
+});
+
+// Regole 33-37 (10/12): guida dallo script, gradi del pick-up, investire.
+prova("pickup_guida", () => {
+  const vai = (st, mv, n, g = 1, acqua = false) => {
+    for (let i = 0; i < n; i++) st = passoGuida(st.v, st.yaw, mv, g, acqua);
+    return st;
+  };
+  uguale([1, 2, 3, 4, 5, 6].map(velMaxSecondo), [8, 10, 12, 14, 16, 18], "velocità massima per grado");
+  uguale([saluteMax(1), saluteMax(6), benzinaMax(1), benzinaMax(6)], [60, 110, 100, 200], "salute e benzina per grado");
+  let s = vai({ v: 0, yaw: 0 }, { x: 0, y: 1 }, 20);
+  uguale(s.v > 0.05 && s.v < 0.15, true, "dopo 1 secondo va piano (accelera)");
+  s = vai(s, { x: 0, y: 1 }, 60);
+  uguale(s.v, 0.4, "dopo 4 secondi è al massimo (8 blocchi/s)");
+  uguale(vai(s, { x: 0, y: 1 }, 100, 6).v, 0.9, "al grado 6 arriva a 18 blocchi/s");
+  uguale(vai(s, { x: 0, y: -1 }, 30).v, 0, "frena in 1,5 secondi");
+  uguale(vai(s, { x: 0, y: 0 }, 60).v, 0, "senza tasti si ferma da solo");
+  const r = vai({ v: 0, yaw: 0 }, { x: 0, y: -1 }, 200);
+  uguale(Math.abs(r.v + 0.4 / 3) < 1e-4, true, "retromarcia al massimo a 1/3");
+  uguale(vai({ v: 0, yaw: 30 }, { x: 1, y: 0 }, 20).yaw, 30, "fermo non sterza");
+  uguale(vai(s, { x: 1, y: 1 }, 5).yaw < 0, true, "joystick a sinistra: gira a sinistra");
+  uguale(vai(s, { x: -1, y: 1 }, 5).yaw > 0, true, "joystick a destra: gira a destra");
+  uguale(vai(s, { x: 0.1, y: 1 }, 5).yaw, 0, "il joystick appena toccato non conta");
+  uguale(vai(s, { x: 0, y: 1 }, 40, 1, true).v <= GUIDA.acquaMax + 1e-9, true, "in acqua va piano");
+  uguale([avanti(0).z, Math.round(avanti(90).x)], [1, -1], "direzione del muso");
+  uguale([nellaSagoma({ x: 0, y: 0.5, z: 3 }, 0), nellaSagoma({ x: 0, y: 0.5, z: -3.5 }, 0), nellaSagoma({ x: 2.1, y: 0, z: 0 }, 0), nellaSagoma({ x: 2.4, y: 0, z: 0 }, 0)], [true, false, true, false], "sagoma che investe");
+  uguale([dannoInvestimento(0.2), dannoInvestimento(0.25), dannoInvestimento(0.5), dannoInvestimento(-0.3)], [0, 5, 10, 6], "danno per velocità, da 5 blocchi/s");
+  uguale([siInveste("coop:zombie_lento"), siInveste("minecraft:cow"), siInveste("minecraft:player"), siInveste("minecraft:item")], [true, true, false, false], "mai i giocatori");
+  uguale([maxGrado("pickup"), maxGrado("garage")], [6, 2], "il pick-up ha 6 gradi");
+  uguale([costoGrado("pickup", 2), costoGrado("pickup", 6)], [{ rottami: 10, pezzi_ricambio: 4 }, { rottami: 80, pezzi_ricambio: 32 }], "costo dei gradi × 1 … × 8");
+  uguale(pieno(150, 500, benzinaMax(4)), 10, "pieno fino alla benzina del grado");
 });

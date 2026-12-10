@@ -27,7 +27,7 @@
       },
       "minecraft:health": {
         "value": 60,
-        "max": 60
+        "max": 110
       },
       "minecraft:damage_sensor": {
         "triggers": [
@@ -55,7 +55,6 @@
       "minecraft:knockback_resistance": {
         "value": 1
       },
-      "minecraft:input_ground_controlled": {},
       "minecraft:variable_max_auto_step": {
         "base_value": 1.0625,
         "controlled_value": 1.0625,
@@ -105,7 +104,15 @@
         "inventory_size": 18,
         "private": false
       },
-      "minecraft:conditional_bandwidth_optimization": {}
+      "minecraft:conditional_bandwidth_optimization": {},
+      "minecraft:is_collidable": {},
+      "minecraft:fire_immune": {},
+      "minecraft:breathable": {
+        "breathes_water": true,
+        "breathes_air": true,
+        "total_supply": 15,
+        "suffocate_time": 0
+      }
     },
     "events": {
       "minecraft:entity_spawned": {

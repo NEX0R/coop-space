@@ -6,12 +6,12 @@ import { CASSA_ESTRATTORE, ESTRATTORE, SPIEGAZIONI } from "./bunker_dati.js";
 import { aMondo, grado, origineSalvata, stanzaDi } from "./bunker.js";
 import {
   COSTO_RIPARA, GRADI, KIT, LITRI_TANICA, MAX_GRADO, NOMI, PEZZI_PER_ESTRATTORE, POTENZIA, PROIETTILI_AL_GIORNO, RICETTE,
-  capienza, esitoMigliora, mancanti, produzione, rastrelliera, riparaQui, rottamiPerPezzo, tanicheVersabili, testoCosto,
+  capienza, costoGrado, esitoMigliora, maxGrado, mancanti, produzione, rastrelliera, riparaQui, rottamiPerPezzo, tanicheVersabili, testoCosto,
 } from "./gradi.js";
 
 const COOP = (id) => `coop:${id}`;
 const senzaCoop = (typeId) => typeId?.replace(/^coop:/, "");
-const stelle = (n) => "★".repeat(n) + "☆".repeat(Math.max(0, MAX_GRADO - n));
+const stelle = (n, max = MAX_GRADO) => "★".repeat(n) + "☆".repeat(Math.max(0, max - n));
 const avvisa = (player, testo) => player.onScreenDisplay.setActionBar(testo);
 const creativa = (player) => player.getGameMode() === GameMode.Creative;
 
@@ -70,11 +70,16 @@ export async function apriPannello(player, s) {
   const righe = [SPIEGAZIONI[s.id] ?? "", "", `Grado: ${stelle(g)}`];
   if (info) righe.push(`Adesso: ${info.effetti[g - 1]}`);
   if (info && g < MAX_GRADO) righe.push(`Grado ${g + 1}: ${info.effetti[g]}`, `Per migliorare: ${testoCosto(info.costo)}`);
-  if (s.id === "garage") righe.push("", `Serbatoio: ${litri()} / ${capienza(grado("garage"))} litri`);
+  if (s.id === "garage") {
+    const gp = grado("pickup");
+    righe.push("", `Serbatoio: ${litri()} / ${capienza(grado("garage"))} litri`, "", `Pick-up: ${stelle(gp, maxGrado("pickup"))}`, `Adesso: ${GRADI.pickup.effetti[gp - 1]}`);
+    if (gp < maxGrado("pickup")) righe.push(`Grado ${gp + 1}: ${GRADI.pickup.effetti[gp]}`, `Per migliorarlo: ${testoCosto(costoGrado("pickup", gp + 1))}`);
+  }
   const azioni = [];
   if (RICETTE[s.id]) azioni.push(["Crea", () => menuCrea(player, s.id)], ["Ripara l'oggetto in mano", () => ripara(player, s.id)], ["Potenzia l'oggetto in mano", () => potenzia(player, s.id)]);
   if (s.id === "officina") azioni.push([`Rottami in Pezzi di ricambio (${rottamiPerPezzo(grado("officina"))} = 1)`, () => trasforma(player)], ["Ripara l'attrezzo in mano (1 Rottame)", () => riparaAttrezzo(player)]);
   if (info && g < MAX_GRADO) azioni.push(["§2Migliora", () => migliora(player, s.id)]);
+  if (s.id === "garage" && grado("pickup") < maxGrado("pickup")) azioni.push(["§2Migliora il pick-up", () => migliora(player, "pickup")]);
   const form = new ActionFormData().title(`Pannello: ${s.nome}`).body(righe.join("\n"));
   for (const [testo] of azioni) form.button(testo);
   form.button("Chiudi");
@@ -83,15 +88,15 @@ export async function apriPannello(player, s) {
 }
 
 export function migliora(player, id) {
-  const g = grado(id);
-  const esito = esitoMigliora(g, creativa(player) ? GRADI[id].costo : contaTutto(player), GRADI[id].costo);
+  const g = grado(id), costo = costoGrado(id, g + 1);
+  const esito = esitoMigliora(g, creativa(player) ? costo : contaTutto(player), costo, maxGrado(id));
   if (!esito.ok) return avvisa(player, esito.perche === "massimo" ? "§eGià al grado massimo." : `§cTi mancano: ${testoCosto(esito.manca)}`);
-  if (!paga(player, GRADI[id].costo)) return;
+  if (!paga(player, costo)) return;
   world.setDynamicProperty(`coop:tb_grado_${id}`, g + 1);
   world.sendMessage(`§a${player.name} ha migliorato: ${id === "estrattore" ? "Estrattore petrolifero" : NOMI_STANZE[id] ?? id} → grado ${g + 1}. ${GRADI[id].effetti[g]}`);
   player.dimension.playSound("random.levelup", player.location);
 }
-const NOMI_STANZE = { accesso: "Accesso", garage: "Garage", officina: "Officina", armeria: "Armeria", fabbrica_armi: "Fabbrica di armi", fabbrica_armature: "Fabbrica di armature", infermeria: "Infermeria", serra: "Serra", animali: "Animali" };
+const NOMI_STANZE = { pickup: "Pick-up", accesso: "Accesso", garage: "Garage", officina: "Officina", armeria: "Armeria", fabbrica_armi: "Fabbrica di armi", fabbrica_armature: "Fabbrica di armature", infermeria: "Infermeria", serra: "Serra", animali: "Animali" };
 
 async function menuCrea(player, fabbrica) {
   const ricette = RICETTE[fabbrica];

@@ -16,6 +16,21 @@ export const GRADI = {
   estrattore: { effetti: ["1 Tanica di benzina ogni 3 giorni.", "1 Tanica di benzina ogni giorno."], costo: { rottami: 8, pezzi_ricambio: 4 } },
 };
 
+// Regola 37 (10/12): il pick-up ha 6 gradi (le stanze per ora 2: Nexor ha chiesto prima solo il pick-up).
+// Si migliora dal pannello del Garage. Costo per salire al grado g = costo base × 1, 2, 3, 5, 8 (g = 2…6).
+export const MOLTIPLICATORI = { 2: 1, 3: 2, 4: 3, 5: 5, 6: 8 };
+GRADI.pickup = {
+  effetti: [1, 2, 3, 4, 5, 6].map((g) => `Velocità ${6 + 2 * g} blocchi/s, salute ${50 + 10 * g}, benzina ${80 + 20 * g} L.`),
+  costo: { rottami: 10, pezzi_ricambio: 4 },
+  max: 6,
+};
+export const maxGrado = (id) => GRADI[id]?.max ?? MAX_GRADO;
+// Quanto costa salire al grado `nuovo`.
+export function costoGrado(id, nuovo) {
+  const m = MOLTIPLICATORI[nuovo] ?? 1;
+  return Object.fromEntries(Object.entries(GRADI[id]?.costo ?? {}).map(([k, n]) => [k, n * m]));
+}
+
 // Nomi da mostrare nei menu.
 export const NOMI = {
   tubo_ferro: "Tubo di ferro", tubo_chiodato: "Tubo chiodato", pistola_arrugginita: "Pistola arrugginita", pistola_revisionata: "Pistola revisionata",
@@ -113,8 +128,8 @@ export function rastrelliera(kitPreso, gradoArmeria, giornoProiettili, oggi) {
 }
 
 // Regola 12: il pulsante Migliora. Paga e sale di un grado solo se non è già al massimo e ci sono tutti i materiali.
-export function esitoMigliora(g, inventario, costo) {
-  if (g >= MAX_GRADO) return { ok: false, perche: "massimo" };
+export function esitoMigliora(g, inventario, costo, max = MAX_GRADO) {
+  if (g >= max) return { ok: false, perche: "massimo" };
   const manca = mancanti(inventario, costo);
   if (Object.keys(manca).length) return { ok: false, perche: "materiali", manca };
   return { ok: true, nuovo: g + 1 };
