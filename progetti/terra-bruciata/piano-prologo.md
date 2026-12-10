@@ -128,6 +128,20 @@ Skin degli zombie: **approvate** ("va bene così"). Da cambiare, in ordine:
    **Fatto 10/12 (punto 5)**: mondo "Terra Bruciata - prova" **rifatto con i pack 0.344.135** (stessa procedura del passo 9; il nome va cambiato anche in `level.dat`, campo `LevelName`, se no Minecraft rimette "Terra Bruciata 0.344.x"). Il mondo vecchio (0.344.6) è stato spostato fuori dai mondi di Minecraft, non cancellato. Descrizione della PR #72 aggiornata (entrata, pick-up, 12 prove, un controllo in più in "Come provarlo"). **Resta**: le risposte di Nexor su pick-up ed entrata.
 5. Poi: `verify` 0/0, `prova-server`, mondo "Terra Bruciata - prova" rifatto (procedura del passo 9), e un'altra domanda a Nexor sul pick-up e sull'entrata.
 
+## Richieste dopo la terza prova di Nexor (10/12, mondo "Terra Bruciata - prova" 0.344.135)
+
+**Approvati**: misura del pick-up (scala 1,6), uscita dal garage ("esce bene"), entrata a gradoni e sala unica Officina + Garage ("va bene così"). Da fare (scheda da far approvare prima di scrivere: alcune scelte sono di Nexor, vedi "Domande aperte"):
+
+1. **Niente effetti sul pick-up**: oggi "subisce gli effetti delle maledizioni come un'entità viva". Non deve averne nessuno (da capire quali effetti ha visto: vedi domande).
+2. **Guida senza seguire la telecamera**: girando la visuale il pick-up non deve girarsi ("non è un cavallo"). Proposta: guida fatta dallo script (`player.inputInfo.getMovementVector()`, API stabile): avanti/indietro accelera e frena, destra/sinistra sterza; la telecamera resta libera. Stessa cosa con il joystick del telefono.
+3. **Collisione dura**: da fuori non si attraversa, ma giocatori e mob non lo spostano (`minecraft:is_collidable` + `pushable` falso, da provare).
+4. **Accelerazione**: parte piano e prende velocità; oggi è troppo lento. **Sopra una certa velocità ferisce i mob che tocca** (non solo gli zombie davanti).
+5. **Velocità a gradi**: non subito al massimo, si sblocca a **6 gradi**. **6 gradi per tutti gli elementi migliorabili** (stanze, estrattore, pick-up): oggi sono 2.
+6. **Barili di petrolio**: il pick-up ne porta **fino a 6**. Pieni non si raccolgono come oggetto: si portano in mano, camminando più piano, fino al pick-up dove si caricano.
+7. **Paraurti** da film post-apocalittico e **spuntoni sulle ruote** (ognuno ferisce 2 blocchi in orizzontale accanto alla ruota). Si fanno nell'**Officina**, dopo aver trovato i **progetti negli insediamenti**.
+8. **Auto abbandonate col modello del pick-up**, colorate in modo diverso, con dentro rottami e cibo in scatola; a rotazione casuale tra tutti i veicoli e i colori che si faranno in futuro.
+9. **Cibo in scatola**: oggi si mangia anche senza fame; deve mangiarsi solo con la fame (`can_always_eat` falso).
+
 ## Dopo questa fase
 
 Fase 2: moto e depositi moto, sopravvissuti, dormitori e stanze nuove, automazione, mercati neri. Fase 3: laboratori con i robot di rame, fiale e siringhe, zone lontane, gradi 3 e oltre.
