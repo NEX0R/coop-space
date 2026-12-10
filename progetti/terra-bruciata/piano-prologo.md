@@ -142,6 +142,60 @@ Skin degli zombie: **approvate** ("va bene così"). Da cambiare, in ordine:
 8. **Auto abbandonate col modello del pick-up**, colorate in modo diverso, con dentro rottami e cibo in scatola; a rotazione casuale tra tutti i veicoli e i colori che si faranno in futuro.
 9. **Cibo in scatola**: oggi si mangia anche senza fame; deve mangiarsi solo con la fame (`can_always_eat` falso).
 
+### Scheda delle richieste (proposta del 10/12, da far approvare a Nexor)
+
+Regole nuove, numerate dopo la 30. Solo API stabili (`@minecraft/server` 2.11.0: `Player.inputInfo.getMovementVector()`, `Entity.applyImpulse`, `clearVelocity`, `setRotation`, `ItemStack.lockMode`/`keepOnDeath`). Le regole pure vanno in `pickup_dati.js`, `gradi.js` e `luoghi_dati.js`, con prove.
+
+**Pick-up: niente effetti, collisione (richieste 1, 3)**
+31. Il pick-up non ha mai effetti: ogni mezzo secondo lo script gli toglie tutti gli effetti (`getEffects` → `removeEffect`), non prende fuoco (`minecraft:fire_immune`), non annega, non lampeggia di rosso. I suoi danni li decide solo lo script (urti, investire), come oggi.
+32. **Collisione dura**: `minecraft:is_collidable` (come la barca), `pushable` falso (c'è già). Da fuori non si attraversa e ci si può salire sopra; giocatori e mob non lo spostano.
+
+**Pick-up: guida (richieste 2, 4)**
+33. **Guida dallo script**: si toglie `minecraft:input_ground_controlled`, così girando la visuale il pick-up non si gira. Ogni tick lo script legge il joystick o i tasti di chi guida (posto 0) con `inputInfo.getMovementVector()`: **avanti** accelera, **indietro** frena e poi va in retromarcia (massimo 1/3 della velocità), **destra/sinistra** sterza (solo se si muove, più piano ad alta velocità), niente tasti = rallenta da solo (attrito). La telecamera resta libera. Il pick-up si muove con `clearVelocity` + `applyImpulse` (la gravità e i gradini di 1 blocco restano quelli del gioco) e si gira con `setRotation`.
+34. **Accelerazione**: da fermo alla velocità massima in circa 4 secondi; frenata in circa 1,5 secondi. **Velocità massima per grado del pick-up**: 8, 10, 12, 14, 16, 18 blocchi al secondo (oggi circa 4-5; un cavallo veloce fa circa 14). In acqua alta più di 1 blocco: massimo 2 blocchi al secondo.
+35. **Investire**: sopra **5 blocchi al secondo** il pick-up ferisce **ogni mob** che tocca (non solo gli zombie e non solo davanti: tutta la sagoma allargata di mezzo blocco), danno = velocità arrotondata (a 10 blocchi/s, 10 di danno), con una spinta. **Mai i giocatori** né chi è seduto (in coop un compagno investito per sbaglio morirebbe). Il pick-up perde 1 di salute a mob investito (0 con il paraurti, regola 41).
+36. Benzina: come oggi, consumo per blocco fatto. Urti forti: come oggi (da veloce a fermo), danno ridotto a metà con il paraurti.
+
+**Sei gradi per tutto (richiesta 5)**
+37. `MAX_GRADO` = 6 per le 9 stanze, l'estrattore e il **pick-up** (nuovo: si migliora dal pannello del Garage, voce "Pick-up"). Costo per salire al grado *g* = costo di oggi (quello del grado 2) × **1, 2, 3, 5, 8** per *g* = 2, 3, 4, 5, 6 (il grado 6 costa 8 volte il 2). Il menu mostra sempre l'effetto del grado dopo. Armi e armature restano a 2 livelli (sono oggetti, non elementi del bunker).
+38. Effetti dei gradi 1-6 (proposta di Claude, in `gradi.js` con prova):
+    - **Pick-up**: velocità massima 8/10/12/14/16/18; salute 60/70/80/90/100/110; benzina massima 100/120/140/160/180/200 L.
+    - **Accesso**: 1 si rinasce qui; 2 con 2 Bende; 3 con 2 Bende e 2 Cibo in scatola; 4 con 4 Bende e 2 Cibo; 5 come 4 + Resistenza per 30 s; 6 come 4 + Resistenza per 60 s.
+    - **Garage**: serbatoio 200/400/600/800/1000/1200 L; riparare il pick-up costa 4/2/2/2/1/1 Pezzi; dal grado 4 il pick-up parcheggiato nella sala si ripara da solo (+5 salute ogni 10 s).
+    - **Officina**: rottami per 1 Pezzo 3/2/2/2/1/1; dal grado 2 monta il **paraurti**, dal grado 3 gli **spuntoni** (con i progetti, regola 41); dal grado 5 ripara gli attrezzi gratis.
+    - **Armeria**: 1 il kit; proiettili al giorno a testa 0/6/12/18/24/32.
+    - **Fabbrica di armi / di armature**: 1 crea e ripara; 2 potenzia; 3 riparare costa 1 Rottame; 4 ricette -25%; 5 proiettili 12 per ricetta (solo armi) / armature create già potenziate se la fabbrica è al 5 (solo armature); 6 ricette a metà prezzo.
+    - **Infermeria**: cura *g* cuori ogni 10 s (1-6); dal grado 4 toglie anche veleno, fame, debolezza e lentezza.
+    - **Serra**: piante che crescono di un passo ogni 15 s: 0/6/10/14/18/24.
+    - **Animali**: galline 2/3/3/4/5/6, mucche 1/2/2/3/3/4.
+    - **Estrattore**: taniche ogni 3 giorni (1), 1 al giorno (2), 2 al giorno (3), 3 al giorno (4), 4 al giorno (5), 6 al giorno (6); dal grado 3 riempie anche **1 barile al giorno** (regola 39).
+
+**Barili di petrolio (richiesta 6)**
+39. `coop:barile_petrolio` (Oil Barrel): blocco a forma di barile (modello e texture nostri), pieno. **Si trovano**: 2 nel deposito del primo insediamento (di nuovo pieni dopo 3 giorni, come le casse) e dall'estrattore dal grado 3 (compare accanto alla sua cassa). **Si portano**: toccandolo lo si prende **in mano** (oggetto `coop:barile_in_mano` bloccato nello slot, non si mette in casse né si butta, resta alla morte), **uno alla volta**, con Lentezza finché lo si tiene. Toccando il pick-up con il barile in mano lo si **carica** (massimo **6**, si vedono nel cassone); accovacciati e toccando il terreno lo si posa di nuovo come blocco. Rompendo il blocco non cade niente (si prende solo toccandolo).
+40. **Dove vanno** (proposta, domanda aperta b): nel **serbatoio del bunker**. Toccando il serbatoio con il pick-up nella sala, i barili del cassone si scaricano: **1 barile = 100 litri** (5 taniche). Contano anche per la missione 1 (1 barile = 5 taniche). Nella fase 2 si potranno vendere ai mercati neri.
+
+**Paraurti e spuntoni (richiesta 7)**
+41. Due **progetti** (oggetti): "Progetto: paraurti" (Bumper Blueprint) nella cassa del deposito del primo insediamento e "Progetto: spuntoni" (Wheel Spikes Blueprint) nella baracca più lontana dall'entrata, **una volta per mondo**. Portato nell'Officina e toccando il pannello si **impara** per tutto il mondo (il foglio si consuma). Poi, con il pick-up nella sala Officina + Garage, il menu dell'Officina ha **Monta paraurti** (12 Rottami, 4 Pezzi; Officina grado 2) e **Monta spuntoni** (8 Rottami, 4 Pezzi; Officina grado 3). Si vedono sul modello (proprietà dell'entità e ossa che si mostrano: paraurti a griglia di tubi con lame davanti, spuntoni di metallo sui 4 mozzi).
+42. **Paraurti**: investire fa il doppio del danno, il pick-up non perde salute investendo e gli urti fanno metà danno. **Spuntoni**: quando il pick-up si muove, ogni ruota ferisce i mob entro **2 blocchi in orizzontale di fianco** alla ruota (4 di danno ogni mezzo secondo), mai i giocatori.
+
+**Auto abbandonate (richiesta 8)**
+43. Le auto abbandonate diventano entità `coop:auto_abbandonata` (Abandoned Car) con **il modello del pick-up** rovinato (senza ruote che girano, finestrini rotti), **ferme**, che non si guidano, non si rompono, collisione dura. Colori a caso da un elenco `VEICOLI` in `luoghi_dati.js` (oggi: pick-up rosso ruggine, blu sbiadito, verde militare, bianco sporco, giallo taxi): ogni veicolo e colore nuovo che si farà in futuro si aggiunge all'elenco e comincia a uscire da solo. Rotazione a caso. Dentro (accovacciati e toccala, come il cassone): Rottami e **Cibo in scatola** (bottino di oggi). Restano una ogni circa 60 blocchi tra 75 e 300; le auto di blocchi già fatte nei mondi vecchi restano.
+
+**Cibo in scatola (richiesta 9)**
+44. `coop:cibo_scatola`: `can_always_eat` falso, si mangia solo con la fame.
+
+**Prove automatiche**
+- Regole pure (`prova(...)`): accelerazione, frenata, retromarcia e sterzo (passo per tick), velocità/salute/benzina per grado del pick-up, costi ed effetti dei gradi 1-6 di tutto, danno a mob per velocità (niente sotto 5 b/s, niente ai giocatori), posizioni delle 4 ruote e zone degli spuntoni, barili (massimo 6, uno in mano, 100 L ciascuno), scelta di veicolo e colore delle auto.
+- Sul server: un pick-up guidato con un vettore finto (la funzione di guida chiamata dalla prova) va avanti, accelera e sterza; un effetto dato al pick-up sparisce; un mob davanti al pick-up veloce prende danno e un supporto per armature fermo no; barile caricato e scaricato nel serbatoio (+100 L); `coop:auto_abbandonata` nasce con il cassone pieno; `cibo_scatola` senza `can_always_eat`.
+- **Da guardare nel gioco** (il server di prova non ha joystick): com'è guidare sul PC e sul telefono, il barile in mano, paraurti e spuntoni, i colori delle auto. Le anteprime con `renderProjectContent` prima del resoconto.
+
+**Nomi (it / en)**: Barile di petrolio / Oil Barrel; Progetto: paraurti / Bumper Blueprint; Progetto: spuntoni / Wheel Spikes Blueprint; Auto abbandonata / Abandoned Car.
+
+**Domande aperte per Nexor** (nella stessa domanda di approvazione)
+- (a) "Maledizioni": nel mondo "Terra Bruciata - prova" c'è solo Terra Bruciata. Che effetti ha visto sul pick-up (fumo o particelle colorate, fuoco, lampeggio rosso)? La regola 31 li toglie tutti comunque.
+- (b) Barili: proposta della regola 40 (pieni dall'insediamento e dall'estrattore, si scaricano nel serbatoio, 100 L).
+- (c) Sei gradi anche per **tutte le stanze**, non solo pick-up ed estrattore: proposta sì (regola 37).
+
 ## Dopo questa fase
 
 Fase 2: moto e depositi moto, sopravvissuti, dormitori e stanze nuove, automazione, mercati neri. Fase 3: laboratori con i robot di rame, fiale e siringhe, zone lontane, gradi 3 e oltre.
