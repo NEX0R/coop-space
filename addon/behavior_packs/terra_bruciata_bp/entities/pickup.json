@@ -44,8 +44,8 @@
       "minecraft:jump.static": {},
       "minecraft:physics": {},
       "minecraft:collision_box": {
-        "width": 3.8,
-        "height": 2.8
+        "width": 3,
+        "height": 2.25
       },
       "minecraft:persistent": {},
       "minecraft:pushable": {
@@ -72,30 +72,30 @@
         "seats": [
           {
             "position": [
-              0.84,
-              0.9,
-              0.5
+              0.67,
+              0.6,
+              0.4
             ]
           },
           {
             "position": [
-              -0.84,
-              0.9,
-              0.5
+              -0.67,
+              0.6,
+              0.4
             ]
           },
           {
             "position": [
-              0.8,
-              0.9,
-              -1.7
+              0.64,
+              0.6,
+              -1.36
             ]
           },
           {
             "position": [
-              -0.8,
-              0.9,
-              -1.7
+              -0.64,
+              0.6,
+              -1.36
             ]
           }
         ]

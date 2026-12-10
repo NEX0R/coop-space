@@ -19,8 +19,9 @@ const colori = { pelle: [214, 160, 120], maglia: [40, 170, 190], pantaloni: [50,
 const posto = {}; let i = 0;
 for (const [k, c] of Object.entries(colori)) { for (let y = H; y < H2; y++) for (let x = i * 8; x < i * 8 + 8; x++) { const o = (y * W + x) * 4; t.data[o] = c[0]; t.data[o + 1] = c[1]; t.data[o + 2] = c[2]; t.data[o + 3] = 255; } posto[k] = [i * 8 + 2, H + 2]; i++; }
 const facce = (k) => Object.fromEntries(["north", "south", "east", "west", "up", "down"].map((f) => [f, { uv: posto[k], uv_size: [2, 2] }]));
-// Giocatore: 1.8 blocchi = 32 px del modello * 0.9375. Il pick-up ha scala 2, quindi qui tutto / 2.
-const s = 0.9375 / 2, U = 16 / 2; // px del giocatore -> unità del modello; blocchi -> unità
+// Giocatore: 1.8 blocchi = 32 px del modello * 0.9375. Il modello del pick-up ha la scala del suo entity.json, quindi qui tutto / scala.
+const scala = Number(JSON.parse(fs.readFileSync(path.join(rp, "entity/pickup.entity.json")))["minecraft:client_entity"].description.scripts.scale);
+const s = 0.9375 / scala, U = 16 / scala; // px del giocatore -> unità del modello; blocchi -> unità
 const cubi = [];
 const seduto = (sx, sy, sz) => {
   // posto (spazio dell'entità, avanti = +z) -> modello (girato di 180°: avanti = -z)
