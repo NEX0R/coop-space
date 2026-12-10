@@ -5,6 +5,7 @@ import { POSTO_PICKUP } from "./bunker_dati.js";
 import { aMondo, grado, stanzaDi } from "./bunker.js";
 import { litri, paga } from "./pannello.js";
 import { LITRI_TANICA } from "./gradi.js";
+import { prova, uguale } from "./prove.js";
 import { PICKUP, avanti, benzinaMax, consumo, costoRiparaPickup, dannoInvestimento, eUrto, nellaSagoma, passoGuida, pieno, puoAndare, saluteMax, siInveste } from "./pickup_dati.js";
 
 const TIPO = "coop:pickup";
@@ -37,10 +38,12 @@ export function pickupNelGarage(dim, o) {
 // chi guida: avanti accelera, indietro frena e va in retromarcia, destra/sinistra sterza. Il pick-up si muove
 // con clearVelocity + applyImpulse (gravità e gradini restano quelli del gioco) e si gira con setRotation.
 const stati = new Map(); // id -> { v, yaw, pos }
-export function guidaUnTick(e, mv) {
+export function guidaUnTick(e, mv, autista) {
   const vai = puoAndare(benzina(e), salute(e)?.currentValue ?? 0);
   const pos = e.location;
   let st = stati.get(e.id) ?? { v: 0, yaw: e.getRotation().y, pos };
+  // Prima si investe (con la velocità che aveva), poi si guarda se un ostacolo l'ha fermato.
+  const colpi = investi(e, st, autista);
   // Contro un muro: la velocità diventa quella vera (non si "accumula" contro l'ostacolo).
   const fatto = Math.hypot(pos.x - st.pos.x, pos.z - st.pos.z);
   if (Math.abs(st.v) > 0.1 && fatto < Math.abs(st.v) * 0.3) st.v = Math.sign(st.v) * fatto;
@@ -51,17 +54,20 @@ export function guidaUnTick(e, mv) {
   e.clearVelocity();
   e.applyImpulse({ x: f.x * st.v, y: vy, z: f.z * st.v });
   stati.set(e.id, st);
-  return st;
+  return { ...st, colpi };
 }
 export const velocita = (e) => stati.get(e.id)?.v ?? 0;
 const colpiti = new Map(); // id del mob -> tick dell'ultimo colpo
 function investi(e, st, autista) {
   const danno = dannoInvestimento(st.v);
-  if (!danno) return;
+  if (!danno) return 0;
+  let n = 0;
   const c = e.location, f = avanti(st.yaw), verso = Math.sign(st.v);
   const sopra = new Set((e.getComponent(EntityComponentTypes.Rideable)?.getRiders() ?? []).map((r) => r.id));
   for (const m of e.dimension.getEntities({ location: c, maxDistance: 4.5 })) {
-    if (m.id === e.id || sopra.has(m.id) || !siInveste(m.typeId) || !m.getComponent(EntityComponentTypes.Health)) continue;
+    // Il bersaglio della prova (un supporto per armature con l'etichetta) conta come un mob: sul server di prova
+    // gli animali senza giocatori vicini spariscono subito.
+    if (m.id === e.id || sopra.has(m.id) || !(siInveste(m.typeId) || m.hasTag("coop:tb_bersaglio")) || !m.getComponent(EntityComponentTypes.Health)) continue;
     if (!nellaSagoma({ x: m.location.x - c.x, y: m.location.y - c.y, z: m.location.z - c.z }, st.yaw)) continue;
     if (system.currentTick - (colpiti.get(m.id) ?? -99) < 10) continue;
     colpiti.set(m.id, system.currentTick);
@@ -72,13 +78,15 @@ function investi(e, st, autista) {
       // alcuni mob non si spingono
     }
     ferisci(e, 1);
+    n++;
   }
+  return n;
 }
 system.runInterval(() => {
   for (const e of world.getDimension("overworld").getEntities({ type: TIPO })) {
     const autista = e.getComponent(EntityComponentTypes.Rideable)?.getRiders()?.[0];
     if (autista?.typeId !== "minecraft:player") {
-      stati.delete(e.id);
+      if (!e.hasTag("coop:tb_prova")) stati.delete(e.id); // il pick-up della prova lo guida la prova
       continue;
     }
     let mv = { x: 0, y: 0 };
@@ -87,8 +95,7 @@ system.runInterval(() => {
     } catch {
       // giocatore che sta uscendo
     }
-    const st = guidaUnTick(e, mv);
-    if (system.currentTick % 2 === 0) investi(e, st, autista);
+    guidaUnTick(e, mv, autista);
   }
 }, 1);
 
@@ -173,4 +180,63 @@ system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
   const v = sourceEntity.getViewDirection();
   const e = sourceEntity.dimension.spawnEntity(TIPO, { x: sourceEntity.location.x + v.x * 4, y: sourceEntity.location.y, z: sourceEntity.location.z + v.z * 4 });
   e.setDynamicProperty("coop:benzina", PICKUP.benzinaIniziale);
+});
+
+// Prova sul server (senza giocatori, il joystick è finto): accelera dritto, sterza a sinistra, perde gli effetti,
+// investe un bersaglio davanti (e perde 1 di salute a colpo).
+prova("pickup_guidato", async () => {
+  const dim = world.getDimension("overworld");
+  const tick = (n = 1) => new Promise((r) => system.runTimeout(r, n));
+  await world.tickingAreaManager.createTickingArea("tb_prova_pickup", { dimension: dim, from: { x: 280, y: 96, z: -8 }, to: { x: 330, y: 110, z: 60 } });
+  dim.runCommand("fill 280 99 -8 330 108 60 air");
+  dim.runCommand("fill 280 98 -8 330 98 60 stone");
+  const e = dim.spawnEntity(TIPO, { x: 300.5, y: 99, z: 0.5 });
+  e.addTag("coop:tb_prova");
+  e.setDynamicProperty("coop:benzina", 100);
+  e.setRotation({ x: 0, y: 0 });
+  try {
+    await tick(10);
+    const via = e.location;
+    let st;
+    for (let i = 0; i < 60; i++) {
+      st = guidaUnTick(e, { x: 0, y: 1 });
+      await tick();
+    }
+    const dritto = e.location;
+    if (dritto.z - via.z < 6 || Math.abs(dritto.x - via.x) > 1) throw new Error(`dritto: fatto ${(dritto.z - via.z).toFixed(1)} blocchi in z e ${(dritto.x - via.x).toFixed(1)} in x`);
+    uguale(st.v > 0.25, true, "dopo 3 secondi va svelto");
+    for (let i = 0; i < 20; i++) {
+      st = guidaUnTick(e, { x: 1, y: 1 });
+      await tick();
+    }
+    uguale([st.yaw < -20, e.location.x > dritto.x + 1], [true, true], "joystick a sinistra: gira a sinistra (verso +x)");
+    e.addEffect("speed", 200, { amplifier: 1 });
+    await tick(12);
+    uguale(e.getEffects().length, 0, "nessun effetto sul pick-up");
+    // Di nuovo dalla partenza, dritto per 3 secondi, poi un bersaglio 6 blocchi davanti.
+    stati.delete(e.id);
+    e.teleport({ x: 300.5, y: 99, z: 0.5 }, { rotation: { x: 0, y: 0 } });
+    await tick(5);
+    for (let i = 0; i < 60; i++) {
+      st = guidaUnTick(e, { x: 0, y: 1 });
+      await tick();
+    }
+    const l = e.location;
+    const bersaglio = dim.spawnEntity("minecraft:armor_stand", { x: l.x, y: l.y, z: l.z + 6 });
+    bersaglio.addTag("coop:tb_bersaglio");
+    const prima = salute(e).currentValue;
+    let colpi = 0;
+    for (let i = 0; i < 20; i++) {
+      st = guidaUnTick(e, { x: 0, y: 1 });
+      colpi += st.colpi;
+      await tick();
+    }
+    if (bersaglio.isValid) bersaglio.remove();
+    uguale([colpi >= 1, salute(e).currentValue === prima - colpi], [true, true], `il bersaglio davanti viene investito, il pick-up perde 1 a colpo perde salute (colpi ${colpi}, salute ${prima} → ${salute(e).currentValue}, v ${st.v}, pick-up a z ${e.location.z.toFixed(1)}, bersaglio a z ${l.z.toFixed(1)} + 6)`);
+    return `dritto ${(dritto.z - via.z).toFixed(1)} blocchi in 3 s, sterza, niente effetti, investe (colpi: ${colpi})`;
+  } finally {
+    if (e.isValid) e.remove();
+    dim.runCommand("fill 280 98 -8 330 108 60 air");
+    world.tickingAreaManager.removeTickingArea("tb_prova_pickup");
+  }
 });
