@@ -5,7 +5,7 @@ import { POSTO_PICKUP } from "./bunker_dati.js";
 import { aMondo, grado, stanzaDi } from "./bunker.js";
 import { litri, paga } from "./pannello.js";
 import { LITRI_TANICA, garageRiparaDaSolo } from "./gradi.js";
-import { prova, uguale } from "./prove.js";
+import { prova, uguale, zonaDiProva } from "./prove.js";
 import { caricaSulPickup } from "./barili.js";
 import { GUIDA, PICKUP, avanti, benzinaMax, consumo, costoRiparaPickup, dannoInvestimento, eUrto, nellaSagoma, passoGuida, pieno, puoAndare, saluteMax, siInveste } from "./pickup_dati.js";
 
@@ -240,9 +240,9 @@ system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
 prova("pickup_guidato", async () => {
   const dim = world.getDimension("overworld");
   const tick = (n = 1) => new Promise((r) => system.runTimeout(r, n));
-  await world.tickingAreaManager.createTickingArea("tb_prova_pickup", { dimension: dim, from: { x: 280, y: 96, z: -8 }, to: { x: 330, y: 110, z: 60 } });
-  dim.runCommand("fill 280 99 -8 330 108 60 air");
-  dim.runCommand("fill 280 98 -8 330 98 60 stone");
+  await zonaDiProva("tb_prova_pickup", { x: 288, y: 96, z: 0 }, { x: 319, y: 110, z: 47 });
+  dim.runCommand("fill 288 99 0 319 108 47 air");
+  dim.runCommand("fill 288 98 0 319 98 47 stone");
   const e = dim.spawnEntity(TIPO, { x: 300.5, y: 99, z: 0.5 });
   e.addTag("coop:tb_prova");
   e.setDynamicProperty("coop:benzina", 100);
@@ -299,7 +299,7 @@ prova("pickup_guidato", async () => {
     return `dritto ${(dritto.z - via.z).toFixed(1)} blocchi in 3 s, sterza, niente effetti, investe (colpi: ${colpi}), nel vuoto cade in ${caduto} tick`;
   } finally {
     if (e.isValid) e.remove();
-    dim.runCommand("fill 280 98 -8 330 108 60 air");
+    dim.runCommand("fill 288 98 0 319 108 47 air");
     world.tickingAreaManager.removeTickingArea("tb_prova_pickup");
   }
 });

@@ -9,7 +9,7 @@ import { insediamento } from "./luoghi.js";
 import { RAGGIO_INSEDIAMENTO } from "./luoghi_dati.js";
 import { testoCosto } from "./gradi.js";
 import { MISSIONI, PREMI, ULTIMA, missioneFinita, passiMissione, prossimaMissione, righeTabella, titoloTabella } from "./missioni_dati.js";
-import { prova, uguale } from "./prove.js";
+import { prova, uguale, zonaDiProva } from "./prove.js";
 
 const TABELLA = "coop_tb_missione";
 const numero = (k) => world.getDynamicProperty(k) ?? 0;
@@ -147,7 +147,7 @@ prova("missioni", async () => {
   const dim = world.getDimension("overworld");
   const chiavi = ["coop:tb_missione", "coop:tb_passi", "coop:tb_taniche_prese", "coop:tb_taniche_versate", "coop:tb_obiettivo"];
   const salvate = chiavi.map((k) => world.getDynamicProperty(k));
-  await world.tickingAreaManager.createTickingArea("tb_prova_missioni", { dimension: dim, from: { x: 400, y: 96, z: 0 }, to: { x: 410, y: 104, z: 10 } });
+  await zonaDiProva("tb_prova_missioni", { x: 400, y: 96, z: 0 }, { x: 410, y: 104, z: 10 });
   const e = dim.spawnEntity("coop:pickup", { x: 405.5, y: 100, z: 5.5 });
   e.addTag("coop:tb_prova");
   try {

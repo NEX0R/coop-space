@@ -4,7 +4,7 @@ import { BlockPermutation, BlockVolume, system, world } from "@minecraft/server"
 import { aPezzi, arredi, BLOCCHI, CARTELLO_CREDITI, ESTRATTORE, PARTENZA, PIAZZALE, PORTONE_BUNKER, POSTO_PICKUP, RAMPA, SUPERFICIE, SPIEGAZIONI, STANZE, mezziRampa, origineBunker, passaggioPickup, pezziBunker, postiStanza, stanza, stanzaIn } from "./bunker_dati.js";
 import { muoviSerranda, piazzaPortone } from "./portone.js";
 import { aggiornaMoto, benzina, ferisci, guidaUnTick, pickupNelGarage } from "./pickup.js";
-import { conCoopSpace, prova, uguale } from "./prove.js";
+import { conCoopSpace, prova, uguale, zonaDiProva } from "./prove.js";
 
 const PROP = "coop:tb_bunker"; // origine del bunker nel mondo, in JSON
 const GOLEM = "coop:golem_infermiere";
@@ -224,7 +224,7 @@ prova("bunker_costruito", async () => {
   pk.remove();
   // Il pick-up esce davvero: portone aperto, joystick avanti dal garage su per la rampa fino al piazzale
   // (richiesta di Nexor del 10/12: "uscendo dal bunker si è messa a volare"). Non deve mai staccarsi dal suolo.
-  await world.tickingAreaManager.createTickingArea("tb_prova_uscita", { dimension: dim, from: aMondo(o, { x: 10, y: -2, z: 16 }), to: aMondo(o, { x: 36, y: 24, z: 75 }) });
+  await zonaDiProva("tb_prova_uscita", aMondo(o, { x: 10, y: -2, z: 16 }), aMondo(o, { x: 36, y: 24, z: 75 }));
   await muoviSerranda(dim, aMondo(o, PORTONE_BUNKER), PORTONE_BUNKER.asse, true);
   const esce = dim.spawnEntity("coop:pickup", aMondo(o, POSTO_PICKUP));
   esce.addTag("coop:tb_prova");

@@ -85,7 +85,7 @@ export function insediamento() {
   return s;
 }
 let lavori = 0; // costruzioni in corso (una alla volta)
-function costruisciInsediamento(dim, centro, s, y) {
+function costruisciInsediamento(dim, centro, s, y, giocatori) {
   lavori++;
   const { pezzi, casse } = pezziInsediamento(entrataVerso(s, centro));
   const base = { x: s.x, y, z: s.z };
@@ -116,7 +116,7 @@ function costruisciInsediamento(dim, centro, s, y) {
       })()),
     );
     world.setDynamicProperty("coop:tb_insediamento_y", y);
-    riempi(dim, s, y, casse, true);
+    riempi(dim, s, y, casse, true, giocatori);
     try {
       world.tickingAreaManager.removeTickingArea(area);
     } catch {
@@ -126,8 +126,9 @@ function costruisciInsediamento(dim, centro, s, y) {
   })().finally(() => lavori--);
 }
 // Riempie le casse (bottino), il deposito (solo la prima volta) e rimette gli zombie al loro posto.
-function riempi(dim, s, y, casse, primaVolta) {
-  const giocatori = Math.max(1, world.getPlayers().length);
+// `quanti` (solo nelle prove): giocatori da contare, se no quelli del mondo.
+function riempi(dim, s, y, casse, primaVolta, quanti) {
+  const giocatori = quanti ?? Math.max(1, world.getPlayers().length);
   for (const c of casse) {
     const pos = { x: s.x + c.x, y: y + c.y, z: s.z + c.z };
     if (c.tipo === "deposito") {
@@ -241,7 +242,8 @@ prova("insediamento_costruito", async () => {
   const nomi = new Set([...pezziInsediamento("sud").pezzi.map((q) => q.blocco), ...pezziAuto(0).map((q) => q.blocco), ...[0.01, 0.3, 0.7, 0.9].map(bloccoStrada).filter((b) => b !== "buca"), "minecraft:spruce_planks", "minecraft:chest"]);
   for (const n of nomi) BlockPermutation.resolve(n);
   try {
-    await costruisciInsediamento(dim, centro, s, 80);
+    // 1 giocatore: sul server di prova ci possono essere i giocatori simulati delle altre prove (10/12: 18 taniche).
+    await costruisciInsediamento(dim, centro, s, 80, 1);
     const { casse } = pezziInsediamento(entrataVerso(s, centro));
     uguale(entrataVerso(s, centro), "sud", "entrata verso il bunker");
     const deposito = casse.find((c) => c.tipo === "deposito");

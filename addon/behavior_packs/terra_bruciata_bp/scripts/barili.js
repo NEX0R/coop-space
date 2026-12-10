@@ -8,7 +8,7 @@ import { aMondo, grado, origineSalvata, stanzaDi } from "./bunker.js";
 import { estrattoreRiparato, litri } from "./pannello.js";
 import { capienza } from "./gradi.js";
 import { MAX_BARILI, POSTI_BARILI_ESTRATTORE, TANICHE_PER_BARILE, bariliProdotti, caricaBarile, dovePosare, scaricaBarili } from "./barili_dati.js";
-import { prova, uguale } from "./prove.js";
+import { prova, uguale, zonaDiProva } from "./prove.js";
 
 export const BLOCCO_BARILE = "coop:barile_petrolio";
 const OGGETTO = "coop:barile_in_mano";
@@ -146,7 +146,7 @@ system.beforeEvents.startup.subscribe(({ blockComponentRegistry }) => {
 // le funzioni vere su un pick-up di prova (il serbatoio vuole il garage: lo scarico si prova con le regole).
 prova("barili", async () => {
   const dim = world.getDimension("overworld");
-  await world.tickingAreaManager.createTickingArea("tb_prova_barili", { dimension: dim, from: { x: 420, y: 96, z: 0 }, to: { x: 430, y: 104, z: 10 } });
+  await zonaDiProva("tb_prova_barili", { x: 420, y: 96, z: 0 }, { x: 430, y: 104, z: 10 });
   dim.runCommand("fill 420 99 0 430 103 10 air");
   dim.runCommand("fill 420 98 0 430 98 10 stone");
   const e = dim.spawnEntity("coop:pickup", { x: 425.5, y: 99, z: 5.5 });

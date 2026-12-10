@@ -3,7 +3,7 @@
 // volta dal basso e si richiude dall'alto, fermandosi sopra a chi c'è sotto.
 import { BlockPermutation, GameMode, ItemStack, Player, system, world } from "@minecraft/server";
 import { PORTONE, asseDaSguardo, ePorticina, ordineFile, origineDa, partiPortone } from "./dati.js";
-import { prova, uguale } from "./prove.js";
+import { prova, uguale, zonaDiProva } from "./prove.js";
 
 const BLOCCO = "coop:portone";
 const OGGETTO = "coop:portone_bunker";
@@ -165,7 +165,7 @@ system.beforeEvents.startup.subscribe(({ blockComponentRegistry, itemComponentRe
 prova("portone_apre_e_chiude", async () => {
   const dim = world.getDimension("overworld");
   const o = { x: 200, y: 100, z: 0 };
-  await world.tickingAreaManager.createTickingArea("tb_prova_portone", { dimension: dim, from: { x: 198, y: 98, z: -2 }, to: { x: 206, y: 108, z: 2 } });
+  await zonaDiProva("tb_prova_portone", { x: 198, y: 98, z: -2 }, { x: 206, y: 108, z: 2 });
   dim.runCommand(`fill ${o.x - 2} ${o.y - 1} ${o.z - 2} ${o.x + 6} ${o.y + 7} ${o.z + 2} air`);
   dim.runCommand(`fill ${o.x - 2} ${o.y - 1} ${o.z - 2} ${o.x + 6} ${o.y - 1} ${o.z + 2} stone`);
   if (!piazzaPortone(dim, o, 0)) throw new Error("portone non piazzato su un posto libero");

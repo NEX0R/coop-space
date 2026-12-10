@@ -22,6 +22,25 @@ export function conCoopSpace() {
   }
 }
 
+// Zona tenuta caricata per una prova, con un tetto di tempo: se il gioco non la carica tutta entro `tick`
+// (scoperto il 10/12: una zona con pezzi a z negativa non diventava mai "pronta" e bloccava tutte le prove dopo),
+// la prova fallisce con un messaggio chiaro invece di restare ferma.
+export async function zonaDiProva(id, from, to, tick = 200) {
+  const dim = world.getDimension("overworld");
+  let pronta = false;
+  world.tickingAreaManager.createTickingArea(id, { dimension: dim, from, to }).then(() => (pronta = true), () => {});
+  for (let t = 0; t < tick && !pronta; t += 5) await new Promise((r) => system.runTimeout(r, 5));
+  if (!pronta) {
+    try {
+      world.tickingAreaManager.removeTickingArea(id);
+    } catch {
+      // già tolta
+    }
+    throw new Error(`la zona di prova ${id} non si è caricata entro ${tick} tick`);
+  }
+  return dim;
+}
+
 system.afterEvents.scriptEventReceive.subscribe(async (evento) => {
   if (evento.id !== "coop:autotest") return;
   if (world.getAllPlayers().length > 0) {
