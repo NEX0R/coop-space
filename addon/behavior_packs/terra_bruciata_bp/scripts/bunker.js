@@ -1,7 +1,7 @@
 // Terra Bruciata, regole 4, 11, 13, 22: il bunker costruito dal codice, i giocatori che compaiono dentro,
 // la riga della prima volta in una stanza, l'infermiere golem che cura. La pianta è in bunker_dati.js.
 import { BlockPermutation, BlockVolume, system, world } from "@minecraft/server";
-import { aPezzi, arredi, BLOCCHI, CARTELLO_CREDITI, ESTRATTORE, PARTENZA, PORTONE_BUNKER, RAMPA, SPIEGAZIONI, STANZE, mezziRampa, origineBunker, pezziBunker, postiStanza, stanza, stanzaIn } from "./bunker_dati.js";
+import { aPezzi, arredi, BLOCCHI, CARTELLO_CREDITI, ESTRATTORE, PARTENZA, PORTONE_BUNKER, RAMPA, SPIEGAZIONI, STANZE, mezziRampa, origineBunker, passaggioPickup, pezziBunker, postiStanza, stanza, stanzaIn } from "./bunker_dati.js";
 import { piazzaPortone } from "./portone.js";
 import { aggiornaMoto, benzina, ferisci, pickupNelGarage } from "./pickup.js";
 import { conCoopSpace, prova, uguale } from "./prove.js";
@@ -185,15 +185,21 @@ prova("bunker_costruito", async () => {
   let portone = 0;
   for (let c = 0; c < 5; c++) for (let r = 0; r < 4; r++) portone += conta("coop:portone", { x: PORTONE_BUNKER.x + c, y: PORTONE_BUNKER.y + r, z: PORTONE_BUNKER.z });
   uguale(portone, 20, "parti del portone del bunker");
-  // La rampa: mezze lastre dove serve e 4 blocchi d'aria sopra (ci passa il pick-up), dal garage all'edificio.
+  // La rampa: mezze lastre dove serve; poi la sagoma del pick-up percorre davvero il passaggio, a mezzi blocchi.
   const rampa = [];
   for (let z = RAMPA.z1; z <= RAMPA.z2; z++)
     for (let x = RAMPA.x1; x <= RAMPA.x2; x++) {
       const m = mezziRampa(z), y = Math.floor(m / 2) + 1;
       if (m % 2 && !conta(BLOCCHI.rampa, { x, y, z })) rampa.push(`lastra ${x},${y},${z}`);
-      for (let k = m % 2 ? 1 : 0; k < 4 + (m % 2); k++) if (!conta("minecraft:air", { x, y: y + k, z })) rampa.push(`aria ${x},${y + k},${z}`);
     }
   if (rampa.length) throw new Error(`rampa: ${rampa.slice(0, 5).join("; ")}`);
+  const passa = new Set(["minecraft:air", "minecraft:vine", "minecraft:web", "coop:portone"]); // il portone si apre
+  const solido = (x, y, z) => {
+    const t = dim.getBlock(aMondo(o, { x, y, z }))?.typeId;
+    return !t || passa.has(t) ? undefined : t.endsWith("_slab") ? "lastra" : "pieno";
+  };
+  const problemi = passaggioPickup(solido);
+  if (problemi.length) throw new Error(`il pick-up si incastra: ${problemi.join("; ")}`);
   const vere = STANZE.filter((s) => !s.libera);
   uguale(vere.reduce((n, s) => n + conta("coop:pannello", postiStanza(s).pannello), 0), vere.length, "pannelli nelle stanze");
   uguale(STANZE.filter((s) => s.libera).reduce((n, s) => n + conta(BLOCCHI.chiuso, { x: s.porta, y: 1, z: postiStanza(s).zMuro }), 0), 6, "spazi liberi chiusi");

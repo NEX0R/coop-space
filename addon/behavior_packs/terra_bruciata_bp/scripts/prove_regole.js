@@ -1,6 +1,6 @@
 // Terra Bruciata: le prove delle regole pure di dati.js (scheda, "Prove automatiche").
 import { prova, uguale } from "./prove.js";
-import { BUNKER, CORTILE, INGRESSO, PARTENZA, PIAZZALE, PORTONE_BUNKER, RAMPA, SOLETTA, SPIEGAZIONI, STANZE, SUPERFICIE, aPezzi, mezziRampa, origineBunker, postiStanza, sopraRampa, stanzaIn } from "./bunker_dati.js";
+import { BUNKER, CORTILE, PARTENZA, PIAZZALE, PIAZZOLA, PORTONE_BUNKER, RAMPA, SPIEGAZIONI, STANZE, STILI_ENTRATA, SUPERFICIE, aPezzi, mezziRampa, origineBunker, passaggioPickup, pezziBunker, postiStanza, sopraRampa, stanza, stanzaIn } from "./bunker_dati.js";
 import { GRADI, KIT, POTENZIA, RICETTE, esitoMigliora, mancanti, mancantiAnimali, produzione, rastrelliera, siInceppa, tanicheVersabili } from "./gradi.js";
 import { ANELLI, anello, bottino, entrataVerso, missioneDopo, nelBunker, pezziAuto, postoAuto, postoInsediamento, puntiStrada, tipoZombie, zombiePerGiocatore, daRiempire, PEZZO_STRADA } from "./luoghi_dati.js";
 import { PICKUP, consumo, costoRiparaPickup, eUrto, pieno, puoAndare } from "./pickup_dati.js";
@@ -38,14 +38,34 @@ prova("bunker_pianta", () => {
     if (stanzaIn(p.x, p.y, p.z) !== s) throw new Error(`pannello fuori da ${s.id}`);
   }
   uguale(stanzaIn(PARTENZA.x, PARTENZA.y, PARTENZA.z)?.id, "accesso", "si rinasce nell'Accesso");
-  // Regola 11 (09/12): sotto terra, la rampa dal garage all'edificio d'ingresso, il portone in superficie.
+  // Regola 11 (09/12, entrata rifatta il 10/12): sotto terra, rampa a cielo aperto, portone nel muro del garage.
   uguale([stanzaIn(RAMPA.x1, 1, BUNKER.z2 - 1)?.id, stanzaIn(RAMPA.x2, 1, BUNKER.z2 - 1)?.id], ["garage", "garage"], "la rampa parte dal garage");
   uguale(BUNKER.tetto < SUPERFICIE - 2, true, "terra sopra il tetto del bunker");
   const salite = [];
   for (let z = RAMPA.z1; z <= RAMPA.z2; z++) salite.push(sopraRampa(z) - (z === RAMPA.z1 ? 1 : sopraRampa(z - 1)));
   uguale([salite.every((s) => s === 0.5), sopraRampa(RAMPA.z2), mezziRampa(RAMPA.z1)], [true, SUPERFICIE + 1, 1], "rampa di mezzi blocchi dal pavimento all'erba");
-  uguale([PORTONE_BUNKER.y, PORTONE_BUNKER.z, PORTONE_BUNKER.x, PORTONE_BUNKER.x + 4], [SUPERFICIE + 1, INGRESSO.z2, RAMPA.x1, RAMPA.x2], "portone nel muro dell'edificio d'ingresso, largo quanto la rampa");
-  uguale([SOLETTA.z1, PIAZZALE.z1, RAMPA.z2 < INGRESSO.z2 - 1], [INGRESSO.z2 + 1, INGRESSO.z2 + 1, true], "soletta e piazzale davanti al portone, pianerottolo in cima");
+  uguale([PORTONE_BUNKER.z, PORTONE_BUNKER.y, PORTONE_BUNKER.x >= RAMPA.x1 && PORTONE_BUNKER.x + 4 <= RAMPA.x2], [BUNKER.z2, 1, true], "portone nel muro del garage, dentro la corsia");
+  uguale([PIAZZOLA.z1, RAMPA.z1, PIAZZALE.z1], [BUNKER.z2 + 1, PIAZZOLA.z2 + 1, RAMPA.z2 + 1], "piazzola, rampa e piazzale uno dopo l'altro");
+  uguale(stanza("officina").x2 + 1, stanza("garage").x1, "Officina e Garage: una sala sola, senza muro in mezzo");
+  // Correzione 2 del 10/12: il pick-up esce dal garage senza incastrarsi, in tutti gli stili dell'entrata.
+  const passa = new Set(["minecraft:air", "minecraft:vine", "minecraft:web"]);
+  for (const stile of Object.keys(STILI_ENTRATA)) {
+    const mondo = new Map();
+    for (const q of pezziBunker(stile))
+      for (let x = Math.max(15, Math.min(q.da[0], q.a[0])); x <= Math.min(31, Math.max(q.da[0], q.a[0])); x++)
+        for (let y = Math.max(-1, Math.min(q.da[1], q.a[1])); y <= Math.min(22, Math.max(q.da[1], q.a[1])); y++)
+          for (let z = Math.max(24, Math.min(q.da[2], q.a[2])); z <= Math.min(62, Math.max(q.da[2], q.a[2])); z++) mondo.set(`${x},${y},${z}`, q.blocco);
+    const solido = (x, y, z) => {
+      const b = mondo.get(`${x},${y},${z}`);
+      return !b || passa.has(b) ? undefined : b.endsWith("_slab") ? "lastra" : "pieno";
+    };
+    const problemi = passaggioPickup(solido);
+    if (problemi.length) throw new Error(`entrata "${stile}": il pick-up si incastra (${problemi.join("; ")})`);
+    // La prova se ne accorge davvero: un blocco a 3 sopra la rampa la deve far fallire.
+    const z = 45, sopra = Math.floor(sopraRampa(z)) + 3;
+    const conTrave = (x, y, zz) => (y === sopra && zz === z ? "pieno" : solido(x, y, zz));
+    uguale(passaggioPickup(conTrave).length > 0, true, `entrata "${stile}": una trave bassa viene trovata`);
+  }
   uguale(stanzaIn(CORTILE.x1, 1, CORTILE.z1), undefined, "cortile fuori dalle stanze");
   uguale(stanzaIn(10, 1, 14), undefined, "corridoio");
   const o = origineBunker({ x: 100.7, y: 64, z: -20.2 });
