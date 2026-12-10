@@ -163,6 +163,10 @@ const gomma = (x, y, f, lx, ly) => {
   return centro ? metallo(x, y) : mix([22, 22, 22], [36, 34, 32], hash(x, y, 47));
 };
 
+const fustoPickup = (x, y, f, lx, ly) => (f !== "sopra" && f !== "sotto" && (ly === 1 || ly === 6) ? [64, 26, 20] : f === "fronte" && ly >= 3 && ly <= 4 && lx >= 1 && lx <= 4 ? [222, 184, 48] : mix([118, 34, 28], [150, 50, 38], hash(x, y, 49)));
+const tubo = (x, y) => mix([58, 58, 56], [84, 82, 78], hash(x, y, 50));
+const lama = (x, y) => mix([170, 172, 168], [206, 208, 204], hash(x, y, 51));
+
 disegnaMob({
   nome: "pickup",
   larghezza: 256,
@@ -178,8 +182,25 @@ disegnaMob({
     ["ruota_as", "body", [14, 0, -21], [3, 8, 8], gomma],
     ["ruota_pd", "body", [-17, 0, 10], [3, 8, 8], gomma],
     ["ruota_ps", "body", [14, 0, 10], [3, 8, 8], gomma],
+    // Regola 39: fino a 6 barili nel cassone (ognuno è un osso: lo script dice quanti se ne vedono).
+    ...[[-12, 3], [6, 3], [-3, 3], [-12, 14], [6, 14], [-3, 14]].map(([x, z], i) => [`barile_${i + 1}`, `barile_${i + 1}`, [x, 9, z], [6, 8, 6], fustoPickup]),
+    // Regola 41: il paraurti da guerra (griglia di tubi con le lame davanti) e gli spuntoni sui 4 mozzi.
+    ["pg_basso", "paraurti_guerra", [-16, 4, -30], [32, 2, 2], tubo],
+    ["pg_alto", "paraurti_guerra", [-16, 11, -30], [32, 2, 2], tubo],
+    ...[-15, -6, 4, 13].map((x, i) => [`pg_palo_${i}`, "paraurti_guerra", [x, 4, -30], [2, 9, 2], tubo]),
+    ...[-11, 9].map((x, i) => [`pg_attacco_${i}`, "paraurti_guerra", [x, 6, -28], [2, 2, 4], tubo]),
+    ...[-13, -9, -4, 1, 6, 11].map((x, i) => [`pg_lama_${i}`, "paraurti_guerra", [x, 7, -33], [2, 2, 3], lama]),
+    ...[[-17, -18, -1], [17, -18, 1], [-17, 13, -1], [17, 13, 1]].flatMap(([x, z, lato], i) => [
+      [`spuntone_${i}`, "spuntoni", [lato < 0 ? x - 4 : x, 3, z], [4, 2, 2], lama],
+      [`punta_${i}`, "spuntoni", [lato < 0 ? x - 6 : x + 4, 3.5, z + 0.5], [2, 1, 1], lama],
+    ]),
   ],
-  ossa: { body: { pivot: [0, 0, 0] } },
+  ossa: {
+    body: { pivot: [0, 0, 0] },
+    ...Object.fromEntries([1, 2, 3, 4, 5, 6].map((i) => [`barile_${i}`, { parent: "body", pivot: [0, 0, 0] }])),
+    paraurti_guerra: { parent: "body", pivot: [0, 0, 0] },
+    spuntoni: { parent: "body", pivot: [0, 0, 0] },
+  },
   limiti: { visible_bounds_width: 4, visible_bounds_height: 3, visible_bounds_offset: [0, 1, 0] },
   geometrie: [{ id: "geometry.coop.pickup" }],
 });

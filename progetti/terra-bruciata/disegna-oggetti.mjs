@@ -53,6 +53,11 @@ const ICONE = {
   tanica_benzina: (t) => t.rett(3, 4, 12, 14, rumore([170, 30, 26], [200, 50, 40], 10)).rett(5, 2, 9, 3, SCURO).rett(11, 2, 12, 4, SCURO).linea(4, 5, 11, 13, [130, 20, 20]).bordo(),
   bende: (t) => t.cerchio(7.5, 8.5, 5, rumore([226, 222, 212], [246, 244, 236], 11)).cerchio(7.5, 8.5, 1.5, [190, 186, 176]).rett(11, 9, 14, 11, [236, 232, 222]).rett(6, 4, 9, 5, [200, 30, 34]).bordo(),
   cibo_scatola: (t) => t.rett(4, 3, 11, 13, FERRO).rett(4, 6, 11, 10, rumore([60, 110, 60], [80, 140, 80], 12)).rett(6, 7, 9, 9, [230, 200, 120]).rett(4, 3, 11, 3, [180, 184, 184]).bordo(),
+  // Regola 39: il barile di petrolio portato in mano (fusto rosso con l'etichetta gialla).
+  barile_in_mano: (t) => t.rett(4, 2, 11, 14, rumore([118, 34, 28], [150, 50, 38], 15)).rett(4, 5, 11, 5, [64, 26, 20]).rett(4, 11, 11, 11, [64, 26, 20]).rett(6, 7, 9, 9, [222, 184, 48]).rett(5, 2, 10, 2, [84, 34, 26]).punto(6, 2, [28, 26, 24]).bordo(),
+  // Regola 41: i progetti, fogli azzurri con il disegno bianco (paraurti a griglia, ruota con gli spuntoni).
+  progetto_paraurti: (t) => { t.rett(2, 2, 13, 13, rumore([40, 80, 150], [56, 100, 170], 16)); t.rett(3, 6, 12, 6, [230, 236, 240]).rett(3, 10, 12, 10, [230, 236, 240]); for (const x of [3, 6, 9, 12]) t.rett(x, 6, x, 10, [230, 236, 240]); for (const x of [4, 8, 11]) t.punto(x, 4, [230, 236, 240]).punto(x, 5, [230, 236, 240]); return t.rett(2, 2, 13, 2, [190, 210, 230]).bordo(); },
+  progetto_spuntoni: (t) => { t.rett(2, 2, 13, 13, rumore([40, 80, 150], [56, 100, 170], 17)); for (let a = 0; a < 8; a++) t.punto(Math.round(7.5 + 5 * Math.cos((a * Math.PI) / 4)), Math.round(7.5 + 5 * Math.sin((a * Math.PI) / 4)), [230, 236, 240]); return t.cerchio(7.5, 7.5, 3.2, [230, 236, 240]).cerchio(7.5, 7.5, 1.6, rumore([40, 80, 150], [56, 100, 170], 18)).rett(2, 2, 13, 2, [190, 210, 230]).bordo(); },
   pick_up: (t) => t.rett(1, 7, 14, 11, rumore([130, 90, 50], [160, 110, 66], 13)).rett(4, 4, 9, 7, rumore([120, 80, 46], [150, 100, 60], 14)).rett(5, 5, 8, 6, [150, 190, 200]).cerchio(4, 12, 2, [30, 30, 30]).cerchio(11.5, 12, 2, [30, 30, 30]).bordo(),
 };
 // Armature: due materiali, quattro pezzi. Le icone hanno la forma dei pezzi di Minecraft.
@@ -102,7 +107,10 @@ arma("pistola_revisionata", 2, 300, pistola);
 for (const id of ["proiettili", "crediti_aurora", "rottami", "pezzi_ricambio"]) oggetto(id, "items", { "minecraft:max_stack_size": { value: 64 } });
 oggetto("tanica_benzina", "items", { "minecraft:max_stack_size": { value: 4 } });
 oggetto("bende", "items", { "minecraft:max_stack_size": { value: 16 }, "minecraft:use_modifiers": { use_duration: 1, movement_modifier: 0.5 }, "coop:bende": {} });
-oggetto("cibo_scatola", "items", { "minecraft:max_stack_size": { value: 16 }, "minecraft:use_modifiers": { use_duration: 1.6, movement_modifier: 0.35 }, "minecraft:use_animation": { value: "eat" }, "minecraft:food": { nutrition: 6, saturation_modifier: 0.8 } });
+oggetto("cibo_scatola", "items", { "minecraft:max_stack_size": { value: 16 }, "minecraft:use_modifiers": { use_duration: 1.6, movement_modifier: 0.35 }, "minecraft:use_animation": { value: "eat" }, "minecraft:food": { nutrition: 6, saturation_modifier: 0.8, can_always_eat: false } });
+// Regola 39: il barile in mano (uno alla volta, lo script lo blocca nello slot) e i progetti della regola 41.
+oggetto("barile_in_mano", "items", { "minecraft:max_stack_size": { value: 1 } });
+for (const id of ["progetto_paraurti", "progetto_spuntoni"]) oggetto(id, "items", { "minecraft:max_stack_size": { value: 1 } });
 for (const [mat, a] of Object.entries(ARMATURE))
   PEZZI.forEach((p, i) => {
     oggetto(`${mat}_${p.id}`, "equipment", {
@@ -133,7 +141,8 @@ const NOMI = {
   pistola_arrugginita: ["Pistola arrugginita", "Rusty Pistol"], pistola_revisionata: ["Pistola revisionata", "Overhauled Pistol"],
   proiettili: ["Proiettili", "Bullets"], crediti_aurora: ["Crediti Aurora", "Aurora Credits"], rottami: ["Rottami", "Scrap"],
   pezzi_ricambio: ["Pezzi di ricambio", "Spare Parts"], tanica_benzina: ["Tanica di benzina", "Fuel Can"], bende: ["Bende", "Bandages"],
-  cibo_scatola: ["Cibo in scatola", "Canned Food"],
+  cibo_scatola: ["Cibo in scatola", "Canned Food"], barile_in_mano: ["Barile di petrolio", "Oil Barrel"],
+  progetto_paraurti: ["Progetto: paraurti", "Bumper Blueprint"], progetto_spuntoni: ["Progetto: spuntoni", "Wheel Spikes Blueprint"],
 };
 for (const [mat, a] of Object.entries(ARMATURE)) for (const p of PEZZI) NOMI[`${mat}_${p.id}`] = [`${p.it} (${a.nome.toLowerCase()})`, `${a.en} ${p.en}`];
 export { NOMI };

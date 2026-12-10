@@ -4,6 +4,7 @@ import { EntityComponentTypes, GameMode, ItemStack, system, world } from "@minec
 import { ActionFormData } from "@minecraft/server-ui";
 import { CASSA_ESTRATTORE, ESTRATTORE, SPIEGAZIONI } from "./bunker_dati.js";
 import { aMondo, grado, origineSalvata, stanzaDi } from "./bunker.js";
+import { scaricaNelSerbatoio } from "./barili.js";
 import {
   GRADI, KIT, LITRI_TANICA, MAX_GRADO, NOMI, PEZZI_PER_ESTRATTORE, POTENZIA, RICETTE,
   capienza, costoGrado, esitoMigliora, maxGrado, mancanti, produzione, officinaRiparaGratis, proiettiliAlGiorno, rastrelliera, ricettaAlGrado, riparaFabbrica, riparaQui, rottamiPerPezzo, tanicheVersabili, testoCosto,
@@ -176,7 +177,8 @@ export function prendiKit(player) {
 export const litri = () => world.getDynamicProperty("coop:tb_litri") ?? 0;
 export function versa(player) {
   const { inv, i, oggetto } = inMano(player);
-  if (oggetto?.typeId !== COOP("tanica_benzina")) return avvisa(player, `§7Serbatoio: ${litri()} / ${capienza(grado("garage"))} litri. Tocca con una Tanica di benzina in mano per versarla.`);
+  if (oggetto?.typeId !== COOP("tanica_benzina") && scaricaNelSerbatoio(player)) return; // regola 40: i barili del pick-up
+  if (oggetto?.typeId !== COOP("tanica_benzina")) return avvisa(player, `§7Serbatoio: ${litri()} / ${capienza(grado("garage"))} litri. Tocca con una Tanica di benzina in mano per versarla, o con il pick-up nel garage per scaricare i barili.`);
   const n = tanicheVersabili(litri(), oggetto.amount, grado("garage"));
   if (n < 1) return avvisa(player, "§eIl serbatoio è pieno.");
   if (n === oggetto.amount) inv.setItem(i, undefined);
@@ -205,7 +207,7 @@ export function toccaEstrattore(player, block) {
   const g = grado("estrattore");
   const form = new ActionFormData()
     .title("Estrattore petrolifero")
-    .body(`Funziona. Grado: ${stelle(g)}\nAdesso: ${GRADI.estrattore.effetti[g - 1]}\nLe taniche vanno nella cassa accanto.${g < MAX_GRADO ? `\n\nGrado ${g + 1}: ${GRADI.estrattore.effetti[g]}\nPer migliorare: ${testoCosto(GRADI.estrattore.costo)}` : ""}`);
+    .body(`Funziona. Grado: ${stelle(g)}\nAdesso: ${GRADI.estrattore.effetti[g - 1]}\nLe taniche vanno nella cassa accanto.${g < MAX_GRADO ? `\n\nGrado ${g + 1}: ${GRADI.estrattore.effetti[g]}\nPer migliorare: ${testoCosto(costoGrado("estrattore", g + 1))}` : ""}`);
   if (g < MAX_GRADO) form.button("§2Migliora");
   form.button("Chiudi");
   form.show(player).then((r) => {

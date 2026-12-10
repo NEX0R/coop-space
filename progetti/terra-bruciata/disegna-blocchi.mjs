@@ -127,4 +127,58 @@ if (!ANTEPRIMA) {
   });
   aggiorna(join(RP, "blocks.json"), {}, (d) => { d["coop:rastrelliera"] = { sound: "wood" }; d["coop:serbatoio"] = { sound: "metal" }; d["coop:estrattore"] = { sound: "metal" }; });
 }
-console.log(ANTEPRIMA ? "Anteprime in out/anteprima-tb." : "Blocchi: pannello, rastrelliera, serbatoio, estrattore.");
+
+// --- Barile di petrolio (regola 39): fusto di ferro rosso scuro con la ruggine, due nervature e l'etichetta
+// gialla del petrolio; sopra il coperchio con il tappo. Non cade niente rompendolo (si prende toccandolo).
+const FUSTO = [[118, 34, 28], [146, 48, 36]];
+const fusto = (x, y, s) => (hash(x >> 1, y >> 1, s) > 0.8 ? mix(...RUGGINE, hash(x, y, s + 1)) : mix(...FUSTO, hash(x, y, s + 2)));
+png(join(RP, "textures/blocks/barile_lato.png"), 16, 16, (x, y) => {
+  if (y === 3 || y === 12) return mix([60, 24, 20], [78, 32, 26], hash(x, y, 60)); // nervature
+  if (y === 0 || y === 15) return [52, 22, 18];
+  if (x >= 5 && x <= 10 && y >= 6 && y <= 9) return (x + y) % 3 === 0 ? [30, 28, 24] : [222, 184, 48]; // etichetta
+  return fusto(x, y, 61);
+});
+png(join(RP, "textures/blocks/barile_sopra.png"), 16, 16, (x, y) => {
+  const r = Math.hypot(x - 7.5, y - 7.5);
+  if (r > 5.6) return [60, 24, 20]; // bordo
+  if (Math.hypot(x - 5, y - 5) <= 1.2) return [28, 26, 24]; // tappo
+  return r > 4.8 ? [84, 34, 26] : fusto(x, y, 62);
+});
+json(join(RP, "models/blocks/barile_petrolio.geo.json"), {
+  format_version: "1.12.0",
+  "minecraft:geometry": [{
+    description: { identifier: "geometry.coop.barile_petrolio", texture_width: 16, texture_height: 16, visible_bounds_width: 1, visible_bounds_height: 1, visible_bounds_offset: [0, 0.5, 0] },
+    bones: [{
+      name: "barile",
+      pivot: [0, 0, 0],
+      cubes: [
+        { origin: [-6, 0, -6], size: [12, 16, 12], uv: Object.fromEntries([...["north", "south", "east", "west"].map((f) => [f, { uv: [2, 0], uv_size: [12, 16] }]), ...["up", "down"].map((f) => [f, { uv: [2, 2], uv_size: [12, 12], material_instance: "sopra" }])]) },
+        ...[3, 12].map((y) => ({ origin: [-6.5, y, -6.5], size: [13, 1, 13], uv: Object.fromEntries(["north", "south", "east", "west", "up", "down"].map((f) => [f, { uv: [1, 3], uv_size: [13, 1] }])) })),
+      ],
+    }],
+  }],
+});
+if (!ANTEPRIMA) {
+  json(join(BP, "blocks/barile_petrolio.json"), {
+    format_version: "1.26.60",
+    "minecraft:block": {
+      description: { identifier: "coop:barile_petrolio", menu_category: { category: "items" } },
+      components: {
+        "minecraft:geometry": "geometry.coop.barile_petrolio",
+        "minecraft:material_instances": { "*": { texture: "coop_barile_lato", render_method: "alpha_test" }, sopra: { texture: "coop_barile_sopra", render_method: "alpha_test" } },
+        "minecraft:collision_box": [{ origin: [-6, 0, -6], size: [12, 16, 12] }], // con il formato 1.26.60 vuole una lista di scatole
+        "minecraft:selection_box": { origin: [-6, 0, -6], size: [12, 16, 12] },
+        "minecraft:light_dampening": 0,
+        "minecraft:destructible_by_mining": { seconds_to_destroy: 2 },
+        "minecraft:destructible_by_explosion": { explosion_resistance: 10 },
+        "minecraft:map_color": "#7A2A20",
+        "minecraft:loot": "loot_tables/vuoto.json",
+        "minecraft:tags": ["coop:da_piccone", "minecraft:is_pickaxe_item_destructible"],
+        "coop:barile": {},
+      },
+    },
+  });
+  aggiorna(join(RP, "textures/terrain_texture.json"), {}, (d) => { for (const t of ["barile_lato", "barile_sopra"]) d.texture_data[`coop_${t}`] = { textures: `textures/blocks/${t}` }; });
+  aggiorna(join(RP, "blocks.json"), {}, (d) => { d["coop:barile_petrolio"] = { sound: "metal" }; });
+}
+console.log(ANTEPRIMA ? "Anteprime in out/anteprima-tb." : "Blocchi: pannello, rastrelliera, serbatoio, estrattore, barile di petrolio.");

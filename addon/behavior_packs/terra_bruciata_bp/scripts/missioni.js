@@ -3,7 +3,7 @@
 import { DisplaySlotId, EntityComponentTypes, ItemStack, ObjectiveSortOrder, system, world } from "@minecraft/server";
 import { ESTRATTORE, PARTENZA, STANZE } from "./bunker_dati.js";
 import { aMondo, grado, origineSalvata } from "./bunker.js";
-import { estrattoreRiparato } from "./pannello.js";
+import { estrattoreRiparato, litri } from "./pannello.js";
 import { titoloATutti } from "./minimappa.js";
 import { insediamento } from "./luoghi.js";
 import { RAGGIO_INSEDIAMENTO } from "./luoghi_dati.js";
@@ -32,7 +32,8 @@ export function statoMissioni() {
   const giocatori = world.getPlayers();
   const tasche = (tipo) => giocatori.reduce((n, p) => n + conta(p.getComponent(EntityComponentTypes.Inventory)?.container, tipo), 0);
   let cassone = 0;
-  for (const e of dim.getEntities({ type: "coop:pickup" })) cassone += conta(e.getComponent(EntityComponentTypes.Inventory)?.container, "coop:tanica_benzina");
+  const pickup = dim.getEntities({ type: "coop:pickup" });
+  for (const e of pickup) cassone += conta(e.getComponent(EntityComponentTypes.Inventory)?.container, "coop:tanica_benzina");
   const prese = Math.max(numero("coop:tb_taniche_prese"), tasche("coop:tanica_benzina") + cassone);
   world.setDynamicProperty("coop:tb_taniche_prese", prese);
   const s = insediamento();
@@ -44,6 +45,11 @@ export function statoMissioni() {
     estrattore: estrattoreRiparato(),
     stanzeGrado2: STANZE.filter((st) => !st.libera && grado(st.id) >= 2).length,
     gradoPickup: grado("pickup"),
+    // Missione 4 (regole 39-40): barili presi e caricati (anche da chi ne ha uno in mano o in un cassone adesso).
+    barilePreso: world.getDynamicProperty("coop:tb_barile_preso") === true || tasche("coop:barile_in_mano") > 0,
+    barileCaricato: world.getDynamicProperty("coop:tb_barile_caricato") === true || pickup.some((e) => Number(e.getProperty("coop:barili") ?? 0) > 0),
+    gradoGarage: grado("garage"),
+    litri: litri(),
   };
 }
 
@@ -54,6 +60,7 @@ function obiettivoDi(n, passi) {
   let dove;
   if (n === 1) dove = passi[1]?.fatto ? bunker : s;
   else if (n === 2) dove = o ? aMondo(o, ESTRATTORE) : undefined;
+  else if (n === 4) dove = passi[0]?.fatto ? bunker : grado("estrattore") >= 3 && o ? aMondo(o, ESTRATTORE) : s; // il barile: insediamento o estrattore
   else if (n !== ULTIMA) dove = bunker;
   return dove ? { nome: MISSIONI[n], x: Math.floor(dove.x), z: Math.floor(dove.z) } : { nome: MISSIONI[n] };
 }

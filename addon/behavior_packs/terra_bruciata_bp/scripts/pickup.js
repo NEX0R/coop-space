@@ -6,6 +6,7 @@ import { aMondo, grado, stanzaDi } from "./bunker.js";
 import { litri, paga } from "./pannello.js";
 import { LITRI_TANICA, garageRiparaDaSolo } from "./gradi.js";
 import { prova, uguale } from "./prove.js";
+import { caricaSulPickup } from "./barili.js";
 import { GUIDA, PICKUP, avanti, benzinaMax, consumo, costoRiparaPickup, dannoInvestimento, eUrto, nellaSagoma, passoGuida, pieno, puoAndare, saluteMax, siInveste } from "./pickup_dati.js";
 
 const TIPO = "coop:pickup";
@@ -174,7 +175,14 @@ system.runInterval(() => {
 // In quei casi non si sale (l'evento si annulla); accovacciati si apre il cassone.
 world.beforeEvents.playerInteractWithEntity.subscribe((ev) => {
   const { player, target, itemStack } = ev;
-  if (target.typeId !== TIPO || player.isSneaking) return;
+  if (target.typeId !== TIPO) return;
+  // Regola 39: con il barile in mano lo si carica nel cassone (anche accovacciati).
+  if (itemStack?.typeId === "coop:barile_in_mano") {
+    ev.cancel = true;
+    system.run(() => caricaSulPickup(player, target));
+    return;
+  }
+  if (player.isSneaking) return;
   const tanica = itemStack?.typeId === "coop:tanica_benzina";
   const pezzi = itemStack?.typeId === "coop:pezzi_ricambio";
   const h = salute(target);

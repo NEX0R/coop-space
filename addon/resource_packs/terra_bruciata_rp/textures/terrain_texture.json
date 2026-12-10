@@ -90,6 +90,12 @@
     },
     "coop_estrattore_sopra": {
       "textures": "textures/blocks/estrattore_sopra"
+    },
+    "coop_barile_lato": {
+      "textures": "textures/blocks/barile_lato"
+    },
+    "coop_barile_sopra": {
+      "textures": "textures/blocks/barile_sopra"
     }
   }
 }

@@ -64,6 +64,15 @@
     },
     "coop_rinforzata_stivali": {
       "textures": "textures/items/rinforzata_stivali"
+    },
+    "coop_barile_in_mano": {
+      "textures": "textures/items/barile_in_mano"
+    },
+    "coop_progetto_paraurti": {
+      "textures": "textures/items/progetto_paraurti"
+    },
+    "coop_progetto_spuntoni": {
+      "textures": "textures/items/progetto_spuntoni"
     }
   }
 }

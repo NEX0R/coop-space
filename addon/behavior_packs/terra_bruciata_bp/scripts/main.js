@@ -11,6 +11,7 @@ import "./armi.js";
 import "./stanze.js";
 import "./minimappa.js";
 import "./pickup.js";
+import "./barili.js";
 import "./zombie.js";
 import "./luoghi.js";
 import "./missioni.js";

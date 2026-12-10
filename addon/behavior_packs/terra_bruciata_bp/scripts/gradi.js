@@ -15,6 +15,7 @@ export const pianteSerra = perGrado([0, 6, 10, 14, 18, 24]); // ogni 15 secondi 
 export const galline = perGrado([2, 3, 3, 4, 5, 6]);
 export const mucche = perGrado([1, 2, 2, 3, 3, 4]);
 export const tanicheAlGiorno = perGrado([1 / 3, 1, 2, 3, 4, 6]); // estrattore
+export const bariliAlGiorno = (g) => (g >= 3 ? 1 : 0); // estrattore, regola 39
 export const curaInfermiere = (g) => 2 * Math.max(1, Math.min(6, g ?? 1)); // punti vita ogni 10 secondi (g cuori)
 export const infermiereTogliMali = (g) => g >= 4; // veleno, fame, debolezza, lentezza
 // Accesso: cosa si ha in tasca rinascendo, e quanti secondi di Resistenza.
@@ -64,7 +65,7 @@ export const GRADI = {
   serra: { effetti: G.map((g) => (g === 1 ? "Le piante crescono piano." : `${pianteSerra(g)} piante crescono di un passo ogni 15 secondi.`)), costo: { rottami: 6, crediti_aurora: 4 } },
   animali: { effetti: G.map((g) => `${galline(g)} galline e ${mucche(g)} ${mucche(g) === 1 ? "mucca" : "mucche"}.`), costo: { rottami: 6, cibo_scatola: 4 } },
   estrattore: {
-    effetti: G.map((g) => (g === 1 ? "1 Tanica di benzina ogni 3 giorni." : `${tanicheAlGiorno(g)} ${tanicheAlGiorno(g) === 1 ? "Tanica" : "Taniche"} di benzina al giorno.`)),
+    effetti: G.map((g) => (g === 1 ? "1 Tanica di benzina ogni 3 giorni." : `${tanicheAlGiorno(g)} ${tanicheAlGiorno(g) === 1 ? "Tanica" : "Taniche"} di benzina al giorno${bariliAlGiorno(g) ? `, più ${bariliAlGiorno(g)} Barile di petrolio accanto alla cassa` : ""}.`)),
     costo: { rottami: 8, pezzi_ricambio: 4 },
   },
 };

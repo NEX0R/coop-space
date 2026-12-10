@@ -78,6 +78,8 @@ export const RAGGIO_INSEDIAMENTO = 22;
 export const BARACCHE = [{ x: -15, z: -15 }, { x: 9, z: -15 }, { x: -15, z: 9 }, { x: 9, z: 9 }, { x: -3, z: 12 }]; // angolo nord-ovest, 6x6
 export const DEPOSITO = { x: -4, z: -5, largo: 8, lungo: 6 }; // in mezzo
 export const TORRE = { x: 14, z: -3 };
+// Regola 39: 2 barili di petrolio nel deposito, ai due lati (di nuovo pieni dopo 3 giorni, come le casse).
+export const BARILI_DEPOSITO = [{ x: DEPOSITO.x + 1, y: 1, z: DEPOSITO.z + 3 }, { x: DEPOSITO.x + DEPOSITO.largo - 2, y: 1, z: DEPOSITO.z + 3 }];
 export const TANICHE_PER_GIOCATORE = 3;
 export const GIORNI_RIEMPIRE = 3;
 export const zombieInsediamento = (caso) => 8 + Math.floor(caso * 5); // 8-12

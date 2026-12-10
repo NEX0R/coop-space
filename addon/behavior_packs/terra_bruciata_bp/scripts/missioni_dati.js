@@ -3,25 +3,28 @@
 
 import { PEZZI_PER_ESTRATTORE } from "./gradi.js";
 
-// Le missioni 4 ("Il pieno del bunker") e 5 ("Pick-up da guerra") arrivano con i barili e il paraurti (regole 39-42).
-export const MISSIONI = { 1: "Ruba la benzina", 2: "Ripara l'estrattore", 3: "Rimetti in piedi il bunker", 6: "Esplora" };
-export const ORDINE_MISSIONI = [1, 2, 3, 6];
+// La missione 5 ("Pick-up da guerra") arriva con il paraurti (regole 41-42).
+export const MISSIONI = { 1: "Ruba la benzina", 2: "Ripara l'estrattore", 3: "Rimetti in piedi il bunker", 4: "Il pieno del bunker", 6: "Esplora" };
+export const ORDINE_MISSIONI = [1, 2, 3, 4, 6];
 export const ULTIMA = 6; // "Esplora": resta aperta fino alla fase 2
 export const prossimaMissione = (n) => ORDINE_MISSIONI[ORDINE_MISSIONI.indexOf(n) + 1] ?? ULTIMA;
 
 export const TANICHE_MISSIONE = 3;
 export const STANZE_MISSIONE = 3;
+export const LITRI_MISSIONE = 400; // missione 4: il serbatoio del grado 1 tiene 200 litri, serve il Garage al grado 2
 export const PREMI = {
   1: { rottami: 6, pezzi_ricambio: 2 },
   2: { crediti_aurora: 1, proiettili: 12 },
   3: { rottami: 10, pezzi_ricambio: 4 },
+  4: { crediti_aurora: 2 },
 };
 // Missioni dove i passi vanno in fila: un passo dopo fatto spunta anche quelli prima (se hai versato le taniche,
 // le hai anche prese).
 const IN_FILA = new Set([1, 2]);
 
 // I passi di una missione dallo stato del mondo `s`:
-// { insediamento, tanichePrese, tanicheVersate, pezzi, estrattore, stanzeGrado2, gradoPickup }.
+// { insediamento, tanichePrese, tanicheVersate, pezzi, estrattore, stanzeGrado2, gradoPickup,
+//   barilePreso, barileCaricato, gradoGarage, litri }.
 // `giaFatti`: i passi spuntati prima (restano spuntati anche se, per esempio, i Pezzi si spendono).
 export function passiMissione(n, s, giaFatti = []) {
   const conto = (a, b) => ({ conto: [Math.min(a ?? 0, b), b] });
@@ -41,6 +44,13 @@ export function passiMissione(n, s, giaFatti = []) {
     passi = [
       { testo: "Porta 3 stanze al grado 2", ...conto(s.stanzeGrado2, STANZE_MISSIONE) },
       { testo: "Migliora il pick-up al grado 2", fatto: (s.gradoPickup ?? 1) >= 2 },
+    ];
+  else if (n === 4)
+    passi = [
+      { testo: "Prendi un barile di petrolio", fatto: !!(s.barilePreso || s.barileCaricato) },
+      { testo: "Caricalo sul pick-up", fatto: !!s.barileCaricato },
+      { testo: "Porta il Garage al grado 2", fatto: (s.gradoGarage ?? 1) >= 2 },
+      { testo: "Litri nel serbatoio", ...conto(s.litri, LITRI_MISSIONE) },
     ];
   else return [{ testo: "Esplora la Terra Bruciata", fatto: false }];
   passi = passi.map((p, i) => ({ ...p, fatto: !!giaFatti[i] || (p.conto ? p.conto[0] >= p.conto[1] : p.fatto) }));

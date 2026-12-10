@@ -13,7 +13,7 @@
         "default": "geometry.coop.pickup"
       },
       "render_controllers": [
-        "controller.render.default"
+        "controller.render.coop.pickup"
       ],
       "spawn_egg": {
         "base_color": "#8C4230",

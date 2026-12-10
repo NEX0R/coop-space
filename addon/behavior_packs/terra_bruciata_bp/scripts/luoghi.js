@@ -6,7 +6,7 @@ import { ESTRATTORE, PIAZZALE, aPezzi } from "./bunker_dati.js";
 import { aMondo, origineSalvata } from "./bunker.js";
 import { dimenticaMappa } from "./minimappa.js";
 import {
-  BARACCHE, RAGGIO_INSEDIAMENTO, TANICHE_PER_GIOCATORE, TORRE, bottino, bloccoStrada, cellaAuto, daRiempire, entrataVerso,
+  BARACCHE, BARILI_DEPOSITO, RAGGIO_INSEDIAMENTO, TANICHE_PER_GIOCATORE, TORRE, bottino, bloccoStrada, cellaAuto, daRiempire, entrataVerso,
   pezziAuto, pezziInsediamento, postoAuto, postoInsediamento, puntiStrada, zombieInsediamento,
 } from "./luoghi_dati.js";
 import { prova, uguale } from "./prove.js";
@@ -134,6 +134,11 @@ function riempi(dim, s, y, casse, primaVolta) {
       if (primaVolta) riempiCasse(dim, pos, [{ id: "tanica_benzina", quanti: TANICHE_PER_GIOCATORE * giocatori }]);
     } else riempiCasse(dim, pos, bottino("cassa", Math.random));
   }
+  // Regola 39: i barili del deposito (solo dove non ci sono già).
+  for (const b of BARILI_DEPOSITO) {
+    const blocco = dim.getBlock({ x: s.x + b.x, y: y + b.y, z: s.z + b.z });
+    if (blocco?.isAir) blocco.setPermutation(BlockPermutation.resolve("coop:barile_petrolio"));
+  }
   world.setDynamicProperty("coop:tb_insediamento_giorno", world.getDay());
   const n = zombieInsediamento(Math.random());
   for (let k = 0; k < n; k++) {
@@ -245,6 +250,7 @@ prova("insediamento_costruito", async () => {
     for (let i = 0; i < (c?.size ?? 0); i++) if (c.getItem(i)?.typeId === "coop:tanica_benzina") taniche += c.getItem(i).amount;
     uguale(taniche, TANICHE_PER_GIOCATORE, "3 taniche per giocatore (1 senza giocatori)");
     uguale(dim.getBlock({ x: s.x + TORRE.x, y: 85, z: s.z + TORRE.z })?.typeId, "minecraft:spruce_log", "torre dell'acqua");
+    uguale(BARILI_DEPOSITO.map((b) => dim.getBlock({ x: s.x + b.x, y: 80 + b.y, z: s.z + b.z })?.typeId), ["coop:barile_petrolio", "coop:barile_petrolio"], "2 barili nel deposito");
     const z = dim.getEntities({ location: { x: s.x, y: 81, z: s.z }, maxDistance: 30 }).filter((e) => e.typeId.startsWith("coop:zombie"));
     z.forEach((e) => e.remove());
     return `${casse.length} casse, ${taniche} taniche, ${z.length} zombie (senza giocatori spariscono presto)`;

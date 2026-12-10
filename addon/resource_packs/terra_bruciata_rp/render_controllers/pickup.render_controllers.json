@@ -1,0 +1,21 @@
+{
+  "format_version": "1.10.0",
+  "render_controllers": {
+    "controller.render.coop.pickup": {
+      "geometry": "Geometry.default",
+      "materials": [{ "*": "Material.default" }],
+      "textures": ["Texture.default"],
+      "part_visibility": [
+        { "*": true },
+        { "barile_1": "q.property('coop:barili') >= 1" },
+        { "barile_2": "q.property('coop:barili') >= 2" },
+        { "barile_3": "q.property('coop:barili') >= 3" },
+        { "barile_4": "q.property('coop:barili') >= 4" },
+        { "barile_5": "q.property('coop:barili') >= 5" },
+        { "barile_6": "q.property('coop:barili') >= 6" },
+        { "paraurti_guerra": "q.property('coop:paraurti')" },
+        { "spuntoni": "q.property('coop:spuntoni')" }
+      ]
+    }
+  }
+}

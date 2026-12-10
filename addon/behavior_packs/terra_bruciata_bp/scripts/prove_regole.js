@@ -7,6 +7,7 @@ import { GUIDA, PICKUP, avanti, benzinaMax, consumo, costoRiparaPickup, dannoInv
 import { capienza, costoGrado, maxGrado, pianteSerra, proiettiliAlGiorno, ricettaAlGrado, rinascita, rottamiPerPezzo } from "./gradi.js";
 import { MAPPA, casella, freccia, sulBordo, testoMappa, tipoCasella } from "./minimappa_dati.js";
 import { asseDaSguardo, eMondoNuovo, ePorticina, ordineFile, origineDa, partiPortone } from "./dati.js";
+import { TANICHE_PER_BARILE, bariliProdotti, caricaBarile, dovePosare, scaricaBarili } from "./barili_dati.js";
 import { MISSIONI, ORDINE_MISSIONI, PREMI, missioneFinita, passiMissione, prossimaMissione, righeTabella, titoloTabella } from "./missioni_dati.js";
 
 prova("mondo_nuovo", () => {
@@ -153,8 +154,18 @@ prova("luoghi_regole", () => {
   uguale(fatti(3, { gradoPickup: 2 }), [false, true], "missione 3: i passi non sono in fila");
   uguale(fatti(3, { stanzeGrado2: 5 }), [true, false], "3 stanze al grado 2");
   uguale([missioneFinita(1, passiMissione(1, { ...st0, tanicheVersate: 3 })), missioneFinita(6, [{ fatto: true }])], [true, false], "missione finita; Esplora non finisce mai");
-  uguale(ORDINE_MISSIONI.map(prossimaMissione), [2, 3, 6, 6], "ordine delle missioni");
-  uguale(Object.keys(PREMI).map(Number), [1, 2, 3], "un premio per le missioni 1-3");
+  uguale(ORDINE_MISSIONI.map(prossimaMissione), [2, 3, 4, 6, 6], "ordine delle missioni");
+  uguale(Object.keys(PREMI).map(Number), [1, 2, 3, 4], "un premio per le missioni 1-4");
+  uguale(fatti(4, { barileCaricato: true, litri: 250 }), [true, true, false, false], "missione 4: caricato vuol dire anche preso");
+  uguale(fatti(4, { barilePreso: true, barileCaricato: true, gradoGarage: 2, litri: 400 }), [true, true, true, true], "missione 4 finita a 400 litri");
+  uguale(passiMissione(4, { ...st0, litri: 120 })[3].conto, [120, 400], "il conto dei litri");
+  uguale(PREMI[4], { crediti_aurora: 2 }, "premio della missione 4");
+  // Barili (regole 39-40).
+  uguale([caricaBarile(0), caricaBarile(5), caricaBarile(6)], [{ n: 1, ok: true }, { n: 6, ok: true }, { n: 6, ok: false }], "massimo 6 barili nel cassone");
+  uguale([scaricaBarili(3, 0, 200), scaricaBarili(2, 50, 400), scaricaBarili(1, 150, 200)], [{ scaricati: 2, restano: 1, litri: 200 }, { scaricati: 2, restano: 0, litri: 250 }, { scaricati: 0, restano: 1, litri: 150 }], "scaricare: 100 litri l'uno, solo quelli che entrano");
+  uguale([TANICHE_PER_BARILE, dovePosare({ x: 1, y: 2, z: 3 }, "Up"), dovePosare({ x: 1, y: 2, z: 3 }, "West")], [5, { x: 1, y: 3, z: 3 }, { x: 0, y: 2, z: 3 }], "un barile = 5 taniche; dove si posa");
+  uguale([bariliProdotti(undefined, 7, 3), bariliProdotti(4, 6, 3), bariliProdotti(4, 6, 2)], [{ barili: 0, ultimoGiorno: 7 }, { barili: 2, ultimoGiorno: 6 }, { barili: 0, ultimoGiorno: 6 }], "estrattore: 1 barile al giorno dal grado 3");
+  uguale([GRADI.estrattore.effetti[1].includes("Barile"), GRADI.estrattore.effetti[2].includes("1 Barile di petrolio")], [false, true], "testo dell'estrattore al grado 3");
   uguale(righeTabella(1, passiMissione(1, { ...st0, insediamento: true, tanichePrese: 2 }), "6 Rottami"), ["§a✔ Raggiungi l'insediamento", "§f- Prendi le taniche 2/3", "§f- Versale nel serbatoio o nel pick-up 0/3", "§7Premio: 6 Rottami"], "righe della tabella");
   uguale([titoloTabella(3), titoloTabella(6)], ["§6Missione 3: Rimetti in piedi il bunker", "§6Esplora"], "titoli della tabella");
 });

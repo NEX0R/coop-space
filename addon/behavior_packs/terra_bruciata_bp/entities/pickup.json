@@ -4,7 +4,28 @@
     "description": {
       "identifier": "coop:pickup",
       "is_spawnable": true,
-      "is_summonable": true
+      "is_summonable": true,
+      "properties": {
+        "coop:barili": {
+          "type": "int",
+          "range": [
+            0,
+            6
+          ],
+          "default": 0,
+          "client_sync": true
+        },
+        "coop:paraurti": {
+          "type": "bool",
+          "default": false,
+          "client_sync": true
+        },
+        "coop:spuntoni": {
+          "type": "bool",
+          "default": false,
+          "client_sync": true
+        }
+      }
     },
     "component_groups": {
       "coop:in_moto": {

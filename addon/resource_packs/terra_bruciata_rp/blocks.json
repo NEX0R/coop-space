@@ -14,5 +14,8 @@
   },
   "coop:estrattore": {
     "sound": "metal"
+  },
+  "coop:barile_petrolio": {
+    "sound": "metal"
   }
 }
