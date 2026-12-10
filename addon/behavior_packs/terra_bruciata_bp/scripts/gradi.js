@@ -39,10 +39,11 @@ const testoRinascita = (g) => {
   const r = rinascita(g), cosa = [r.bende && `${r.bende} Bende`, r.cibo_scatola && `${r.cibo_scatola} Cibo in scatola`].filter(Boolean);
   return `Si rinasce qui${cosa.length ? ` con ${cosa.join(" e ")}` : ""}${r.resistenza ? `, più Resistenza per ${r.resistenza} secondi` : ""}.`;
 };
+// Regola 45: al grado g la fabbrica potenzia fino al livello g (nomi delle linee più sotto: si leggono quando serve).
 const testoFabbrica = (g, armi) =>
   [
-    armi ? "Crea e ripara tubo, pistola e proiettili" : "Crea e ripara l'Armatura di fortuna",
-    g >= 2 && (armi ? "Potenzia: Tubo chiodato e Pistola revisionata" : "Potenzia: Armatura rinforzata"),
+    armi ? "Crea e ripara armi e proiettili" : "Crea e ripara le armature",
+    g >= 2 && `Potenzia fino al livello ${g} (${armi ? `${NOMI[LINEE.mischia.livelli[g - 1]]}, ${NOMI[LINEE.pistole.livelli[g - 1]]}` : NOMI_MATERIALI[MATERIALI_ARMATURA[g - 1]]})`,
     g >= 3 && "riparare costa 1 Rottame",
     g >= 4 && "ricette un quarto in meno",
     g >= 5 && armi && "12 Proiettili per ricetta",
@@ -56,8 +57,8 @@ export const GRADI = {
   },
   officina: { effetti: G.map((g) => `${rottamiPerPezzo(g)} Rottami = 1 Pezzo di ricambio${g >= 3 ? "; monta paraurti e spuntoni (con i progetti)" : g >= 2 ? "; monta il paraurti (con il progetto)" : ""}${officinaRiparaGratis(g) ? "; ripara gli attrezzi gratis" : ""}.`), costo: { rottami: 8, crediti_aurora: 6 } },
   armeria: { effetti: G.map((g) => (g === 1 ? "Il kit, una volta a testa." : `Il kit, più ${proiettiliAlGiorno(g)} Proiettili al giorno a testa dalla rastrelliera.`)), costo: { rottami: 8, crediti_aurora: 8 } },
-  fabbrica_armi: { effetti: G.map((g) => testoFabbrica(g, true)), costo: { rottami: 12, pezzi_ricambio: 3 } },
-  fabbrica_armature: { effetti: G.map((g) => testoFabbrica(g, false)), costo: { rottami: 12, pezzi_ricambio: 3 } },
+  fabbrica_armi: { effetti: [], costo: { rottami: 12, pezzi_ricambio: 3 } },
+  fabbrica_armature: { effetti: [], costo: { rottami: 12, pezzi_ricambio: 3 } },
   infermeria: {
     effetti: G.map((g) => `L'infermiere cura ${g} ${g === 1 ? "cuore" : "cuori"} ogni 10 secondi${infermiereTogliMali(g) ? " e toglie veleno, fame, debolezza e lentezza" : ""}.`),
     costo: { bende: 4, pezzi_ricambio: 2, crediti_aurora: 6 },
@@ -90,8 +91,38 @@ export const NOMI = {
   bende: "Bende", cibo_scatola: "Cibo in scatola", progetto_paraurti: "Progetto: paraurti", progetto_spuntoni: "Progetto: spuntoni",
   fortuna_elmo: "Elmo di fortuna", fortuna_corpetto: "Corpetto di fortuna", fortuna_gambali: "Gambali di fortuna", fortuna_stivali: "Stivali di fortuna",
   rinforzata_elmo: "Elmo rinforzato", rinforzata_corpetto: "Corpetto rinforzato", rinforzata_gambali: "Gambali rinforzati", rinforzata_stivali: "Stivali rinforzati",
+  // Regola 45: i livelli 3-6.
+  mazza: "Mazza da cantiere", machete: "Machete", ascia_pompiere: "Ascia da pompiere", lama_dentata: "Lama dentata",
+  revolver: "Revolver", carabina: "Carabina", fucile_caccia: "Fucile da caccia", fucile_aurora: "Fucile Aurora",
 };
 export const PEZZI_ARMATURA = ["elmo", "corpetto", "gambali", "stivali"];
+// Regola 45: sei livelli per ogni linea. Il livello n si ottiene con Potenzia dal livello n-1, con la fabbrica
+// almeno al grado n.
+export const MATERIALI_ARMATURA = ["fortuna", "rinforzata", "lamiera", "antisommossa", "militare", "aurora"];
+export const NOMI_MATERIALI = {
+  fortuna: "Armatura di fortuna", rinforzata: "Armatura rinforzata", lamiera: "Armatura di lamiera",
+  antisommossa: "Armatura antisommossa", militare: "Armatura militare", aurora: "Armatura Aurora",
+};
+const SUFFISSI = { lamiera: ["di lamiera", "di lamiera", "di lamiera", "di lamiera"], antisommossa: ["antisommossa", "antisommossa", "antisommossa", "antisommossa"], militare: ["militare", "militare", "militari", "militari"], aurora: ["Aurora", "Aurora", "Aurora", "Aurora"] };
+for (const [m, suf] of Object.entries(SUFFISSI)) PEZZI_ARMATURA.forEach((p, i) => (NOMI[`${m}_${p}`] = `${p[0].toUpperCase()}${p.slice(1)} ${suf[i]}`));
+export const LINEE = {
+  mischia: { fabbrica: "fabbrica_armi", livelli: ["tubo_ferro", "tubo_chiodato", "mazza", "machete", "ascia_pompiere", "lama_dentata"] },
+  pistole: { fabbrica: "fabbrica_armi", livelli: ["pistola_arrugginita", "pistola_revisionata", "revolver", "carabina", "fucile_caccia", "fucile_aurora"] },
+  ...Object.fromEntries(PEZZI_ARMATURA.map((p) => [`armatura_${p}`, { fabbrica: "fabbrica_armature", livelli: MATERIALI_ARMATURA.map((m) => `${m}_${p}`) }])),
+};
+GRADI.fabbrica_armi.effetti = G.map((g) => testoFabbrica(g, true));
+GRADI.fabbrica_armature.effetti = G.map((g) => testoFabbrica(g, false));
+// Danno delle armi da mischia per livello (la durata è nei file degli oggetti, disegna-oggetti.mjs).
+export const DANNO_MISCHIA = [5, 7, 8, 9, 10, 12];
+export const COSTO_POTENZIA = { rottami: 3, pezzi_ricambio: 1 };
+// Linea e livello (1-6) di un oggetto, o undefined.
+export function livelloDi(id) {
+  for (const [linea, l] of Object.entries(LINEE)) {
+    const i = l.livelli.indexOf(id);
+    if (i >= 0) return { linea, livello: i + 1, fabbrica: l.fabbrica };
+  }
+  return undefined;
+}
 
 // Regola 18: cosa si crea nelle fabbriche (sempre al grado 1 degli oggetti).
 export const RICETTE = {
@@ -107,19 +138,24 @@ export const RICETTE = {
     { id: "fortuna_stivali", quanti: 1, costo: { rottami: 2 } },
   ],
 };
-// Potenzia (grado 1 -> 2 dell'oggetto), solo con la fabbrica almeno al grado 2.
-export const POTENZIA = {
-  tubo_ferro: { fabbrica: "fabbrica_armi", in: "tubo_chiodato", costo: { rottami: 3, pezzi_ricambio: 1 } },
-  pistola_arrugginita: { fabbrica: "fabbrica_armi", in: "pistola_revisionata", costo: { pezzi_ricambio: 2 } },
-  ...Object.fromEntries(PEZZI_ARMATURA.map((p) => [`fortuna_${p}`, { fabbrica: "fabbrica_armature", in: `rinforzata_${p}`, costo: { rottami: 3, pezzi_ricambio: 1 } }])),
-};
+// Potenzia: id -> { fabbrica, in, livello, costo } (costo (3 Rottami + 1 Pezzo) × 1, 2, 3, 5, 8 per i livelli 2-6).
+export const POTENZIA = Object.fromEntries(
+  Object.values(LINEE).flatMap((l) =>
+    l.livelli.slice(0, -1).map((id, i) => [id, { fabbrica: l.fabbrica, in: l.livelli[i + 1], livello: i + 2, costo: Object.fromEntries(Object.entries(COSTO_POTENZIA).map(([k, n]) => [k, n * MOLTIPLICATORI[i + 2]])) }]),
+  ),
+);
+// Si può potenziare l'oggetto `id` in questa fabbrica, con la fabbrica al grado `g`? { ok, perche, p }.
+export function esitoPotenzia(id, fabbrica, g) {
+  const l = livelloDi(id);
+  if (!l || l.fabbrica !== fabbrica) return { ok: false, perche: "oggetto" };
+  const p = POTENZIA[id];
+  if (!p) return { ok: false, perche: "massimo" };
+  if (g < p.livello) return { ok: false, perche: "grado", p };
+  return { ok: true, p };
+}
 // Ripara: rottami per tornare a durata piena. Cosa ripara ogni fabbrica.
 export const COSTO_RIPARA = { rottami: 2 };
-export function riparaQui(fabbrica, id) {
-  if (fabbrica === "fabbrica_armi") return ["tubo_ferro", "tubo_chiodato", "pistola_arrugginita", "pistola_revisionata"].includes(id);
-  if (fabbrica === "fabbrica_armature") return /^(fortuna|rinforzata)_/.test(id);
-  return false;
-}
+export const riparaQui = (fabbrica, id) => livelloDi(id)?.fabbrica === fabbrica;
 
 // Regola 15: il kit dell'Armeria.
 export const KIT = [
@@ -130,7 +166,15 @@ export const KIT = [
 ];
 
 // Regola 16: pistole. Danno, e se si inceppa (caso in [0, 1)).
-export const PISTOLE = { pistola_arrugginita: { danno: 6, inceppa: 1 / 8 }, pistola_revisionata: { danno: 8, inceppa: 0 } };
+// Regola 45: Revolver 10, Carabina 12 (portata 40), Fucile da caccia 14 (48), Fucile Aurora 16 (64).
+export const PISTOLE = {
+  pistola_arrugginita: { danno: 6, inceppa: 1 / 8, portata: 32 },
+  pistola_revisionata: { danno: 8, inceppa: 0, portata: 32 },
+  revolver: { danno: 10, inceppa: 0, portata: 32 },
+  carabina: { danno: 12, inceppa: 0, portata: 40 },
+  fucile_caccia: { danno: 14, inceppa: 0, portata: 48 },
+  fucile_aurora: { danno: 16, inceppa: 0, portata: 64 },
+};
 export const siInceppa = (id, caso) => caso < (PISTOLE[id]?.inceppa ?? 0);
 export const PORTATA_PISTOLA = 32;
 export const BENDE_CURA = 4; // 2 cuori

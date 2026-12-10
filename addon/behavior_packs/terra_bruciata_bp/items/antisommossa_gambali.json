@@ -1,0 +1,36 @@
+{
+  "format_version": "1.21.60",
+  "minecraft:item": {
+    "description": {
+      "identifier": "coop:antisommossa_gambali",
+      "menu_category": {
+        "category": "equipment"
+      }
+    },
+    "components": {
+      "minecraft:icon": "coop_antisommossa_gambali",
+      "minecraft:display_name": {
+        "value": "item.coop:antisommossa_gambali.name"
+      },
+      "minecraft:max_stack_size": {
+        "value": 1
+      },
+      "minecraft:wearable": {
+        "slot": "slot.armor.legs",
+        "protection": 5
+      },
+      "minecraft:durability": {
+        "max_durability": 330
+      },
+      "minecraft:enchantable": {
+        "slot": "armor_legs",
+        "value": 9
+      },
+      "minecraft:tags": {
+        "tags": [
+          "coop:armatura_antisommossa"
+        ]
+      }
+    }
+  }
+}

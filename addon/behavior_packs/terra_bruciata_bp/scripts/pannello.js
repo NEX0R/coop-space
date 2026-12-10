@@ -8,7 +8,7 @@ import { scaricaNelSerbatoio } from "./barili.js";
 import { azioniOfficina, imparaProgetti } from "./guerra.js";
 import {
   GRADI, KIT, LITRI_TANICA, MAX_GRADO, NOMI, PEZZI_PER_ESTRATTORE, POTENZIA, RICETTE,
-  capienza, costoGrado, esitoMigliora, maxGrado, mancanti, produzione, officinaRiparaGratis, proiettiliAlGiorno, rastrelliera, ricettaAlGrado, riparaFabbrica, riparaQui, rottamiPerPezzo, tanicheVersabili, testoCosto,
+  capienza, costoGrado, esitoMigliora, esitoPotenzia, maxGrado, mancanti, produzione, officinaRiparaGratis, proiettiliAlGiorno, rastrelliera, ricettaAlGrado, riparaFabbrica, riparaQui, rottamiPerPezzo, tanicheVersabili, testoCosto,
 } from "./gradi.js";
 
 const COOP = (id) => `coop:${id}`;
@@ -128,14 +128,16 @@ function ripara(player, fabbrica) {
   player.dimension.playSound("random.anvil_use", player.location);
 }
 
+// Regola 45: dal livello n-1 al livello n, con la fabbrica almeno al grado n.
 function potenzia(player, fabbrica) {
   const { inv, i, oggetto } = inMano(player);
-  const id = senzaCoop(oggetto?.typeId), p = POTENZIA[id];
-  if (!p || p.fabbrica !== fabbrica) return avvisa(player, "§eTieni in mano un oggetto da potenziare qui (grado 1).");
-  if (grado(fabbrica) < 2) return avvisa(player, "§eSi potenzia solo con la fabbrica al grado 2 (Migliora).");
-  if (!paga(player, p.costo)) return;
-  inv.setItem(i, new ItemStack(COOP(p.in)));
-  avvisa(player, `§aPotenziato: ${NOMI[p.in]}`);
+  const id = senzaCoop(oggetto?.typeId), e = esitoPotenzia(id, fabbrica, grado(fabbrica));
+  if (e.perche === "oggetto") return avvisa(player, "§eTieni in mano un'arma o un'armatura da potenziare qui.");
+  if (e.perche === "massimo") return avvisa(player, `§e${NOMI[id]} è già al livello più alto (6).`);
+  if (e.perche === "grado") return avvisa(player, `§ePer il livello ${e.p.livello} (${NOMI[e.p.in]}) serve la fabbrica al grado ${e.p.livello} (Migliora).`);
+  if (!paga(player, e.p.costo)) return;
+  inv.setItem(i, new ItemStack(COOP(e.p.in)));
+  avvisa(player, `§aPotenziato: ${NOMI[e.p.in]} (livello ${e.p.livello})`);
   player.dimension.playSound("random.levelup", player.location);
 }
 

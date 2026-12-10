@@ -1,7 +1,8 @@
 // Terra Bruciata, regole 16 e 23: le pistole sparano dritte (il colpo arriva subito, come un raggio) e
 // consumano Proiettili; la Pistola arrugginita si inceppa 1 volta su 8. Le Bende curano 2 cuori.
 import { EntityComponentTypes, EntityDamageCause, GameMode, ItemStack, system, world } from "@minecraft/server";
-import { BENDE_CURA, PISTOLE, PORTATA_PISTOLA, siInceppa } from "./gradi.js";
+import { BENDE_CURA, LINEE, PISTOLE, PORTATA_PISTOLA, siInceppa } from "./gradi.js";
+const portata = (id) => PISTOLE[id]?.portata ?? PORTATA_PISTOLA;
 import { paga } from "./pannello.js";
 import { prova, uguale } from "./prove.js";
 
@@ -47,9 +48,9 @@ export function spara(player, id) {
   }
   dim.playSound("firework.blast", player.location, { volume: 1.2, pitch: 0.6 });
   const testa = player.getHeadLocation(), dir = player.getViewDirection();
-  const blocco = player.getBlockFromViewDirection({ maxDistance: PORTATA_PISTOLA });
-  const muro = blocco ? Math.hypot(blocco.block.x + 0.5 - testa.x, blocco.block.y + 0.5 - testa.y, blocco.block.z + 0.5 - testa.z) : PORTATA_PISTOLA;
-  const colpito = player.getEntitiesFromViewDirection({ maxDistance: PORTATA_PISTOLA }).find((h) => h.distance <= muro && h.entity.typeId !== "minecraft:item");
+  const blocco = player.getBlockFromViewDirection({ maxDistance: portata(id) });
+  const muro = blocco ? Math.hypot(blocco.block.x + 0.5 - testa.x, blocco.block.y + 0.5 - testa.y, blocco.block.z + 0.5 - testa.z) : portata(id);
+  const colpito = player.getEntitiesFromViewDirection({ maxDistance: portata(id) }).find((h) => h.distance <= muro && h.entity.typeId !== "minecraft:item");
   const fine = colpito ? colpito.distance : muro;
   for (let d = 1.5; d < fine; d += 1.5) {
     try {
@@ -104,4 +105,21 @@ prova("cibo_solo_con_fame", () => {
   } catch {}
   uguale(sempre === true, false, "il Cibo in scatola non si mangia senza fame");
   return `si mangia sempre: ${sempre}`;
+});
+
+// Regola 45 sul server: gli oggetti di tutti i livelli esistono e la durata cresce con il livello.
+prova("armi_oggetti", () => {
+  let letta = true;
+  for (const [linea, l] of Object.entries(LINEE)) {
+    const pile = l.livelli.map((id) => new ItemStack(`coop:${id}`)); // un oggetto che manca qui dà errore
+    let durate;
+    try {
+      durate = pile.map((it) => it.getComponent("minecraft:durability").maxDurability);
+    } catch {
+      letta = false; // sul server di prova la durata non si legge (come canAlwaysEat): restano i file degli oggetti
+      continue;
+    }
+    uguale(durate.every((d, i) => i === 0 || d > durate[i - 1]), true, `durata che cresce (${linea}: ${durate.join(", ")})`);
+  }
+  return `${Object.values(LINEE).reduce((n, l) => n + l.livelli.length, 0)} oggetti${letta ? "" : ", durata non letta sul server"}`;
 });

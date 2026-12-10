@@ -12,6 +12,7 @@ import { MONTAGGI, RUOTE, ZOMBIE_DA_INVESTIRE, dannoConParaurti, dannoUrto, esit
 import { cassaLontana } from "./luoghi_dati.js";
 import { DISTANZA_CAMPO, PORTA_GABBIA, POSTI_PREDONI, GABBIA, TENDE, FALO, RAGGIO_CAMPO, pezziCampo, postoCampo, predoniFiniti, predoniPerGiocatori, puoSalireNelCassone } from "./campo_dati.js";
 import { maxBarili } from "./barili_dati.js";
+import { LINEE, NOMI, PISTOLE, esitoPotenzia, livelloDi } from "./gradi.js";
 import { MISSIONI, ORDINE_MISSIONI, PREMI, premioDi, missioneFinita, passiMissione, prossimaMissione, righeTabella, titoloTabella } from "./missioni_dati.js";
 
 prova("mondo_nuovo", () => {
@@ -274,4 +275,17 @@ prova("campo_regole", () => {
   uguale(missioneFinita(7, passiMissione(7, { superstiteNelBunker: true })), true, "portato al bunker: finita");
   uguale(PREMI[7], { bende: 6, cibo_scatola: 2 }, "premio: 6 Bende e 2 Cibo in scatola");
   uguale(MISSIONI[7], "Recluta il superstite", "nome della missione 7");
+});
+
+// Regola 45: armi e armature a 6 livelli; Potenzia fino al livello del grado della fabbrica.
+prova("armi_livelli", () => {
+  uguale(Object.values(LINEE).every((l) => l.livelli.length === 6 && l.livelli.every((id) => NOMI[id])), true, "6 livelli con il nome per ogni linea");
+  uguale(Object.keys(LINEE).length, 6, "mischia, pistole e 4 pezzi di armatura");
+  uguale([livelloDi("machete"), livelloDi("militare_gambali")?.livello, livelloDi("rottami")], [{ linea: "mischia", livello: 4, fabbrica: "fabbrica_armi" }, 5, undefined], "linea e livello");
+  uguale([esitoPotenzia("tubo_ferro", "fabbrica_armi", 1).perche, esitoPotenzia("tubo_ferro", "fabbrica_armi", 2).p.in], ["grado", "tubo_chiodato"], "il livello 2 con la fabbrica al grado 2");
+  uguale([esitoPotenzia("ascia_pompiere", "fabbrica_armi", 5).perche, esitoPotenzia("ascia_pompiere", "fabbrica_armi", 6).p.costo], ["grado", { rottami: 24, pezzi_ricambio: 8 }], "livello 6: fabbrica al grado 6, costo × 8");
+  uguale([esitoPotenzia("lama_dentata", "fabbrica_armi", 6).perche, esitoPotenzia("fortuna_elmo", "fabbrica_armi", 6).perche], ["massimo", "oggetto"], "oltre il 6 no; armature solo nella loro fabbrica");
+  uguale(esitoPotenzia("antisommossa_corpetto", "fabbrica_armature", 5).p.in, "militare_corpetto", "armatura antisommossa → militare");
+  uguale(LINEE.pistole.livelli.map((id) => [PISTOLE[id].danno, PISTOLE[id].portata]), [[6, 32], [8, 32], [10, 32], [12, 40], [14, 48], [16, 64]], "danno e portata delle pistole");
+  uguale(GRADI.fabbrica_armi.effetti[2].includes("Potenzia fino al livello 3 (Mazza da cantiere, Revolver)"), true, "testo della fabbrica di armi al grado 3");
 });

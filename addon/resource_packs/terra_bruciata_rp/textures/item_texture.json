@@ -73,6 +73,78 @@
     },
     "coop_progetto_spuntoni": {
       "textures": "textures/items/progetto_spuntoni"
+    },
+    "coop_mazza": {
+      "textures": "textures/items/mazza"
+    },
+    "coop_machete": {
+      "textures": "textures/items/machete"
+    },
+    "coop_ascia_pompiere": {
+      "textures": "textures/items/ascia_pompiere"
+    },
+    "coop_lama_dentata": {
+      "textures": "textures/items/lama_dentata"
+    },
+    "coop_revolver": {
+      "textures": "textures/items/revolver"
+    },
+    "coop_carabina": {
+      "textures": "textures/items/carabina"
+    },
+    "coop_fucile_caccia": {
+      "textures": "textures/items/fucile_caccia"
+    },
+    "coop_fucile_aurora": {
+      "textures": "textures/items/fucile_aurora"
+    },
+    "coop_lamiera_elmo": {
+      "textures": "textures/items/lamiera_elmo"
+    },
+    "coop_lamiera_corpetto": {
+      "textures": "textures/items/lamiera_corpetto"
+    },
+    "coop_lamiera_gambali": {
+      "textures": "textures/items/lamiera_gambali"
+    },
+    "coop_lamiera_stivali": {
+      "textures": "textures/items/lamiera_stivali"
+    },
+    "coop_antisommossa_elmo": {
+      "textures": "textures/items/antisommossa_elmo"
+    },
+    "coop_antisommossa_corpetto": {
+      "textures": "textures/items/antisommossa_corpetto"
+    },
+    "coop_antisommossa_gambali": {
+      "textures": "textures/items/antisommossa_gambali"
+    },
+    "coop_antisommossa_stivali": {
+      "textures": "textures/items/antisommossa_stivali"
+    },
+    "coop_militare_elmo": {
+      "textures": "textures/items/militare_elmo"
+    },
+    "coop_militare_corpetto": {
+      "textures": "textures/items/militare_corpetto"
+    },
+    "coop_militare_gambali": {
+      "textures": "textures/items/militare_gambali"
+    },
+    "coop_militare_stivali": {
+      "textures": "textures/items/militare_stivali"
+    },
+    "coop_aurora_elmo": {
+      "textures": "textures/items/aurora_elmo"
+    },
+    "coop_aurora_corpetto": {
+      "textures": "textures/items/aurora_corpetto"
+    },
+    "coop_aurora_gambali": {
+      "textures": "textures/items/aurora_gambali"
+    },
+    "coop_aurora_stivali": {
+      "textures": "textures/items/aurora_stivali"
     }
   }
 }

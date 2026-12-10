@@ -58,12 +58,26 @@ const ICONE = {
   // Regola 41: i progetti, fogli azzurri con il disegno bianco (paraurti a griglia, ruota con gli spuntoni).
   progetto_paraurti: (t) => { t.rett(2, 2, 13, 13, rumore([40, 80, 150], [56, 100, 170], 16)); t.rett(3, 6, 12, 6, [230, 236, 240]).rett(3, 10, 12, 10, [230, 236, 240]); for (const x of [3, 6, 9, 12]) t.rett(x, 6, x, 10, [230, 236, 240]); for (const x of [4, 8, 11]) t.punto(x, 4, [230, 236, 240]).punto(x, 5, [230, 236, 240]); return t.rett(2, 2, 13, 2, [190, 210, 230]).bordo(); },
   progetto_spuntoni: (t) => { t.rett(2, 2, 13, 13, rumore([40, 80, 150], [56, 100, 170], 17)); for (let a = 0; a < 8; a++) t.punto(Math.round(7.5 + 5 * Math.cos((a * Math.PI) / 4)), Math.round(7.5 + 5 * Math.sin((a * Math.PI) / 4)), [230, 236, 240]); return t.cerchio(7.5, 7.5, 3.2, [230, 236, 240]).cerchio(7.5, 7.5, 1.6, rumore([40, 80, 150], [56, 100, 170], 18)).rett(2, 2, 13, 2, [190, 210, 230]).bordo(); },
+  // Regola 45: armi dei livelli 3-6.
+  mazza: (t) => t.linea(3, 13, 10, 6, rumore([110, 76, 46], [140, 100, 62], 30), 2).rett(8, 2, 13, 6, SCURO).rett(9, 3, 12, 5, FERRO).bordo(),
+  machete: (t) => t.linea(2, 14, 4, 12, rumore([30, 30, 30], [50, 48, 46], 31), 2).linea(5, 11, 13, 3, rumore([170, 174, 170], [206, 208, 204], 32), 2).linea(6, 11, 13, 4, [220, 222, 218]).bordo(),
+  ascia_pompiere: (t) => t.linea(3, 14, 11, 4, rumore([110, 76, 46], [140, 100, 62], 33), 2).rett(9, 2, 14, 6, rumore([170, 30, 26], [200, 50, 40], 34)).rett(13, 2, 14, 6, [200, 204, 200]).bordo(),
+  lama_dentata: (t) => { t.linea(2, 14, 4, 12, SCURO, 2).linea(5, 11, 13, 3, rumore([80, 84, 88], [116, 120, 124], 35), 2); for (let k = 0; k < 4; k++) t.punto(7 + 2 * k, 11 - 2 * k, [200, 204, 200]); return t.bordo(); },
+  revolver: (t) => t.rett(2, 5, 12, 6, SCURO).cerchio(9, 7.5, 2, FERRO).rett(9, 8, 12, 13, rumore([90, 60, 40], [116, 80, 52], 36)).rett(7, 8, 8, 9, SCURO).bordo(),
+  carabina: (t) => t.rett(1, 6, 14, 7, SCURO).rett(9, 7, 14, 9, rumore([110, 76, 46], [140, 100, 62], 37)).rett(7, 8, 8, 10, SCURO).bordo(),
+  fucile_caccia: (t) => t.rett(0, 7, 15, 8, SCURO).rett(10, 8, 15, 10, rumore([96, 60, 34], [126, 84, 48], 38)).rett(5, 5, 9, 6, [30, 30, 34]).rett(7, 9, 8, 11, SCURO).bordo(),
+  fucile_aurora: (t) => t.rett(0, 6, 15, 8, rumore([70, 150, 160], [110, 190, 200], 39)).rett(2, 7, 13, 7, rumore([120, 70, 170], [150, 100, 200], 40)).rett(10, 8, 14, 10, SCURO).rett(6, 4, 9, 5, [240, 230, 160]).bordo(),
   pick_up: (t) => t.rett(1, 7, 14, 11, rumore([130, 90, 50], [160, 110, 66], 13)).rett(4, 4, 9, 7, rumore([120, 80, 46], [150, 100, 60], 14)).rett(5, 5, 8, 6, [150, 190, 200]).cerchio(4, 12, 2, [30, 30, 30]).cerchio(11.5, 12, 2, [30, 30, 30]).bordo(),
 };
 // Armature: due materiali, quattro pezzi. Le icone hanno la forma dei pezzi di Minecraft.
 const ARMATURE = {
   fortuna: { colore: (x, y) => [rumore([110, 76, 46], [140, 100, 62], 20), RUGG, rumore([90, 96, 70], [120, 126, 92], 21), FERRO][Math.floor(hash(x >> 2, y >> 2, 22) * 4)](x, y), nome: "Armatura di fortuna", en: "Scrap Armor", protezione: [1, 3, 2, 1], durata: [80, 110, 100, 70] },
   rinforzata: { colore: (x, y) => ((x + y) % 5 === 0 && hash(x, y, 23) > 0.5 ? [210, 210, 200] : hash(x >> 2, y >> 2, 24) > 0.8 ? RUGG(x, y) : rumore([96, 100, 102], [128, 132, 134], 25)(x, y)), nome: "Armatura rinforzata", en: "Reinforced Armor", protezione: [2, 5, 4, 1], durata: [165, 240, 225, 195] },
+  // Regola 45: livelli 3-6 (protezione da quasi maglia a quasi diamante, durata che cresce).
+  lamiera: { colore: (x, y) => (x % 8 === 3 && y % 6 === 2 ? [70, 72, 74] : hash(x >> 2, y >> 2, 26) > 0.85 ? RUGG(x, y) : rumore([150, 156, 160], [176, 182, 186], 27)(x, y)), nome: "Armatura di lamiera", en: "Sheet Metal Armor", protezione: [2, 5, 5, 2], durata: [200, 290, 270, 235] },
+  antisommossa: { colore: (x, y) => (y % 8 === 0 ? [90, 96, 110] : rumore([36, 40, 52], [54, 60, 74], 28)(x, y)), nome: "Armatura antisommossa", en: "Riot Armor", protezione: [2, 6, 5, 2], durata: [240, 350, 330, 280] },
+  militare: { colore: (x, y) => [rumore([80, 92, 52], [104, 112, 66], 29), rumore([60, 56, 40], [78, 72, 52], 30), rumore([120, 112, 80], [140, 130, 94], 31)][Math.floor(hash(x >> 2, y >> 2, 32) * 3)](x, y), nome: "Armatura militare", en: "Military Armor", protezione: [3, 7, 6, 2], durata: [300, 430, 400, 350] },
+  aurora: { colore: (x, y) => ((x + 2 * y) % 9 === 0 ? [240, 230, 160] : hash(x >> 2, y >> 2, 33) > 0.7 ? rumore([120, 70, 170], [150, 100, 200], 34)(x, y) : rumore([70, 150, 160], [110, 190, 200], 35)(x, y)), nome: "Armatura Aurora", en: "Aurora Armor", protezione: [3, 8, 6, 3], durata: [380, 540, 500, 440] },
 };
 const PEZZI = [
   { id: "elmo", it: "Elmo", en: "Helmet", slot: "slot.armor.head", geo: "helmet", vis: "helmet", strato: 1, icona: (t, c) => t.rett(3, 3, 12, 6, c).rett(3, 7, 4, 10, c).rett(11, 7, 12, 10, c) },
@@ -100,10 +114,16 @@ const arma = (id, danno, durata, extra = {}) => oggetto(id, "equipment", {
 });
 arma("tubo_ferro", 5, 180);
 arma("tubo_chiodato", 7, 300);
+// Regola 45: livelli 3-6 (danno come DANNO_MISCHIA in gradi.js; la durata cresce con il livello).
+arma("mazza", 8, 420);
+arma("machete", 9, 560);
+arma("ascia_pompiere", 10, 720);
+arma("lama_dentata", 12, 900);
 // Le pistole sparano da script (raggio dritto): un uso breve, poi lo script fa il resto.
 const pistola = { "minecraft:use_modifiers": { use_duration: 0.25, movement_modifier: 1 }, "minecraft:damage": { value: 2 }, "minecraft:tags": { tags: ["coop:pistola_tb"] }, "coop:pistola": {} };
 arma("pistola_arrugginita", 2, 150, pistola);
 arma("pistola_revisionata", 2, 300, pistola);
+for (const [id, durata] of [["revolver", 450], ["carabina", 600], ["fucile_caccia", 800], ["fucile_aurora", 1000]]) arma(id, 2, durata, pistola);
 for (const id of ["proiettili", "crediti_aurora", "rottami", "pezzi_ricambio"]) oggetto(id, "items", { "minecraft:max_stack_size": { value: 64 } });
 oggetto("tanica_benzina", "items", { "minecraft:max_stack_size": { value: 4 } });
 oggetto("bende", "items", { "minecraft:max_stack_size": { value: 16 }, "minecraft:use_modifiers": { use_duration: 1, movement_modifier: 0.5 }, "coop:bende": {} });
@@ -143,6 +163,8 @@ const NOMI = {
   pezzi_ricambio: ["Pezzi di ricambio", "Spare Parts"], tanica_benzina: ["Tanica di benzina", "Fuel Can"], bende: ["Bende", "Bandages"],
   cibo_scatola: ["Cibo in scatola", "Canned Food"], barile_in_mano: ["Barile di petrolio", "Oil Barrel"],
   progetto_paraurti: ["Progetto: paraurti", "Bumper Blueprint"], progetto_spuntoni: ["Progetto: spuntoni", "Wheel Spikes Blueprint"],
+  mazza: ["Mazza da cantiere", "Sledgehammer"], machete: ["Machete", "Machete"], ascia_pompiere: ["Ascia da pompiere", "Fire Axe"], lama_dentata: ["Lama dentata", "Serrated Blade"],
+  revolver: ["Revolver", "Revolver"], carabina: ["Carabina", "Carbine"], fucile_caccia: ["Fucile da caccia", "Hunting Rifle"], fucile_aurora: ["Fucile Aurora", "Aurora Rifle"],
 };
 for (const [mat, a] of Object.entries(ARMATURE)) for (const p of PEZZI) NOMI[`${mat}_${p.id}`] = [`${p.it} (${a.nome.toLowerCase()})`, `${a.en} ${p.en}`];
 export { NOMI };
