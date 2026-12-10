@@ -316,3 +316,15 @@ Nexor: "tenere tracciabilità delle quest, creare un incentivo alla complessità
 Fase 2: moto e depositi moto, sopravvissuti, dormitori e stanze nuove, automazione, mercati neri. Fase 3: laboratori con i robot di rame, fiale e siringhe, zone lontane, gradi 3 e oltre.
 
 **Fatto 10/12 (fine del giro unico, punto 4 del metodo)**: `verify` 0/0; `npm run prova-server` con l'add-on intero **tutto verde** (216 controlli, 23 prove `tb_`). Mondo "Terra Bruciata - prova" **rifatto con i pack 0.344.1096** (copia con `git worktree` + `origin/eclissi-viola-prologo`, voce `terra_bruciata` in `mods.json` solo nella copia; il mondo vecchio 0.344.985 è in `~/minecraft-mondi-vecchi/`; nome anche in `level.dat` e `level.dat_old`). Anteprime con `renderProjectContent` guardate: predone (vestiti scuri) e superstite (occhi azzurri, vestiti marroni) con la forma dello zombie; pick-up con il superstite seduto in fondo al cassone (testa sopra le sponde); auto abbandonata rossa e blu arrugginite (il renderer mostra tutti i pezzi, ma il render controller dell'auto nasconde barili, paraurti, spuntoni e superstite). Le 16 cose da provare scritte anche in chat a Nexor (il programma delle domande l'ha eliminato lui il 10/12: scomodo; da ora domande e prove in chat). Risposta `tb-lepsy-telefono` ("mondo da scaricare nel sito"): `terra-bruciata-mondo-prova.mcworld` e `terra-bruciata.mcaddon` caricati nella release `anteprima-pr-72` (il sito mostra "Solo Terra Bruciata"; il mondo si aggiorna solo se si ricarica a mano, la build della PR non lo fa finché la voce in `mods.json` non c'è) e messaggio a Lepsy con WhatsIApp (chat #73). **Prossimo giro**: le critiche di Nexor e Lepsy nel programma diventano la lista DA FARE; dopo la fusione della #70, il passo "Resta dopo la fusione della #70".
+
+## Critiche di Nexor dopo la prova del 10/12 notte (giro 2)
+
+Nexor ha provato il mondo 0.344.1096. Da fare, con gli screenshot fatti da Claude nel gioco per regolarsi:
+61. **Minimappa**: non si vede, non funziona (difficile raggiungere i punti delle missioni).
+62. **Tabella delle missioni**: le righe non si vedono per intero (tagliate).
+63. **Bioma di partenza**: meglio una pianura. Se ci sono costruzioni gratuite già fatte adatte al post-apocalittico (con licenza che permette di metterle in un repository pubblico), usarle.
+64. **Strada verso la prima zona**: più comprensibile; quando si traccia, togliere tutti i blocchi sopra (niente alberi tagliati sospesi); sull'acqua o dove manca il terreno, un ponte o piloni che la giustifichino (non deve sparire).
+65. **Zone** (insediamento, campo, auto): mai sul fondo dell'acqua.
+66. **Armi da fuoco**: non devono sparare tutte allo stesso modo (cadenza, danno, colpi, suono); in mano sembrano mirare in basso (sistemare la posa in prima e terza persona); armi lunghe fatte meglio.
+67. **Superstite**: non sale sul pick-up; più diverso dai predoni; non in una gabbia: sta in un **edificio** dei superstiti (non tende), in una stanza (cucina, camera…).
+68. **Armature** indossate: brutte, da rifare.
