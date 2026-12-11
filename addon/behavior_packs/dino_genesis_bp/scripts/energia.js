@@ -10,7 +10,7 @@ export const GENERATORE = U.I('generatore'), LUCE = U.I('luce_lab'), CAVO = U.I(
 export const BATTERIA = U.I('batteria'), RECINTO_E = U.I('recinto_elettrico');
 export const CAP_MODULO = 3600;           // un modulo di batteria tiene 1 ora di un generatore
 export const BASE_MAX = 3, ALTEZZA_MAX = 4;
-const CONSUMO = { luce: 0.01, recinto: 0.02 };   // corrente al secondo (un generatore ne produce 1)
+const CONSUMO = { luce: 0.01, recinto: 0.005 };   // corrente al secondo (un generatore ne produce 1)
 export const RAGGIO = 48;                 // blocchi in orizzontale (in verticale 32)
 const MAX = 7200;                         // secondi di carburante al massimo (2 ore)
 export const CARBURANTE = { 'minecraft:coal': 120, 'minecraft:charcoal': 120, 'minecraft:coal_block': 1080 };
@@ -137,9 +137,9 @@ export function calcolaRete(dt = 2) {
 }
 
 /** registra un modulo di batteria (l'isola li mette gia' carichi) */
-export function registraBatteria(block, carica = 0) {
+export function registraBatteria(block, carica = 0, forza = false) {
   const k = chiave(block.dimension.id, block.location);
-  if (bat()[k] === undefined) { bat()[k] = Math.min(CAP_MODULO, carica); salvaBat(); }
+  if (forza || bat()[k] === undefined) { bat()[k] = Math.min(CAP_MODULO, carica); salvaBat(); }
 }
 
 /** pannello olografico della batteria */

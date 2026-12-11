@@ -6,6 +6,7 @@ import './dino.js';
 import './uova.js';
 import './macchine.js';
 import './fucile.js';
+import './recinti.js';
 import { apriGuida } from './guida.js';
 import { avviaCostruzione, vaiIsola } from './isola.js';
 import { crescita, impostaCrescita, ruggisci, nasci, TREX } from './dino.js';

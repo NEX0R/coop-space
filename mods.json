@@ -28,7 +28,7 @@
     },
     {
       "id": "dino_genesis",
-      "nome": "Dino Genesis",
+      "nome": "Dino Genesis (comportamento)",
       "descrizione": "Dinosauri dal DNA nell'ambra: T-Rex, laboratorio e Isola Genesis",
       "behavior_pack": "dino_genesis_bp",
       "resource_pack": "dino_genesis_rp",

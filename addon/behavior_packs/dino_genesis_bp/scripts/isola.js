@@ -6,7 +6,8 @@ import * as U from './util.js';
 import { BLOCCHI, DATI, SPECIALI } from './isola_dati.js';
 import { aggiornaBanda, ESPOSIZIONE } from './dino.js';
 import { mettiInVasca, uovoOggetto } from './uova.js';
-import { registra, GENERATORE } from './energia.js';
+import { registra, GENERATORE, registraBatteria, CAP_MODULO, BATTERIA } from './energia.js';
+import { aggiornaRecinto } from './recinti.js';
 
 export const CENTRO = { x: 5008, z: 5008 };
 const AREA = 'dino_isola';
@@ -104,6 +105,15 @@ function speciali() {
     const b = U.prova(() => d.getBlock({ x: X + g.x, y: g.y, z: Z + g.z }));
     if (b?.typeId === GENERATORE) { const r = registra(b, g.carburante, true); r.f = Math.max(r.f, g.carburante); r.on = true; }
   }
+  // batteria del recinto: piena; pali delle recinzioni collegati fra loro
+  for (const [x0, y0, z0, x1, y1, z1] of SPECIALI.batterie ?? [])
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) {
+      const b = U.prova(() => d.getBlock({ x: X + x, y, z: Z + z }));
+      if (b?.typeId === BATTERIA) registraBatteria(b, CAP_MODULO, true);
+    }
+  for (const [x0, y0, z0, x1, y1, z1] of SPECIALI.recinti ?? [])
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++)
+      aggiornaRecinto(U.prova(() => d.getBlock({ x: X + x, y, z: Z + z })));
   for (const b of SPECIALI.bauli) {
     const inv = U.prova(() => d.getBlock({ x: X + b.x, y: b.y, z: Z + b.z })?.getComponent('minecraft:inventory')?.container);
     if (!inv) continue;
