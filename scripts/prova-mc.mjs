@@ -8,6 +8,7 @@
 //            --pulisci            cancella i mondi di prova "Coop Space ..." vecchi (non quelli tuoi)
 //            --non-avviare        installa senza aprire Minecraft
 //            --chiudi             chiude Minecraft se è aperto (solo se la persona è già uscita dal mondo)
+//            --vuoto              prepara solo "Coop Space - mondo vuoto" (con --mondo-nuovo lo rifà da zero)
 //
 // Cosa fa: si ferma se Minecraft è aperto (mai chiuderlo con la persona dentro un mondo), salva una copia dei mondi di prova, sostituisce i pack "Coop Space" installati con quelli
 // nuovi (riconosciuti dall'UUID del manifest, non dal nome), aggiorna l'add-on nei due mondi fissi (li crea la prima volta),
@@ -15,6 +16,9 @@
 //   "Coop Space - laboratorio" (coopLaboratorio): tutto insieme: Coop Space, Sangue Immortale e i progetti personali
 //      del gruppo (rami personale-* e proposte con l'etichetta "personale"), questi ultimi solo dentro questo mondo;
 //   "Coop Space - le mie mod" (coopMieMod): solo Coop Space (bacchette, scavo, tubi, compattatore), senza i vampiri.
+//   "Coop Space - mondo vuoto" (coopVuoto): solo Coop Space in un mondo vuoto (piatto con un solo strato d'aria), in
+//      creativa, con una base 20x20 di bedrock a y 64 e gli attrezzi in mano: li mette il pack scripts/mondo-vuoto/,
+//      che vive solo in questo mondo. Si crea con --vuoto; poi si aggiorna anche con le altre chiamate.
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -73,7 +77,9 @@ const mondi = cartelleMondi[0];
 const MONDI_PROVA = [
   { cartella: "coopLaboratorio", nome: "Coop Space - laboratorio", tutto: true },
   { cartella: "coopMieMod", nome: "Coop Space - le mie mod", tutto: false },
+  { cartella: "coopVuoto", nome: "Coop Space - mondo vuoto", tutto: false, vuoto: true },
 ];
+const soloVuoto = args.includes("--vuoto");
 const PUNTO_INIZIALE = join(radice, "out", "prova-mc", "punto iniziale");
 const aperto = () => spawnSync("tasklist", ["/FI", `IMAGENAME eq ${PROCESSO}`, "/NH"], { encoding: "utf8" }).stdout.includes(PROCESSO);
 if (args.includes("--salva-inizio")) {
@@ -256,16 +262,33 @@ function packSoloCoop() {
 
 const u16 = (n) => Buffer.from([n & 255, n >> 8]);
 const tagNbt = (tipo, nome) => Buffer.concat([Buffer.from([tipo]), u16(Buffer.byteLength(nome)), Buffer.from(nome)]);
+// Cambia un testo (tag stringa) del level.dat; se manca non fa niente.
+function cambiaTesto(buf, chiave, valore) {
+  const t = tagNbt(8, chiave);
+  const i = buf.indexOf(t);
+  if (i < 0) return buf;
+  const p = i + t.length;
+  const n = Buffer.from(valore, "utf8");
+  buf = Buffer.concat([buf.subarray(0, p), u16(n.length), n, buf.subarray(p + 2 + buf.readUInt16LE(p))]);
+  buf.writeInt32LE(buf.length - 8, 4); // l'intestazione contiene la lunghezza del resto
+  return buf;
+}
+// Mondo vuoto: piatto con un solo strato d'aria, in creativa, sempre mezzogiorno, partenza sopra la base (y 64).
+const STRATI_VUOTI = JSON.stringify({ biome_id: 1, block_layers: [{ block_name: "minecraft:air", count: 1 }], encoding_version: 6, structure_options: null, world_version: "version.post_1_18" });
+function rendiVuoto(buf) {
+  buf = cambiaTesto(buf, "FlatWorldLayers", STRATI_VUOTI);
+  for (const [k, val] of Object.entries({ Generator: 2, GameType: 1, SpawnX: 0, SpawnY: 65, SpawnZ: 0 })) {
+    const q = buf.indexOf(tagNbt(3, k));
+    if (q < 0) throw new Error(`level.dat: manca ${k}`);
+    buf.writeInt32LE(val, q + tagNbt(3, k).length);
+  }
+  const g = buf.indexOf(tagNbt(1, "dodaylightcycle"));
+  if (g >= 0) buf[g + tagNbt(1, "dodaylightcycle").length] = 0;
+  return buf;
+}
 // Nel level.dat: nome del mondo, "LastPlayed" (Minecraft ordina i mondi così: va in cima) e, se serve, il punto di partenza.
 function sistemaLevelDat(buf, nome, giocato, partenza) {
-  const tn = tagNbt(8, "LevelName");
-  const i = nome ? buf.indexOf(tn) : -1;
-  if (i >= 0) {
-    const p = i + tn.length;
-    const n = Buffer.from(nome, "utf8");
-    buf = Buffer.concat([buf.subarray(0, p), u16(n.length), n, buf.subarray(p + 2 + buf.readUInt16LE(p))]);
-    buf.writeInt32LE(buf.length - 8, 4); // l'intestazione contiene la lunghezza del resto
-  }
+  if (nome) buf = cambiaTesto(buf, "LevelName", nome);
   const tl = tagNbt(4, "LastPlayed");
   const j = buf.indexOf(tl);
   if (j >= 0) buf.writeBigInt64LE(BigInt(giocato), j + tl.length);
@@ -282,18 +305,33 @@ const ora = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "");
 const personali = await progettiPersonali();
 const soloCoop = packSoloCoop();
 const adesso = Math.floor(Date.now() / 1000);
+// Il pack della base del mondo vuoto, dalla cartella scripts/mondo-vuoto/ (mai nell'add-on).
+function packVuoto() {
+  const base = join(radice, "scripts", "mondo-vuoto");
+  const voci = [];
+  const leggi = (dir, pre) => {
+    for (const d of readdirSync(dir, { withFileTypes: true })) {
+      if (d.isDirectory()) leggi(join(dir, d.name), pre + d.name + "/");
+      else voci.push({ nome: pre + d.name, dati: readFileSync(join(dir, d.name)) });
+    }
+  };
+  leggi(base, "");
+  return { tipo: "behavior_packs", cartella: "mondo_vuoto", voci, manifest: leggiJson(join(base, "manifest.json")) };
+}
 const pronti = [];
 for (const [k, m] of MONDI_PROVA.entries()) {
   const dir = join(mondi, m.cartella);
-  let lista = m.tutto ? [...packTutti, ...personali] : soloCoop;
+  // Il mondo vuoto si crea solo con --vuoto; se c'è già, si aggiorna come gli altri. Con --vuoto si tocca solo lui.
+  if (m.vuoto ? !soloVuoto && !existsSync(join(dir, "level.dat")) : soloVuoto) continue;
+  let lista = m.tutto ? [...packTutti, ...personali] : m.vuoto && soloCoop ? [...soloCoop, packVuoto()] : soloCoop;
   if (!lista) {
     console.log(`(Salto "${m.nome}": manca coop-space-solo.mcaddon.)`);
     continue;
   }
-  if (!m.tutto) lista = lista.sort((a, b) => (a.tipo === b.tipo ? 0 : a.tipo === "behavior_packs" ? -1 : 1));
+  if (!m.tutto) lista = [...lista].sort((a, b) => (a.tipo === b.tipo ? 0 : a.tipo === "behavior_packs" ? -1 : 1));
   // Il punto di partenza: nel laboratorio la piazza dei vampiri (0, 0); nelle mie mod sulla strada verso il quartiere
   // Coop Space (x 110): abbastanza vicino a 0, 0 perché il tutorial riconosca il mondo e veda il quartiere.
-  const partenza = m.tutto ? null : { SpawnX: 64, SpawnZ: 2 };
+  const partenza = m.tutto || m.vuoto ? null : { SpawnX: 64, SpawnZ: 2 };
   // Copia di riserva prima di toccarlo (le ultime 3 per mondo).
   if (existsSync(join(dir, "level.dat"))) {
     const sue = join(copie, m.cartella === "coopLaboratorio" ? "" : m.cartella);
@@ -302,10 +340,10 @@ for (const [k, m] of MONDI_PROVA.entries()) {
     for (const vecchia of readdirSync(sue).filter((d) => /^\d{12}$/.test(d)).sort().slice(0, -3)) rmSync(join(sue, vecchia), { recursive: true, force: true });
     console.log(`Copia di riserva di "${m.nome}": out/prova-mc/copie del laboratorio/${m.cartella === "coopLaboratorio" ? "" : m.cartella + "/"}${ora}`);
   }
-  const giocato = adesso - k * 60; // il laboratorio primo della lista, poi le mie mod
+  const giocato = m.vuoto && soloVuoto ? adesso + 60 : adesso - k * 60; // il laboratorio primo della lista, poi le mie mod; con --vuoto il mondo vuoto
   const punto = join(PUNTO_INIZIALE, m.cartella);
   let nuovo = args.includes("--mondo-nuovo") || !existsSync(join(dir, "level.dat"));
-  if (args.includes("--ripristina") && !args.includes("--mondo-nuovo")) {
+  if (args.includes("--ripristina") && !args.includes("--mondo-nuovo") && !m.vuoto) {
     if (existsSync(join(punto, "level.dat"))) {
       rmSync(dir, { recursive: true, force: true });
       cpSync(punto, dir, { recursive: true });
@@ -320,7 +358,10 @@ for (const [k, m] of MONDI_PROVA.entries()) {
   if (nuovo) {
     rmSync(dir, { recursive: true, force: true });
     const voci = vociMondo.filter((v) => !ePack(v.nome)).map((v) => {
-      if (v.nome === "level.dat" || v.nome === "level.dat_old") return { nome: v.nome, dati: sistemaLevelDat(Buffer.from(v.dati), m.nome, giocato, partenza) };
+      if (v.nome === "level.dat" || v.nome === "level.dat_old") {
+        const dati = sistemaLevelDat(Buffer.from(v.dati), m.nome, giocato, partenza);
+        return { nome: v.nome, dati: m.vuoto ? rendiVuoto(dati) : dati };
+      }
       if (v.nome === "levelname.txt") return { nome: v.nome, dati: Buffer.from(m.nome, "utf8") };
       return v;
     });
