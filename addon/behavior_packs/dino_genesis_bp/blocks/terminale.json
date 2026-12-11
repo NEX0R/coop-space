@@ -28,11 +28,6 @@
      "texture": "dino_terminale_off",
      "render_method": "alpha_test",
      "ambient_occlusion": false
-    },
-    "vetro": {
-     "texture": "dino_terminale_off",
-     "render_method": "blend",
-     "ambient_occlusion": false
     }
    },
    "minecraft:collision_box": {
@@ -126,11 +121,6 @@
       "*": {
        "texture": "dino_terminale_on",
        "render_method": "alpha_test",
-       "ambient_occlusion": false
-      },
-      "vetro": {
-       "texture": "dino_terminale_on",
-       "render_method": "blend",
        "ambient_occlusion": false
       }
      }
