@@ -60,6 +60,19 @@
         "despawn_from_distance": {
           "min_distance": 64,
           "max_distance": 128
+        },
+        "filters": {
+          "all_of": [
+            {
+              "test": "is_persistent",
+              "value": false
+            },
+            {
+              "test": "has_tag",
+              "operator": "!=",
+              "value": "coop:resta"
+            }
+          ]
         }
       },
       "minecraft:follow_range": {

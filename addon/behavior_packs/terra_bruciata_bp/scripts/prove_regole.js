@@ -128,8 +128,8 @@ prova("pickup_regole", () => {
 });
 prova("luoghi_regole", () => {
   uguale([0, 299, 300, 799, 800, 1999, 2000, 5000].map(anello), [0, 0, 1, 1, 2, 2, 3, 3], "anelli di distanza");
-  uguale([zombiePerGiocatore(false, 100), zombiePerGiocatore(true, 100), zombiePerGiocatore(false, 400), zombiePerGiocatore(true, 900)], [2, 6, 4, 14], "zombie: pochi di giorno, tanti di notte, di più lontano");
-  uguale([tipoZombie(false, 500, 0), tipoZombie(true, 100, 0), tipoZombie(true, 200, 0.1), tipoZombie(true, 200, 0.9)], ["coop:zombie_lento", "coop:zombie_lento", "coop:zombie_corridore", "coop:zombie_lento"], "corridori solo di notte e oltre 150");
+  uguale([zombiePerGiocatore(false, 100), zombiePerGiocatore(true, 100), zombiePerGiocatore(false, 400), zombiePerGiocatore(true, 900)], [4, 14, 6, 26], "zombie: pochi di giorno, tanti di notte, di più lontano");
+  uguale([tipoZombie(false, 500, 0), tipoZombie(true, 100, 0), tipoZombie(true, 200, 0.1), tipoZombie(true, 200, 0.9), tipoZombie(true, 200, 0.35), tipoZombie(true, 200, 0.45), tipoZombie(false, 900, 0.35)], ["coop:zombie_lento", "coop:zombie_lento", "coop:zombie_corridore", "coop:zombie_lento", "coop:scheletro_zombie", "coop:ragno_zombie", "coop:zombie_lento"], "corridori, scheletri e ragni solo di notte e oltre 150");
   uguale([nelBunker({ x: 36, y: 1, z: 26 }), nelBunker({ x: 23, y: 0, z: 72 }), nelBunker({ x: 120, y: 0, z: 20 })], [true, true, false], "niente zombie nel bunker e sul piazzale");
   const c = { x: 0, z: 0 };
   let auto = 0;

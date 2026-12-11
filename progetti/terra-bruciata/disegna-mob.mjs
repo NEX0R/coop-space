@@ -378,3 +378,138 @@ umano("superstite", (tipo, f, lx, ly, x, y) => {
   if (ly >= 10 || f === "sotto") return n([110, 74, 44], x, y, 31); // scarponcini
   return n(jeans, x, y, 32);
 });
+
+// ---------------------------------------------------------------------------------------------
+// Regole 80-81 (giro 4): scheletro, ragno, strega ed Enderman zombie. I primi tre usano i modelli di Minecraft
+// (geometry.skeleton.v1.8, geometry.spider.v1.8, geometry.enderman.v1.8, tutte 64x32) con texture nostre
+// disegnate zona per zona; la strega ha un modello nostro (persona con naso e cappello a punta).
+// ---------------------------------------------------------------------------------------------
+// Texture su zone a scatola note (u, v, l, a, p): il pittore riceve tipo, faccia, punto della faccia.
+function conZone(nome, W, H, zone, pittore) {
+  png(join(rp, `textures/entity/${nome}.png`), W, H, (x, y) => {
+    for (const z of zone) {
+      if (x < z.u || y < z.v || x >= z.u + 2 * (z.p + z.l) || y >= z.v + z.p + z.a) continue;
+      const dx = x - z.u, dy = y - z.v;
+      if (dy < z.p) {
+        if (dx < z.p || dx >= z.p + 2 * z.l) continue; // angolo vuoto: può servire a un'altra zona
+        return [...pittore(z.tipo, dx < z.p + z.l ? "sopra" : "sotto", (dx - z.p) % z.l, dy, x, y), 255];
+      }
+      const ly = dy - z.p;
+      const facce = [["destra", 0, z.p], ["fronte", z.p, z.l], ["sinistra", z.p + z.l, z.p], ["retro", 2 * z.p + z.l, z.l]];
+      const [faccia, da] = facce.find(([, d, w]) => dx >= d && dx < d + w);
+      return [...pittore(z.tipo, faccia, dx - da, ly, x, y), 255];
+    }
+    return [0, 0, 0, 0];
+  });
+  console.log(`${nome}: texture ${W}x${H} (zone).`);
+}
+const marcio = (c, x, y, s) => (hash(x >> 1, y >> 1, s) > 0.78 ? n([96, 112, 70], x, y, s + 1) : hash(x, y, s + 2) > 0.93 ? n([112, 66, 52], x, y, s + 3) : n(c, x, y, s + 4));
+
+// Scheletro zombie: ossa grigio-giallastre con muffa verde e brandelli di carne, orbite vuote con un punto rosso.
+const OSSO = [196, 190, 168];
+conZone("scheletro_zombie", 64, 32, [
+  { u: 0, v: 0, l: 8, a: 8, p: 8, tipo: "testa" },
+  { u: 16, v: 16, l: 8, a: 12, p: 4, tipo: "corpo" },
+  { u: 40, v: 16, l: 2, a: 12, p: 2, tipo: "arto" },
+  { u: 0, v: 16, l: 2, a: 12, p: 2, tipo: "arto" },
+], (tipo, f, lx, ly, x, y) => {
+  if (tipo === "testa" && f === "fronte") {
+    if ((ly === 3 || ly === 4) && (lx === 1 || lx === 2 || lx === 5 || lx === 6)) return ly === 4 && (lx === 2 || lx === 5) ? [176, 30, 24] : [26, 22, 20];
+    if (ly === 5 && (lx === 3 || lx === 4)) return [40, 32, 28];
+    if (ly === 6 && lx >= 1 && lx <= 6) return lx % 2 ? [30, 26, 24] : OSSO;
+  }
+  if (tipo === "corpo" && (f === "fronte" || f === "retro")) {
+    if (lx === 3 || lx === 4) return n(OSSO, x, y, 70); // colonna
+    if (ly < 8 && ly % 2 === 1) return [34, 30, 28, 0].slice(0, 3); // spazi tra le costole
+    if (ly >= 8 && ly < 10) return [34, 30, 28];
+  }
+  return marcio(OSSO, x, y, 71);
+});
+
+// Ragno zombie: corpo grigio-bruno spelacchiato, chiazze pallide, costole scoperte sulla schiena, 8 occhi rossi.
+const RAGNO = [54, 46, 40];
+conZone("ragno_zombie", 64, 32, [
+  { u: 32, v: 4, l: 8, a: 8, p: 8, tipo: "testa" },
+  { u: 0, v: 0, l: 6, a: 6, p: 6, tipo: "collo" },
+  { u: 0, v: 12, l: 10, a: 8, p: 12, tipo: "corpo" },
+  { u: 18, v: 0, l: 16, a: 2, p: 2, tipo: "zampa" },
+], (tipo, f, lx, ly, x, y) => {
+  if (tipo === "testa" && f === "fronte") {
+    if ((ly === 2 && [1, 2, 5, 6].includes(lx)) || (ly === 3 && (lx === 3 || lx === 4))) return [200, 30, 28];
+    if (ly === 7 && (lx === 2 || lx === 5)) return OSSO; // zanne
+  }
+  if (tipo === "corpo" && f === "sopra" && ly % 3 === 1 && lx > 1 && lx < 8) return n(OSSO, x, y, 72); // costole
+  if (tipo === "zampa" && lx % 5 === 4) return n([120, 128, 96], x, y, 73);
+  return hash(x >> 1, y >> 1, 74) > 0.8 ? n([132, 132, 104], x, y, 75) : n(RAGNO, x, y, 76);
+});
+
+// Enderman zombie: nero violaceo con crepe viola e chiazze di muffa verde, occhi verde malato, bocca rossa.
+const ENDER = [28, 24, 32];
+const pittoreEnder = (tipo, f, lx, ly, x, y) => {
+  if (tipo === "testa" && f === "fronte") {
+    if (ly === 4 && [1, 2, 5, 6].includes(lx)) return lx === 2 || lx === 5 ? [150, 230, 90] : [90, 160, 60];
+    if (ly === 6 && lx >= 2 && lx <= 5) return [96, 20, 24];
+  }
+  if (hash(x, y, 77) > 0.9) return [66, 26, 70]; // crepe
+  return hash(x >> 1, y >> 1, 78) > 0.82 ? n([70, 88, 64], x, y, 79) : n(ENDER, x, y, 80);
+};
+conZone("enderman_zombie", 64, 32, [
+  { u: 0, v: 0, l: 8, a: 8, p: 8, tipo: "testa" },
+  { u: 0, v: 16, l: 8, a: 8, p: 8, tipo: "testa" },
+  { u: 32, v: 16, l: 8, a: 12, p: 4, tipo: "corpo" },
+  { u: 56, v: 0, l: 2, a: 30, p: 2, tipo: "arto" },
+], pittoreEnder);
+
+// Strega zombie: pelle grigio-verde con le verruche, veste viola strappata, cappello nero a punta con la fascia verde.
+const PELLE_STREGA = [104, 120, 84], VESTE = [72, 40, 86], CAPPELLO = [30, 26, 36];
+const pelleStrega = (x, y, f, lx, ly) => (hash(x, y, 81) > 0.94 ? [70, 86, 56] : n(PELLE_STREGA, x, y, 82));
+const testaStrega = (x, y, f, lx, ly) => {
+  if (f === "fronte") {
+    if (ly === 3 && (lx === 2 || lx === 5)) return [176, 32, 28];
+    if (ly === 3 && (lx === 1 || lx === 6)) return [196, 186, 140];
+    if (ly === 6 && lx >= 2 && lx <= 5) return [44, 28, 30];
+    if (ly < 2) return n([36, 34, 38], x, y, 83);
+  }
+  if (f !== "fronte" && f !== "sotto" && (ly < 5 || f === "retro")) return n([36, 34, 38], x, y, 84); // capelli neri
+  return pelleStrega(x, y, f, lx, ly);
+};
+const veste = (x, y, f, lx, ly) => (hash(x >> 1, y >> 1, 85) > 0.86 ? pelleStrega(x, y) : ly === 6 && f !== "sopra" && f !== "sotto" ? [70, 48, 30] : n(VESTE, x, y, 86));
+const manica = (x, y, f, lx, ly) => (ly < 8 || f === "sopra" ? veste(x, y, f, lx, ly) : pelleStrega(x, y));
+const gambaStrega = (x, y, f, lx, ly) => (ly < 6 && f !== "sotto" ? veste(x, y, f, lx, 0) : ly >= 10 || f === "sotto" ? [40, 32, 30] : pelleStrega(x, y));
+const cappello = (fascia) => (x, y, f, lx, ly) => (fascia && f !== "sopra" && f !== "sotto" && ly === 2 ? n([70, 110, 40], x, y, 87) : n(CAPPELLO, x, y, 88));
+disegnaMob({
+  nome: "strega_zombie",
+  larghezza: 64,
+  ossa: {
+    body: { pivot: [0, 24, 0] },
+    head: { parent: "body", pivot: [0, 24, 0] },
+    rightArm: { parent: "body", pivot: [-5, 22, 0] },
+    leftArm: { parent: "body", pivot: [5, 22, 0] },
+    rightLeg: { parent: "body", pivot: [-1.9, 12, 0] },
+    leftLeg: { parent: "body", pivot: [1.9, 12, 0] },
+  },
+  cubi: [
+    ["testa", "head", [-4, 24, -4], [8, 8, 8], testaStrega],
+    ["naso", "head", [-1, 25, -6], [2, 3, 2], pelleStrega],
+    ["falda", "head", [-5, 32, -5], [10, 1, 10], cappello(false)],
+    ["cono1", "head", [-3.5, 33, -3.5], [7, 3, 7], cappello(true)],
+    ["cono2", "head", [-2.5, 36, -2.5], [5, 2, 5], cappello(false)],
+    ["punta", "head", [-1, 38, -1], [2, 2, 2], cappello(false)],
+    ["corpo", "body", [-4, 12, -2], [8, 12, 4], veste],
+    ["braccioD", "rightArm", [-8, 12, -2], [4, 12, 4], manica],
+    ["braccioS", "leftArm", [4, 12, -2], [4, 12, 4], manica],
+    ["gambaD", "rightLeg", [-3.9, 0, -2], [4, 12, 4], gambaStrega],
+    ["gambaS", "leftLeg", [-0.1, 0, -2], [4, 12, 4], gambaStrega],
+  ],
+  limiti: { visible_bounds_width: 2, visible_bounds_height: 3, visible_bounds_offset: [0, 1.5, 0] },
+  geometrie: [{ id: "geometry.coop.strega_zombie" }],
+});
+
+// Fiala marcia lanciata dalla strega (16x16): bottiglietta di vetro con un liquido verde scuro.
+png(join(rp, "textures/entity/fiala_marcia.png"), 16, 16, (x, y) => {
+  const dx = Math.abs(x - 7.5);
+  if (y >= 3 && y <= 5 && dx < 1.5) return y === 3 ? [110, 80, 50, 255] : [190, 210, 200, 255]; // tappo e collo
+  if (y >= 6 && y <= 13 && dx < 4 - (y === 6 || y === 13 ? 1 : 0)) return dx > 2.6 || y === 13 ? [200, 220, 210, 255] : [...mix([60, 110, 40], [90, 140, 50], hash(x, y, 89)), 255];
+  return [0, 0, 0, 0];
+});
+console.log("fiala_marcia: texture 16x16.");

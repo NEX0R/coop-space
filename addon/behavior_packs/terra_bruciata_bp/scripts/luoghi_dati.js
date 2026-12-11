@@ -8,9 +8,18 @@ export function anello(d) {
 export const eNotte = (ora) => ora >= 13000 && ora < 23000; // world.getTimeOfDay()
 
 // Regola 26: quanti zombie intorno a ogni giocatore (di giorno pochi, di notte tanti, di più lontano dal bunker).
-export const zombiePerGiocatore = (notte, d) => (notte ? 6 + 4 * anello(d) : 2 + 2 * anello(d));
-export const TETTO_ZOMBIE = 40; // in tutto il mondo
-export const tipoZombie = (notte, d, caso) => (notte && d > 150 && caso < 0.35 ? "coop:zombie_corridore" : "coop:zombie_lento");
+// Regola 79 (giro 4): più zombie, di notte molti di più; di notte ne compaiono più insieme (un gruppetto).
+export const zombiePerGiocatore = (notte, d) => (notte ? 14 + 6 * anello(d) : 4 + 2 * anello(d));
+export const zombiePerGiro = (notte) => (notte ? 3 : 1); // ogni 2 secondi, per giocatore
+export const TETTO_ZOMBIE = 70; // in tutto il mondo
+// Di notte, lontano dal bunker: corridori, e ogni tanto scheletri e ragni zombie (regola 81).
+export function tipoZombie(notte, d, caso) {
+  if (!notte || d <= 150) return "coop:zombie_lento";
+  if (caso < 0.3) return "coop:zombie_corridore";
+  if (caso < 0.4) return "coop:scheletro_zombie";
+  if (caso < 0.48) return "coop:ragno_zombie";
+  return "coop:zombie_lento";
+}
 // Zona del bunker (coordinate locali, con l'ingresso, il piazzale, la sala dell'estrattore e un margine): lì non compaiono.
 export const nelBunker = (l) => l.x >= -16 && l.x <= 80 && l.z >= -8 && l.z <= 78;
 // Dove compare: dietro il giocatore (fuori dalla vista), a 24-40 blocchi. yaw del gioco: 0 = sud.
