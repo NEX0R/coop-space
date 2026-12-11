@@ -4,7 +4,7 @@ import { BlockPermutation, BlockVolume, system, world } from "@minecraft/server"
 import { aPezzi, arredi, BLOCCHI, campioniArea, campioniBunker, candidatiPianura, eUnaPianura, sceltaPianura, votoPianura, CARTELLO_CREDITI, ESTRATTORE, PARTENZA, PIAZZALE, PORTONE_BUNKER, POSTO_PICKUP, RAMPA, SUPERFICIE, SPIEGAZIONI, STANZE, mezziRampa, origineBunker, passaggioPickup, pezziBunker, postiStanza, stanza, stanzaIn } from "./bunker_dati.js";
 import { muoviSerranda, piazzaPortone } from "./portone.js";
 import { aggiornaMoto, benzina, ferisci, guidaUnTick, pickupNelGarage } from "./pickup.js";
-import { conCoopSpace, prova, uguale, zonaDiProva } from "./prove.js";
+import { conCoopSpace, prova, proveInCorso, uguale, zonaDiProva } from "./prove.js";
 import { terreno } from "./luoghi.js";
 import { curaInfermiere } from "./gradi.js";
 
@@ -99,7 +99,7 @@ export function costruisciBunker(dim, o, salva = true) {
 // Regola 4: chi entra per la prima volta compare nell'Accesso, con il punto di rinascita lì.
 function accogli(player) {
   const o = origineSalvata();
-  if (!o) return;
+  if (!o || !player.isValid) return;
   const dim = world.getDimension("overworld");
   const pos = aMondo(o, PARTENZA);
   player.teleport(pos, { dimension: dim, rotation: { x: 0, y: 180 } });
@@ -113,7 +113,7 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
   if (world.getDynamicProperty("coop:tb_mondo") !== "nuovo" || costruzione) return costruzione?.then(() => accogli(player));
   // Insieme a Coop Space (anteprima del gruppo, prima che Terra Bruciata sia una mod separata) il bunker
   // automatico no: sul server di prova rovinerebbe le zone delle prove degli altri. C'è /scriptevent coop:tb_bunker.
-  if (conCoopSpace()) return;
+  if (conCoopSpace() || proveInCorso()) return;
   // Mondo nuovo, primo giocatore: il bunker nasce nella pianura più vicina (regola 63), se no intorno a lui.
   const dim = world.getDimension("overworld"), qui = { ...player.location };
   player.onScreenDisplay.setTitle("§6Terra Bruciata", { subtitle: "Il bunker si sta preparando...", fadeInDuration: 10, stayDuration: 200, fadeOutDuration: 20 });

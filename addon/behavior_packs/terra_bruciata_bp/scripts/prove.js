@@ -4,6 +4,10 @@
 import { ItemStack, system, world } from "@minecraft/server";
 
 const prove = [];
+// Vero da quando sul server di prova partono le prove (11/12): il bunker automatico non nasce per il giocatore
+// simulato delle prove "da giocatore", se no la sua zona caricata ruba il posto alle zone delle prove.
+let partite = false;
+export const proveInCorso = () => partite;
 export function prova(nome, funzione) {
   prove.push({ nome: `tb_${nome}`, funzione });
 }
@@ -47,6 +51,7 @@ system.afterEvents.scriptEventReceive.subscribe(async (evento) => {
     if (!conCoopSpace()) evento.sourceEntity?.sendMessage?.("§eLe prove di Terra Bruciata partono solo sul server di prova (npm run prova-server).");
     return;
   }
+  partite = true;
   for (const { nome, funzione } of prove) {
     if (evento.message && evento.message !== nome) continue;
     try {
