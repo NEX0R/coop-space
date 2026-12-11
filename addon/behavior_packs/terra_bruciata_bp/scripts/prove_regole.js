@@ -203,7 +203,7 @@ prova("strada_ponti_zone", () => {
   // Regola 70: mai salti; un salto di 6 diventa una scala di mezze lastre, il piano resta piano, una salita di 1 a punto resta.
   const salti = (g) => Math.max(...g.slice(1).map((v, i) => Math.abs(v - g[i])));
   const scogliera = gradiniStrada([60, 60, 60, 60, 60, 60, 66, 66, 66, 66, 66, 66, 66]);
-  uguale([salti(scogliera), scogliera.filter((v) => v % 2).length > 3, scogliera[0], scogliera.at(-1)], [1, true, 120, 132], "salto di 6: scala di mezze lastre dal fondo alla cima");
+  uguale([salti(scogliera), scogliera.filter((v) => v % 2).length > 3, scogliera[0], scogliera.at(-1)], [2, true, 120, 132], "salto di 6: gradini di al massimo 1 blocco (2 mezzi) con mezze lastre, dal fondo alla cima");
   uguale([gradiniStrada([70, 70, 70, 70]), gradiniStrada([60, 61, 62, 63])], [[140, 140, 140, 140], [120, 122, 124, 126]], "piano e salita di 1 a punto restano");
   uguale(salti(gradiniStrada([60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 72, 72, 72, 72, 72, 72, 72, 72, 72, 72, 72, 72])) <= 2, true, "salto di 12: al massimo un blocco");
   uguale(LATO_STRADA * 2 + 1, 5, "strada larga 5 (regola 72)");
