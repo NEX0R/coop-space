@@ -8,7 +8,7 @@ import { dimenticaMappa } from "./minimappa.js";
 import {
   BARACCHE, BARILI_DEPOSITO, cassaLontana, RAGGIO_INSEDIAMENTO, TANICHE_PER_GIOCATORE, TORRE, bottino, bloccoStrada, cellaAuto, daRiempire, entrataVerso,
   bottinoAuto, pezziInsediamento, postoAuto, sceltaAuto, postoInsediamento, puntiStrada, zombieInsediamento, pianoStrada, pilone, paletto, campioniZona, candidatiPosto, LARGO_PONTE,
-  SALTO_MAX, altezzaZona, sceltaPosto, cimaTerrapieno, LARGO_SCARPATA,
+  SALTO_MAX, altezzaZona, sceltaPosto, cimaTerrapieno, LARGO_SCARPATA, gradiniStrada, LARGO_GRADINI, LATO_STRADA,
 } from "./luoghi_dati.js";
 import { progettiImparati } from "./guerra.js";
 import { MONTAGGI } from "./guerra_dati.js";
@@ -27,7 +27,9 @@ const segna = (k, s, v) => {
 };
 
 // Il terreno vero in una colonna: il primo blocco solido sotto alberi, foglie e piante. undefined se non caricato.
-const NON_TERRENO = /(leaves|_log|air|tallgrass|short_grass|tall_grass|fern|flower|bush|vine|snow_layer|sapling|mushroom|poppy|dandelion|tulip|orchid|allium|bluet|daisy|lily|rose|peony|lilac|sunflower)/;
+// Regola 71 (11/12): anche bambù, canne da zucchero (`reeds`), cactus e le altre piante alte (la strada ci passava sopra).
+const NON_TERRENO = /(leaves|_log|air|tallgrass|short_grass|tall_grass|dry_grass|fern|flower|bush|vine|snow_layer|sapling|mushroom|poppy|dandelion|tulip|orchid|allium|bluet|daisy|lily|rose|peony|lilac|sunflower|bamboo|reeds|sugar_cane|cactus|dripleaf|pitcher|azalea|petals|leaf_litter|carpet|web|cocoa|pumpkin|melon_block|bee_nest|hanging_roots|spore_blossom|glow_lichen)/;
+export const nonTerreno = (id) => NON_TERRENO.test(id);
 export function terreno(dim, x, z) {
   let b;
   try {
@@ -233,11 +235,14 @@ function abbattiAlbero(dim, inizio) {
     }
   }
 }
-function liberaSopra(dim, base) {
-  for (let h = 1; h <= 4; h++) {
+// Piante alte (regola 71): si tolgono intere, fino in cima, come gli alberi.
+const COLONNA = /(bamboo|reeds|sugar_cane|cactus|kelp|dripleaf|pitcher)/;
+function liberaSopra(dim, base, quanti = 4) {
+  for (let h = 1; h <= quanti; h++) {
     const b = base.above(h);
     if (!b || b.isAir || b.isLiquid || b.typeId.startsWith("coop:")) continue;
     if (ALBERO.test(b.typeId)) abbattiAlbero(dim, b);
+    else if (COLONNA.test(b.typeId)) for (let c = b, k = 0; c && k < 32 && COLONNA.test(c.typeId); k++, c = c.above()) metti(c, "minecraft:air");
     else b.setPermutation(BlockPermutation.resolve("minecraft:air"));
   }
 }
@@ -260,6 +265,16 @@ function strada(dim, o, player) {
   const l = Math.hypot(a.x - da.x, a.z - da.z) || 1;
   const n = { x: -(a.z - da.z) / l, z: (a.x - da.x) / l }; // di lato
   const lato = (p, m) => ({ x: Math.round(p.x + n.x * m), z: Math.round(p.z + n.z * m) });
+  // Le colonne di un punto: larga 2·LATO_STRADA + 1 (regola 72), a mezzi passi per non lasciare buchi in diagonale.
+  const colonne = (p) => {
+    const v = new Map();
+    for (let m = -LATO_STRADA; m <= LATO_STRADA; m += 0.5) {
+      const c = lato(p, m);
+      v.set(`${c.x},${c.z}`, c);
+    }
+    return [...v.values()];
+  };
+  const W = LARGO_PONTE + LARGO_GRADINI;
   let inizio = 0;
   pezzi.forEach((punti, k) => {
     const i0 = inizio;
@@ -267,8 +282,8 @@ function strada(dim, o, player) {
     if (fatti.has(String(k))) return;
     const m = punti[Math.floor(punti.length / 2)];
     if (Math.hypot(m.x - player.location.x, m.z - player.location.z) > 64) return;
-    // Il fondo del pezzo e di LARGO_PONTE punti prima e dopo (per decidere i ponti); tutto caricato, se no dopo.
-    const w0 = Math.max(0, i0 - LARGO_PONTE), w1 = Math.min(tutti.length - 1, i0 + punti.length - 1 + LARGO_PONTE);
+    // Il fondo del pezzo e di W punti prima e dopo (ponti e gradini guardano lontano); tutto caricato, se no dopo.
+    const w0 = Math.max(0, i0 - W), w1 = Math.min(tutti.length - 1, i0 + punti.length - 1 + W);
     const fondi = [];
     for (let i = w0; i <= w1; i++) {
       const f = fondoStrada(dim, tutti[i]);
@@ -276,38 +291,47 @@ function strada(dim, o, player) {
       fondi.push(f);
     }
     const piano = pianoStrada(fondi.map((f) => f.y));
+    const mezzi = gradiniStrada(piano); // regola 70: in mezzi blocchi
     for (let j = 0; j < punti.length; j++) {
-      const i = i0 + j, f = fondi[i - w0], y = piano[i - w0], p = punti[j];
-      const ponte = f.acqua || y > f.y;
-      for (const c of [lato(p, -1), lato(p, 0), lato(p, 1), { x: p.x + 1, z: p.z }, { x: p.x, z: p.z + 1 }]) {
+      const i = i0 + j, f = fondi[i - w0], p = punti[j];
+      const y = Math.floor(mezzi[i - w0] / 2), lastra = mezzi[i - w0] % 2 === 1;
+      const ponte = f.acqua || piano[i - w0] - f.y >= 2;
+      for (const c of colonne(p)) {
         if (ponte) {
           const b = dim.getBlock({ x: c.x, y, z: c.z });
           if (!b) continue;
           metti(b, "minecraft:spruce_planks");
           liberaSopra(dim, b);
+          if (lastra) metti(b.above(), "minecraft:spruce_slab");
           continue;
         }
         const t = terreno(dim, c.x, c.z);
-        if (!t || t.isLiquid) continue;
+        if (!t) continue;
+        const ty = t.location.y;
+        const b = dim.getBlock({ x: c.x, y, z: c.z });
+        if (!b) continue;
+        // Si scava (terreno più alto) o si riempie di terra (più basso, anche una pozza): il piano a y.
+        for (let yy = ty + 1; yy < y && yy - ty <= 8; yy++) metti(dim.getBlock({ x: c.x, y: yy, z: c.z }), "minecraft:dirt");
         const scelto = bloccoStrada(Math.random());
-        if (scelto === "buca") {
-          metti(t, "minecraft:air");
-          metti(t.below(), "minecraft:gravel");
-        } else metti(t, scelto);
-        liberaSopra(dim, t);
+        if (scelto === "buca" && ty === y && !lastra) {
+          metti(b, "minecraft:air");
+          metti(b.below(), "minecraft:gravel");
+        } else metti(b, scelto === "buca" ? "minecraft:gravel" : scelto);
+        liberaSopra(dim, b, Math.max(4, ty - y + 4));
+        if (lastra) metti(b.above(), "minecraft:smooth_stone_slab");
       }
       // Piloni del ponte: staccionata dai due lati, dal piano fino al fondo (anche dentro l'acqua).
       if (ponte && pilone(i, y, f.y, f.acqua))
-        for (const c of [lato(p, -1), lato(p, 1)])
+        for (const c of [lato(p, -LATO_STRADA), lato(p, LATO_STRADA)])
           for (let yy = y - 1, k2 = 0; k2 < 40; yy--, k2++) {
             const b = dim.getBlock({ x: c.x, y: yy, z: c.z });
             if (!b || !(b.isAir || b.isLiquid || ALBERO.test(b.typeId) || /grass|fern|flower|kelp|seagrass/.test(b.typeId))) break;
             metti(b, "minecraft:spruce_fence");
           }
-      // Paletti ai lati (sul ponte fanno da parapetto).
+      // Paletti appena fuori dalla strada (sul ponte fanno da parapetto).
       const pl = paletto(i);
       if (pl) {
-        const c = lato(p, 2 * pl);
+        const c = lato(p, (LATO_STRADA + 1) * pl);
         if (ponte) metti(dim.getBlock({ x: c.x, y, z: c.z }), "minecraft:spruce_planks"), metti(dim.getBlock({ x: c.x, y: y + 1, z: c.z }), "minecraft:spruce_fence");
         else {
           const t = terreno(dim, c.x, c.z);
@@ -452,7 +476,7 @@ prova("insediamento_costruito", async () => {
   const dim = world.getDimension("overworld");
   const s = { x: 1024, z: -2048 }, centro = { x: 1024, z: -2048 + 400 };
   // Nomi Bedrock giusti (un nome Java fa fallire il comando senza avvisi).
-  const nomi = new Set([...pezziInsediamento("sud").pezzi.map((q) => q.blocco), ...[0.01, 0.3, 0.7, 0.9].map(bloccoStrada).filter((b) => b !== "buca"), "minecraft:spruce_planks", "minecraft:chest"]);
+  const nomi = new Set([...pezziInsediamento("sud").pezzi.map((q) => q.blocco), ...[0.01, 0.3, 0.7, 0.9].map(bloccoStrada).filter((b) => b !== "buca"), "minecraft:spruce_planks", "minecraft:chest", "minecraft:smooth_stone_slab", "minecraft:spruce_slab", "minecraft:dirt"]);
   for (const n of nomi) BlockPermutation.resolve(n);
   try {
     // 1 giocatore: sul server di prova ci possono essere i giocatori simulati delle altre prove (10/12: 18 taniche).

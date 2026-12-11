@@ -2,7 +2,7 @@
 import { prova, uguale } from "./prove.js";
 import { BUNKER, CORTILE, PARTENZA, PIAZZALE, PIAZZOLA, PORTONE_BUNKER, RAMPA, SPIEGAZIONI, STANZE, STILI_ENTRATA, SUPERFICIE, aPezzi, mezziRampa, origineBunker, passaggioPickup, pezziBunker, postiStanza, sopraRampa, stanza, stanzaIn } from "./bunker_dati.js";
 import { GRADI, KIT, POTENZIA, RICETTE, esitoMigliora, mancanti, mancantiAnimali, produzione, rastrelliera, siInceppa, tanicheVersabili } from "./gradi.js";
-import { ANELLI, anello, bottino, entrataVerso, nelBunker, VEICOLI, bottinoAuto, sceltaAuto, postoAuto, postoInsediamento, puntiStrada, tipoZombie, zombiePerGiocatore, daRiempire, PEZZO_STRADA, pianoStrada, pilone, paletto, campioniZona, candidatiPosto, bloccoStrada, altezzaZona, sceltaPosto, cimaTerrapieno } from "./luoghi_dati.js";
+import { ANELLI, anello, bottino, entrataVerso, nelBunker, VEICOLI, bottinoAuto, sceltaAuto, postoAuto, postoInsediamento, puntiStrada, tipoZombie, zombiePerGiocatore, daRiempire, PEZZO_STRADA, pianoStrada, pilone, paletto, campioniZona, candidatiPosto, bloccoStrada, altezzaZona, sceltaPosto, cimaTerrapieno, gradiniStrada, LATO_STRADA } from "./luoghi_dati.js";
 import { GUIDA, PICKUP, avanti, benzinaMax, consumo, costoRiparaPickup, dannoInvestimento, eUrto, nellaSagoma, passoGuida, pieno, puoAndare, saluteMax, siInveste, velMaxSecondo } from "./pickup_dati.js";
 import { capienza, costoGrado, maxGrado, pianteSerra, proiettiliAlGiorno, ricettaAlGrado, rinascita, rottamiPerPezzo } from "./gradi.js";
 import { MAPPA, casella, freccia, segnalini, sulBordo, testoMappa, tipoCasella } from "./minimappa_dati.js";
@@ -10,6 +10,7 @@ import { asseDaSguardo, eMondoNuovo, ePorticina, ordineFile, origineDa, partiPor
 import { TANICHE_PER_BARILE, bariliProdotti, caricaBarile, dovePosare, scaricaBarili } from "./barili_dati.js";
 import { MONTAGGI, RUOTE, ZOMBIE_DA_INVESTIRE, dannoConParaurti, dannoUrto, esitoMonta, nellaZonaSpuntoni, perditaInvestendo, premioGuerra } from "./guerra_dati.js";
 import { cassaLontana } from "./luoghi_dati.js";
+import { nonTerreno } from "./luoghi.js";
 import { CASA, DISTANZA_CAMPO, PORTA_CASA, POSTI_PREDONI, POSTO_SUPERSTITE, TENDE, FALO, pietraMuro, RAGGIO_CAMPO, pezziCampo, postoCampo, predoniFiniti, predoniPerGiocatori, puoSalireNelCassone } from "./campo_dati.js";
 import { maxBarili } from "./barili_dati.js";
 import { LINEE, NOMI, PISTOLE, conDispersione, esitoPotenzia, livelloDi, potenzaArma } from "./gradi.js";
@@ -198,6 +199,14 @@ prova("strada_ponti_zone", () => {
   uguale([paletto(6), paletto(18), paletto(7)], [1, -1, 0], "paletti alternati");
   uguale([campioniZona({ x: 0, z: 0 }, 10).length, campioniZona({ x: 0, z: 0 }, 10)[1]], [9, { x: 10, z: 0 }], "9 punti per controllare l'acqua");
   uguale([candidatiPosto({ x: 0, z: 0 }, 20).length, candidatiPosto({ x: 0, z: 0 }, 20)[9]], [25, { x: 40, z: 0 }], "posti asciutti da provare");
+  // Regola 70: mai salti; un salto di 6 diventa una scala di mezze lastre, il piano resta piano, una salita di 1 a punto resta.
+  const salti = (g) => Math.max(...g.slice(1).map((v, i) => Math.abs(v - g[i])));
+  const scogliera = gradiniStrada([60, 60, 60, 60, 60, 60, 66, 66, 66, 66, 66, 66, 66]);
+  uguale([salti(scogliera), scogliera.filter((v) => v % 2).length > 3, scogliera[0], scogliera.at(-1)], [1, true, 120, 132], "salto di 6: scala di mezze lastre dal fondo alla cima");
+  uguale([gradiniStrada([70, 70, 70, 70]), gradiniStrada([60, 61, 62, 63])], [[140, 140, 140, 140], [120, 122, 124, 126]], "piano e salita di 1 a punto restano");
+  uguale(salti(gradiniStrada([60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 72, 72, 72, 72, 72, 72, 72, 72, 72, 72, 72, 72])) <= 2, true, "salto di 12: al massimo un blocco");
+  uguale(LATO_STRADA * 2 + 1, 5, "strada larga 5 (regola 72)");
+  uguale(["minecraft:bamboo", "minecraft:reeds", "minecraft:cactus", "minecraft:sweet_berry_bush", "minecraft:grass_block", "minecraft:stone"].map(nonTerreno), [true, true, true, true, false, false], "bambù, canne e cactus non sono terreno (regola 71)");
   uguale([0.01, 0.3, 0.7, 0.95].map(bloccoStrada), ["buca", "minecraft:gravel", "minecraft:grass_path", "minecraft:coarse_dirt"], "fondo della strada");
   // Regola 69: posto piano, altezza di mezzo, terrapieno e scarpata.
   uguale(altezzaZona([70, 64, 90, 71, 70, 69, 72, 70, 68]), 70, "altezza di mezzo (una cima a 90 non conta)");

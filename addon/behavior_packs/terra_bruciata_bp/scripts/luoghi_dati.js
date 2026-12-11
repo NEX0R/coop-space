@@ -162,9 +162,32 @@ export function pianoStrada(fondo) {
     return Math.min(sx, dx);
   });
 }
+// Regola 70 (11/12, Nexor: "dove la strada scende di colpo c'è un taglio da saltare"): la strada non salta mai.
+// Profilo in MEZZI blocchi (dispari = mezza lastra sopra il blocco): tra due punti vicini al massimo 1 blocco; dove il
+// terreno salta di più, metà si scava e metà si riempie (media tra la strada "tutta scavata" e "tutta riempita").
+// Poi, dove un gradino di 1 blocco segue un tratto in piano, si mette una mezza lastra (si sale senza saltare).
+// Ogni punto dipende solo dai LARGO_GRADINI punti per lato (la strada si fa a pezzi).
+export const LARGO_GRADINI = 12; // un salto fino a 24 blocchi diventa una scala
+export function gradiniStrada(h) {
+  const p = h.map((_, i) => {
+    let sotto = Infinity, sopra = -Infinity;
+    for (let k = Math.max(0, i - LARGO_GRADINI); k <= Math.min(h.length - 1, i + LARGO_GRADINI); k++) {
+      const d = 2 * Math.abs(i - k);
+      sotto = Math.min(sotto, 2 * h[k] + d);
+      sopra = Math.max(sopra, 2 * h[k] - d);
+    }
+    return Math.floor((sotto + sopra) / 2);
+  });
+  return p.map((v, i) => {
+    const a = p[i - 1], b = p[i + 1];
+    return (b === v + 2 && a === v) || (a === v + 2 && b === v) || (a === v + 2 && b === v + 2) ? v + 1 : v;
+  });
+}
+// Regola 72 (11/12): la strada è larga 5 (prima 3): da -LATO_STRADA a +LATO_STRADA dal centro.
+export const LATO_STRADA = 2;
 // Un pilone ogni 4 punti del ponte, se il piano è almeno 2 blocchi sopra il fondo (o sull'acqua).
 export const pilone = (i, piano, fondo, acqua) => i % 4 === 0 && (acqua || piano - fondo >= 2);
-// Paletti ai lati della strada: ogni 12 punti, alternati a destra e a sinistra, a 2 blocchi dal centro.
+// Paletti ai lati della strada: ogni 12 punti, alternati a destra e a sinistra, appena fuori dalla strada.
 export const paletto = (i) => (i % 12 === 6 ? (i % 24 === 6 ? 1 : -1) : 0);
 
 // Regola 65: dove controllare che una zona non sia in acqua (il centro e 8 punti sul bordo) e dove cercare
