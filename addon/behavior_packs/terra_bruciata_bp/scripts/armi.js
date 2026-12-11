@@ -1,6 +1,6 @@
 // Terra Bruciata, regole 16, 23 e 66: le armi da fuoco sparano dritte (il colpo arriva subito, come un raggio) e
 // consumano Proiettili; ognuna spara a modo suo (cadenza, danno, pallini, raffica, dispersione, portata, quanti nemici
-// attraversa, suono: tabella PISTOLE in gradi.js). La Pistola arrugginita si inceppa 1 volta su 8. Le Bende curano 2 cuori.
+// attraversa, suono: tabella PISTOLE in gradi.js). La Pistola arrugginita si inceppa 1 volta su 8. Le Bende curano 1 cuore (regola 76).
 import { BlockPermutation, EntityComponentTypes, EntityDamageCause, GameMode, ItemStack, system, world } from "@minecraft/server";
 import { BENDE_CURA, LINEE, PISTOLE, TICK_RAFFICA, conDispersione, siInceppa } from "./gradi.js";
 import { paga } from "./pannello.js";
@@ -129,6 +129,12 @@ system.beforeEvents.startup.subscribe(({ itemComponentRegistry }) => {
       });
     },
   });
+});
+
+// Regola 76 (11/12): le bende si tengono premute 1 secondo (animazione "spazzola", non quella del mangiare), con il
+// fruscio all'inizio; si usano anche con la fame piena.
+world.afterEvents.itemStartUse.subscribe(({ itemStack, source }) => {
+  if (itemStack?.typeId === "coop:bende") source.dimension.playSound("item.book.page_turn", source.location, { pitch: 0.7 });
 });
 
 // Regola 44 (10/12, Nexor: "il cibo in scatola si mangia anche senza fame"): con la fame piena il morso si annulla.

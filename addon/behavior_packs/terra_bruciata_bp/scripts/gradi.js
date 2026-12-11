@@ -16,7 +16,8 @@ export const galline = perGrado([2, 3, 3, 4, 5, 6]);
 export const mucche = perGrado([1, 2, 2, 3, 3, 4]);
 export const tanicheAlGiorno = perGrado([1 / 3, 1, 2, 3, 4, 6]); // estrattore
 export const bariliAlGiorno = (g) => (g >= 3 ? 1 : 0); // estrattore, regola 39
-export const curaInfermiere = (g) => 2 * Math.max(1, Math.min(6, g ?? 1)); // punti vita ogni 10 secondi (g cuori)
+// Regola 77 (11/12): l'infermiere cura ogni secondo: 1 cuore ai gradi 1-2, 1 e mezzo ai 3-4, 2 cuori ai 5-6.
+export const curaInfermiere = (g) => 2 + Math.floor((Math.max(1, Math.min(6, g ?? 1)) - 1) / 2); // punti vita al secondo
 export const infermiereTogliMali = (g) => g >= 4; // veleno, fame, debolezza, lentezza
 // Accesso: cosa si ha in tasca rinascendo, e quanti secondi di Resistenza.
 export const rinascita = (g) => ({
@@ -60,7 +61,7 @@ export const GRADI = {
   fabbrica_armi: { effetti: [], costo: { rottami: 12, pezzi_ricambio: 3 } },
   fabbrica_armature: { effetti: [], costo: { rottami: 12, pezzi_ricambio: 3 } },
   infermeria: {
-    effetti: G.map((g) => `L'infermiere cura ${g} ${g === 1 ? "cuore" : "cuori"} ogni 10 secondi${infermiereTogliMali(g) ? " e toglie veleno, fame, debolezza e lentezza" : ""}.`),
+    effetti: G.map((g) => `L'infermiere cura ${curaInfermiere(g) / 2} ${curaInfermiere(g) === 2 ? "cuore" : "cuori"} al secondo${infermiereTogliMali(g) ? " e toglie veleno, fame, debolezza e lentezza" : ""}.`),
     costo: { bende: 4, pezzi_ricambio: 2, crediti_aurora: 6 },
   },
   serra: { effetti: G.map((g) => (g === 1 ? "Le piante crescono piano." : `${pianteSerra(g)} piante crescono di un passo ogni 15 secondi.`)), costo: { rottami: 6, crediti_aurora: 4 } },
@@ -201,7 +202,7 @@ export function conDispersione(dir, gradi, caso1, caso2) {
 }
 export const siInceppa = (id, caso) => caso < (PISTOLE[id]?.inceppa ?? 0);
 export const PORTATA_PISTOLA = 32;
-export const BENDE_CURA = 4; // 2 cuori
+export const BENDE_CURA = 2; // 1 cuore (regola 76, 11/12)
 
 // Regola 19: officina ed estrattore.
 export const PEZZI_PER_ESTRATTORE = 6;

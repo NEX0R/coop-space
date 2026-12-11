@@ -58,7 +58,7 @@ export const STANZE = [
   // Officina e Garage: una sala sola (10/12, Nexor), divisa solo per i pannelli e i gradi.
   { id: "officina", nome: "Officina", x1: 1, x2: 15, z1: 17, z2: 31, lato: "sud", porta: 7 },
   { id: "garage", nome: "Garage", x1: 16, x2: 30, z1: 17, z2: 31, lato: "sud", porta: 23 },
-  { id: "accesso", nome: "Accesso", x1: 32, x2: 40, z1: 17, z2: 31, lato: "sud", porta: 36 },
+  { id: "accesso", nome: "Camera", x1: 32, x2: 40, z1: 17, z2: 31, lato: "sud", porta: 36 },
   { id: "libero_3", nome: "Spazio libero", x1: 42, x2: 48, z1: 17, z2: 31, lato: "sud", porta: 45, libera: true },
   { id: "libero_4", nome: "Spazio libero", x1: 50, x2: 56, z1: 17, z2: 31, lato: "sud", porta: 53, libera: true },
   { id: "libero_5", nome: "Spazio libero", x1: 58, x2: 64, z1: 17, z2: 31, lato: "sud", porta: 61, libera: true },
@@ -68,7 +68,7 @@ export const stanza = (id) => STANZE.find((s) => s.id === id);
 
 // Regola 13: la riga che compare la prima volta che si entra in una stanza.
 export const SPIEGAZIONI = {
-  accesso: "Accesso: qui rinasci. Il portone del garage porta fuori.",
+  accesso: "Camera: qui rinasci. Il portone del garage porta fuori.",
   garage: "Garage: qui si parcheggia il pick-up. Il serbatoio tiene la benzina; il portone porta alla rampa.",
   officina: "Officina: rottami in pezzi di ricambio. La porta a ovest va all'estrattore.",
   armeria: "Armeria: prendi il tuo kit dalla rastrelliera (una volta sola).",

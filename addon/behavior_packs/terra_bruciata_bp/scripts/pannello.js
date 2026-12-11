@@ -100,7 +100,7 @@ export function migliora(player, id) {
   world.sendMessage(`§a${player.name} ha migliorato: ${id === "estrattore" ? "Estrattore petrolifero" : NOMI_STANZE[id] ?? id} → grado ${g + 1}. ${GRADI[id].effetti[g]}`);
   player.dimension.playSound("random.levelup", player.location);
 }
-const NOMI_STANZE = { pickup: "Pick-up", accesso: "Accesso", garage: "Garage", officina: "Officina", armeria: "Armeria", fabbrica_armi: "Fabbrica di armi", fabbrica_armature: "Fabbrica di armature", infermeria: "Infermeria", serra: "Serra", animali: "Animali" };
+const NOMI_STANZE = { pickup: "Pick-up", accesso: "Camera", garage: "Garage", officina: "Officina", armeria: "Armeria", fabbrica_armi: "Fabbrica di armi", fabbrica_armature: "Fabbrica di armature", infermeria: "Infermeria", serra: "Serra", animali: "Animali" };
 
 async function menuCrea(player, fabbrica) {
   const ricette = RICETTE[fabbrica].map((r) => ricettaAlGrado(r, grado(fabbrica)));

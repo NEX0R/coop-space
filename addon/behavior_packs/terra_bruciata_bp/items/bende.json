@@ -19,7 +19,8 @@
         "use_duration": 1,
         "movement_modifier": 0.5
       },
-      "coop:bende": {}
+      "coop:bende": {},
+      "minecraft:use_animation": "brush"
     }
   }
 }

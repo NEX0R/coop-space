@@ -6,6 +6,7 @@ import { muoviSerranda, piazzaPortone } from "./portone.js";
 import { aggiornaMoto, benzina, ferisci, guidaUnTick, pickupNelGarage } from "./pickup.js";
 import { conCoopSpace, prova, uguale, zonaDiProva } from "./prove.js";
 import { terreno } from "./luoghi.js";
+import { curaInfermiere } from "./gradi.js";
 
 const PROP = "coop:tb_bunker"; // origine del bunker nel mondo, in JSON
 const GOLEM = "coop:golem_infermiere";
@@ -197,7 +198,7 @@ system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
   costruisciBunker(sourceEntity.dimension, o).then(() => {
     world.setDefaultSpawnLocation(aMondo(o, PARTENZA));
     accogli(sourceEntity);
-    sourceEntity.sendMessage("§aBunker pronto: sei nell'Accesso.");
+    sourceEntity.sendMessage("§aBunker pronto: sei nella Camera.");
   });
 });
 
@@ -224,7 +225,7 @@ system.runInterval(() => {
   const o = origineSalvata();
   if (!o) return;
   secondi++;
-  const cura = secondi % 10 === 0;
+  const cura = true; // regola 77: ogni secondo
   for (const player of world.getPlayers()) {
     if (player.dimension.id !== "minecraft:overworld") continue;
     const s = stanzaDi(player.location);
@@ -236,7 +237,7 @@ system.runInterval(() => {
     }
     if (cura && s.id === "infermeria") {
       const vita = player.getComponent("minecraft:health");
-      if (vita && vita.currentValue < vita.effectiveMax) vita.setCurrentValue(Math.min(vita.effectiveMax, vita.currentValue + 2 * grado("infermeria")));
+      if (vita && vita.currentValue < vita.effectiveMax) vita.setCurrentValue(Math.min(vita.effectiveMax, vita.currentValue + curaInfermiere(grado("infermeria"))));
       // Dal grado 4 l'infermiere toglie anche i mali (regola 38).
       if (grado("infermeria") >= 4) for (const m of ["poison", "hunger", "weakness", "slowness"]) player.removeEffect(m);
     }

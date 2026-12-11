@@ -1,6 +1,6 @@
 // Terra Bruciata, regole 14 e 20: quello che fanno da sole le stanze. Serra (grado 2: piante più veloci),
 // Animali (galline e mucche nel recinto, al massimo una volta al giorno), Accesso (grado 2: 2 Bende alla rinascita).
-import { system, world } from "@minecraft/server";
+import { ItemStack, system, world } from "@minecraft/server";
 import { CAMPO, RECINTO } from "./bunker_dati.js";
 import { aMondo, grado, origineSalvata } from "./bunker.js";
 import { animali, mancantiAnimali, pianteSerra, rinascita } from "./gradi.js";
@@ -51,8 +51,11 @@ system.runInterval(() => {
 world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
   if (initialSpawn || !origineSalvata() || grado("accesso") < 2) return;
   const r = rinascita(grado("accesso"));
-  if (r.bende) dai(player, "bende", r.bende);
+  // Regola 78: le Bende direttamente in mano (nello slot scelto, se è vuoto).
+  const inv = player.getComponent("minecraft:inventory")?.container;
+  if (r.bende && inv && !inv.getItem(player.selectedSlotIndex)) inv.setItem(player.selectedSlotIndex, new ItemStack("coop:bende", r.bende));
+  else if (r.bende) dai(player, "bende", r.bende);
   if (r.cibo_scatola) dai(player, "cibo_scatola", r.cibo_scatola);
   if (r.resistenza) player.addEffect("resistance", r.resistenza * 20, { amplifier: 0 });
-  player.onScreenDisplay.setActionBar(`§aL'Accesso ti ha dato ${r.bende} Bende${r.cibo_scatola ? ` e ${r.cibo_scatola} Cibo in scatola` : ""}.`);
+  player.onScreenDisplay.setActionBar(`§aLa Camera ti ha dato ${r.bende} Bende${r.cibo_scatola ? ` e ${r.cibo_scatola} Cibo in scatola` : ""}.`);
 });

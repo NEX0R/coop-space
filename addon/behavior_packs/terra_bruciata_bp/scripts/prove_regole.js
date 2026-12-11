@@ -4,7 +4,7 @@ import { BUNKER, CORTILE, PARTENZA, PIAZZALE, PIAZZOLA, PORTONE_BUNKER, RAMPA, S
 import { GRADI, KIT, POTENZIA, RICETTE, esitoMigliora, mancanti, mancantiAnimali, produzione, rastrelliera, siInceppa, tanicheVersabili } from "./gradi.js";
 import { ANELLI, anello, bottino, entrataVerso, nelBunker, VEICOLI, bottinoAuto, sceltaAuto, postoAuto, postoInsediamento, puntiStrada, tipoZombie, zombiePerGiocatore, daRiempire, PEZZO_STRADA, pianoStrada, pilone, paletto, campioniZona, candidatiPosto, bloccoStrada, altezzaZona, sceltaPosto, cimaTerrapieno, gradiniStrada, LATO_STRADA } from "./luoghi_dati.js";
 import { GUIDA, PICKUP, avanti, benzinaMax, consumo, dannoCaduta, costoRiparaPickup, dannoInvestimento, eUrto, nellaSagoma, passoGuida, pieno, puoAndare, saluteMax, siInveste, velMaxSecondo } from "./pickup_dati.js";
-import { capienza, costoGrado, maxGrado, pianteSerra, proiettiliAlGiorno, ricettaAlGrado, rinascita, rottamiPerPezzo } from "./gradi.js";
+import { curaInfermiere, BENDE_CURA, capienza, costoGrado, maxGrado, pianteSerra, proiettiliAlGiorno, ricettaAlGrado, rinascita, rottamiPerPezzo } from "./gradi.js";
 import { MAPPA, casella, freccia, segnalini, sulBordo, testoMappa, tipoCasella } from "./minimappa_dati.js";
 import { asseDaSguardo, eMondoNuovo, ePorticina, ordineFile, origineDa, partiPortone } from "./dati.js";
 import { TANICHE_PER_BARILE, bariliProdotti, caricaBarile, dovePosare, scaricaBarili } from "./barili_dati.js";
@@ -243,6 +243,7 @@ prova("pickup_guida", () => {
   uguale([maxGrado("pickup"), maxGrado("garage")], [6, 6], "6 gradi per tutto");
   uguale([capienza(1), capienza(6), rottamiPerPezzo(5), proiettiliAlGiorno(6), pianteSerra(3), costoRiparaPickup(6)], [200, 1200, 1, 32, 10, 1], "valori dei gradi 1-6");
   uguale([rinascita(1), rinascita(3), rinascita(6)], [{ bende: 0, cibo_scatola: 0, resistenza: 0 }, { bende: 2, cibo_scatola: 2, resistenza: 0 }, { bende: 4, cibo_scatola: 2, resistenza: 60 }], "Accesso: cosa si ha rinascendo");
+  uguale([curaInfermiere(1), curaInfermiere(2), curaInfermiere(3), curaInfermiere(6), BENDE_CURA], [2, 2, 3, 4, 2], "infermiere: 1 cuore al secondo dal grado 1; bende 1 cuore (regole 76-77)");
   uguale([produzione(0, 3, 1), produzione(0, 2, 3), produzione(5, 6, 6)], [{ taniche: 1, ultimoGiorno: 3 }, { taniche: 4, ultimoGiorno: 2 }, { taniche: 6, ultimoGiorno: 6 }], "estrattore: taniche per grado");
   uguale([ricettaAlGrado({ id: "proiettili", quanti: 6, costo: { rottami: 2 } }, 5), ricettaAlGrado({ id: "tubo_ferro", quanti: 1, costo: { rottami: 4 } }, 3)], [{ id: "proiettili", quanti: 12, costo: { rottami: 2 } }, { id: "tubo_ferro", quanti: 1, costo: { rottami: 4 } }], "ricette: sconto dal 4, 12 proiettili dal 5");
   uguale([costoGrado("pickup", 2), costoGrado("pickup", 6)], [{ rottami: 10, pezzi_ricambio: 4 }, { rottami: 80, pezzi_ricambio: 32 }], "costo dei gradi × 1 … × 8");
