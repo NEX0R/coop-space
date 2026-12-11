@@ -119,6 +119,7 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
   player.addEffect("resistance", 1600, { amplifier: 255, showParticles: false });
   costruzione = postoInPianura(dim, qui).then((posto) => {
     const o = origineBunker(posto ?? qui);
+    world.setDynamicProperty("coop:tb_pianura_voto", JSON.stringify(posto?.voto ?? null));
     return costruisciBunker(dim, o).then(() => {
       world.setDefaultSpawnLocation(aMondo(o, PARTENZA));
       for (const p of world.getPlayers()) if (!p.getDynamicProperty("coop:tb_arrivato")) accogli(p);
@@ -164,15 +165,26 @@ function valutaPunto(dim, p) {
 }
 
 // Controllo nel mondo vero (11/12, solo con i trucchi): /scriptevent coop:tb_pianura_controllo scrive in chat quanti
-// dei 25 punti sopra e intorno al bunker (fino a 12 blocchi fuori dal bordo) sono pianura, e il dislivello fuori.
-system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
+// dei 25 punti sopra e intorno al bunker (fino a 12 blocchi fuori dal bordo, zona caricata apposta) sono pianura,
+// il dislivello e il voto del posto scelto quando il bunker è nato (proprietà coop:tb_pianura_voto).
+system.afterEvents.scriptEventReceive.subscribe(async ({ id, sourceEntity }) => {
   if (id !== "coop:tb_pianura_controllo" || sourceEntity?.typeId !== "minecraft:player") return;
   const o = origineSalvata();
   if (!o) return sourceEntity.sendMessage("§cNessun bunker in questo mondo.");
-  const v = campioniArea(o, 5, 12).map((p) => valutaPunto(sourceEntity.dimension, p));
-  const voto = votoPianura(v), biomi = {};
-  for (const p of v) biomi[String(p.bioma ?? "?").replace("minecraft:", "")] = (biomi[String(p.bioma ?? "?").replace("minecraft:", "")] ?? 0) + 1;
-  const testo = `PIANURA ${voto.pianure}/${v.length} DISLIVELLO ${voto.salto} ${Object.entries(biomi).map(([b, n]) => `${b}:${n}`).join(" ")}`;
+  const punti = campioniArea(o, 5, 12), xs = punti.map((p) => p.x), zs = punti.map((p) => p.z), area = "tb_controllo_pianura";
+  let pronta = false;
+  world.tickingAreaManager.createTickingArea(area, { dimension: sourceEntity.dimension, from: { x: Math.min(...xs), y: 0, z: Math.min(...zs) }, to: { x: Math.max(...xs), y: 0, z: Math.max(...zs) } }).then(() => (pronta = true), () => {});
+  for (let t = 0; t < 200 && !pronta; t += 5) await new Promise((r) => system.runTimeout(r, 5));
+  const v = punti.map((p) => valutaPunto(sourceEntity.dimension, p));
+  try {
+    world.tickingAreaManager.removeTickingArea(area);
+  } catch {
+    // non c'era
+  }
+  const voto = votoPianura(v), biomi = {}, nome = (p) => String(p.bioma ?? "?").replace("minecraft:", "");
+  for (const p of v) biomi[nome(p)] = (biomi[nome(p)] ?? 0) + 1;
+  const scelto = JSON.parse(String(world.getDynamicProperty("coop:tb_pianura_voto") ?? "null"));
+  const testo = `PIANURA ${voto.pianure}/${v.length} DISLIVELLO ${voto.salto} ${Object.entries(biomi).map(([b, n]) => `${b}:${n}`).join(" ")} SCELTO ${scelto ? `${scelto.pianure}/9 salto ${scelto.salto}` : "?"}`;
   console.warn(`Terra Bruciata: ${testo}`);
   sourceEntity.sendMessage(`§e${testo}`);
 });
