@@ -8,6 +8,13 @@ import { GameMode } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
 
 export const INFINITO_LATO = 256;
+// Bedrock e blocchi protetti: in sopravvivenza né attrezzi né bacchetta li toccano; in creativa sì.
+export const BLOCCHI_PROTETTI = new Set([
+  "minecraft:bedrock", "minecraft:barrier", "minecraft:command_block", "minecraft:chain_command_block",
+  "minecraft:repeating_command_block", "minecraft:structure_block", "minecraft:jigsaw", "minecraft:end_portal_frame",
+  "minecraft:end_portal", "minecraft:portal", "minecraft:reinforced_deepslate", "minecraft:light_block",
+  "minecraft:allow", "minecraft:deny", "minecraft:border_block",
+]);
 export const INFINITO_BLOCCHI = 250000;
 const PROP_UNLOCK = "coop:unlock";
 

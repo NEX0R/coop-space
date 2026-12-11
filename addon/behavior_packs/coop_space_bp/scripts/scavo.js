@@ -4,7 +4,7 @@ import { world, system, EquipmentSlot, GameMode, BlockPermutation } from "@minec
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 import { NORMALI, avantiDa, spigoli, mostra, angoli } from "./bacchette.js";
 import { prova } from "./prove.js";
-import { limiti, misura, chiediMisure, menuUnlock, leggiUnlock, scriviNumero, INFINITO_BLOCCHI, INFINITO_LATO } from "./sblocco.js";
+import { limiti, misura, chiediMisure, menuUnlock, leggiUnlock, scriviNumero, INFINITO_BLOCCHI, INFINITO_LATO, BLOCCHI_PROTETTI } from "./sblocco.js";
 
 const PROP_SCELTA = "coop:scavo_scelta";
 const FORME = {
@@ -28,12 +28,7 @@ const VUOTI = new Set(["minecraft:air", "minecraft:water", "minecraft:flowing_wa
 const ultimeDistruzioni = new Map(); // id giocatore -> { dimensione, voci: [{ pos, permutazione }] }
 const NOMI_MISURE = { larghezza: "Larghezza", altezza: "Altezza", profondita: "Profondità", lunghezza: "Lunghezza" };
 const INIZIALE = { vena: false, forma: "un_blocco", larghezza: 3, altezza: 3, profondita: 3, lunghezza: 5 };
-const NERI = new Set([
-  "minecraft:bedrock", "minecraft:barrier", "minecraft:command_block", "minecraft:chain_command_block",
-  "minecraft:repeating_command_block", "minecraft:structure_block", "minecraft:jigsaw", "minecraft:end_portal_frame",
-  "minecraft:end_portal", "minecraft:portal", "minecraft:reinforced_deepslate", "minecraft:light_block",
-  "minecraft:allow", "minecraft:deny", "minecraft:border_block",
-]);
+const NERI = BLOCCHI_PROTETTI;
 const ATTREZZI = ["pickaxe", "axe", "shovel"];
 const TAG_LIVELLO = [
   ["minecraft:wooden_tier", 4], ["minecraft:stone_tier", 9], ["minecraft:copper_tier", 16],

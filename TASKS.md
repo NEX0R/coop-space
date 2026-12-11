@@ -39,7 +39,7 @@ Si fanno in ordine. Le istruzioni passo per passo sono in `README.md`, sezione "
 
 ## In corso
 
-- [ ] Bacchetta: modo "Copia la forma" (tocchi la faccia di una forma di blocchi uguali, una C, un anello, un muro, e la forma si allunga di uno strato) , modi "Copia da X a Y" e "Incolla la copia"; per picconi, asce e pale "Tutto da X a Y", "Annulla l'ultima distruzione" e menu toccando il vuoto; mondo vuoto di prova con base 20x20 di bedrock (`npm run prova-mc -- --vuoto`); angoli della copia dove sei, anche in aria, con una nuvoletta; incolla girata (90°, 180°, 270°); in creativa gli attrezzi rompono anche bedrock e simili; "Unlock" in creativa (misure scritte da 0 a infinito, copia fino a 256 per lato). **Chi:** Nexor
+- [ ] Bacchetta: modo "Copia la forma" (tocchi la faccia di una forma di blocchi uguali, una C, un anello, un muro, e la forma si allunga di uno strato) , modi "Copia da X a Y" e "Incolla la copia"; per picconi, asce e pale "Tutto da X a Y", "Annulla l'ultima distruzione" e menu toccando il vuoto; mondo vuoto di prova con base 20x20 di bedrock (`npm run prova-mc -- --vuoto`); angoli della copia dove sei, anche in aria, con una nuvoletta; incolla girata (90°, 180°, 270°); modo "Sostituisci materiale" (cambia tutti i blocchi uguali attaccati); in creativa gli attrezzi rompono anche bedrock e simili; "Unlock" in creativa (misure scritte da 0 a infinito, copia fino a 256 per lato). **Chi:** Nexor
 
 ## Fatto
 

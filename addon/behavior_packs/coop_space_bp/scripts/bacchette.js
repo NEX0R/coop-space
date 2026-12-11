@@ -11,7 +11,7 @@
 import { world, system, BlockPermutation, EquipmentSlot, GameMode, ItemStack, StructureSaveMode } from "@minecraft/server";
 import { ActionFormData, ModalFormData, FormCancelationReason } from "@minecraft/server-ui";
 import { prova } from "./prove.js";
-import { limiti, misura, chiediMisure, menuUnlock, leggiUnlock, scriviNumero, INFINITO_BLOCCHI, INFINITO_LATO } from "./sblocco.js";
+import { limiti, misura, chiediMisure, menuUnlock, leggiUnlock, scriviNumero, INFINITO_BLOCCHI, INFINITO_LATO, BLOCCHI_PROTETTI } from "./sblocco.js";
 
 const ETICHETTA = "coop:bacchetta_costruzione";
 
@@ -45,6 +45,7 @@ export const MODI = {
   blocco: { nome: "Blocco pieno", misure: ["larghezza", "altezza", "profondita"] },
   copia: { nome: "Copia da X a Y", misure: [] },
   incolla: { nome: "Incolla la copia", misure: [] },
+  sostituisci: { nome: "Sostituisci materiale", misure: [] },
 };
 
 const NOMI_MISURE = {
@@ -458,6 +459,7 @@ function costruisci(player, bacchetta, blocco, faccia) {
   const modo = leggiScelta(player).modo;
   if (modo === "copia") return segnaCopia(player);
   if (modo === "incolla") return incollaCopia(player, blocco, faccia);
+  if (modo === "sostituisci") return sostituisci(player, bacchetta, blocco);
   // "Da X a Y": il primo tocco segna X, il secondo costruisce.
   if (leggiScelta(player).modo === "da_x_a_y" && !leggiPuntoX(player)) {
     puntiX.set(player.id, { dimensione: player.dimension.id, pos: somma(blocco.location, NORMALI[faccia]) });
@@ -581,9 +583,11 @@ function anteprima(player) {
     let pesante = false;
     if (modo === "incolla") punti = puntiCopiaIncolla(player, mira, modo);
     else {
-      const p = progetto(player, bacchetta, mira.block, mira.face);
+      const p = modo === "sostituisci" ? progettoSostituisci(player, bacchetta, mira.block, ANTEPRIMA_SOSTITUISCI) : progetto(player, bacchetta, mira.block, mira.face);
       pesante = p.richieste > CASELLE_PESANTI;
       punti = p.errore ? [] : spigoli(p.libere);
+      // Sostituisci: i blocchi sono pieni, le scintille si mettono davanti, dalla parte che si guarda.
+      if (modo === "sostituisci") punti = punti.map((pos) => somma(pos, NORMALI[mira.face]));
       if (x && p.scelta.modo === "da_x_a_y") punti = [x, ...punti];
     }
     stato = { chiave, punti, pesante, calcolato: adesso, tick: -100 };
@@ -608,27 +612,194 @@ function annulla(player) {
   anteprime.delete(player.id);
   const dimensione = world.getDimension(ultima.dimensione);
   let tolti = 0;
+  let mancanti = 0;
   const daRendere = new Map(); // oggetto -> quanti (solo in sopravvivenza)
+  // "Sostituisci materiale": la voce ricorda il blocco di prima ("prima"). In sopravvivenza, per rimetterlo
+  // serve il suo oggetto nell'inventario (era stato restituito): niente blocchi gratis.
+  const contenitore = player.getComponent("minecraft:inventory")?.container;
+  const scorte = new Map();
+  const daTogliere = new Map();
+  const prendi = (oggetto) => {
+    if (!oggetto || !contenitore) return false;
+    if (!scorte.has(oggetto)) scorte.set(oggetto, contaNellInventario(contenitore, oggetto));
+    if (scorte.get(oggetto) <= 0) return false;
+    scorte.set(oggetto, scorte.get(oggetto) - 1);
+    daTogliere.set(oggetto, (daTogliere.get(oggetto) ?? 0) + 1);
+    return true;
+  };
   function* lavoro() {
     let passi = 0;
-    for (const { pos, tipo, oggetto } of ultima.voci) {
+    for (const { pos, tipo, oggetto, prima, oggettoPrima } of ultima.voci) {
       if (++passi % 256 === 0) yield;
       try {
         const casella = dimensione.getBlock(pos);
-        if (casella?.typeId === tipo) {
-          casella.setType("minecraft:air");
-          tolti++;
-          if (oggetto) daRendere.set(oggetto, (daRendere.get(oggetto) ?? 0) + 1);
-        }
+        if (casella?.typeId !== tipo) continue;
+        if (prima) {
+          if (oggettoPrima && !prendi(oggettoPrima)) {
+            mancanti++;
+            continue;
+          }
+          casella.setPermutation(prima);
+        } else casella.setType("minecraft:air");
+        tolti++;
+        if (oggetto) daRendere.set(oggetto, (daRendere.get(oggetto) ?? 0) + 1);
       } catch {}
     }
     if (!player.isValid) return;
+    if (contenitore) for (const [oggetto, quanti] of daTogliere) togliDallInventario(contenitore, oggetto, quanti);
     for (const [oggetto, quanti] of daRendere) restituisci(player, oggetto, quanti);
-    avviso(player, `§aAnnullata l'ultima costruzione (${tolti} blocchi).`);
+    let testo = `§aAnnullata l'ultima costruzione (${tolti} blocchi).`;
+    if (mancanti) testo += ` §e${mancanti} non rimessi: servono quei blocchi nell'inventario.`;
+    avviso(player, testo);
   }
   // Le costruzioni enormi (Unlock) si tolgono a passi, in più tick.
   if (ultima.voci.length > 2048) system.runJob(lavoro());
   else for (const _ of lavoro());
+}
+
+// ---------- Sostituisci materiale (come l'Exchanging Gadget di Building Gadgets; richiesta di Nexor dell'11/12) ----------
+// Scegli il blocco nuovo nel menu ("Usa questo blocco"), poi tocchi un blocco di un altro materiale: cambiano lui e
+// tutti i blocchi dello stesso materiale attaccati a lui faccia contro faccia, fino al massimo della bacchetta.
+// In sopravvivenza consuma i blocchi nuovi dall'inventario, restituisce quelli tolti e 1 punto di durata; bedrock
+// e simili solo in creativa; i blocchi con un inventario (bauli, barili...) mai, per non perdere quello che c'è dentro.
+// "Annulla l'ultima costruzione" rimette il materiale di prima.
+const ANTEPRIMA_SOSTITUISCI = 4096; // l'anteprima ne cerca al massimo tanti (con Unlock potrebbero essere 250000)
+const FACCE = [NORMALI.Up, NORMALI.Down, NORMALI.North, NORMALI.South, NORMALI.East, NORMALI.West];
+
+/**
+ * Cerca i blocchi attaccati faccia contro faccia, dal più vicino, finché "uguale" dice sì. Si ferma a "limite"
+ * e ogni 512 caselle guardate fa "yield" (per system.runJob). Mette i risultati in "trovati".
+ */
+export function* cercaCollegati(origine, uguale, limite, trovati) {
+  const chiave = (p) => `${p.x},${p.y},${p.z}`;
+  const visti = new Set([chiave(origine)]);
+  const coda = [origine];
+  let passi = 0;
+  for (let i = 0; i < coda.length && trovati.length < limite; i++) {
+    trovati.push(coda[i]);
+    for (const f of FACCE) {
+      const p = somma(coda[i], f);
+      const k = chiave(p);
+      if (visti.has(k)) continue;
+      visti.add(k);
+      if (++passi % 512 === 0) yield;
+      if (uguale(p)) coda.push(p);
+    }
+  }
+}
+
+function sostituibile(casella, tipo, creativa) {
+  if (!casella || casella.typeId !== tipo) return false;
+  if (BLOCCHI_PROTETTI.has(tipo) && !creativa) return false;
+  try {
+    return !casella.getComponent("minecraft:inventory");
+  } catch {
+    return true;
+  }
+}
+
+// Controlli comuni a sostituzione e anteprima. "limite" (anteprima) taglia la ricerca.
+function progettoSostituisci(player, bacchetta, blocco, limite = Infinity) {
+  const lim = limiti(player, MASSIMI[bacchetta.typeId] ?? 4, LATO_MASSIMO);
+  const scelto = leggiBloccoScelto(player);
+  const creativa = inCreativa(player);
+  const risultato = { dimensione: player.dimension, permutazione: scelto, massimo: lim.massimo, sbloccato: lim.sbloccato, creativa, scelta: leggiScelta(player), libere: [], richieste: 0 };
+  if (!scelto) return { ...risultato, errore: "§ePrima scegli il blocco nuovo: accovacciati, tocca un blocco e \"Usa questo blocco\"." };
+  const tipo = blocco.typeId;
+  if (tipo === scelto.type.id) return { ...risultato, errore: "§eQuesto blocco è già del materiale scelto." };
+  if (VUOTI.has(tipo) || !sostituibile(blocco, tipo, creativa)) return { ...risultato, errore: "§cQuesto blocco non si può sostituire." };
+  if (lim.massimo === 0) return { ...risultato, errore: "§eUnlock: 0 blocchi per colpo, la bacchetta non costruisce." };
+  const dimensione = player.dimension;
+  const uguale = (pos) => {
+    try {
+      return sostituibile(dimensione.getBlock(pos), tipo, creativa);
+    } catch {
+      return false;
+    }
+  };
+  const pronto = { ...risultato, tipo, uguale, origine: { ...blocco.location } };
+  if (limite !== Infinity) {
+    // Anteprima: le caselle si cercano subito, al massimo "limite". Con tante caselle si ricalcola più di rado.
+    const trovati = [];
+    for (const _ of cercaCollegati(pronto.origine, uguale, Math.min(lim.massimo, limite), trovati));
+    pronto.libere = trovati;
+    pronto.richieste = trovati.length >= 1024 ? CASELLE_PESANTI + 1 : trovati.length;
+  }
+  return pronto;
+}
+
+function sostituisci(player, bacchetta, blocco) {
+  if (lavoriInCorso.has(player.id)) return;
+  const p = progettoSostituisci(player, bacchetta, blocco);
+  if (p.errore) {
+    avviso(player, p.errore);
+    return;
+  }
+  anteprime.delete(player.id);
+  const { dimensione, permutazione: scelto, creativa } = p;
+  const contenitore = player.getComponent("minecraft:inventory")?.container;
+  const oggettoNuovo = scelto.getItemStack(1)?.typeId;
+  let disponibili = Infinity;
+  if (!creativa) {
+    if (!oggettoNuovo || !contenitore) return avviso(player, "§cQuesto blocco non si può costruire con la bacchetta.");
+    disponibili = contaNellInventario(contenitore, oggettoNuovo);
+    if (disponibili === 0)
+      return avviso(player, { rawtext: [{ text: "§cNon hai blocchi di " }, nomeBlocco(scelto), { text: " nell'inventario." }] });
+  }
+  const trovati = [];
+  const voci = [];
+  const tolti = new Map(); // oggetto di prima -> quanti (da restituire in sopravvivenza)
+  function* lavoro() {
+    yield* cercaCollegati(p.origine, p.uguale, Math.min(p.massimo, disponibili), trovati);
+    let passi = 0;
+    for (const pos of trovati) {
+      if (++passi % 256 === 0) yield;
+      let casella;
+      try {
+        casella = dimensione.getBlock(pos);
+      } catch {
+        continue;
+      }
+      if (!sostituibile(casella, p.tipo, creativa)) continue;
+      const prima = casella.permutation;
+      const oggettoPrima = creativa ? undefined : prima.getItemStack(1)?.typeId;
+      casella.setPermutation(scelto);
+      voci.push({ pos, tipo: scelto.type.id, oggetto: creativa ? undefined : oggettoNuovo, prima, oggettoPrima });
+      if (oggettoPrima) tolti.set(oggettoPrima, (tolti.get(oggettoPrima) ?? 0) + 1);
+    }
+  }
+  const fine = () => {
+    if (!player.isValid || voci.length === 0) return;
+    if (!creativa) {
+      togliDallInventario(contenitore, oggettoNuovo, voci.length);
+      for (const [oggetto, quanti] of tolti) restituisci(player, oggetto, quanti);
+      consumaDurata(player);
+    }
+    ultimaCostruzione.set(player.id, { dimensione: dimensione.id, voci });
+    dimensione.playSound("dig.stone", voci[0].pos);
+    let testo = `§aSostituiti ${voci.length} blocchi`;
+    if (trovati.length >= p.massimo) testo += p.sbloccato ? ` §e(Unlock: al massimo ${p.massimo} per colpo)` : ` §e(questa bacchetta ne fa al massimo ${p.massimo})`;
+    else if (trovati.length >= disponibili) testo += " §e(blocchi dell'inventario finiti)";
+    avviso(player, testo);
+  };
+  if (p.massimo <= 2048) {
+    for (const _ of lavoro());
+    fine();
+    return;
+  }
+  // Tanti blocchi (solo con Unlock): ricerca e sostituzione a passi, senza bloccare il gioco.
+  lavoriInCorso.add(player.id);
+  avviso(player, "§bSostituisco...");
+  system.runJob(
+    (function* () {
+      try {
+        yield* lavoro();
+      } finally {
+        lavoriInCorso.delete(player.id);
+      }
+      fine();
+    })()
+  );
 }
 
 // ---------- Copia e incolla (come il Copy-Paste Gadget di Building Gadgets) ----------
@@ -1038,6 +1209,12 @@ async function sceltaMisure(player, modo, scelta, lim) {
     avviso(player, "§eModo: Incolla la copia. Prima copia qualcosa con \"Copia da X a Y\".");
     return;
   }
+  if (modo === "sostituisci") {
+    avviso(player, leggiBloccoScelto(player)
+      ? "§aModo: Sostituisci materiale. Tocca il materiale da cambiare."
+      : "§eModo: Sostituisci materiale. Prima scegli il blocco nuovo: accovacciati, tocca un blocco e \"Usa questo blocco\".");
+    return;
+  }
   if (modo === "incolla") {
     avviso(player, `§aModo: Incolla la copia, ${DIREZIONI[nuova.rotazione ?? 0].toLowerCase()}. Tocca dove metterla.`);
     return;
@@ -1222,4 +1399,29 @@ prova("bacchetta_copia_pezzi_girata", async ({ dim, origine: o }) => {
         world.structureManager.delete(nome);
       } catch {}
   }
+});
+
+// Sostituisci materiale: si prendono solo i blocchi attaccati faccia contro faccia, fino al massimo;
+// bauli mai, bedrock solo in creativa.
+prova("bacchetta_sostituisci", async ({ dim, origine: o }) => {
+  const at = (x, y, z) => ({ x: o.x + x, y: o.y + y, z: o.z + z });
+  // Una L di pietra (4 blocchi), una pietra attaccata solo in diagonale e una terra in mezzo.
+  for (const [x, y] of [[1, 0], [2, 0], [3, 0], [1, 1]]) dim.setBlockType(at(x, y, 1), "minecraft:stone");
+  dim.setBlockType(at(2, 1, 2), "minecraft:stone"); // tocca la L solo di spigolo: resta fuori
+  dim.setBlockType(at(4, 0, 1), "minecraft:dirt");
+  const uguale = (pos) => sostituibile(dim.getBlock(pos), "minecraft:stone", false);
+  const tutti = [];
+  for (const _ of cercaCollegati(at(1, 0, 1), uguale, 225, tutti));
+  if (tutti.length !== 4) throw new Error(`L di pietra: attesi 4 blocchi, trovati ${tutti.length}`);
+  if (tutti.some((p) => p.z !== o.z + 1)) throw new Error("ha preso anche la pietra attaccata solo di spigolo");
+  const pochi = [];
+  for (const _ of cercaCollegati(at(1, 0, 1), uguale, 2, pochi));
+  if (pochi.length !== 2) throw new Error(`con massimo 2: trovati ${pochi.length}`);
+  const pos = at(8, 0, 8);
+  dim.setBlockType(pos, "minecraft:chest");
+  if (sostituibile(dim.getBlock(pos), "minecraft:chest", true)) throw new Error("il baule non si deve sostituire");
+  dim.setBlockType(pos, "minecraft:bedrock");
+  if (sostituibile(dim.getBlock(pos), "minecraft:bedrock", false) || !sostituibile(dim.getBlock(pos), "minecraft:bedrock", true))
+    throw new Error("bedrock: si sostituisce solo in creativa");
+  return "L di 4 blocchi, spigolo escluso, massimo rispettato, baule escluso, bedrock solo in creativa";
 });
