@@ -163,12 +163,34 @@ if (!existsSync(summary)) {
 }
 // Prima il resoconto leggibile, poi i conteggi in JSON per decidere.
 spawnSync(process.execPath, [summary, addonDir], { stdio: "inherit" });
-const j = spawnSync(process.execPath, [summary, addonDir, "--json"], { encoding: "utf8" });
+const j = spawnSync(process.execPath, [summary, addonDir, "--json"], {
+  encoding: "utf8",
+  maxBuffer: 8 * 1024 * 1024,
+});
 let counts;
 try {
-  counts = JSON.parse(j.stdout).counts;
-} catch {
-  console.error("  Il validatore non ha prodotto un risultato leggibile (codice " + j.status + ").");
+  const output = (j.stdout ?? "").replace(/^\uFEFF/, "").trim();
+  let report;
+  try {
+    report = JSON.parse(output);
+  } catch {
+    // In CI possono comparire righe di avviso prima o dopo il JSON del riepilogo.
+    const marker = output.indexOf('"projects"');
+    const start = marker >= 0 ? output.lastIndexOf("{", marker) : -1;
+    const end = output.lastIndexOf("}");
+    if (start < 0 || end <= marker) throw new Error("il riepilogo JSON non è presente nell'output");
+    report = JSON.parse(output.slice(start, end + 1));
+  }
+  if (!report?.counts) throw new Error("il riepilogo non contiene i conteggi del validatore");
+  counts = report.counts;
+} catch (errore) {
+  const dettaglio = errore?.message ?? j.error?.message ?? (j.stderr ?? "").trim().slice(0, 300);
+  console.error(
+    "  Il validatore non ha prodotto un risultato leggibile (codice " +
+      j.status +
+      (dettaglio ? `; ${dettaglio}` : "") +
+      ").",
+  );
   process.exit(2);
 }
 // Anche gli avvisi bloccano: la skill ufficiale "debug-addon" li considera problemi reali
