@@ -86,8 +86,7 @@ const icone = {};
 for (const [id, disegna] of Object.entries(ICONE)) { disegna(tela()).salva(join(RP, `textures/items/${id}.png`)); icone[`coop_${id}`] = `textures/items/${id}`; }
 for (const [mat, a] of Object.entries(ARMATURE)) {
   for (const p of PEZZI) { p.icona(tela(), a.colore).bordo().salva(join(RP, `textures/items/${mat}_${p.id}.png`)); icone[`coop_${mat}_${p.id}`] = `textures/items/${mat}_${p.id}`; }
-  // Texture da indossare: tutta la tela 64x32 con il materiale (le zone vuote non si vedono).
-  for (const s of [1, 2]) png(join(RP, `textures/models/armor/${mat}_${s}.png`), 64, 32, (x, y) => [...a.colore(x + s * 64, y), 255]);
+  // Le texture da indossare le disegna disegna-armature.mjs (regola 68).
 }
 if (ANTEPRIMA) { console.log("Anteprime in out/anteprima-tb."); process.exit(0); }
 aggiorna(join(RP, "textures/item_texture.json"), { resource_pack_name: "terra_bruciata_rp", texture_name: "atlas.items", texture_data: {} }, (d) => {
