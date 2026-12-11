@@ -28,7 +28,7 @@
     },
     {
       "id": "dino_genesis",
-      "nome": "Dino Genesis (comportamento)",
+      "nome": "Dino Genesis",
       "descrizione": "Dinosauri dal DNA nell'ambra: T-Rex, laboratorio e Isola Genesis",
       "behavior_pack": "dino_genesis_bp",
       "resource_pack": "dino_genesis_rp",
@@ -37,7 +37,8 @@
         "Jowa"
       ],
       "importata": [
-        "72b3ac4"
+        "72b3ac4",
+        "69951ea"
       ]
     }
   ],
