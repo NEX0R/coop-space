@@ -6,8 +6,8 @@ import { BlockPermutation, BlockVolume, EntityComponentTypes, system, world } fr
 import { ActionFormData } from "@minecraft/server-ui";
 import { aPezzi } from "./bunker_dati.js";
 import { aLocale, aMondo, origineSalvata } from "./bunker.js";
-import { insediamento, postoAsciutto, riempiCasse, terreno } from "./luoghi.js";
-import { bottino, nelBunker } from "./luoghi_dati.js";
+import { insediamento, postoAsciutto, riempiCasse, terrapieno } from "./luoghi.js";
+import { bottino, nelBunker, LARGO_SCARPATA } from "./luoghi_dati.js";
 import { dimenticaMappa, titoloATutti } from "./minimappa.js";
 import { bariliSul } from "./barili.js";
 import {
@@ -46,10 +46,10 @@ let lavori = 0;
 export function costruisciCampo(dim, c, y, giocatori) {
   lavori++;
   const { pezzi, casse } = pezziCampo();
-  const R = RAGGIO_CAMPO + 1, area = "tb_campo";
+  const R = RAGGIO_CAMPO + 1 + LARGO_SCARPATA, area = "tb_campo";
   return (async () => {
     try {
-      await world.tickingAreaManager.createTickingArea(area, { dimension: dim, from: { x: c.x - R, y: y - 4, z: c.z - R }, to: { x: c.x + R, y: y + 10, z: c.z + R } });
+      await world.tickingAreaManager.createTickingArea(area, { dimension: dim, from: { x: c.x - R, y: y - 12, z: c.z - R }, to: { x: c.x + R, y: y + 10, z: c.z + R } });
     } catch {
       // si prova lo stesso
     }
@@ -67,6 +67,7 @@ export function costruisciCampo(dim, c, y, giocatori) {
             riempiCasse(dim, pos, bottino("cassa", Math.random));
             yield;
           }
+          yield* terrapieno(dim, c, RAGGIO_CAMPO, y, y - 4); // regola 69: niente sospeso
         } catch (e) {
           console.warn(`Terra Bruciata: campo (${e?.message ?? e})`);
         }
@@ -144,16 +145,15 @@ system.runInterval(() => {
     if (d > VICINO_CAMPO) continue;
     try {
       if (y === undefined) {
-        // Regola 65: mai in acqua; se il posto è bagnato si sposta su quello asciutto più vicino.
-        const q = postoAsciutto(dim, c, RAGGIO_CAMPO);
+        // Regole 65 e 69: mai in acqua né su un pendio; se no si sposta sul posto buono più vicino, che resta fermo.
+        const q = postoAsciutto(dim, c, RAGGIO_CAMPO, c.fermo);
         if (!q) return;
         if (q.x !== c.x || q.z !== c.z) {
-          world.setDynamicProperty("coop:tb_campo", JSON.stringify({ ...c, x: q.x, z: q.z }));
+          world.setDynamicProperty("coop:tb_campo", JSON.stringify({ ...c, x: q.x, z: q.z, fermo: true }));
           dimenticaMappa();
           return;
         }
-        const t = terreno(dim, c.x, c.z);
-        if (t) costruisciCampo(dim, c, t.isLiquid ? t.location.y + 1 : t.location.y);
+        costruisciCampo(dim, c, q.y);
         return;
       }
       if (d <= RAGGIO_CAMPO + 8) world.setDynamicProperty("coop:tb_campo_raggiunto", true);

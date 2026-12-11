@@ -8,6 +8,7 @@ import { dimenticaMappa } from "./minimappa.js";
 import {
   BARACCHE, BARILI_DEPOSITO, cassaLontana, RAGGIO_INSEDIAMENTO, TANICHE_PER_GIOCATORE, TORRE, bottino, bloccoStrada, cellaAuto, daRiempire, entrataVerso,
   bottinoAuto, pezziInsediamento, postoAuto, sceltaAuto, postoInsediamento, puntiStrada, zombieInsediamento, pianoStrada, pilone, paletto, campioniZona, candidatiPosto, LARGO_PONTE,
+  SALTO_MAX, altezzaZona, sceltaPosto, cimaTerrapieno, LARGO_SCARPATA,
 } from "./luoghi_dati.js";
 import { progettiImparati } from "./guerra.js";
 import { MONTAGGI } from "./guerra_dati.js";
@@ -106,10 +107,10 @@ function costruisciInsediamento(dim, centro, s, y, giocatori) {
   lavori++;
   const { pezzi, casse } = pezziInsediamento(entrataVerso(s, centro));
   const base = { x: s.x, y, z: s.z };
-  const R = RAGGIO_INSEDIAMENTO + 2, area = `tb_insediamento`;
+  const R = RAGGIO_INSEDIAMENTO + 2 + LARGO_SCARPATA, area = `tb_insediamento`;
   return (async () => {
     try {
-      await world.tickingAreaManager.createTickingArea(area, { dimension: dim, from: { x: s.x - R, y: y - 4, z: s.z - R }, to: { x: s.x + R, y: y + 14, z: s.z + R } });
+      await world.tickingAreaManager.createTickingArea(area, { dimension: dim, from: { x: s.x - R, y: y - 12, z: s.z - R }, to: { x: s.x + R, y: y + 14, z: s.z + R } });
     } catch {
       // si prova lo stesso
     }
@@ -126,6 +127,7 @@ function costruisciInsediamento(dim, centro, s, y, giocatori) {
             dim.getBlock(pos)?.setPermutation(BlockPermutation.resolve("minecraft:chest"));
             yield;
           }
+          yield* terrapieno(dim, s, RAGGIO_INSEDIAMENTO + 2, y, y - 4); // regola 69: niente sospeso
         } catch (e) {
           console.warn(`Terra Bruciata: insediamento (${e?.message ?? e})`);
         }
@@ -188,16 +190,15 @@ function vicinoInsediamento(dim, o, player) {
   if (Math.hypot(s.x - player.location.x, s.z - player.location.z) > VICINO) return;
   const y = world.getDynamicProperty("coop:tb_insediamento_y");
   if (y === undefined) {
-    // Regola 65: mai in acqua. Se si sposta, la strada si rifà verso il posto nuovo.
-    const q = postoAsciutto(dim, s, RAGGIO_INSEDIAMENTO);
+    // Regole 65 e 69: mai in acqua né su un pendio. Se si sposta, la strada si rifà verso il posto nuovo, che resta fermo.
+    const q = postoAsciutto(dim, s, RAGGIO_INSEDIAMENTO, s.fermo);
     if (!q) return;
     if (q.x !== s.x || q.z !== s.z) {
-      world.setDynamicProperty("coop:tb_insediamento", JSON.stringify({ ...s, x: q.x, z: q.z }));
+      world.setDynamicProperty("coop:tb_insediamento", JSON.stringify({ ...s, x: q.x, z: q.z, fermo: true }));
       world.setDynamicProperty("coop:tb_strada", undefined);
       return;
     }
-    const t = terreno(dim, s.x, s.z);
-    if (t) costruisciInsediamento(dim, aMondo(o, CENTRO), s, t.isLiquid ? t.location.y + 1 : t.location.y);
+    costruisciInsediamento(dim, aMondo(o, CENTRO), s, q.y);
     return;
   }
   if (daRiempire(world.getDynamicProperty("coop:tb_insediamento_giorno"), world.getDay())) {
@@ -343,17 +344,55 @@ export function bagnato(dim, x, z) {
   }
   return false;
 }
-export function postoAsciutto(dim, c, raggio) {
+// Regola 69: anche piano (dislivello tra i 9 punti al massimo SALTO_MAX, se no il meno ripido). Dà { x, z, y } con y
+// l'altezza di mezzo dei 9 punti. Con `fermo` (posto già scelto) non cerca altrove: dà solo l'altezza.
+export function quota(dim, x, z) {
+  const t = terreno(dim, x, z);
+  return t ? (t.isLiquid ? t.location.y + 1 : t.location.y) : undefined;
+}
+export function postoAsciutto(dim, c, raggio, fermo = false) {
   let tuttiCaricati = true;
-  for (const q of candidatiPosto(c, raggio)) {
-    const prove = campioniZona(q, raggio).map((p) => bagnato(dim, p.x, p.z));
-    if (prove.includes(undefined)) {
+  const valutati = [];
+  for (const q of fermo ? [c] : candidatiPosto(c, raggio)) {
+    const punti = campioniZona(q, raggio);
+    const prove = punti.map((p) => bagnato(dim, p.x, p.z)), h = punti.map((p) => quota(dim, p.x, p.z));
+    if (prove.includes(undefined) || h.includes(undefined)) {
       tuttiCaricati = false;
       continue;
     }
-    if (!prove.includes(true)) return q;
+    const v = { x: q.x, z: q.z, y: altezzaZona(h), bagnato: prove.includes(true), salto: Math.max(...h) - Math.min(...h) };
+    if (fermo) return v;
+    valutati.push(v);
+    if (!v.bagnato && v.salto <= SALTO_MAX) return v;
   }
-  return tuttiCaricati ? c : undefined; // tutto acqua intorno: resta dov'era (costruito sulla superficie)
+  if (!tuttiCaricati) return undefined; // si aspetta che il terreno si carichi
+  return sceltaPosto(valutati) ?? valutati[0]; // tutto acqua intorno: resta dov'era (costruito sulla superficie)
+}
+// Regola 69: terrapieno sotto la piattaforma (fino a `sotto`) e scarpata intorno (cimaTerrapieno). Si riempie solo il
+// vuoto (aria, acqua, piante, alberi) sotto la cima di ogni colonna; in cima alla scarpata erba, o il blocco della
+// strada se la strada passava di lì. Una colonna a ogni passo del lavoro.
+const VUOTO = (b) => !b || b.isAir || b.isLiquid || NON_TERRENO.test(b.typeId);
+export function* terrapieno(dim, c, raggio, y, sotto) {
+  const R = raggio + LARGO_SCARPATA;
+  for (let dx = -R; dx <= R; dx++)
+    for (let dz = -R; dz <= R; dz++) {
+      const cima = cimaTerrapieno(dx, dz, raggio, y, sotto);
+      if (cima === undefined) continue;
+      try {
+        const x = c.x + dx, z = c.z + dz;
+        let k = cima;
+        while (k > cima - 64 && VUOTO(dim.getBlock({ x, y: k, z }))) k--;
+        if (k < cima && k > cima - 64) {
+          const suolo = dim.getBlock({ x, y: k, z })?.typeId;
+          const sopra = cima === sotto ? "minecraft:dirt" : /gravel|grass_path|coarse_dirt/.test(suolo ?? "") ? suolo : "minecraft:grass_block";
+          if (k + 1 <= cima - 1) dim.fillBlocks(new BlockVolume({ x, y: k + 1, z }, { x, y: cima - 1, z }), "minecraft:dirt");
+          dim.getBlock({ x, y: cima, z })?.setPermutation(BlockPermutation.resolve(sopra));
+        }
+      } catch {
+        // fuori dal mondo o non caricato
+      }
+      yield;
+    }
 }
 
 // Le missioni (regole 27-29 e 46-52) sono in missioni.js.
@@ -432,6 +471,15 @@ prova("insediamento_costruito", async () => {
     uguale(bagnati, [true, false, true], `acqua in cima: bagnato e terreno liquido; pietra: asciutto (in cima: ${cima})`);
     world.tickingAreaManager.removeTickingArea("tb_prova_auto");
     uguale(BARILI_DEPOSITO.map((b) => dim.getBlock({ x: s.x + b.x, y: 80 + b.y, z: s.z + b.z })?.typeId), ["coop:barile_petrolio", "coop:barile_petrolio"], "2 barili nel deposito");
+    // Regola 69: sotto il bordo della piattaforma e nella scarpata niente vuoto (il terreno qui è più basso di 80 o no:
+    // in tutti e due i casi sotto la cima c'è un blocco pieno).
+    const R2 = RAGGIO_INSEDIAMENTO + 2, R3 = R2 + LARGO_SCARPATA + 2;
+    await zonaDiProva("tb_prova_terrapieno", { x: s.x - R3, y: 60, z: s.z - R3 }, { x: s.x + R3, y: 90, z: s.z + R3 });
+    const pieno = (dx, yy, dz) => !VUOTO(dim.getBlock({ x: s.x + dx, y: yy, z: s.z + dz }));
+    const suolo = quota(dim, s.x + R2 + 9, s.z - R2 - 9);
+    const esito = [pieno(R2, 75, 0), pieno(-R2, 75, R2), pieno(R2 + 3, 77, 0), pieno(0, 73, -R2 - 7)];
+    world.tickingAreaManager.removeTickingArea("tb_prova_terrapieno");
+    uguale(esito, [true, true, true, true], `terrapieno sotto il bordo e scarpata (terreno fuori a ${suolo})`);
     const z = dim.getEntities({ location: { x: s.x, y: 81, z: s.z }, maxDistance: 30 }).filter((e) => e.typeId.startsWith("coop:zombie"));
     z.forEach((e) => e.remove());
     return `${casse.length} casse, ${taniche} taniche, ${z.length} zombie (senza giocatori spariscono presto)`;

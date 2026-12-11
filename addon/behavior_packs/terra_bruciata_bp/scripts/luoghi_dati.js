@@ -179,5 +179,25 @@ export function candidatiPosto(c, raggio) {
   for (const m of [1, 2, 3]) for (let k = 0; k < 8; k++) p.push({ x: Math.round(c.x + Math.cos((k * Math.PI) / 4) * raggio * m), z: Math.round(c.z + Math.sin((k * Math.PI) / 4) * raggio * m) });
   return p;
 }
+// Regola 69 (visto nel gioco l'11/12: l'insediamento in cima a una collina sporgeva nel vuoto). Una zona va in un posto
+// asciutto e piano: tra i 9 punti di campioniZona al massimo SALTO_MAX blocchi di dislivello. Il piano sta all'altezza
+// di mezzo (mediana) dei 9 punti.
+export const SALTO_MAX = 6;
+export const altezzaZona = (h) => [...h].sort((a, b) => a - b)[Math.floor(h.length / 2)];
+// Tra i posti valutati ({ bagnato, salto }) nell'ordine di candidatiPosto: il primo asciutto e piano, se no
+// l'asciutto meno ripido; undefined se sono tutti bagnati.
+export function sceltaPosto(v) {
+  const asciutti = v.filter((p) => !p.bagnato);
+  return asciutti.find((p) => p.salto <= SALTO_MAX) ?? asciutti.reduce((m, p) => (!m || p.salto < m.salto ? p : m), undefined);
+}
+// Sotto la piattaforma (raggio dal centro, quadrata) un terrapieno di terra fino a `sotto`; intorno una scarpata larga
+// LARGO_SCARPATA che scende di 1 blocco a ogni passo (si sale saltando). Dà fin dove riempire la colonna (dx, dz)
+// dal suolo in su, o undefined se fuori.
+export const LARGO_SCARPATA = 8;
+export function cimaTerrapieno(dx, dz, raggio, y, sotto) {
+  const e = Math.max(Math.abs(dx), Math.abs(dz)) - raggio;
+  if (e <= 0) return sotto;
+  return e > LARGO_SCARPATA ? undefined : y - e;
+}
 
 // Le missioni: missioni_dati.js.

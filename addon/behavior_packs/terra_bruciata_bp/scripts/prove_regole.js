@@ -2,7 +2,7 @@
 import { prova, uguale } from "./prove.js";
 import { BUNKER, CORTILE, PARTENZA, PIAZZALE, PIAZZOLA, PORTONE_BUNKER, RAMPA, SPIEGAZIONI, STANZE, STILI_ENTRATA, SUPERFICIE, aPezzi, mezziRampa, origineBunker, passaggioPickup, pezziBunker, postiStanza, sopraRampa, stanza, stanzaIn } from "./bunker_dati.js";
 import { GRADI, KIT, POTENZIA, RICETTE, esitoMigliora, mancanti, mancantiAnimali, produzione, rastrelliera, siInceppa, tanicheVersabili } from "./gradi.js";
-import { ANELLI, anello, bottino, entrataVerso, nelBunker, VEICOLI, bottinoAuto, sceltaAuto, postoAuto, postoInsediamento, puntiStrada, tipoZombie, zombiePerGiocatore, daRiempire, PEZZO_STRADA, pianoStrada, pilone, paletto, campioniZona, candidatiPosto, bloccoStrada } from "./luoghi_dati.js";
+import { ANELLI, anello, bottino, entrataVerso, nelBunker, VEICOLI, bottinoAuto, sceltaAuto, postoAuto, postoInsediamento, puntiStrada, tipoZombie, zombiePerGiocatore, daRiempire, PEZZO_STRADA, pianoStrada, pilone, paletto, campioniZona, candidatiPosto, bloccoStrada, altezzaZona, sceltaPosto, cimaTerrapieno } from "./luoghi_dati.js";
 import { GUIDA, PICKUP, avanti, benzinaMax, consumo, costoRiparaPickup, dannoInvestimento, eUrto, nellaSagoma, passoGuida, pieno, puoAndare, saluteMax, siInveste, velMaxSecondo } from "./pickup_dati.js";
 import { capienza, costoGrado, maxGrado, pianteSerra, proiettiliAlGiorno, ricettaAlGrado, rinascita, rottamiPerPezzo } from "./gradi.js";
 import { MAPPA, casella, freccia, segnalini, sulBordo, testoMappa, tipoCasella } from "./minimappa_dati.js";
@@ -199,6 +199,11 @@ prova("strada_ponti_zone", () => {
   uguale([campioniZona({ x: 0, z: 0 }, 10).length, campioniZona({ x: 0, z: 0 }, 10)[1]], [9, { x: 10, z: 0 }], "9 punti per controllare l'acqua");
   uguale([candidatiPosto({ x: 0, z: 0 }, 20).length, candidatiPosto({ x: 0, z: 0 }, 20)[9]], [25, { x: 40, z: 0 }], "posti asciutti da provare");
   uguale([0.01, 0.3, 0.7, 0.95].map(bloccoStrada), ["buca", "minecraft:gravel", "minecraft:grass_path", "minecraft:coarse_dirt"], "fondo della strada");
+  // Regola 69: posto piano, altezza di mezzo, terrapieno e scarpata.
+  uguale(altezzaZona([70, 64, 90, 71, 70, 69, 72, 70, 68]), 70, "altezza di mezzo (una cima a 90 non conta)");
+  const v = [{ id: "collina", bagnato: false, salto: 14 }, { id: "lago", bagnato: true, salto: 0 }, { id: "piano", bagnato: false, salto: 3 }, { id: "poggio", bagnato: false, salto: 9 }];
+  uguale([sceltaPosto(v).id, sceltaPosto([v[0], v[1], v[3]]).id, sceltaPosto([v[1]])], ["piano", "poggio", undefined], "il primo piano, se no il meno ripido, mai in acqua");
+  uguale([0, 24, 25, 32, 33].map((d) => cimaTerrapieno(d, -3, 24, 70, 66)), [66, 66, 69, 62, undefined], "terrapieno sotto, scarpata che scende di 1 a blocco, poi niente");
 });
 prova("pickup_guida", () => {
   const vai = (st, mv, n, g = 1, acqua = false) => {
