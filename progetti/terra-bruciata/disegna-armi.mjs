@@ -8,6 +8,9 @@ import { join } from "node:path";
 import { png, json, aggiorna } from "./png.mjs";
 
 const RP = process.argv[2] || "addon/resource_packs/terra_bruciata_rp";
+// Solo per regolare le pose: TB_POSE_PROVA=<file json> { "<id>": { prima: {...}, terza: {...} } } dà a ogni arma la sua posa.
+import { readFileSync } from "node:fs";
+const PROVA = process.env.TB_POSE_PROVA ? JSON.parse(readFileSync(process.env.TB_POSE_PROVA, "utf8")) : null;
 const COLORI = {
   S: [62, 64, 68], // acciaio scuro
   s: [92, 95, 98], // acciaio
@@ -150,7 +153,7 @@ for (const [id, a] of Object.entries(ARMI)) {
         materials: { default: "entity_alphatest", enchanted: "entity_alphatest_glint" },
         textures: { default: `textures/entity/armi/${id}`, enchanted: "textures/misc/enchanted_item_glint" },
         geometry: { default: `geometry.coop.${id}` },
-        animations: { prima: `animation.coop.arma${lunga ? "_lunga" : ""}.prima_persona`, terza: `animation.coop.arma${lunga ? "_lunga" : ""}.terza_persona` },
+        animations: PROVA ? { prima: `animation.coop.${id}.prima_persona`, terza: `animation.coop.${id}.terza_persona` } : { prima: `animation.coop.arma${lunga ? "_lunga" : ""}.prima_persona`, terza: `animation.coop.arma${lunga ? "_lunga" : ""}.terza_persona` },
         scripts: { animate: [{ prima: "context.is_first_person == 1.0" }, { terza: "context.is_first_person == 0.0" }] },
         render_controllers: ["controller.render.item_default"],
       },
@@ -171,14 +174,18 @@ aggiorna(join(RP, "textures/item_texture.json"), { resource_pack_name: "terra_br
   for (const [k, v] of Object.entries(icone)) d.texture_data[k] = { textures: v };
 });
 
-// Le pose: la canna in avanti, all'altezza della mano (prima persona: in basso a destra dello schermo).
-// Numeri regolati guardando il gioco (scheda, regola 66).
+// Le pose (regolate l'11/12 con le foto nel gioco, 7 giri di prova con TB_POSE_PROVA; scheda, regola 66).
+// Terza persona: [0, 180, 0] porta la canna in avanti, -20 in x la mette orizzontale (+20 la alza); y 20 compensa
+// lo spostamento di -24 che il gioco dà alle ossa agganciate. Prima persona: [x, 180, 180] (180 in z raddrizza
+// l'impugnatura); x più negativo gira la canna verso sinistra, positivo verso l'alto; z della posizione più alto
+// abbassa l'arma sotto la tabella delle missioni, y più basso la alza.
+const TERZA = { rotation: [-20, 180, 0], position: [0, 20, -4] };
 const POSE = {
-  arma: { prima: { rotation: [0, 0, 0], position: [0, 0, 0] }, terza: { rotation: [0, 0, 0], position: [0, 0, 0] } },
-  arma_lunga: { prima: { rotation: [0, 0, 0], position: [0, 0, 0] }, terza: { rotation: [0, 0, 0], position: [0, 0, 0] } },
+  arma: { prima: { rotation: [-30, 180, 180], position: [0, 14.5, 8] }, terza: TERZA },
+  arma_lunga: { prima: { rotation: [-35, 180, 180], position: [0, 14.5, 6] }, terza: TERZA },
 };
 const animazioni = {};
-for (const [nome, p] of Object.entries(POSE))
+for (const [nome, p] of Object.entries(PROVA ?? POSE))
   for (const [chi, v] of Object.entries(p)) animazioni[`animation.coop.${nome}.${chi === "prima" ? "prima_persona" : "terza_persona"}`] = { loop: true, bones: { arma: v } };
 json(join(RP, "animations/armi.animation.json"), { format_version: "1.10.0", animations: animazioni });
 console.log("Attachable, modelli, icone e animazioni scritti.");
