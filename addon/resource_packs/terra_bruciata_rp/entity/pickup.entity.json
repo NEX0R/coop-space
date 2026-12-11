@@ -1,0 +1,27 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "coop:pickup",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/pickup"
+      },
+      "geometry": {
+        "default": "geometry.coop.pickup"
+      },
+      "render_controllers": [
+        "controller.render.coop.pickup"
+      ],
+      "spawn_egg": {
+        "base_color": "#8C4230",
+        "overlay_color": "#3A3A3A"
+      },
+      "scripts": {
+        "scale": "1.6"
+      }
+    }
+  }
+}

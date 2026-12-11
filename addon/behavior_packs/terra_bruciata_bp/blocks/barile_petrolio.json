@@ -1,0 +1,64 @@
+{
+  "format_version": "1.26.60",
+  "minecraft:block": {
+    "description": {
+      "identifier": "coop:barile_petrolio",
+      "menu_category": {
+        "category": "items"
+      }
+    },
+    "components": {
+      "minecraft:geometry": "geometry.coop.barile_petrolio",
+      "minecraft:material_instances": {
+        "*": {
+          "texture": "coop_barile_lato",
+          "render_method": "alpha_test"
+        },
+        "sopra": {
+          "texture": "coop_barile_sopra",
+          "render_method": "alpha_test"
+        }
+      },
+      "minecraft:collision_box": [
+        {
+          "origin": [
+            -6,
+            0,
+            -6
+          ],
+          "size": [
+            12,
+            16,
+            12
+          ]
+        }
+      ],
+      "minecraft:selection_box": {
+        "origin": [
+          -6,
+          0,
+          -6
+        ],
+        "size": [
+          12,
+          16,
+          12
+        ]
+      },
+      "minecraft:light_dampening": 0,
+      "minecraft:destructible_by_mining": {
+        "seconds_to_destroy": 2
+      },
+      "minecraft:destructible_by_explosion": {
+        "explosion_resistance": 10
+      },
+      "minecraft:map_color": "#7A2A20",
+      "minecraft:loot": "loot_tables/vuoto.json",
+      "minecraft:tags": [
+        "coop:da_piccone",
+        "minecraft:is_pickaxe_item_destructible"
+      ],
+      "coop:barile": {}
+    }
+  }
+}

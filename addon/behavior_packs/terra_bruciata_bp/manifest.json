@@ -1,0 +1,29 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Terra Bruciata",
+    "description": "Un'idea di Lepsy, realizzata con Nexor. ATTIVA QUESTO nei Pacchetti comportamento, in un mondo NUOVO: la grafica si aggiunge da sola.",
+    "uuid": "c3ae007a-57c5-41f3-8878-70e78820815f",
+    "version": [0, 1, 0],
+    "min_engine_version": [1, 26, 60]
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "48be2c91-d742-4cec-80ac-512719a4f069",
+      "version": [0, 1, 0]
+    },
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "2cade70f-4d79-416b-913d-2020f3faddf4",
+      "entry": "scripts/main.js",
+      "version": [0, 1, 0]
+    }
+  ],
+  "dependencies": [
+    { "uuid": "b837cff3-e921-4ee5-9c9b-551f87ce610f", "version": [0, 1, 0] },
+    { "module_name": "@minecraft/server", "version": [2, 11, 0] },
+    { "module_name": "@minecraft/server-ui", "version": [2, 3, 0] }
+  ]
+}

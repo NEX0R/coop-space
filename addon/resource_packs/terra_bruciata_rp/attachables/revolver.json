@@ -1,0 +1,36 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:attachable": {
+    "description": {
+      "identifier": "coop:revolver",
+      "materials": {
+        "default": "entity_alphatest",
+        "enchanted": "entity_alphatest_glint"
+      },
+      "textures": {
+        "default": "textures/entity/armi/revolver",
+        "enchanted": "textures/misc/enchanted_item_glint"
+      },
+      "geometry": {
+        "default": "geometry.coop.revolver"
+      },
+      "animations": {
+        "prima": "animation.coop.arma.prima_persona",
+        "terza": "animation.coop.arma.terza_persona"
+      },
+      "scripts": {
+        "animate": [
+          {
+            "prima": "context.is_first_person == 1.0"
+          },
+          {
+            "terza": "context.is_first_person == 0.0"
+          }
+        ]
+      },
+      "render_controllers": [
+        "controller.render.item_default"
+      ]
+    }
+  }
+}

@@ -1,0 +1,454 @@
+{
+  "format_version": "1.26.60",
+  "minecraft:block": {
+    "description": {
+      "identifier": "coop:portone",
+      "menu_category": {
+        "category": "none"
+      },
+      "states": {
+        "coop:colonna": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "coop:riga": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "coop:asse": [
+          0,
+          1
+        ],
+        "coop:aperto": [
+          false,
+          true
+        ],
+        "coop:porta": [
+          false,
+          true
+        ]
+      }
+    },
+    "components": {
+      "minecraft:geometry": {
+        "identifier": "geometry.coop.portone",
+        "bone_visibility": {
+          "pannello": "!q.block_state('coop:aperto') && !q.block_state('coop:porta')",
+          "rullo": "q.block_state('coop:aperto') && q.block_state('coop:riga') == 3",
+          "porta_aperta": "!q.block_state('coop:aperto') && q.block_state('coop:porta')"
+        }
+      },
+      "minecraft:material_instances": {
+        "*": {
+          "texture": "coop_portone_c0_r0",
+          "render_method": "alpha_test"
+        },
+        "rullo": {
+          "texture": "coop_portone_rullo",
+          "render_method": "alpha_test"
+        }
+      },
+      "minecraft:collision_box": [
+        {
+          "origin": [
+            -8,
+            0,
+            -2
+          ],
+          "size": [
+            16,
+            16,
+            4
+          ]
+        }
+      ],
+      "minecraft:selection_box": {
+        "origin": [
+          -8,
+          0,
+          -2
+        ],
+        "size": [
+          16,
+          16,
+          4
+        ]
+      },
+      "minecraft:light_dampening": 0,
+      "minecraft:destructible_by_mining": {
+        "seconds_to_destroy": 6
+      },
+      "minecraft:destructible_by_explosion": {
+        "explosion_resistance": 30
+      },
+      "minecraft:loot": "loot_tables/vuoto.json",
+      "minecraft:map_color": "#686C6A",
+      "minecraft:tags": [
+        "coop:da_piccone",
+        "minecraft:is_pickaxe_item_destructible"
+      ],
+      "coop:portone": {}
+    },
+    "permutations": [
+      {
+        "condition": "q.block_state('coop:colonna') == 0 && q.block_state('coop:riga') == 0",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "coop_portone_c0_r0",
+              "render_method": "alpha_test"
+            },
+            "rullo": {
+              "texture": "coop_portone_rullo",
+              "render_method": "alpha_test"
+            }
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('coop:colonna') == 0 && q.block_state('coop:riga') == 1",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "coop_portone_c0_r1",
+              "render_method": "alpha_test"
+            },
+            "rullo": {
+              "texture": "coop_portone_rullo",
+              "render_method": "alpha_test"
+            }
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('coop:colonna') == 0 && q.block_state('coop:riga') == 2",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "coop_portone_c0_r2",
+              "render_method": "alpha_test"
+            },
+            "rullo": {
+              "texture": "coop_portone_rullo",
+              "render_method": "alpha_test"
+            }
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('coop:colonna') == 0 && q.block_state('coop:riga') == 3",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "coop_portone_c0_r3",
+              "render_method": "alpha_test"
+            },
+            "rullo": {
+              "texture": "coop_portone_rullo",
+              "render_method": "alpha_test"
+            }
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('coop:colonna') == 1 && q.block_state('coop:riga') == 0",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "coop_portone_c1_r0",
+              "render_method": "alpha_test"
+            },
+            "rullo": {
+              "texture": "coop_portone_rullo",
+              "render_method": "alpha_test"
+            }
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('coop:colonna') == 1 && q.block_state('coop:riga') == 1",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "coop_portone_c1_r1",
+              "render_method": "alpha_test"
+            },
+            "rullo": {
+              "texture": "coop_portone_rullo",
+              "render_method": "alpha_test"
+            }
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('coop:colonna') == 1 && q.block_state('coop:riga') == 2",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "coop_portone_c1_r2",
+              "render_method": "alpha_test"
+            },
+            "rullo": {
+              "texture": "coop_portone_rullo",
+              "render_method": "alpha_test"
+            }
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('coop:colonna') == 1 && q.block_state('coop:riga') == 3",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "coop_portone_c1_r3",
+              "render_method": "alpha_test"
+            },
+            "rullo": {
+              "texture": "coop_portone_rullo",
+              "render_method": "alpha_test"
+            }
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('coop:colonna') == 2 && q.block_state('coop:riga') == 0",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "coop_portone_c2_r0",
+              "render_method": "alpha_test"
+            },
+            "rullo": {
+              "texture": "coop_portone_rullo",
+              "render_method": "alpha_test"
+            }
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('coop:colonna') == 2 && q.block_state('coop:riga') == 1",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "coop_portone_c2_r1",
+              "render_method": "alpha_test"
+            },
+            "rullo": {
+              "texture": "coop_portone_rullo",
+              "render_method": "alpha_test"
+            }
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('coop:colonna') == 2 && q.block_state('coop:riga') == 2",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "coop_portone_c2_r2",
+              "render_method": "alpha_test"
+            },
+            "rullo": {
+              "texture": "coop_portone_rullo",
+              "render_method": "alpha_test"
+            }
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('coop:colonna') == 2 && q.block_state('coop:riga') == 3",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "coop_portone_c2_r3",
+              "render_method": "alpha_test"
+            },
+            "rullo": {
+              "texture": "coop_portone_rullo",
+              "render_method": "alpha_test"
+            }
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('coop:colonna') == 3 && q.block_state('coop:riga') == 0",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "coop_portone_c3_r0",
+              "render_method": "alpha_test"
+            },
+            "rullo": {
+              "texture": "coop_portone_rullo",
+              "render_method": "alpha_test"
+            }
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('coop:colonna') == 3 && q.block_state('coop:riga') == 1",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "coop_portone_c3_r1",
+              "render_method": "alpha_test"
+            },
+            "rullo": {
+              "texture": "coop_portone_rullo",
+              "render_method": "alpha_test"
+            }
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('coop:colonna') == 3 && q.block_state('coop:riga') == 2",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "coop_portone_c3_r2",
+              "render_method": "alpha_test"
+            },
+            "rullo": {
+              "texture": "coop_portone_rullo",
+              "render_method": "alpha_test"
+            }
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('coop:colonna') == 3 && q.block_state('coop:riga') == 3",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "coop_portone_c3_r3",
+              "render_method": "alpha_test"
+            },
+            "rullo": {
+              "texture": "coop_portone_rullo",
+              "render_method": "alpha_test"
+            }
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('coop:colonna') == 4 && q.block_state('coop:riga') == 0",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "coop_portone_c4_r0",
+              "render_method": "alpha_test"
+            },
+            "rullo": {
+              "texture": "coop_portone_rullo",
+              "render_method": "alpha_test"
+            }
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('coop:colonna') == 4 && q.block_state('coop:riga') == 1",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "coop_portone_c4_r1",
+              "render_method": "alpha_test"
+            },
+            "rullo": {
+              "texture": "coop_portone_rullo",
+              "render_method": "alpha_test"
+            }
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('coop:colonna') == 4 && q.block_state('coop:riga') == 2",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "coop_portone_c4_r2",
+              "render_method": "alpha_test"
+            },
+            "rullo": {
+              "texture": "coop_portone_rullo",
+              "render_method": "alpha_test"
+            }
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('coop:colonna') == 4 && q.block_state('coop:riga') == 3",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "coop_portone_c4_r3",
+              "render_method": "alpha_test"
+            },
+            "rullo": {
+              "texture": "coop_portone_rullo",
+              "render_method": "alpha_test"
+            }
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('coop:asse') == 1",
+        "components": {
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              90,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('coop:porta') && !q.block_state('coop:aperto')",
+        "components": {
+          "minecraft:collision_box": false,
+          "minecraft:selection_box": {
+            "origin": [
+              -8,
+              0,
+              -8
+            ],
+            "size": [
+              2,
+              16,
+              16
+            ]
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('coop:aperto')",
+        "components": {
+          "minecraft:collision_box": false,
+          "minecraft:selection_box": false
+        }
+      },
+      {
+        "condition": "q.block_state('coop:aperto') && q.block_state('coop:riga') == 3",
+        "components": {
+          "minecraft:selection_box": {
+            "origin": [
+              -8,
+              10,
+              -4
+            ],
+            "size": [
+              16,
+              6,
+              8
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

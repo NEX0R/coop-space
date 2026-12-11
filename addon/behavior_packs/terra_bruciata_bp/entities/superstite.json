@@ -1,0 +1,114 @@
+{
+  "format_version": "1.21.0",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "coop:superstite",
+      "is_spawnable": true,
+      "is_summonable": true
+    },
+    "component_groups": {
+      "coop:segue": {
+        "minecraft:behavior.follow_owner": {
+          "priority": 2,
+          "speed_multiplier": 1.2,
+          "start_distance": 6,
+          "stop_distance": 3,
+          "can_teleport": true,
+          "max_distance": 40
+        }
+      },
+      "coop:aspetta": {
+        "minecraft:behavior.look_at_player": {
+          "priority": 7,
+          "look_distance": 12
+        }
+      }
+    },
+    "components": {
+      "minecraft:type_family": {
+        "family": [
+          "coop_superstite",
+          "mob",
+          "human"
+        ]
+      },
+      "minecraft:health": {
+        "value": 20,
+        "max": 20
+      },
+      "minecraft:damage_sensor": {
+        "triggers": [
+          {
+            "cause": "all",
+            "deals_damage": "no"
+          }
+        ]
+      },
+      "minecraft:tameable": {
+        "probability": 0,
+        "tame_items": []
+      },
+      "minecraft:movement": {
+        "value": 0.3
+      },
+      "minecraft:movement.basic": {},
+      "minecraft:jump.static": {},
+      "minecraft:can_climb": {},
+      "minecraft:navigation.walk": {
+        "can_pass_doors": true,
+        "can_open_doors": true,
+        "avoid_water": true,
+        "avoid_portals": true
+      },
+      "minecraft:collision_box": {
+        "width": 0.6,
+        "height": 1.9
+      },
+      "minecraft:physics": {},
+      "minecraft:pushable": {
+        "is_pushable": true,
+        "is_pushable_by_piston": true
+      },
+      "minecraft:breathable": {
+        "suffocate_time": 0,
+        "breathes_water": true
+      },
+      "minecraft:nameable": {},
+      "minecraft:persistent": {},
+      "minecraft:fire_immune": {},
+      "minecraft:behavior.look_at_player": {
+        "priority": 8,
+        "look_distance": 8
+      },
+      "minecraft:behavior.random_look_around": {
+        "priority": 9
+      }
+    },
+    "events": {
+      "coop:segui": {
+        "add": {
+          "component_groups": [
+            "coop:segue"
+          ]
+        },
+        "remove": {
+          "component_groups": [
+            "coop:aspetta"
+          ]
+        }
+      },
+      "coop:aspetta": {
+        "add": {
+          "component_groups": [
+            "coop:aspetta"
+          ]
+        },
+        "remove": {
+          "component_groups": [
+            "coop:segue"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -5,7 +5,8 @@
 // 3) Lancia il validatore ufficiale Mojang (Minecraft Creator Tools) tramite lo script
 //    della skill "debug-addon", che filtra i falsi positivi e controlla le dipendenze tra pack.
 import { spawnSync } from "node:child_process";
-import { readdirSync, statSync, existsSync, readFileSync } from "node:fs";
+import { readdirSync, statSync, existsSync, readFileSync, openSync, closeSync, rmSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -159,10 +160,30 @@ if (!existsSync(summary)) {
 }
 // Prima il resoconto leggibile, poi i conteggi in JSON per decidere.
 spawnSync(process.execPath, [summary, addonDir], { stdio: "inherit" });
-const j = spawnSync(process.execPath, [summary, addonDir, "--json"], { encoding: "utf8" });
+// Il JSON va in un file e non in un tubo: su Linux (build di GitHub) il validatore chiude
+// il programma appena l'ha scritto, e da un tubo arrivano solo i primi 64 KB.
+const cartellaJson = mkdtempSync(join(tmpdir(), "verify-"));
+const fileJson = join(cartellaJson, "risultato.json");
+const fdJson = openSync(fileJson, "w");
+const j = spawnSync(process.execPath, [summary, addonDir, "--json"], { stdio: ["ignore", fdJson, "inherit"] });
+closeSync(fdJson);
 let counts;
+// Falsi allarmi noti del validatore Mojang, ognuno con il motivo. Vengono tolti dal conto degli avvisi e mostrati a parte.
+// - impact_damage.damage come numero nei proiettili: è la forma degli esempi Mojang (custom_snowball.json) e quella che il
+//   gioco usa, ma lo schema del validatore vuole un oggetto. Deciso da Nexor l'11/12 (Terra Bruciata, regola 94, "A").
+const FALSI_ALLARMI = [
+  { codice: "JSONF", testo: "projectile.on_hit.impact_damage.damage, data does not match expected type", motivo: "danno dei proiettili come numero, come negli esempi Mojang" },
+];
 try {
-  counts = JSON.parse(j.stdout).counts;
+  const risultato = JSON.parse(readFileSync(fileJson, "utf8"));
+  counts = risultato.counts;
+  for (const a of risultato.warnings ?? []) {
+    const noto = FALSI_ALLARMI.find((f) => a.generatorId === f.codice && a.message?.includes(f.testo));
+    if (!noto) continue;
+    counts.warnings -= a.count ?? 1;
+    console.log(`  Falso allarme noto (${noto.motivo}): ${a.path}`);
+  }
+  rmSync(cartellaJson, { recursive: true, force: true });
 } catch {
   console.error("  Il validatore non ha prodotto un risultato leggibile (codice " + j.status + ").");
   process.exit(2);

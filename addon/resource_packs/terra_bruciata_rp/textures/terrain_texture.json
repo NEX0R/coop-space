@@ -1,0 +1,116 @@
+{
+  "resource_pack_name": "terra_bruciata_rp",
+  "texture_name": "atlas.terrain",
+  "padding": 8,
+  "num_mip_levels": 4,
+  "texture_data": {
+    "coop_portone_rullo": {
+      "textures": "textures/blocks/portone/rullo"
+    },
+    "coop_portone_c0_r0": {
+      "textures": "textures/blocks/portone/c0_r0"
+    },
+    "coop_portone_c0_r1": {
+      "textures": "textures/blocks/portone/c0_r1"
+    },
+    "coop_portone_c0_r2": {
+      "textures": "textures/blocks/portone/c0_r2"
+    },
+    "coop_portone_c0_r3": {
+      "textures": "textures/blocks/portone/c0_r3"
+    },
+    "coop_portone_c1_r0": {
+      "textures": "textures/blocks/portone/c1_r0"
+    },
+    "coop_portone_c1_r1": {
+      "textures": "textures/blocks/portone/c1_r1"
+    },
+    "coop_portone_c1_r2": {
+      "textures": "textures/blocks/portone/c1_r2"
+    },
+    "coop_portone_c1_r3": {
+      "textures": "textures/blocks/portone/c1_r3"
+    },
+    "coop_portone_c2_r0": {
+      "textures": "textures/blocks/portone/c2_r0"
+    },
+    "coop_portone_c2_r1": {
+      "textures": "textures/blocks/portone/c2_r1"
+    },
+    "coop_portone_c2_r2": {
+      "textures": "textures/blocks/portone/c2_r2"
+    },
+    "coop_portone_c2_r3": {
+      "textures": "textures/blocks/portone/c2_r3"
+    },
+    "coop_portone_c3_r0": {
+      "textures": "textures/blocks/portone/c3_r0"
+    },
+    "coop_portone_c3_r1": {
+      "textures": "textures/blocks/portone/c3_r1"
+    },
+    "coop_portone_c3_r2": {
+      "textures": "textures/blocks/portone/c3_r2"
+    },
+    "coop_portone_c3_r3": {
+      "textures": "textures/blocks/portone/c3_r3"
+    },
+    "coop_portone_c4_r0": {
+      "textures": "textures/blocks/portone/c4_r0"
+    },
+    "coop_portone_c4_r1": {
+      "textures": "textures/blocks/portone/c4_r1"
+    },
+    "coop_portone_c4_r2": {
+      "textures": "textures/blocks/portone/c4_r2"
+    },
+    "coop_portone_c4_r3": {
+      "textures": "textures/blocks/portone/c4_r3"
+    },
+    "coop_pannello": {
+      "textures": "textures/blocks/pannello"
+    },
+    "coop_rastrelliera": {
+      "textures": "textures/blocks/rastrelliera"
+    },
+    "coop_serbatoio_lato": {
+      "textures": "textures/blocks/serbatoio_lato"
+    },
+    "coop_serbatoio_sopra": {
+      "textures": "textures/blocks/serbatoio_sopra"
+    },
+    "coop_estrattore_rotto": {
+      "textures": "textures/blocks/estrattore_rotto"
+    },
+    "coop_estrattore_rotto_sopra": {
+      "textures": "textures/blocks/estrattore_rotto_sopra"
+    },
+    "coop_estrattore": {
+      "textures": "textures/blocks/estrattore"
+    },
+    "coop_estrattore_sopra": {
+      "textures": "textures/blocks/estrattore_sopra"
+    },
+    "coop_barile_lato": {
+      "textures": "textures/blocks/barile_lato"
+    },
+    "coop_barile_sopra": {
+      "textures": "textures/blocks/barile_sopra"
+    },
+    "coop_recinzione_ferro": {
+      "textures": "textures/blocks/recinzione_ferro"
+    },
+    "coop_filo_spinato": {
+      "textures": "textures/blocks/filo_spinato"
+    },
+    "coop_armadietto_alto": {
+      "textures": "textures/blocks/armadietto_alto"
+    },
+    "coop_armadietto_basso": {
+      "textures": "textures/blocks/armadietto_basso"
+    },
+    "coop_armadietto_lato": {
+      "textures": "textures/blocks/armadietto_lato"
+    }
+  }
+}
