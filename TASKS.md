@@ -38,6 +38,7 @@ Si fanno in ordine. Le istruzioni passo per passo sono in `README.md`, sezione "
 - [ ] (Facoltativo) Provare Blockbench per modelli 3D e texture, quando faremo il primo mob. **Chi:** ?
 
 ## In corso
+- [ ] Deathmatch 1v1: hub, squadre, classi, timer, respawn e classifiche persistenti. **Chi:** Nexor
 
 
 ## Fatto
