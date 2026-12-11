@@ -126,7 +126,7 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
   });
 });
 
-// Regola 63 (corretta il 12/12): il primo candidato dove tutta l'area del bunker è pianura piana e asciutta
+// Regola 63 (corretta il 11/12): il primo candidato dove tutta l'area del bunker è pianura piana e asciutta
 // (bunker_dati.js, campioniBunker e votoPianura). Ogni candidato si carica con una zona tenuta caricata grande come
 // il bunker (al massimo 10 s l'uno, `tempo` in tutto). Dà dove starebbe un giocatore, con l'erba all'altezza di mezzo,
 // o null se nessun posto va bene (sceltaPianura).
@@ -163,7 +163,7 @@ function valutaPunto(dim, p) {
   return b ? { bioma: dim.getBiome(b.location)?.id, h: b.location.y, bagnato: b.isLiquid } : { h: undefined };
 }
 
-// Controllo nel mondo vero (12/12, solo con i trucchi): /scriptevent coop:tb_pianura_controllo scrive in chat quanti
+// Controllo nel mondo vero (11/12, solo con i trucchi): /scriptevent coop:tb_pianura_controllo scrive in chat quanti
 // dei 25 punti sopra e intorno al bunker (fino a 12 blocchi fuori dal bordo) sono pianura, e il dislivello fuori.
 system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
   if (id !== "coop:tb_pianura_controllo" || sourceEntity?.typeId !== "minecraft:player") return;
@@ -320,7 +320,7 @@ prova("pianura_regole", () => {
   const d = c.map((p) => Math.max(Math.abs(p.x - 100), Math.abs(p.z + 21)));
   uguale(d.every((v, i) => i === 0 || v >= d[i - 1]), true, "dal più vicino al più lontano");
   uguale([eUnaPianura("minecraft:plains"), eUnaPianura("sunflower_plains"), eUnaPianura("minecraft:desert"), eUnaPianura(undefined)], [true, true, false, false], "biomi buoni");
-  // 12/12: tutta l'area del bunker, non un punto solo.
+  // 11/12: tutta l'area del bunker, non un punto solo.
   const p = campioniBunker({ x: 100.5, y: 70, z: 50.5 }), o = origineBunker({ x: 100.5, y: 70, z: 50.5 });
   uguale(p.length, 9, "9 punti sull'area");
   uguale([Math.min(...p.map((q) => q.x)) - o.x, Math.max(...p.map((q) => q.x)) - o.x, Math.min(...p.map((q) => q.z)) - o.z, Math.max(...p.map((q) => q.z)) - o.z], [-10, 72, 0, 71], "dall'estrattore al piazzale");

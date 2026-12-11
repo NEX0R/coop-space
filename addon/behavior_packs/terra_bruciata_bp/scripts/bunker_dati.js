@@ -121,7 +121,7 @@ export function candidatiPianura(x, z, anelli = 5) {
   return punti;
 }
 
-// Regola 63, corretta il 12/12: nel mondo vero il bioma si guardava in un punto solo (dove si rinasce) e il bunker,
+// Regola 63, corretta il 11/12: nel mondo vero il bioma si guardava in un punto solo (dove si rinasce) e il bunker,
 // largo 83 e lungo 72, finiva per metà in collina. Ora per ogni candidato si guardano 9 punti sopra tutta l'area
 // (angoli, metà dei lati, centro): il posto è buono se sono tutti pianura, asciutti e con al massimo SALTO_BUNKER
 // blocchi di dislivello. L'erba del bunker va all'altezza di mezzo dei 9 punti.
