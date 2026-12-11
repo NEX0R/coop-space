@@ -109,8 +109,9 @@ function inAvanti(n) {
  * @param {{x:number,y:number,z:number}} [p.puntoX] per "Da X a Y": la casella segnata col primo tocco
  * @param {number} [p.lato]                         misura massima di un lato (con Unlock: "infinito")
  * @param {number} [p.volumeMassimo]                "Da X a Y": caselle massime tra i due punti
+ * @param {number} [p.minimo]                       misura più piccola: 1, con Unlock 0
  */
-export function calcolaPosizioni({ blocco, faccia, vista, giocatore, scelta, massimo, uguale, libera, puntoX, lato = LATO_MASSIMO, volumeMassimo = 20000 }) {
+export function calcolaPosizioni({ blocco, faccia, vista, giocatore, scelta, massimo, uguale, libera, puntoX, lato = LATO_MASSIMO, volumeMassimo = 20000, minimo = 1 }) {
   const n = NORMALI[faccia];
   const partenza = somma(blocco, n);
   const verticale = n.y !== 0;
@@ -123,7 +124,7 @@ export function calcolaPosizioni({ blocco, faccia, vista, giocatore, scelta, mas
   // Asse orizzontale della larghezza e asse della profondità.
   const assL = verticale ? destra : lungo;
   const assP = verticale ? avanti : n;
-  const lim = (v) => misura(v, lato, 0); // null = infinito; 0 = niente (con Unlock si può scrivere)
+  const lim = (v) => misura(v, lato, minimo); // null = infinito; 0 = niente (con Unlock si può scrivere)
   const L = lim(scelta.larghezza);
   const A = lim(scelta.altezza);
   const P = lim(scelta.profondita);
@@ -345,7 +346,16 @@ function consumaDurata(player) {
  */
 export function piazza(dimensione, posizioni, permutazione, player) {
   const fatte = [];
+  for (const _ of piazzaAPassi(dimensione, posizioni, permutazione, player, fatte));
+  return fatte;
+}
+
+// Come piazza, ma si ferma ogni 256 caselle ("yield"): con system.runJob le costruzioni grandi di Unlock
+// si fanno in più tick senza bloccare il gioco.
+function* piazzaAPassi(dimensione, posizioni, permutazione, player, fatte) {
+  let passi = 0;
   for (const pos of posizioni) {
+    if (++passi % 256 === 0) yield;
     let casella;
     try {
       casella = dimensione.getBlock(pos);
@@ -357,8 +367,10 @@ export function piazza(dimensione, posizioni, permutazione, player) {
     casella.setPermutation(permutazione);
     fatte.push(pos);
   }
-  return fatte;
 }
+
+// Oltre queste caselle (solo con Unlock) non si controlla prima quali sono libere: lo fa piazzaAPassi mentre costruisce.
+const CASELLE_PESANTI = 4096;
 
 function occupataDalGiocatore(player, pos) {
   const p = player.location;
@@ -370,8 +382,8 @@ function occupataDalGiocatore(player, pos) {
 
 // Prepara una costruzione: quali caselle riempire e con quale blocco. Serve sia per
 // costruire sia per l'anteprima. Se non si può costruire, "errore" spiega perché.
-// "veloce" (per l'anteprima): con tante caselle non si controlla una per una se sono libere.
-function progetto(player, bacchetta, blocco, faccia, veloce = false) {
+// Con tante caselle (solo con Unlock, solo in creativa) non si controlla una per una se sono libere.
+function progetto(player, bacchetta, blocco, faccia) {
   const lim = limiti(player, MASSIMI[bacchetta.typeId] ?? 4, LATO_MASSIMO);
   const massimo = lim.massimo;
   const permutazione = leggiBloccoScelto(player) ?? blocco.permutation;
@@ -389,6 +401,7 @@ function progetto(player, bacchetta, blocco, faccia, veloce = false) {
     puntoX: scelta.modo === "da_x_a_y" ? leggiPuntoX(player) : undefined,
     lato: lim.lato,
     volumeMassimo: lim.sbloccato ? INFINITO_BLOCCHI : 20000,
+    minimo: lim.sbloccato ? 0 : 1,
     uguale: (pos) => {
       try {
         return dimensione.getBlock(pos)?.typeId === tipoToccato;
@@ -406,16 +419,20 @@ function progetto(player, bacchetta, blocco, faccia, veloce = false) {
   });
 
   // Quante caselle sono davvero vuote.
-  let libere = posizioni.filter((pos) => {
-    try {
-      const c = dimensione.getBlock(pos);
-      return c && VUOTI.has(c.typeId) && !occupataDalGiocatore(player, pos);
-    } catch {
-      return false;
-    }
-  });
-  const risultato = { dimensione, permutazione, massimo, richieste, libere, creativa: inCreativa(player), scelta };
+  const pesante = posizioni.length > CASELLE_PESANTI;
+  let libere = pesante
+    ? posizioni
+    : posizioni.filter((pos) => {
+        try {
+          const c = dimensione.getBlock(pos);
+          return c && VUOTI.has(c.typeId) && !occupataDalGiocatore(player, pos);
+        } catch {
+          return false;
+        }
+      });
+  const risultato = { dimensione, permutazione, massimo, richieste, libere, pesante, troppoGrande, sbloccato: lim.sbloccato, creativa: inCreativa(player), scelta };
   if (troppoGrande) return { ...risultato, errore: "§cDa X a Y: i due punti sono troppo lontani." };
+  if (massimo === 0) return { ...risultato, errore: "§eUnlock: 0 blocchi per colpo, la bacchetta non costruisce." };
   if (libere.length === 0) return { ...risultato, errore: "§eNiente da costruire qui: le caselle sono già piene." };
 
   // In sopravvivenza servono i blocchi nell'inventario.
@@ -439,7 +456,7 @@ function progetto(player, bacchetta, blocco, faccia, veloce = false) {
 
 function costruisci(player, bacchetta, blocco, faccia) {
   const modo = leggiScelta(player).modo;
-  if (modo === "copia") return segnaCopia(player, blocco);
+  if (modo === "copia") return segnaCopia(player);
   if (modo === "incolla") return incollaCopia(player, blocco, faccia);
   // "Da X a Y": il primo tocco segna X, il secondo costruisce.
   if (leggiScelta(player).modo === "da_x_a_y" && !leggiPuntoX(player)) {
@@ -448,29 +465,54 @@ function costruisci(player, bacchetta, blocco, faccia) {
     player.playSound("random.orb");
     return;
   }
+  if (lavoriInCorso.has(player.id)) return;
   const p = progetto(player, bacchetta, blocco, faccia);
   if (p.errore) {
     avviso(player, p.errore);
-    if (p.scelta.modo === "da_x_a_y" && p.richieste > 20000) puntiX.delete(player.id);
+    if (p.scelta.modo === "da_x_a_y" && p.troppoGrande) puntiX.delete(player.id);
     return;
   }
   puntiX.delete(player.id);
   anteprime.delete(player.id);
-  const fatte = piazza(p.dimensione, p.libere, p.permutazione, player);
-  if (fatte.length === 0) return;
-  if (!p.creativa) {
-    togliDallInventario(p.contenitore, p.oggetto, fatte.length);
-    consumaDurata(player);
+  const fatte = [];
+  const fine = () => {
+    if (fatte.length === 0) {
+      if (player.isValid) avviso(player, "§eNiente da costruire qui: le caselle sono già piene.");
+      return;
+    }
+    if (!p.creativa) {
+      togliDallInventario(p.contenitore, p.oggetto, fatte.length);
+      consumaDurata(player);
+    }
+    ultimaCostruzione.set(player.id, {
+      dimensione: p.dimensione.id,
+      voci: fatte.map((pos) => ({ pos, tipo: p.permutazione.type.id, oggetto: p.oggetto })),
+    });
+    p.dimensione.playSound("dig.stone", fatte[0]);
+    if (!player.isValid) return;
+    let testo = `§aCostruiti ${fatte.length} blocchi`;
+    if (p.richieste > p.massimo)
+      testo += p.sbloccato ? ` §e(Unlock: al massimo ${p.massimo} per colpo)` : ` §e(questa bacchetta ne fa al massimo ${p.massimo})`;
+    avviso(player, testo);
+  };
+  // Poche caselle: subito. Tante (solo con Unlock): a passi, in più tick, senza bloccare il gioco.
+  if (p.libere.length <= 2048) {
+    for (const _ of piazzaAPassi(p.dimensione, p.libere, p.permutazione, player, fatte));
+    fine();
+    return;
   }
-  ultimaCostruzione.set(player.id, {
-    dimensione: p.dimensione.id,
-    voci: fatte.map((pos) => ({ pos, tipo: p.permutazione.type.id, oggetto: p.oggetto })),
-  });
-  p.dimensione.playSound("dig.stone", fatte[0]);
-
-  let testo = `§aCostruiti ${fatte.length} blocchi`;
-  if (p.richieste > p.massimo) testo += ` §e(questa bacchetta ne fa al massimo ${p.massimo})`;
-  avviso(player, testo);
+  lavoriInCorso.add(player.id);
+  avviso(player, `§bCostruisco ${p.libere.length} caselle...`);
+  system.runJob(
+    (function* () {
+      try {
+        yield* piazzaAPassi(p.dimensione, p.libere, p.permutazione, player, fatte);
+      } finally {
+        lavoriInCorso.delete(player.id);
+      }
+      fine();
+    })()
+  );
 }
 
 // Anteprima, come i blocchi trasparenti di Building Gadgets: mentre guardi un blocco
@@ -484,23 +526,32 @@ const GIRO_MIRINO = 1; // tick
 const GIRO_SCINTILLE = 2; // tick
 const anteprime = new Map(); // id giocatore -> { chiave, punti, tick }
 const PUNTI_PIENI = 48; // oltre, si segnano solo gli spigoli della forma
+const PUNTI_SPIGOLI = 256; // oltre (forme enormi con Unlock), solo gli 8 angoli
+const RICALCOLO_PESANTE = 10; // tick: le anteprime enormi si ricalcolano al massimo due volte al secondo
 
 // Solo gli spigoli della scatola che contiene la forma: molte meno scintille, forma riconoscibile.
+// Con forme enormi (Unlock) anche gli spigoli sarebbero migliaia: allora solo gli 8 angoli.
 export function spigoli(posizioni) {
   if (posizioni.length <= PUNTI_PIENI) return posizioni;
   const assi = ["x", "y", "z"];
-  const min = {};
-  const max = {};
-  for (const a of assi) {
-    min[a] = Math.min(...posizioni.map((p) => p[a]));
-    max[a] = Math.max(...posizioni.map((p) => p[a]));
-  }
-  return posizioni.filter((p) => assi.filter((a) => p[a] === min[a] || p[a] === max[a]).length >= 2);
+  const min = { x: Infinity, y: Infinity, z: Infinity };
+  const max = { x: -Infinity, y: -Infinity, z: -Infinity };
+  for (const p of posizioni)
+    for (const a of assi) {
+      if (p[a] < min[a]) min[a] = p[a];
+      if (p[a] > max[a]) max[a] = p[a];
+    }
+  const lista = posizioni.filter((p) => assi.filter((a) => p[a] === min[a] || p[a] === max[a]).length >= 2);
+  return lista.length > PUNTI_SPIGOLI ? angoli(min, max) : lista;
 }
 function anteprima(player) {
   const bacchetta = player.getComponent("minecraft:equippable")?.getEquipment(EquipmentSlot.Mainhand);
   if (!eUnaBacchetta(bacchetta) || player.isSneaking) {
     anteprime.delete(player.id);
+    return;
+  }
+  if (leggiScelta(player).modo === "copia") {
+    anteprimaCopia(player);
     return;
   }
   const mira = player.getBlockFromViewDirection({ maxDistance: DISTANZA_ANTEPRIMA });
@@ -517,21 +568,25 @@ function anteprima(player) {
     avanti.x, avanti.z, Math.floor(piedi.x), Math.floor(piedi.y), Math.floor(piedi.z),
     player.getDynamicProperty(PROP_SCELTA), player.getDynamicProperty(PROP_BLOCCO),
     JSON.stringify(leggiPuntoX(player) ?? null), JSON.stringify(puntiCopia.get(player.id) ?? null),
-    incollaInCorso.has(player.id),
+    lavoriInCorso.has(player.id), player.getDynamicProperty("coop:unlock"), player.getGameMode(),
   ].join("|");
   const adesso = system.currentTick;
   let stato = anteprime.get(player.id);
-  if (!stato || stato.chiave !== chiave) {
+  // Una forma enorme (Unlock) non si ricalcola a ogni tick mentre ci si guarda intorno.
+  const daRifare = !stato || (stato.chiave !== chiave && !(stato.pesante && adesso - stato.calcolato < RICALCOLO_PESANTE));
+  if (daRifare) {
     const modo = leggiScelta(player).modo;
     const x = leggiPuntoX(player);
     let punti;
-    if (modo === "copia" || modo === "incolla") punti = puntiCopiaIncolla(player, mira, modo);
+    let pesante = false;
+    if (modo === "incolla") punti = puntiCopiaIncolla(player, mira, modo);
     else {
       const p = progetto(player, bacchetta, mira.block, mira.face);
+      pesante = p.richieste > CASELLE_PESANTI;
       punti = p.errore ? [] : spigoli(p.libere);
       if (x && p.scelta.modo === "da_x_a_y") punti = [x, ...punti];
     }
-    stato = { chiave, punti, tick: -100 };
+    stato = { chiave, punti, pesante, calcolato: adesso, tick: -100 };
     anteprime.set(player.id, stato);
   }
   if (adesso - stato.tick < GIRO_SCINTILLE) return;
@@ -554,18 +609,26 @@ function annulla(player) {
   const dimensione = world.getDimension(ultima.dimensione);
   let tolti = 0;
   const daRendere = new Map(); // oggetto -> quanti (solo in sopravvivenza)
-  for (const { pos, tipo, oggetto } of ultima.voci) {
-    try {
-      const casella = dimensione.getBlock(pos);
-      if (casella?.typeId === tipo) {
-        casella.setType("minecraft:air");
-        tolti++;
-        if (oggetto) daRendere.set(oggetto, (daRendere.get(oggetto) ?? 0) + 1);
-      }
-    } catch {}
+  function* lavoro() {
+    let passi = 0;
+    for (const { pos, tipo, oggetto } of ultima.voci) {
+      if (++passi % 256 === 0) yield;
+      try {
+        const casella = dimensione.getBlock(pos);
+        if (casella?.typeId === tipo) {
+          casella.setType("minecraft:air");
+          tolti++;
+          if (oggetto) daRendere.set(oggetto, (daRendere.get(oggetto) ?? 0) + 1);
+        }
+      } catch {}
+    }
+    if (!player.isValid) return;
+    for (const [oggetto, quanti] of daRendere) restituisci(player, oggetto, quanti);
+    avviso(player, `§aAnnullata l'ultima costruzione (${tolti} blocchi).`);
   }
-  for (const [oggetto, quanti] of daRendere) restituisci(player, oggetto, quanti);
-  avviso(player, `§aAnnullata l'ultima costruzione (${tolti} blocchi).`);
+  // Le costruzioni enormi (Unlock) si tolgono a passi, in più tick.
+  if (ultima.voci.length > 2048) system.runJob(lavoro());
+  else for (const _ of lavoro());
 }
 
 // ---------- Copia e incolla (come il Copy-Paste Gadget di Building Gadgets) ----------
@@ -577,8 +640,55 @@ function annulla(player) {
 // e 1 punto di durata. "Annulla l'ultima costruzione" vale anche per l'incolla.
 const LATO_COPIA = 48; // per lato: un palazzo intero, ma l'incolla resta di pochi secondi
 const puntiCopia = new Map(); // id giocatore -> { dimensione, pos } del primo angolo
-const incollaInCorso = new Set(); // id giocatori che stanno incollando
+const lavoriInCorso = new Set(); // id giocatori che stanno costruendo, incollando o annullando a passi
 export const nomeCopia = (player) => `coop:copia_${String(player.id).replace(/[^a-zA-Z0-9]/g, "_")}`;
+// Con Unlock la copia arriva a 256 blocchi per lato, ma una struttura del gioco ha un massimo (come il blocco
+// struttura: 64 in larghezza e profondità). Per questo la copia si salva a pezzi di 64×64 (in altezza intera):
+// la proprietà del giocatore ricorda la misura totale e dove sta ogni pezzo.
+const PROP_COPIA = "coop:copia_pezzi";
+const LATO_PEZZO = 64;
+
+/** Divide la scatola min..max in pezzi di "lato" blocchi in x e z: [{ min, max, scostamento }]. */
+export function pezziCopia(min, max, lato = LATO_PEZZO) {
+  const pezzi = [];
+  for (let x = min.x; x <= max.x; x += lato)
+    for (let z = min.z; z <= max.z; z += lato)
+      pezzi.push({
+        min: { x, y: min.y, z },
+        max: { x: Math.min(max.x, x + lato - 1), y: max.y, z: Math.min(max.z, z + lato - 1) },
+        scostamento: { x: x - min.x, y: 0, z: z - min.z },
+      });
+  return pezzi;
+}
+
+/** La copia del giocatore: { misura, pezzi: [{ struttura, scostamento }] }, o undefined se non ne ha. */
+function leggiCopia(player) {
+  try {
+    const testo = player.getDynamicProperty(PROP_COPIA);
+    if (typeof testo === "string") {
+      const { misura: m, pezzi } = JSON.parse(testo);
+      const lista = pezzi.map((p) => ({ struttura: world.structureManager.get(p.nome), scostamento: p.scostamento }));
+      if (lista.every((p) => p.struttura)) return { misura: m, pezzi: lista };
+      return undefined;
+    }
+  } catch {}
+  // Copie fatte prima dei pezzi: una sola struttura con il nome del giocatore.
+  const struttura = world.structureManager.get(nomeCopia(player));
+  return struttura ? { misura: struttura.size, pezzi: [{ struttura, scostamento: { x: 0, y: 0, z: 0 } }] } : undefined;
+}
+
+function cancellaCopia(player) {
+  const nomi = [nomeCopia(player)];
+  try {
+    const testo = player.getDynamicProperty(PROP_COPIA);
+    if (typeof testo === "string") nomi.push(...JSON.parse(testo).pezzi.map((p) => p.nome));
+  } catch {}
+  for (const nome of nomi)
+    try {
+      world.structureManager.delete(nome);
+    } catch {}
+  player.setDynamicProperty(PROP_COPIA, undefined);
+}
 
 export function scatola(a, b) {
   const min = { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), z: Math.min(a.z, b.z) };
@@ -606,20 +716,84 @@ export function angoloIncolla(partenza, faccia, misura) {
   return angolo;
 }
 
+// ---------- Direzione dell'incolla (richiesta di Nexor dell'11/12) ----------
+// La copia si può incollare girata di un quarto di giro alla volta, in senso orario visto da sopra.
+// Si girano le posizioni e anche i blocchi che guardano da una parte (scale, porte, torce, tronchi, letti...).
+export const DIREZIONI = ["Come l'originale", "Girata a destra (90°)", "Girata al contrario (180°)", "Girata a sinistra (270°)"];
+
+/** Il punto p (dentro una scatola di misura m) dopo "giri" quarti di giro in senso orario, visto da sopra. */
+export function ruotaPunto(p, m, giri) {
+  switch (((giri % 4) + 4) % 4) {
+    case 1:
+      return { x: m.z - 1 - p.z, y: p.y, z: p.x };
+    case 2:
+      return { x: m.x - 1 - p.x, y: p.y, z: m.z - 1 - p.z };
+    case 3:
+      return { x: p.z, y: p.y, z: m.x - 1 - p.x };
+    default:
+      return p;
+  }
+}
+
+/** La misura della copia girata: con un quarto o tre quarti di giro larghezza e profondità si scambiano. */
+export const misuraRuotata = (m, giri) => (giri % 2 ? { x: m.z, y: m.y, z: m.x } : m);
+
+const ORARIO = ["north", "east", "south", "west"]; // in senso orario, visto da sopra
+const giraNome = (nome, giri) => {
+  const i = ORARIO.indexOf(nome);
+  return i < 0 ? nome : ORARIO[(i + giri) % 4];
+};
+// Stati con un numero al posto del nome: in che ordine stanno le direzioni.
+const NUMERI = {
+  facing_direction: ["down", "up", "north", "south", "west", "east"], // dispenser, pistoni, scale a pioli, barili
+  weirdo_direction: ["east", "west", "south", "north"], // scale
+  direction: ["south", "west", "north", "east"], // letti, campane
+  direction_botola: ["east", "west", "south", "north"], // botole: "direction" con un altro ordine
+};
+const ASSE = { x: "z", z: "x" };
+
+/** Il blocco girato di "giri" quarti di giro in senso orario. Gli stati che non conosce restano come sono. */
+export function ruotaPermutazione(permutazione, giri) {
+  giri = ((giri % 4) + 4) % 4;
+  if (!giri || !permutazione) return permutazione;
+  let nuova = permutazione;
+  const metti = (nome, valore) => {
+    try {
+      nuova = nuova.withState(nome, valore);
+    } catch {}
+  };
+  const botola = permutazione.type.id.includes("trapdoor");
+  for (const [nome, v] of Object.entries(permutazione.getAllStates())) {
+    if (typeof v === "string" && ["minecraft:cardinal_direction", "minecraft:facing_direction", "minecraft:block_face", "torch_facing_direction"].includes(nome))
+      metti(nome, giraNome(v, giri));
+    else if (typeof v === "number" && (nome === "facing_direction" || nome === "weirdo_direction" || nome === "direction")) {
+      const ordine = NUMERI[nome === "direction" && botola ? "direction_botola" : nome];
+      const girato = ordine.indexOf(giraNome(ordine[v], giri));
+      if (girato >= 0) metti(nome, girato);
+    } else if ((nome === "pillar_axis" || nome === "portal_axis") && giri % 2 && ASSE[v]) metti(nome, ASSE[v]);
+    else if (nome === "ground_sign_direction" || nome === "minecraft:sixteen_way_rotation") metti(nome, (v + 4 * giri) % 16);
+  }
+  return nuova;
+}
+
 // Mette i blocchi della copia dal basso in alto, solo nelle caselle vuote. "prendi(permutazione, pos)" dice se
 // si può mettere quel blocco (in sopravvivenza: se c'è nell'inventario). Si usa con system.runJob: a ogni
 // "yield" il gioco può fermarsi e riprendere al tick dopo, così non si blocca.
-export function* incolla(dimensione, struttura, angolo, fatte, prendi = () => true) {
+// Con una copia a pezzi: "scostamento" dice dove sta il pezzo nella copia intera, "totale" la misura della copia
+// intera, "giri" quanti quarti di giro (angolo è quello della copia già girata, vedi misuraRuotata).
+export function* incolla(dimensione, struttura, angolo, fatte, prendi = () => true, { scostamento = { x: 0, y: 0, z: 0 }, giri = 0, totale = struttura.size } = {}) {
   const m = struttura.size;
   let passi = 0;
   for (let y = 0; y < m.y; y++)
     for (let x = 0; x < m.x; x++)
       for (let z = 0; z < m.z; z++) {
         if (++passi % 256 === 0) yield;
-        const permutazione = struttura.getBlockPermutation({ x, y, z });
-        const tipo = permutazione?.type.id;
+        const originale = struttura.getBlockPermutation({ x, y, z });
+        const tipo = originale?.type.id;
         if (!tipo || VUOTI.has(tipo) || tipo === "minecraft:structure_void") continue;
-        const pos = { x: angolo.x + x, y: angolo.y + y, z: angolo.z + z };
+        const permutazione = ruotaPermutazione(originale, giri);
+        const qui = ruotaPunto({ x: scostamento.x + x, y: scostamento.y + y, z: scostamento.z + z }, totale, giri);
+        const pos = somma(angolo, qui);
         let casella;
         try {
           casella = dimensione.getBlock(pos);
@@ -634,43 +808,58 @@ export function* incolla(dimensione, struttura, angolo, fatte, prendi = () => tr
       }
 }
 
-function segnaCopia(player, blocco) {
+// Gli angoli della copia si segnano dove si trova il personaggio, anche in aria (richiesta di Nexor dell'11/12):
+// la casella dei piedi. Una nuvoletta la mostra prima, così si vede dove andrà l'angolo.
+export function puntoGiocatore(posizione) {
+  return { x: Math.floor(posizione.x), y: Math.floor(posizione.y), z: Math.floor(posizione.z) };
+}
+
+function segnaCopia(player) {
   const punto = puntiCopia.get(player.id);
-  const pos = { ...blocco.location };
+  const pos = puntoGiocatore(player.location);
   if (!punto || punto.dimensione !== player.dimension.id) {
     puntiCopia.set(player.id, { dimensione: player.dimension.id, pos });
-    avviso(player, "§bPrimo angolo segnato. Ora tocca l'angolo opposto della costruzione.");
+    avviso(player, "§bPrimo angolo segnato dove sei. Ora vai nell'angolo opposto (anche in aria) e usa di nuovo la bacchetta.");
     player.playSound("random.orb");
     return;
   }
   puntiCopia.delete(player.id);
   const { min, max, misura } = scatola(punto.pos, pos);
-  if (misura.x > LATO_COPIA || misura.y > LATO_COPIA || misura.z > LATO_COPIA) {
-    avviso(player, `§cTroppo grande: si copia al massimo ${LATO_COPIA} blocchi per lato (ora ${misura.x}×${misura.y}×${misura.z}).`);
+  const lato = limiti(player, 0, LATO_COPIA).lato; // con Unlock: INFINITO_LATO
+  if (misura.x > lato || misura.y > lato || misura.z > lato) {
+    avviso(player, `§cTroppo grande: si copia al massimo ${lato} blocchi per lato (ora ${misura.x}×${misura.y}×${misura.z}).`);
     return;
   }
-  const nome = nomeCopia(player);
+  cancellaCopia(player);
+  const base = nomeCopia(player);
+  const salvati = [];
   try {
-    world.structureManager.delete(nome);
-  } catch {}
-  try {
-    world.structureManager.createFromWorld(nome, player.dimension, min, max, { includeEntities: false, saveMode: StructureSaveMode.World });
+    pezziCopia(min, max).forEach((pezzo, i) => {
+      const nome = `${base}_${i}`;
+      world.structureManager.createFromWorld(nome, player.dimension, pezzo.min, pezzo.max, { includeEntities: false, saveMode: StructureSaveMode.World });
+      salvati.push({ nome, scostamento: pezzo.scostamento });
+    });
   } catch {
+    for (const { nome } of salvati)
+      try {
+        world.structureManager.delete(nome);
+      } catch {}
     avviso(player, "§cNon riesco a copiare questa zona (troppo lontana o fuori dal mondo).");
     return;
   }
-  player.setDynamicProperty(PROP_SCELTA, JSON.stringify({ ...leggiScelta(player), modo: "incolla" }));
+  player.setDynamicProperty(PROP_COPIA, JSON.stringify({ misura, pezzi: salvati }));
+  player.setDynamicProperty(PROP_SCELTA, JSON.stringify({ ...leggiScelta(player), modo: "incolla", rotazione: 0 }));
   player.playSound("random.orb");
   avviso(player, `§aCopiata una zona ${misura.x}×${misura.y}×${misura.z}. Ora la bacchetta incolla: tocca dove metterla.`);
 }
 
 function incollaCopia(player, blocco, faccia) {
-  const struttura = world.structureManager.get(nomeCopia(player));
-  if (!struttura) {
+  const copia = leggiCopia(player);
+  if (!copia) {
     avviso(player, "§eNon hai ancora copiato niente: scegli \"Copia da X a Y\" nel menu.");
     return;
   }
-  if (incollaInCorso.has(player.id)) return;
+  if (lavoriInCorso.has(player.id)) return;
   const creativa = inCreativa(player);
   const contenitore = player.getComponent("minecraft:inventory")?.container;
   // In sopravvivenza: quanti blocchi di ogni tipo ci sono nell'inventario, e quanti se ne usano.
@@ -687,18 +876,20 @@ function incollaCopia(player, blocco, faccia) {
     usati.set(oggetto, (usati.get(oggetto) ?? 0) + 1);
     return oggetto;
   };
-  const angolo = angoloIncolla(somma(blocco.location, NORMALI[faccia]), faccia, struttura.size);
+  const giri = leggiScelta(player).rotazione ?? 0;
+  const angolo = angoloIncolla(somma(blocco.location, NORMALI[faccia]), faccia, misuraRuotata(copia.misura, giri));
   const dimensione = player.dimension;
   const fatte = [];
   if (!creativa) consumaDurata(player);
-  incollaInCorso.add(player.id);
+  lavoriInCorso.add(player.id);
   anteprime.delete(player.id);
   avviso(player, "§bIncollo la copia...");
   function* lavoro() {
     try {
-      yield* incolla(dimensione, struttura, angolo, fatte, prendi);
+      for (const pezzo of copia.pezzi)
+        yield* incolla(dimensione, pezzo.struttura, angolo, fatte, prendi, { scostamento: pezzo.scostamento, giri, totale: copia.misura });
     } finally {
-      incollaInCorso.delete(player.id);
+      lavoriInCorso.delete(player.id);
     }
     if (!player.isValid) return;
     if (!creativa && contenitore) for (const [oggetto, quanti] of usati) togliDallInventario(contenitore, oggetto, quanti);
@@ -713,18 +904,34 @@ function incollaCopia(player, blocco, faccia) {
   system.runJob(lavoro());
 }
 
-// Scintille dei modi Copia e Incolla: gli angoli della scatola.
+// Anteprima di "Copia da X a Y": una nuvoletta dove sei (lì andrà l'angolo), una sull'angolo già segnato
+// e le scintille verdi sugli angoli della scatola che verrà copiata.
+function anteprimaCopia(player) {
+  const adesso = system.currentTick;
+  const stato = anteprime.get(player.id);
+  if (stato && adesso - stato.tick < GIRO_SCINTILLE) return;
+  anteprime.set(player.id, { chiave: "copia", punti: [], tick: adesso });
+  const qui = puntoGiocatore(player.location);
+  const punto = puntiCopia.get(player.id);
+  const x = punto && punto.dimensione === player.dimension.id ? punto.pos : undefined;
+  const disegna = (particella, pos) => {
+    try {
+      player.spawnParticle(particella, { x: pos.x + 0.5, y: pos.y + 0.5, z: pos.z + 0.5 });
+    } catch {}
+  };
+  disegna("coop:nuvoletta", qui);
+  if (!x) return;
+  disegna("coop:nuvoletta", x);
+  const { min, max } = scatola(x, qui);
+  for (const pos of angoli(min, max)) disegna("coop:anteprima_bacchetta", pos);
+}
+
+// Scintille del modo Incolla: gli angoli della scatola.
 function puntiCopiaIncolla(player, mira, modo) {
-  if (modo === "copia") {
-    const punto = puntiCopia.get(player.id);
-    if (!punto || punto.dimensione !== player.dimension.id) return [mira.block.location];
-    const { min, max } = scatola(punto.pos, mira.block.location);
-    return angoli(min, max);
-  }
-  if (incollaInCorso.has(player.id)) return [];
-  const struttura = world.structureManager.get(nomeCopia(player));
-  if (!struttura) return [];
-  const m = struttura.size;
+  if (lavoriInCorso.has(player.id)) return [];
+  const copia = leggiCopia(player);
+  if (!copia) return [];
+  const m = misuraRuotata(copia.misura, leggiScelta(player).rotazione ?? 0);
   const angolo = angoloIncolla(somma(mira.block.location, NORMALI[mira.face]), mira.face, m);
   return angoli(angolo, { x: angolo.x + m.x - 1, y: angolo.y + m.y - 1, z: angolo.z + m.z - 1 });
 }
@@ -742,7 +949,9 @@ export async function mostra(form, player) {
 }
 
 async function apriMenu(player, bacchetta, bloccoToccato) {
-  const massimo = MASSIMI[bacchetta.typeId] ?? 4;
+  const lim = limiti(player, MASSIMI[bacchetta.typeId] ?? 4, LATO_MASSIMO);
+  const unlock = leggiUnlock(player);
+  const testoMassimo = lim.sbloccato ? `${scriviNumero(unlock.blocchi)} blocchi per colpo (Unlock)` : `${lim.massimo} blocchi per colpo`;
   const scelta = leggiScelta(player);
   const bloccoScelto = leggiBloccoScelto(player);
 
@@ -750,7 +959,7 @@ async function apriMenu(player, bacchetta, bloccoToccato) {
     .title("Bacchetta da costruzione")
     .body({
       rawtext: [
-        { text: `Modo: ${MODI[scelta.modo]?.nome ?? scelta.modo}\nMassimo: ${massimo} blocchi per colpo\nBlocco: ` },
+        { text: `Modo: ${MODI[scelta.modo]?.nome ?? scelta.modo}\nMassimo: ${testoMassimo}\nBlocco: ` },
         bloccoScelto ? nomeBlocco(bloccoScelto) : { text: "quello che tocchi" },
       ],
     });
@@ -771,20 +980,29 @@ async function apriMenu(player, bacchetta, bloccoToccato) {
   }
   for (const [chiave, modo] of Object.entries(MODI)) {
     menu.button(chiave === scelta.modo ? `§2> ${modo.nome} <` : modo.nome);
-    azioni.push(() => sceltaMisure(player, chiave, scelta, massimo));
+    azioni.push(() => sceltaMisure(player, chiave, scelta, lim));
   }
   menu.button("Annulla l'ultima costruzione");
   azioni.push(() => annulla(player));
+  menu.button(`Unlock: ${unlock.attivo ? "SÌ" : "NO"}`);
+  azioni.push(() => menuUnlock(mostra, player));
 
   const risposta = await mostra(menu, player);
   if (risposta.canceled || risposta.selection === undefined) return;
   await azioni[risposta.selection]?.();
 }
 
-async function sceltaMisure(player, modo, scelta, massimo) {
+async function sceltaMisure(player, modo, scelta, lim) {
   const misure = MODI[modo].misure;
+  const massimo = lim.massimo;
   const nuova = { ...scelta, modo };
-  if (misure.length > 0) {
+  if (misure.length > 0 && lim.sbloccato) {
+    // Unlock: le misure si scrivono, da 0 a infinito (casella vuota).
+    const valori = await chiediMisure(mostra, player, MODI[modo].nome, misure, NOMI_MISURE, scelta,
+      `Unlock: al massimo ${scriviNumero(leggiUnlock(player).blocchi)} blocchi per colpo, ${INFINITO_LATO} per lato.`);
+    if (!valori) return;
+    Object.assign(nuova, valori);
+  } else if (misure.length > 0) {
     const lato = Math.min(massimo, LATO_MASSIMO);
     const form = new ModalFormData()
       .title(MODI[modo].nome)
@@ -798,20 +1016,35 @@ async function sceltaMisure(player, modo, scelta, massimo) {
     const numeri = risposta.formValues.filter((v) => typeof v === "number");
     misure.forEach((m, i) => (nuova[m] = numeri[i] ?? nuova[m]));
   }
+  // Incolla: da che parte deve guardare la copia.
+  if (modo === "incolla" && leggiCopia(player)) {
+    const form = new ModalFormData()
+      .title(MODI.incolla.nome)
+      .label("Da che parte deve guardare la copia? \"A destra\" = girata in senso orario, vista da sopra. Le scintille mostrano dove andrà.")
+      .dropdown("Direzione", DIREZIONI, { defaultValueIndex: scelta.rotazione ?? 0 })
+      .submitButton("Fatto");
+    const risposta = await mostra(form, player);
+    if (risposta.canceled || !risposta.formValues) return;
+    nuova.rotazione = risposta.formValues.find((v) => typeof v === "number") ?? 0;
+  }
   player.setDynamicProperty(PROP_SCELTA, JSON.stringify(nuova));
   puntiX.delete(player.id);
   puntiCopia.delete(player.id);
   if (modo === "copia") {
-    avviso(player, "§aModo: Copia da X a Y. Tocca il primo angolo della costruzione.");
+    avviso(player, "§aModo: Copia da X a Y. Vai nel primo angolo (anche in aria, la nuvoletta lo mostra) e usa la bacchetta.");
     return;
   }
-  if (modo === "incolla" && !world.structureManager.get(nomeCopia(player))) {
+  if (modo === "incolla" && !leggiCopia(player)) {
     avviso(player, "§eModo: Incolla la copia. Prima copia qualcosa con \"Copia da X a Y\".");
     return;
   }
-  const totale = misure.reduce((t, m) => t * nuova[m], 1);
+  if (modo === "incolla") {
+    avviso(player, `§aModo: Incolla la copia, ${DIREZIONI[nuova.rotazione ?? 0].toLowerCase()}. Tocca dove metterla.`);
+    return;
+  }
+  const totale = misure.reduce((t, m) => t * (nuova[m] ?? Infinity), 1);
   let testo = `§aModo: ${MODI[modo].nome}`;
-  if (misure.length > 0) testo += ` ${misure.map((m) => nuova[m]).join("×")}`;
+  if (misure.length > 0) testo += ` ${misure.map((m) => scriviNumero(nuova[m])).join("×")}`;
   if (totale > massimo) testo += ` §e(ne costruirà ${massimo})`;
   avviso(player, testo);
 }
@@ -852,9 +1085,11 @@ system.runInterval(() => {
   }
 }, GIRO_MIRINO);
 
+// Usare la bacchetta in aria apre il menu; nel modo "Copia da X a Y" (senza accovacciarsi) segna invece l'angolo dove sei.
 world.afterEvents.itemUse.subscribe(({ source, itemStack }) => {
   if (!eUnaBacchetta(itemStack) || troppoPresto(source)) return;
-  apriMenu(source, itemStack);
+  if (!source.isSneaking && leggiScelta(source).modo === "copia") segnaCopia(source);
+  else apriMenu(source, itemStack);
 });
 
 // ---------- Prova automatica di "Copia la forma" (npm run prova-server) ----------
@@ -922,5 +1157,69 @@ prova("bacchetta_copia_incolla", async ({ dim, origine: o }) => {
     return "copia 2x2x2 incollata, vetro rispettato, angoli giusti";
   } finally {
     world.structureManager.delete(nome);
+  }
+});
+
+// ---------- Prove di Unlock, copia a pezzi e incolla girata (npm run prova-server) ----------
+prova("bacchetta_unlock", async () => {
+  const base = { blocco: { x: 0, y: 0, z: 0 }, faccia: "Up", vista: { x: 0, y: 0, z: 1 }, giocatore: { x: 0, y: 5, z: 0 }, massimo: INFINITO_BLOCCHI, lato: INFINITO_LATO, minimo: 0 };
+  const infinito = calcolaPosizioni({ ...base, scelta: { modo: "pavimento", larghezza: null, profondita: 1 } });
+  if (infinito.posizioni.length !== INFINITO_LATO) throw new Error(`larghezza infinita: attese ${INFINITO_LATO} caselle, trovate ${infinito.posizioni.length}`);
+  const zero = calcolaPosizioni({ ...base, scelta: { modo: "pavimento", larghezza: 0, profondita: 5 } });
+  if (zero.posizioni.length !== 0) throw new Error(`larghezza 0: attese 0 caselle, trovate ${zero.posizioni.length}`);
+  const enorme = calcolaPosizioni({ ...base, scelta: { modo: "blocco", larghezza: null, altezza: null, profondita: null } });
+  if (enorme.richieste !== INFINITO_BLOCCHI) throw new Error(`blocco pieno infinito: atteso il tetto di ${INFINITO_BLOCCHI} caselle, trovate ${enorme.richieste}`);
+  const normale = calcolaPosizioni({ ...base, lato: undefined, minimo: undefined, massimo: 225, scelta: { modo: "pavimento", larghezza: 0, profondita: null } });
+  if (normale.posizioni.length !== 15) throw new Error(`senza Unlock 0 vale 1 e infinito 15: attese 15 caselle, trovate ${normale.posizioni.length}`);
+  if (spigoli(enorme.posizioni).length !== 8) throw new Error("anteprima di una forma enorme: attesi solo gli 8 angoli");
+  return `infinito ${INFINITO_LATO}, zero, tetto ${INFINITO_BLOCCHI}, limiti normali, 8 angoli`;
+});
+
+prova("bacchetta_copia_pezzi_girata", async ({ dim, origine: o }) => {
+  const qui = puntoGiocatore({ x: -0.5, y: 64.9, z: 3.2 }); // l'angolo della copia è la casella dei piedi, anche in aria
+  if (qui.x !== -1 || qui.y !== 64 || qui.z !== 3) throw new Error(`angolo dove sei sbagliato: ${JSON.stringify(qui)}`);
+  const pezzi256 = pezziCopia({ x: 0, y: 0, z: 0 }, { x: 255, y: 9, z: 255 });
+  if (pezzi256.length !== 16 || pezzi256[15].scostamento.x !== 192 || pezzi256[15].scostamento.z !== 192)
+    throw new Error(`256x256 doveva fare 16 pezzi da 64, trovati ${pezzi256.length}`);
+  const scala = BlockPermutation.resolve("minecraft:oak_stairs", { weirdo_direction: 0 }); // guarda a est
+  if (ruotaPermutazione(scala, 1).getState("weirdo_direction") !== 2) throw new Error("scala girata a destra: da est doveva guardare a sud");
+  const tronco = BlockPermutation.resolve("minecraft:oak_log", { pillar_axis: "x" });
+  if (ruotaPermutazione(tronco, 3).getState("pillar_axis") !== "z") throw new Error("tronco sdraiato girato: l'asse doveva passare da x a z");
+  const at = (x, y, z) => ({ x: o.x + x, y: o.y + y, z: o.z + z });
+  // Una fila 3x1x2: pietra, assi, e vetro nell'angolo opposto. Pezzi di 2 blocchi: due pezzi.
+  dim.setBlockType(at(0, 0, 0), "minecraft:stone");
+  dim.setBlockType(at(1, 0, 0), "minecraft:oak_planks");
+  dim.setBlockType(at(2, 0, 1), "minecraft:glass");
+  const { min, max, misura: m } = scatola(at(0, 0, 0), at(2, 0, 1));
+  const pezzi = pezziCopia(min, max, 2);
+  if (pezzi.length !== 2) throw new Error(`attesi 2 pezzi, trovati ${pezzi.length}`);
+  const nomi = pezzi.map((_, i) => `coop:copia_prova_${i}`);
+  try {
+    const strutture = pezzi.map((p, i) => {
+      try {
+        world.structureManager.delete(nomi[i]);
+      } catch {}
+      return world.structureManager.createFromWorld(nomi[i], dim, p.min, p.max, { includeEntities: false, saveMode: StructureSaveMode.Memory });
+    });
+    const tipo = (p) => dim.getBlock(p)?.typeId;
+    for (const giri of [0, 1]) {
+      const angolo = at(giri ? 5 : 10, 0, 10); // vicino: la zona di prova caricata è piccola
+      const fatte = [];
+      pezzi.forEach((p, i) => {
+        for (const _ of incolla(dim, strutture[i], angolo, fatte, undefined, { scostamento: p.scostamento, giri, totale: m }));
+      });
+      if (fatte.length !== 3) throw new Error(`incolla con ${giri} giri: attesi 3 blocchi, trovati ${fatte.length}`);
+      const qui = (x, z) => ({ x: angolo.x + x, y: angolo.y, z: angolo.z + z });
+      // Senza giri come l'originale; girata a destra la fila lungo x va lungo z.
+      const attesi = giri === 0 ? [[0, 0, "stone"], [1, 0, "oak_planks"], [2, 1, "glass"]] : [[1, 0, "stone"], [1, 1, "oak_planks"], [0, 2, "glass"]];
+      for (const [x, z, t] of attesi)
+        if (tipo(qui(x, z)) !== `minecraft:${t}`) throw new Error(`incolla con ${giri} giri: in ${x},${z} atteso ${t}, trovato ${tipo(qui(x, z))}`);
+    }
+    return "16 pezzi per 256, scala e tronco girati, copia a 2 pezzi incollata dritta e girata";
+  } finally {
+    for (const nome of nomi)
+      try {
+        world.structureManager.delete(nome);
+      } catch {}
   }
 });
