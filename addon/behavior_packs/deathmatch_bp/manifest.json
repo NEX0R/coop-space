@@ -1,0 +1,38 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Deathmatch 1v1",
+    "description": "Hub e modalita Deathmatch per Coop Space.",
+    "uuid": "e7c9ed8a-efeb-4ec5-bab1-9f4c30411776",
+    "version": [0, 1, 0],
+    "min_engine_version": [1, 26, 60]
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "a5bafa69-c0a6-49cc-897c-f64e07c392fd",
+      "version": [0, 1, 0]
+    },
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "e7afc576-3d22-478e-a495-12a7332d4be0",
+      "entry": "scripts/main.js",
+      "version": [0, 1, 0]
+    }
+  ],
+  "dependencies": [
+    {
+      "uuid": "f551182a-f41a-4c9f-81e4-fc7a39427ab2",
+      "version": [0, 1, 0]
+    },
+    {
+      "module_name": "@minecraft/server",
+      "version": [2, 11, 0]
+    },
+    {
+      "module_name": "@minecraft/server-ui",
+      "version": [2, 3, 0]
+    }
+  ]
+}

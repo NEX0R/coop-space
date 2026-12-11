@@ -13,6 +13,7 @@
 //
 // Uso:  npm run prova-server                     prova la cartella addon/
 //       npm run prova-server -- --addon <dir>    prova un'altra cartella con dentro behavior_packs/
+//       npm run prova-server -- --mod deathmatch prova solo una mod, senza il test tutorial con giocatori simulati
 // Codici di uscita: 0 tutto bene, 1 problemi nell'add-on, 3 la prova non è potuta partire.
 
 import { spawn, spawnSync } from "node:child_process";
@@ -38,6 +39,16 @@ try {
 const argomenti = process.argv.slice(2);
 const iAddon = argomenti.indexOf("--addon");
 const addonDir = resolve(iAddon >= 0 ? argomenti[iAddon + 1] : join(root, "addon"));
+const iMod = argomenti.indexOf("--mod");
+const idMod = iMod >= 0 ? argomenti[iMod + 1] : undefined;
+const modRichiesta = idMod ? JSON.parse(readFileSync(join(root, "mods.json"), "utf8")).mods.find((m) => m.id === idMod) : undefined;
+if (idMod && !modRichiesta) nonPartita(`non trovo la mod "${idMod}" in mods.json.`);
+const nomiPackSelezionati = idMod
+  ? new Set([modRichiesta.behavior_pack, modRichiesta.resource_pack])
+  : addonDir === resolve(join(root, "addon"))
+    ? new Set(["coop_space_bp", "coop_space_rp", "sangue_immortale_bp", "sangue_immortale_rp"])
+    : undefined;
+const provaGiocatoreAttiva = !idMod;
 const windows = process.platform === "win32";
 const serverDir =
   process.env.COOP_SERVER_DIR ||
@@ -156,13 +167,14 @@ function preparaMondo() {
     rmSync(join(serverDir, destinazione), { recursive: true, force: true });
     mkdirSync(join(serverDir, destinazione), { recursive: true });
     for (const nome of sottocartelle(join(addonDir, sorgente))) {
+      if (nomiPackSelezionati && !nomiPackSelezionati.has(nome)) continue;
       cpSync(join(addonDir, sorgente, nome), join(serverDir, destinazione, nome), { recursive: true });
       const intestazione = leggiJson(join(addonDir, sorgente, nome, "manifest.json")).header;
       pack.push({ tipo, nome, cartella: join(addonDir, sorgente, nome), uuid: intestazione.uuid, versione: intestazione.version, titolo: intestazione.name });
     }
   }
   // Questo pack beta vive solo nel server usa-e-getta. Non viene mai copiato in addon/.
-  if (WorldLevelDat) {
+  if (WorldLevelDat && provaGiocatoreAttiva) {
   const packGiocatore = leggiJson(join(DIR_PROVE_GIOCATORE, "manifest.json"));
   cpSync(DIR_PROVE_GIOCATORE, join(serverDir, "development_behavior_packs", "coop_prove_giocatore"), { recursive: true });
   pack.push({
@@ -375,10 +387,10 @@ const conProve = pack.filter((p) => p.tipo === "behavior").some((p) =>
   readdirSync(p.cartella, { recursive: true })
     .some((f) => /\.js$/.test(f) && readFileSync(join(p.cartella, f), "utf8").includes("coop:autotest")));
 const comandi = elenco.map((c) => c.comando);
-comandi.push("tickingarea add 32 100 0 47 110 15 coop_prove_giocatore");
+if (provaGiocatoreAttiva) comandi.push("tickingarea add 32 100 0 47 110 15 coop_prove_giocatore");
 if (conProve) comandi.push(ZONA_PROVE, "scriptevent coop:autotest");
-comandi.push("scriptevent coop:prove_giocatore");
-const esito = await avviaServer(comandi, conProve, true);
+if (provaGiocatoreAttiva) comandi.push("scriptevent coop:prove_giocatore");
+const esito = await avviaServer(comandi, conProve, provaGiocatoreAttiva);
 
 mkdirSync(join(root, "out"), { recursive: true });
 writeFileSync(join(root, "out", "prova-server.log"), esito.righe.join("\n"));
@@ -409,7 +421,8 @@ for (const p of proveGiocatore) {
   const stato = p.stato === "OK" ? "✓" : p.stato === "SALTATO" ? "↷" : "✗";
   scrivi(`${stato} prova da giocatore "${p.nome}"${p.dettaglio ? `: ${p.dettaglio}` : ""}`);
 }
-if (!proveGiocatoreFinite) scrivi("↷ prove da giocatore saltate: il pack beta o il comando Gametest non ha risposto");
+if (!provaGiocatoreAttiva) scrivi("- Prove da giocatore non previste: verifica limitata alla mod selezionata.");
+else if (!proveGiocatoreFinite) scrivi("↷ prove da giocatore saltate: il pack beta o il comando Gametest non ha risposto");
 if (altri.length) {
   scrivi("- Altri messaggi del server (non riguardano l'add-on):");
   for (const a of altri) scrivi(`    - ${a}`);

@@ -148,6 +148,10 @@ for (const rp of rpDirs) {
 }
 console.log(`  ${contenuti} contenuti controllati, ${projectErrors} problemi.`);
 
+console.log("  Prove automatiche della logica Deathmatch...");
+const proveDeathmatch = spawnSync(process.execPath, [join(root, "scripts/prove-deathmatch.mjs")], { stdio: "inherit" });
+if (proveDeathmatch.status !== 0) problema("una prova automatica Deathmatch non è passata (vedi i dettagli sopra).");
+
 console.log("3/3 Validatore ufficiale Mojang...");
 const summary = join(
   root,
@@ -157,16 +161,26 @@ if (!existsSync(summary)) {
   console.error("  Creator Tools non installato: esegui prima `npm install`.");
   process.exit(2);
 }
-// Prima il resoconto leggibile, poi i conteggi in JSON per decidere.
-spawnSync(process.execPath, [summary, addonDir], { stdio: "inherit" });
-const j = spawnSync(process.execPath, [summary, addonDir, "--json"], { encoding: "utf8" });
-let counts;
-try {
-  counts = JSON.parse(j.stdout).counts;
-} catch {
-  console.error("  Il validatore non ha prodotto un risultato leggibile (codice " + j.status + ").");
+// Il riepilogo testuale è leggibile sia da Bedrock Creator Tools che da CI. Il JSON del validatore
+// può arrivare malformato su Linux; leggiamo la riga dei conteggi già stampata dal riepilogo.
+const j = spawnSync(process.execPath, [summary, addonDir], {
+  encoding: "utf8",
+  maxBuffer: 8 * 1024 * 1024,
+});
+process.stdout.write(j.stdout ?? "");
+process.stderr.write(j.stderr ?? "");
+const rigaEsito = (j.stdout ?? "").match(/^Validated .*: (\d+) error\(s\), (\d+) warning\(s\)/m);
+if (j.error || ![0, 1].includes(j.status) || !rigaEsito) {
+  const dettaglio = j.error?.message ?? (j.stderr ?? "").trim().slice(0, 300);
+  console.error(
+    "  Il validatore non ha prodotto un risultato leggibile (codice " +
+      j.status +
+      (dettaglio ? `; ${dettaglio}` : "") +
+      ").",
+  );
   process.exit(2);
 }
+const counts = { errors: Number(rigaEsito[1]), warnings: Number(rigaEsito[2]) };
 // Anche gli avvisi bloccano: la skill ufficiale "debug-addon" li considera problemi reali
 // (es. [PACKDEP]: i pack non si attivano insieme). Il "likely noise" invece è accettato da Bedrock.
 if (counts.errors > 0 || counts.warnings > 0) failed = true;

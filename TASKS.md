@@ -42,6 +42,8 @@ Si fanno in ordine. Le istruzioni passo per passo sono in `README.md`, sezione "
 
 ## Fatto
 
+- [x] Deathmatch 1v1: hub e arena generate, due squadre, tre classi, preparazione di 6 secondi, armi, respawn, timer e classifiche persistenti; resta la prova nel gioco con 2 giocatori reali. **Chi:** Nexor
+
 - [x] Tutorial: subito a sud della stazione 6 (x 110, z 20) un compattatore già montato e in funzione. Dietro la ventola, in un recinto di vetro con il tetto di ardesia (niente sole: non bruciano), una gabbia fa comparire ogni 6 secondi uno zombie, uno scheletro o un ragno a turno (al massimo 3, solo con un giocatore vicino); la ventola li risucchia e bottino e Boccette magiche finiscono nel barile destro (nel sinistro 64 carboni e 64 boccette vuote). Solo le gabbie del tutorial lo fanno. Nei mondi dove il quartiere c'era già si aggiunge da sola. **Chi:** Nexor
 - [x] Rocca del Drago che non sparisce più: nel laboratorio di Nexor risultava costruita ma i blocchi non erano mai stati salvati (Minecraft chiuso prima del salvataggio) e il tutorial non ripartiva. Ora a ogni ingresso nel mondo, e con `/scriptevent vamp:rocca`, si controlla la colonna centrale di ogni Rocca: se è tutta aria la Rocca si rifà uguale, senza raddoppiare il Signore e le guardie. La prova da giocatore del tutorial controlla la Rocca e la sua ricostruzione. **Chi:** Nexor
 - [x] Due mondi di prova sul PC con `npm run prova-mc`: "Coop Space - le mie mod" (solo Coop Space, senza vampiri) e "Coop Space - laboratorio" (tutto: Coop Space, Sangue Immortale e i progetti personali del gruppo, come Katana e Golem Operai, solo in questo mondo). Punto iniziale: `npm run prova-mc -- --salva-inizio` lo salva dopo il primo ingresso, `--ripristina` riporta i due mondi lì. **Chi:** Nexor

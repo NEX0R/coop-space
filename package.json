@@ -7,10 +7,12 @@
   "scripts": {
     "verify": "node scripts/verify.mjs",
     "package": "node scripts/package.mjs",
+    "prove:deathmatch": "node scripts/prove-deathmatch.mjs",
     "skills": "mct skills",
     "sito": "node scripts/sito.mjs",
     "prova-sito": "node scripts/prova-sito.mjs",
     "prova-server": "node scripts/prova-server.mjs",
+    "prova-server:deathmatch": "node scripts/prova-server.mjs --mod deathmatch",
     "prova-mc": "node scripts/prova-mc.mjs",
     "importa": "node scripts/importa.mjs"
   },

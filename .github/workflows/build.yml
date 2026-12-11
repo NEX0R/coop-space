@@ -72,18 +72,22 @@ jobs:
         run: |
           set +e
           node scripts/prova-server.mjs
-          CODICE=$?
-          if [ "$CODICE" -eq 3 ]; then
-            echo "::warning::La prova sul server Bedrock non è partita: guarda il riepilogo della build."
-            exit 0
+          CODICE_BASE=$?
+          node scripts/prova-server.mjs --mod deathmatch
+          CODICE_DM=$?
+          if [ "$CODICE_BASE" -eq 3 ] || [ "$CODICE_DM" -eq 3 ]; then
+            echo "::warning::Una prova sul server Bedrock non è partita: guarda il riepilogo della build."
           fi
-          exit "$CODICE"
+          if [ "$CODICE_BASE" -ne 0 ] && [ "$CODICE_BASE" -ne 3 ]; then exit "$CODICE_BASE"; fi
+          if [ "$CODICE_DM" -ne 0 ] && [ "$CODICE_DM" -ne 3 ]; then exit "$CODICE_DM"; fi
 
       - name: Allega il .mcaddon alla build
         uses: actions/upload-artifact@v4
         with:
           name: coop-space-mcaddon
-          path: dist/coop-space.mcaddon
+          path: |
+            dist/*.mcaddon
+            dist/*.mcworld
 
       - name: Pubblica l'anteprima per il telefono
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
@@ -100,14 +104,14 @@ jobs:
             exit 0
           fi
           VERSIONE=$(node -e "const fs=require('fs'),p='out/pacchetto/behavior_packs/';const d=fs.readdirSync(p)[0];console.log(JSON.parse(fs.readFileSync(p+d+'/manifest.json','utf8')).header.version.join('.'))")
-          NOTE="Anteprima della pull request #$NUMERO ($COOP_ETICHETTA), versione $VERSIONE (commit ${COMMIT::7}). Per provarla: scarica coop-space-mondo-prova.mcworld (mondo già pronto, add-on attivo) oppure coop-space.mcaddon (poi attiva \"Coop Space\" nei Pacchetti comportamento di un mondo nuovo), e aprilo con Minecraft chiuso. Si cancella da sola quando la pull request viene chiusa."
+          NOTE="Anteprima della pull request #$NUMERO ($COOP_ETICHETTA), versione $VERSIONE (commit ${COMMIT::7}). Per provare Coop Space: scarica coop-space-mondo-prova.mcworld. Per provare Deathmatch 1v1: scarica deathmatch-1v1.mcworld, il mondo dedicato con arena e pack attivo. Gli add-on singoli sono nei file .mcaddon; per la modalità usa deathmatch-1v1.mcaddon in un mondo nuovo. Apri i file con Minecraft chiuso. Si cancella da sola quando la pull request viene chiusa."
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist/*.mcaddon dist/coop-space-mondo-prova.mcworld --clobber
+            gh release upload "$TAG" dist/*.mcaddon dist/coop-space-mondo-prova.mcworld dist/deathmatch-1v1.mcworld --clobber
             gh release edit "$TAG" --title "Anteprima PR #$NUMERO ($VERSIONE)" --notes "$NOTE"
           else
-            gh release create "$TAG" dist/*.mcaddon dist/coop-space-mondo-prova.mcworld --prerelease --target "$COMMIT" --title "Anteprima PR #$NUMERO ($VERSIONE)" --notes "$NOTE"
+            gh release create "$TAG" dist/*.mcaddon dist/coop-space-mondo-prova.mcworld dist/deathmatch-1v1.mcworld --prerelease --target "$COMMIT" --title "Anteprima PR #$NUMERO ($VERSIONE)" --notes "$NOTE"
           fi
-          echo "Anteprima $VERSIONE: https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/coop-space.mcaddon" >> "$GITHUB_STEP_SUMMARY"
+          echo "Anteprima $VERSIONE: https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/deathmatch-1v1.mcworld" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Pubblica in "ultima-versione"
         if: github.ref == 'refs/heads/main'
@@ -117,10 +121,10 @@ jobs:
           # La release viene ricreata a ogni modifica su main: così in cima alla pagina Releases c'è sempre,
           # con la data e la versione vere. Il link di download resta lo stesso.
           VERSIONE=$(node -e "const fs=require('fs'),p='out/pacchetto/behavior_packs/';const d=fs.readdirSync(p)[0];console.log(JSON.parse(fs.readFileSync(p+d+'/manifest.json','utf8')).header.version.join('.'))")
-          NOTE="Versione $VERSIONE del $(date -u '+%d/%m/%Y alle %H:%M') UTC (commit ${GITHUB_SHA::7}). Per provare: coop-space-mondo-prova.mcworld è un mondo già pronto con l'add-on attivo. Per i tuoi mondi: coop-space.mcaddon, poi attiva \"Coop Space\" nei Pacchetti comportamento. Apri i file con Minecraft chiuso."
+          NOTE="Versione $VERSIONE del $(date -u '+%d/%m/%Y alle %H:%M') UTC (commit ${GITHUB_SHA::7}). Per provare Coop Space: coop-space-mondo-prova.mcworld. Per provare Deathmatch: deathmatch-1v1.mcworld, il mondo dedicato con arena e pack attivo. Gli add-on singoli sono nei file .mcaddon; apri i file con Minecraft chiuso."
           gh release delete ultima-versione --cleanup-tag --yes >/dev/null 2>&1 || true
-          gh release create ultima-versione dist/*.mcaddon dist/coop-space-mondo-prova.mcworld --title "Ultima versione $VERSIONE" --notes "$NOTE" --latest --target "$GITHUB_SHA"
+          gh release create ultima-versione dist/*.mcaddon dist/coop-space-mondo-prova.mcworld dist/deathmatch-1v1.mcworld --title "Ultima versione $VERSIONE" --notes "$NOTE" --latest --target "$GITHUB_SHA"
           echo "Ultima versione $VERSIONE pubblicata." >> "$GITHUB_STEP_SUMMARY"
           # Copia di riserva di ogni versione (chiesta da Nexor il 27/11): "ultima-versione" viene ricreata a ogni
           # fusione, invece "versione-<numero>" resta per sempre. Così si può riscaricare qualsiasi versione vecchia.
-          gh release create "versione-$VERSIONE" dist/*.mcaddon dist/coop-space-mondo-prova.mcworld --title "Versione $VERSIONE (copia di riserva)" --notes "Copia di riserva, non cancellare. $NOTE" --latest=false --target "$GITHUB_SHA"             && echo "Copia di riserva: versione-$VERSIONE." >> "$GITHUB_STEP_SUMMARY"             || echo "Copia di riserva versione-$VERSIONE NON creata." >> "$GITHUB_STEP_SUMMARY"
+          gh release create "versione-$VERSIONE" dist/*.mcaddon dist/coop-space-mondo-prova.mcworld dist/deathmatch-1v1.mcworld --title "Versione $VERSIONE (copia di riserva)" --notes "Copia di riserva, non cancellare. $NOTE" --latest=false --target "$GITHUB_SHA"             && echo "Copia di riserva: versione-$VERSIONE." >> "$GITHUB_STEP_SUMMARY"             || echo "Copia di riserva versione-$VERSIONE NON creata." >> "$GITHUB_STEP_SUMMARY"
