@@ -1,7 +1,7 @@
 // Terra Bruciata, regole 4, 11, 13, 22: il bunker costruito dal codice, i giocatori che compaiono dentro,
 // la riga della prima volta in una stanza, l'infermiere golem che cura. La pianta è in bunker_dati.js.
 import { BlockPermutation, BlockVolume, system, world } from "@minecraft/server";
-import { aPezzi, arredi, BLOCCHI, candidatiPianura, eUnaPianura, CARTELLO_CREDITI, ESTRATTORE, PARTENZA, PIAZZALE, PORTONE_BUNKER, POSTO_PICKUP, RAMPA, SUPERFICIE, SPIEGAZIONI, STANZE, mezziRampa, origineBunker, passaggioPickup, pezziBunker, postiStanza, stanza, stanzaIn } from "./bunker_dati.js";
+import { aPezzi, arredi, BLOCCHI, campioniArea, campioniBunker, candidatiPianura, eUnaPianura, sceltaPianura, votoPianura, CARTELLO_CREDITI, ESTRATTORE, PARTENZA, PIAZZALE, PORTONE_BUNKER, POSTO_PICKUP, RAMPA, SUPERFICIE, SPIEGAZIONI, STANZE, mezziRampa, origineBunker, passaggioPickup, pezziBunker, postiStanza, stanza, stanzaIn } from "./bunker_dati.js";
 import { muoviSerranda, piazzaPortone } from "./portone.js";
 import { aggiornaMoto, benzina, ferisci, guidaUnTick, pickupNelGarage } from "./pickup.js";
 import { conCoopSpace, prova, uguale, zonaDiProva } from "./prove.js";
@@ -126,18 +126,25 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
   });
 });
 
-// Regola 63: il primo punto in pianura tra i candidati (bunker_dati.js). Ogni punto si carica con una zona tenuta
-// caricata (al massimo 10 s l'uno, 60 s in tutto). Dà dove starebbe un giocatore sul terreno, o null.
-export async function postoInPianura(dim, pos, candidati = candidatiPianura(pos.x, pos.z)) {
-  const fine = Date.now() + 60000, area = "tb_cerca_pianura";
+// Regola 63 (corretta il 12/12): il primo candidato dove tutta l'area del bunker è pianura piana e asciutta
+// (bunker_dati.js, campioniBunker e votoPianura). Ogni candidato si carica con una zona tenuta caricata grande come
+// il bunker (al massimo 10 s l'uno, `tempo` in tutto). Dà dove starebbe un giocatore, con l'erba all'altezza di mezzo,
+// o null se nessun posto va bene (sceltaPianura).
+export async function postoInPianura(dim, pos, candidati = candidatiPianura(pos.x, pos.z), tempo = 60000) {
+  const fine = Date.now() + tempo, area = "tb_cerca_pianura", valutati = [];
   for (const c of candidati) {
     if (Date.now() > fine) break;
     try {
+      const punti = campioniBunker({ x: c.x, y: 0, z: c.z });
+      const xs = punti.map((p) => p.x), zs = punti.map((p) => p.z);
       let pronta = false;
-      world.tickingAreaManager.createTickingArea(area, { dimension: dim, from: { x: c.x, y: 0, z: c.z }, to: { x: c.x, y: 0, z: c.z } }).then(() => (pronta = true), () => {});
+      const zona = { dimension: dim, from: { x: Math.min(...xs), y: 0, z: Math.min(...zs) }, to: { x: Math.max(...xs), y: 0, z: Math.max(...zs) } };
+      world.tickingAreaManager.createTickingArea(area, zona).then(() => (pronta = true), () => {});
       for (let t = 0; t < 200 && !pronta; t += 5) await new Promise((r) => system.runTimeout(r, 5));
-      const b = pronta ? terreno(dim, c.x, c.z) : undefined;
-      if (b && !b.isLiquid && eUnaPianura(dim.getBiome(b.location)?.id)) return { x: c.x + 0.5, y: b.location.y + 1, z: c.z + 0.5 };
+      if (!pronta) continue;
+      const voto = votoPianura(punti.map((p) => valutaPunto(dim, p)));
+      valutati.push({ c, voto });
+      if (voto.buono) break;
     } catch (e) {
       console.warn(`Terra Bruciata: pianura in ${c.x} ${c.z} non controllata (${e?.message ?? e})`);
     } finally {
@@ -148,8 +155,27 @@ export async function postoInPianura(dim, pos, candidati = candidatiPianura(pos.
       }
     }
   }
-  return null;
+  const s = sceltaPianura(valutati);
+  return s ? { x: s.c.x + 0.5, y: s.voto.h + 1, z: s.c.z + 0.5, voto: s.voto } : null;
 }
+function valutaPunto(dim, p) {
+  const b = terreno(dim, p.x, p.z);
+  return b ? { bioma: dim.getBiome(b.location)?.id, h: b.location.y, bagnato: b.isLiquid } : { h: undefined };
+}
+
+// Controllo nel mondo vero (12/12, solo con i trucchi): /scriptevent coop:tb_pianura_controllo scrive in chat quanti
+// dei 25 punti sopra e intorno al bunker (fino a 12 blocchi fuori dal bordo) sono pianura, e il dislivello fuori.
+system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
+  if (id !== "coop:tb_pianura_controllo" || sourceEntity?.typeId !== "minecraft:player") return;
+  const o = origineSalvata();
+  if (!o) return sourceEntity.sendMessage("§cNessun bunker in questo mondo.");
+  const v = campioniArea(o, 5, 12).map((p) => valutaPunto(sourceEntity.dimension, p));
+  const voto = votoPianura(v), biomi = {};
+  for (const p of v) biomi[String(p.bioma ?? "?").replace("minecraft:", "")] = (biomi[String(p.bioma ?? "?").replace("minecraft:", "")] ?? 0) + 1;
+  const testo = `PIANURA ${voto.pianure}/${v.length} DISLIVELLO ${voto.salto} ${Object.entries(biomi).map(([b, n]) => `${b}:${n}`).join(" ")}`;
+  console.warn(`Terra Bruciata: ${testo}`);
+  sourceEntity.sendMessage(`§e${testo}`);
+});
 
 // Regola 30: /scriptevent coop:tb_bunker costruisce il bunker vicino a chi lo scrive (anche in un mondo vecchio).
 system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
@@ -294,6 +320,22 @@ prova("pianura_regole", () => {
   const d = c.map((p) => Math.max(Math.abs(p.x - 100), Math.abs(p.z + 21)));
   uguale(d.every((v, i) => i === 0 || v >= d[i - 1]), true, "dal più vicino al più lontano");
   uguale([eUnaPianura("minecraft:plains"), eUnaPianura("sunflower_plains"), eUnaPianura("minecraft:desert"), eUnaPianura(undefined)], [true, true, false, false], "biomi buoni");
+  // 12/12: tutta l'area del bunker, non un punto solo.
+  const p = campioniBunker({ x: 100.5, y: 70, z: 50.5 }), o = origineBunker({ x: 100.5, y: 70, z: 50.5 });
+  uguale(p.length, 9, "9 punti sull'area");
+  uguale([Math.min(...p.map((q) => q.x)) - o.x, Math.max(...p.map((q) => q.x)) - o.x, Math.min(...p.map((q) => q.z)) - o.z, Math.max(...p.map((q) => q.z)) - o.z], [-10, 72, 0, 71], "dall'estrattore al piazzale");
+  const punti = (biomi, h) => biomi.map((b, i) => ({ bioma: b, h: h[i], bagnato: false }));
+  const nove = (b) => Array(9).fill(b);
+  const piano = votoPianura(punti(nove("minecraft:plains"), [64, 65, 66, 64, 65, 67, 63, 64, 65]));
+  uguale([piano.buono, piano.salto, piano.h], [true, 4, 65], "tutta pianura e piana: buono, erba all'altezza di mezzo");
+  uguale(votoPianura(punti([...nove("plains").slice(0, 8), "forest"], Array(9).fill(64))).buono, false, "un angolo nel bosco: no");
+  uguale(votoPianura(punti(nove("plains"), [64, 64, 64, 64, 64, 64, 64, 64, 75])).buono, false, "una collina di 11 blocchi: no");
+  const bagnato = votoPianura([...punti(nove("plains").slice(0, 8), Array(8).fill(64)), { bioma: "plains", h: 63, bagnato: true }]);
+  uguale(bagnato.buono, false, "un lago: no");
+  const v = (pianure, salto, b = false) => ({ voto: { pianure, salto, bagnato: b, buono: pianure === 9 && salto <= 6 && !b } });
+  uguale(sceltaPianura([v(9, 9), v(9, 3), v(9, 1)]), v(9, 3), "il primo buono, dal più vicino");
+  uguale(sceltaPianura([v(5, 1), v(7, 9), v(8, 3, true), v(7, 2)]), v(7, 2), "se no la più pianura asciutta, poi la più piana");
+  uguale(sceltaPianura([v(5, 1), v(9, 2, true)]), undefined, "se no niente");
 });
 
 prova("pianura_nel_mondo", async () => {
@@ -304,8 +346,10 @@ prova("pianura_nel_mondo", async () => {
     const bioma = dim.getBiome(b?.location ?? { x: 467, y: 100, z: 8 })?.id;
     uguale(typeof bioma, "string", `bioma letto (${bioma})`);
     const posto = await postoInPianura(dim, { x: 467, y: 100, z: 8 }, [{ x: 467, z: 8 }]);
-    if (eUnaPianura(bioma)) uguale(posto !== null && Math.floor(posto.x) === 467, true, `pianura trovata dove si è (${bioma})`);
+    const voto = posto?.voto ? `${posto.voto.pianure}/9 pianura, dislivello ${posto.voto.salto}` : "nessun posto";
+    if (eUnaPianura(bioma)) uguale(posto !== null && Math.floor(posto.x) === 467, true, `pianura trovata dove si è (${bioma}, ${voto})`);
     else uguale(posto, null, `fuori dalla pianura (${bioma}) non si costruisce`);
+    return `${bioma}, ${voto}`;
   } finally {
     try {
       world.tickingAreaManager.removeTickingArea("tb_prova_pianura");

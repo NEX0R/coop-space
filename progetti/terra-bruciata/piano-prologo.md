@@ -407,3 +407,14 @@ Nexor ha provato il mondo 0.344.1096. Da fare, con gli screenshot fatti da Claud
 
 **GIRO 2 CHIUSO (11/12)**. Mondo "Terra Bruciata - prova" rifatto con i pack **0.345.802** (nuovo, mai giocato); gli stessi file sono nella release `anteprima-pr-72` (sito, "Solo Terra Bruciata") e Lepsy è stata avvisata nella chat #73. Messaggio finale a Nexor in chat con le cose da provare e le scelte da confermare. **Prossimo giro**: le critiche di Nexor e di Lepsy diventano la lista DA FARE; dopo la fusione della #70, il passo "Resta dopo la fusione della #70".
 - **Dubbio aperto (63, pianura)**: nel mondo vero non confermata. Sulla stessa foto (camera di lato al bunker) Nemotron "PLAINS", Qwen3.5-9B a Minecraft chiuso "OTHER", Claude vede colline con alberi. Prossimo giro, primo passo: foto a piombo sopra l'entrata del bunker e Qwen a Minecraft chiuso; se non è pianura, guardare `origineBunker(posto)` (può spostare il bunker rispetto al punto trovato). Qwen3.5-9B a Minecraft chiuso: 3/3 sulle foto di oggi (Nemotron 1/3): per le domande importanti si usa lui, a foto salvate.
+
+## Giro 3 (12/12)
+
+Nessuna critica nuova di Nexor in chat né di Lepsy nella chat #73: il giro 3 è il **dubbio aperto della regola 63** (pianura).
+
+**Fatto 12/12 — regola 63 corretta (scelta da Claude, da confermare)**. Causa trovata nel codice, senza foto: `postoInPianura` guardava il bioma in **un punto solo** (dove si rinasce, in mezzo all'Accesso), ma il bunker occupa 83×72 blocchi (dall'estrattore a ovest, x -10, al piazzale a sud, z 71): bastava che quel punto fosse al bordo di una pianura perché il resto finisse in collina o nel bosco. Ora (`bunker_dati.js`: `AREA_BUNKER`, `campioniBunker`, `votoPianura`, `sceltaPianura`):
+- per ogni candidato si carica una zona grande come il bunker e si guardano **9 punti** (angoli, metà dei lati, centro): il posto è buono se sono **tutti pianura**, nessuno in acqua e il dislivello è al massimo `SALTO_BUNKER` 6;
+- l'erba sopra il bunker va all'**altezza di mezzo** dei 9 punti (prima: l'altezza del punto dove si rinasce);
+- se in 60 s nessun candidato è buono: il migliore asciutto con almeno 6 punti su 9 in pianura (più pianura, poi meno dislivello); se no il bunker resta dov'è il giocatore (come prima).
+- **Controllo nel mondo vero senza foto**: `/scriptevent coop:tb_pianura_controllo` (trucchi attivi) scrive in chat `PIANURA n/25 DISLIVELLO d` e i biomi di 25 punti sopra e intorno al bunker (fino a 12 blocchi fuori dal bordo).
+- Prove: `tb_pianura_regole` (9 punti dall'estrattore al piazzale, bosco in un angolo, collina, lago, scelta del primo buono e del ripiego) e `tb_pianura_nel_mondo` (scrive il voto).

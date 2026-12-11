@@ -121,6 +121,35 @@ export function candidatiPianura(x, z, anelli = 5) {
   return punti;
 }
 
+// Regola 63, corretta il 12/12: nel mondo vero il bioma si guardava in un punto solo (dove si rinasce) e il bunker,
+// largo 83 e lungo 72, finiva per metà in collina. Ora per ogni candidato si guardano 9 punti sopra tutta l'area
+// (angoli, metà dei lati, centro): il posto è buono se sono tutti pianura, asciutti e con al massimo SALTO_BUNKER
+// blocchi di dislivello. L'erba del bunker va all'altezza di mezzo dei 9 punti.
+export const AREA_BUNKER = { x1: -10, x2: 72, z1: 0, z2: 71 }; // locale: estrattore a ovest, piazzale a sud
+export const SALTO_BUNKER = 6;
+// `n` punti per lato (3 = 9 punti), `fuori` blocchi oltre il bordo (per il controllo nel mondo già costruito).
+export function campioniArea(o, n = 3, fuori = 0) {
+  const x1 = AREA_BUNKER.x1 - fuori, x2 = AREA_BUNKER.x2 + fuori, z1 = AREA_BUNKER.z1 - fuori, z2 = AREA_BUNKER.z2 + fuori;
+  const passi = [...Array(n).keys()].map((k) => k / (n - 1));
+  return passi.flatMap((fx) => passi.map((fz) => ({ x: o.x + Math.round(x1 + (x2 - x1) * fx), z: o.z + Math.round(z1 + (z2 - z1) * fz) })));
+}
+export const campioniBunker = (posto) => campioniArea(origineBunker(posto));
+// `v` = i 9 punti valutati ({ bioma, h, bagnato }): quanti in pianura, se c'è acqua, il dislivello, se è buono.
+export function votoPianura(v) {
+  const h = v.filter((p) => p.h !== undefined).map((p) => p.h);
+  const pianure = v.filter((p) => eUnaPianura(p.bioma)).length, bagnato = v.some((p) => p.bagnato || p.h === undefined);
+  const salto = h.length ? Math.max(...h) - Math.min(...h) : Infinity;
+  return { pianure, bagnato, salto, buono: pianure === v.length && !bagnato && salto <= SALTO_BUNKER, h: h.length ? [...h].sort((a, b) => a - b)[Math.floor(h.length / 2)] : undefined };
+}
+// Tra i candidati valutati ({ voto, ... }) in ordine di distanza: il primo buono; se no il migliore asciutto con
+// almeno 6 punti su 9 in pianura (più pianura, poi meno dislivello); se no undefined (il bunker resta dov'è).
+export function sceltaPianura(valutati) {
+  const buono = valutati.find((c) => c.voto.buono);
+  if (buono) return buono;
+  const ok = valutati.filter((c) => !c.voto.bagnato && c.voto.pianure >= 6);
+  return ok.reduce((m, c) => (!m || c.voto.pianure > m.voto.pianure || (c.voto.pianure === m.voto.pianure && c.voto.salto < m.voto.salto) ? c : m), undefined);
+}
+
 // La rampa: per ogni z, di quanti mezzi blocchi sale il punto dove si cammina sopra il pavimento del garage
 // (a z1 mezzo blocco, a z2 venti mezzi blocchi = 10, cioè l'erba), e a che y si cammina.
 export const mezziRampa = (z) => z - RAMPA.z1 + 1;
