@@ -11,6 +11,7 @@
 import { world, system, BlockPermutation, EquipmentSlot, GameMode, ItemStack, StructureSaveMode } from "@minecraft/server";
 import { ActionFormData, ModalFormData, FormCancelationReason } from "@minecraft/server-ui";
 import { prova } from "./prove.js";
+import { limiti, misura, chiediMisure, menuUnlock, leggiUnlock, scriviNumero, INFINITO_BLOCCHI, INFINITO_LATO } from "./sblocco.js";
 
 const ETICHETTA = "coop:bacchetta_costruzione";
 
@@ -106,8 +107,10 @@ function inAvanti(n) {
  * @param {(pos:{x:number,y:number,z:number}) => boolean} [p.uguale] per "Superficie" e "Copia la forma": in questa casella c'è lo stesso blocco di quello toccato?
  * @param {(pos:{x:number,y:number,z:number}) => boolean} [p.libera] per "Copia la forma": si può costruire in questa casella?
  * @param {{x:number,y:number,z:number}} [p.puntoX] per "Da X a Y": la casella segnata col primo tocco
+ * @param {number} [p.lato]                         misura massima di un lato (con Unlock: "infinito")
+ * @param {number} [p.volumeMassimo]                "Da X a Y": caselle massime tra i due punti
  */
-export function calcolaPosizioni({ blocco, faccia, vista, giocatore, scelta, massimo, uguale, libera, puntoX }) {
+export function calcolaPosizioni({ blocco, faccia, vista, giocatore, scelta, massimo, uguale, libera, puntoX, lato = LATO_MASSIMO, volumeMassimo = 20000 }) {
   const n = NORMALI[faccia];
   const partenza = somma(blocco, n);
   const verticale = n.y !== 0;
@@ -120,7 +123,7 @@ export function calcolaPosizioni({ blocco, faccia, vista, giocatore, scelta, mas
   // Asse orizzontale della larghezza e asse della profondità.
   const assL = verticale ? destra : lungo;
   const assP = verticale ? avanti : n;
-  const lim = (v) => Math.max(1, Math.min(LATO_MASSIMO, Math.floor(v ?? 1)));
+  const lim = (v) => misura(v, lato, 0); // null = infinito; 0 = niente (con Unlock si può scrivere)
   const L = lim(scelta.larghezza);
   const A = lim(scelta.altezza);
   const P = lim(scelta.profondita);
@@ -128,9 +131,16 @@ export function calcolaPosizioni({ blocco, faccia, vista, giocatore, scelta, mas
 
   const posizioni = [];
   let origine = partenza; // si costruisce prima vicino a qui
+  // Tetto delle caselle calcolate: con Unlock un "Blocco pieno" infinito sarebbe di milioni di caselle.
+  const PIENO = {};
+  const aggiungi = (pos) => {
+    if (posizioni.length >= INFINITO_BLOCCHI) throw PIENO;
+    posizioni.push(pos);
+  };
   const metti = (a, b, c, assA, assB, assC) =>
-    posizioni.push(somma(somma(somma(partenza, per(assA, a)), per(assB, b)), per(assC, c)));
+    aggiungi(somma(somma(somma(partenza, per(assA, a)), per(assB, b)), per(assC, c)));
 
+  try {
   switch (scelta.modo) {
     case "muro":
       for (const h of inAvanti(A)) for (const w of centrati(L)) metti(w, h, 0, assL, su, assP);
@@ -148,11 +158,11 @@ export function calcolaPosizioni({ blocco, faccia, vista, giocatore, scelta, mas
       // Dal blocco toccato verso il giocatore, fermandosi prima di lui.
       const piedi = { x: Math.floor(giocatore.x), y: Math.floor(giocatore.y), z: Math.floor(giocatore.z) };
       const passi = scalare({ x: piedi.x - partenza.x, y: piedi.y - partenza.y, z: piedi.z - partenza.z }, n);
-      for (let i = 0; i < Math.min(passi, LATO_MASSIMO * 4); i++) metti(i, 0, 0, n, assL, su);
+      for (let i = 0; i < Math.min(passi, lato * 4); i++) metti(i, 0, 0, n, assL, su);
       break;
     }
     case "scale":
-      for (const i of inAvanti(N)) posizioni.push(somma(somma(partenza, per(assP, i)), per(su, i)));
+      for (const i of inAvanti(N)) aggiungi(somma(somma(partenza, per(assP, i)), per(su, i)));
       break;
     case "superficie": {
       // Copre solo le caselle che hanno sotto lo stesso blocco di quello toccato.
@@ -160,7 +170,7 @@ export function calcolaPosizioni({ blocco, faccia, vista, giocatore, scelta, mas
       for (const d of centrati(P))
         for (const w of centrati(L)) {
           const pos = somma(somma(partenza, per(assL, w)), per(assS, d));
-          if (!uguale || uguale(somma(pos, per(n, -1)))) posizioni.push(pos);
+          if (!uguale || uguale(somma(pos, per(n, -1)))) aggiungi(pos);
         }
       break;
     }
@@ -169,22 +179,25 @@ export function calcolaPosizioni({ blocco, faccia, vista, giocatore, scelta, mas
     case "da_x_a_y": {
       // Senza X segnato: solo la casella del primo tocco. Con X: tutto lo spazio da X a qui.
       if (!puntoX) {
-        posizioni.push(partenza);
+        aggiungi(partenza);
         break;
       }
       origine = puntoX;
       const min = { x: Math.min(puntoX.x, partenza.x), y: Math.min(puntoX.y, partenza.y), z: Math.min(puntoX.z, partenza.z) };
       const max = { x: Math.max(puntoX.x, partenza.x), y: Math.max(puntoX.y, partenza.y), z: Math.max(puntoX.z, partenza.z) };
       const volume = (max.x - min.x + 1) * (max.y - min.y + 1) * (max.z - min.z + 1);
-      if (volume > 20000) return { posizioni: [], richieste: volume, troppoGrande: true };
+      if (volume > volumeMassimo) return { posizioni: [], richieste: volume, troppoGrande: true };
       for (let x = min.x; x <= max.x; x++)
-        for (let y = min.y; y <= max.y; y++) for (let z = min.z; z <= max.z; z++) posizioni.push({ x, y, z });
+        for (let y = min.y; y <= max.y; y++) for (let z = min.z; z <= max.z; z++) aggiungi({ x, y, z });
       break;
     }
     case "blocco":
       for (const d of inAvanti(P))
         for (const h of inAvanti(A)) for (const w of centrati(L)) metti(w, h, d, assL, su, assP);
       break;
+  }
+  } catch (e) {
+    if (e !== PIENO) throw e;
   }
 
   const distanza = (p) =>
@@ -357,8 +370,10 @@ function occupataDalGiocatore(player, pos) {
 
 // Prepara una costruzione: quali caselle riempire e con quale blocco. Serve sia per
 // costruire sia per l'anteprima. Se non si può costruire, "errore" spiega perché.
-function progetto(player, bacchetta, blocco, faccia) {
-  const massimo = MASSIMI[bacchetta.typeId] ?? 4;
+// "veloce" (per l'anteprima): con tante caselle non si controlla una per una se sono libere.
+function progetto(player, bacchetta, blocco, faccia, veloce = false) {
+  const lim = limiti(player, MASSIMI[bacchetta.typeId] ?? 4, LATO_MASSIMO);
+  const massimo = lim.massimo;
   const permutazione = leggiBloccoScelto(player) ?? blocco.permutation;
   const tipoToccato = blocco.typeId;
   const dimensione = player.dimension;
@@ -372,6 +387,8 @@ function progetto(player, bacchetta, blocco, faccia) {
     scelta,
     massimo,
     puntoX: scelta.modo === "da_x_a_y" ? leggiPuntoX(player) : undefined,
+    lato: lim.lato,
+    volumeMassimo: lim.sbloccato ? INFINITO_BLOCCHI : 20000,
     uguale: (pos) => {
       try {
         return dimensione.getBlock(pos)?.typeId === tipoToccato;
