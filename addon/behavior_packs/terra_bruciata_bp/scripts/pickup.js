@@ -8,7 +8,7 @@ import { LITRI_TANICA, garageRiparaDaSolo } from "./gradi.js";
 import { prova, uguale, zonaDiProva } from "./prove.js";
 import { caricaSulPickup } from "./barili.js";
 import { dannoConParaurti, dannoUrto, perditaInvestendo } from "./guerra_dati.js";
-import { GUIDA, PICKUP, avanti, benzinaMax, consumo, costoRiparaPickup, dannoInvestimento, eUrto, nellaSagoma, passoGuida, pieno, puoAndare, saluteMax, siInveste } from "./pickup_dati.js";
+import { GUIDA, PICKUP, avanti, benzinaMax, consumo, costoRiparaPickup, dannoInvestimento, dannoCaduta, CADUTA_MIN, eUrto, nellaSagoma, passoGuida, pieno, puoAndare, saluteMax, siInveste } from "./pickup_dati.js";
 
 const TIPO = "coop:pickup";
 export const benzina = (e) => e.getDynamicProperty("coop:benzina") ?? PICKUP.benzinaIniziale;
@@ -39,7 +39,9 @@ export function pickupNelGarage(dim, o) {
 // Regole 33-35 (10/12): la guida la fa lo script, non la visuale. Ogni tick si legge il joystick (o i tasti) di
 // chi guida: avanti accelera, indietro frena e va in retromarcia, destra/sinistra sterza. Il pick-up si muove
 // con clearVelocity + applyImpulse (gravità e gradini restano quelli del gioco) e si gira con setRotation.
-const stati = new Map(); // id -> { v, yaw, pos, vy }
+const stati = new Map(); // id -> { v, yaw, pos, vy, alto }
+const cadute = new Map(); // id -> { blocchi, tick }: l'ultima caduta (per i passeggeri)
+export const ultimaCaduta = (e) => cadute.get(e.id);
 export function guidaUnTick(e, mv, autista) {
   const vai = puoAndare(benzina(e), salute(e)?.currentValue ?? 0);
   const pos = e.location;
@@ -53,10 +55,18 @@ export function guidaUnTick(e, mv, autista) {
   // clearVelocity a ogni tick quella del gioco non si accumulava e il pick-up restava sospeso sui burroni (10/12).
   // Mai velocità verso l'alto presa dal gioco ("uscendo dal bunker si è messa a volare"): sale solo con salita().
   let vy = e.isOnGround ? -GUIDA.gravita : Math.max(-3.92, ((st.vy ?? 0) - GUIDA.gravita) * 0.98);
-  st = { ...passoGuida(st.v, st.yaw, vai ? mv : { x: 0, y: 0 }, grado("pickup"), e.isInWater), pos };
+  // Regola 73: la caduta si misura dal punto più alto in aria; toccando terra, danno solo da CADUTA_MIN blocchi.
+  let alto = e.isOnGround || e.isInWater ? undefined : Math.max(st.alto ?? pos.y, pos.y);
+  if (alto === undefined && st.alto !== undefined) {
+    const blocchi = st.alto - pos.y;
+    cadute.set(e.id, { blocchi, tick: system.currentTick });
+    if (dannoCaduta(blocchi) > 0 && !e.isInWater) ferisci(e, dannoCaduta(blocchi));
+  }
+  st = { ...passoGuida(st.v, st.yaw, vai ? mv : { x: 0, y: 0 }, grado("pickup"), e.isInWater), pos, alto };
   const f = avanti(st.yaw);
   const sale = salita(e, f, st.v);
-  if (sale > 0 && sale > vy) vy = sale; // solo se davanti c'è davvero un gradino
+  // Regola 74: sul gradino sale piano (al massimo salitaTick a tick), come su una rampa: niente "salto".
+  if (sale > 0) vy = Math.max(vy, Math.min(sale, GUIDA.salitaTick));
   if (e.isInWater) vy = Math.max(vy, -0.1); // in acqua scende piano
   st.vy = vy;
   e.setRotation({ x: 0, y: st.yaw });
@@ -71,7 +81,8 @@ function salita(e, f, v) {
   if (v === 0) return 0; // basta spingere: contro il gradino la velocità torna quasi a zero
   const l = e.location, verso = Math.sign(v), lato = { x: f.z, z: -f.x };
   let su = 0;
-  for (const avantiDi of [1.6, 1.6 + Math.abs(v)])
+  // Guarda più avanti quando va svelto: la salita piano comincia prima del gradino (regola 74).
+  for (const avantiDi of [1.6, 1.6 + Math.abs(v) * 2, 1.6 + Math.abs(v) * 4])
     for (const fianco of [-1.2, 0, 1.2]) {
       const da = { x: l.x + f.x * verso * avantiDi + lato.x * fianco, y: l.y + 1.1, z: l.z + f.z * verso * avantiDi + lato.z * fianco };
       let colpo;
@@ -141,6 +152,17 @@ system.runInterval(() => {
     guidaUnTick(e, mv, autista);
   }
 }, 1);
+
+// Regola 73: chi è sul pick-up non si fa male per le cadute piccole (il gioco gli dà il danno da caduta lo stesso).
+world.afterEvents.entityHurt.subscribe(({ hurtEntity: p, damage, damageSource }) => {
+  if (p.typeId !== "minecraft:player" || damageSource.cause !== "fall") return;
+  const pk = p.getComponent(EntityComponentTypes.Riding)?.entityRidingOn;
+  if (pk?.typeId !== TIPO) return;
+  const c = cadute.get(pk.id);
+  if (c && system.currentTick - c.tick < 20 && c.blocchi >= CADUTA_MIN) return;
+  const h = p.getComponent(EntityComponentTypes.Health);
+  if (h && h.currentValue > 0) h.setCurrentValue(Math.min(h.effectiveMax, h.currentValue + damage));
+});
 
 // Ogni mezzo secondo: benzina, urti, niente effetti, salute del grado. Ogni secondo: la riga per chi guida.
 const ultimo = new Map(); // id -> { pos, vel }
@@ -300,7 +322,32 @@ prova("pickup_guidato", async () => {
       if (caduto < 0 && e.location.y < 99.5) caduto = i + 1;
     }
     uguale(caduto > 0 && caduto <= 30, true, `guidato nel vuoto cade (a terra dopo ${caduto} tick, y ${e.location.y.toFixed(2)})`);
-    return `dritto ${(dritto.z - via.z).toFixed(1)} blocchi in 3 s, sterza, niente effetti, investe (colpi: ${colpi}), nel vuoto cade in ${caduto} tick`;
+    const dopoCaduta = salute(e).currentValue;
+    // Regola 73: 6 blocchi non fanno male; 12 sì.
+    uguale(Math.round(ultimaCaduta(e)?.blocchi ?? 0) >= 5 && dopoCaduta === salute(e).currentValue, true, `caduta di 6 senza danni (${ultimaCaduta(e)?.blocchi?.toFixed(1)} blocchi)`);
+    stati.delete(e.id);
+    e.teleport({ x: 300.5, y: 111, z: 0.5 }, { rotation: { x: 0, y: 0 } });
+    for (let i = 0; i < 50; i++) {
+      guidaUnTick(e, { x: 0, y: 0 });
+      await tick();
+    }
+    const male = dopoCaduta - salute(e).currentValue;
+    uguale(male > 0, true, `caduta di 12: il pick-up si fa male (${ultimaCaduta(e)?.blocchi?.toFixed(1)} blocchi, -${male})`);
+    // Regola 74: un gradino di 1 blocco a z 16: ci sale sopra piano, senza salto, e va avanti.
+    stati.delete(e.id);
+    salute(e).setCurrentValue(60);
+    dim.runCommand("fill 288 99 16 319 99 47 stone");
+    e.teleport({ x: 300.5, y: 99, z: 0.5 }, { rotation: { x: 0, y: 0 } });
+    await tick(5);
+    let maxSu = 0, yPrima = e.location.y;
+    for (let i = 0; i < 70; i++) {
+      guidaUnTick(e, { x: 0, y: 1 });
+      await tick();
+      maxSu = Math.max(maxSu, e.location.y - yPrima);
+      yPrima = e.location.y;
+    }
+    uguale([e.location.y > 99.9, e.location.z > 20, maxSu <= GUIDA.salitaTick + 0.1], [true, true, true], `sul gradino: y ${e.location.y.toFixed(2)}, z ${e.location.z.toFixed(1)}, salita massima a tick ${maxSu.toFixed(2)}`);
+    return `dritto ${(dritto.z - via.z).toFixed(1)} blocchi in 3 s, sterza, niente effetti, investe (colpi: ${colpi}), nel vuoto cade in ${caduto} tick, caduta da 12: -${male}, gradino salito (max ${maxSu.toFixed(2)} a tick)`;
   } finally {
     if (e.isValid) e.remove();
     dim.runCommand("fill 288 98 0 319 108 47 air");

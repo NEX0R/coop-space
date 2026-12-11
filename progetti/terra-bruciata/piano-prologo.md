@@ -457,3 +457,7 @@ Nexor ha provato il mondo 0.345.843 e ha dettato le critiche. Ordine proposto da
 88. **Potenziamenti dagli oggetti** principali delle stanze: nell'Officina un banco da lavoro grande 6×2 (sdraiato); nell'infermeria dall'infermiere; i pannelli al muro restano solo dove servono.
 89. Oggetti unici più grandi di un blocco e più elaborati (estrattore di petrolio, serbatoio di benzina...).
 90. **Armeria di partenza**: al posto del pannello piccolo, 2 armadietti di ferro alti almeno 2 blocchi.
+91. **Stanze future invisibili** (Nexor, 11/12 giro 4): le stanze ancora da sbloccare non si costruiscono proprio (niente "Spazio libero"): il bunker sembra avere solo le stanze di oggi; quando una si sblocca, compare.
+92. **Bunker che non si rompe** (Nexor, 11/12 giro 4): nell'area del bunker, comprese le stanze future, non si può rompere nessun blocco (né i giocatori né le esplosioni).
+
+**Scelta di Nexor (11/12, giro 4)**: pianta **B, due piani** (pagina delle tre piante: https://claude.ai/artifact/H5wShpEJUQgKYWsEY28pbd). Sopra: camera con 2 letti, Armeria con 2 armadietti, Infermeria, balconata che guarda nel capannone. Sotto: capannone alto 8 (garage + Officina con il banco 6×2), fabbriche di armi e armature, estrattore con il serbatoio, Serra alta 8, Animali. Rampa e portone a sud.

@@ -39,7 +39,11 @@ export const GUIDA = {
   acquaMax: 2 / 20, // in acqua al massimo 2 blocchi al secondo
   velInveste: 5 / 20, // sopra 5 blocchi al secondo ferisce i mob
   gravita: 0.08, // blocchi a tick, ogni tick (come il gioco)
+  salitaTick: 0.25, // regola 74 (11/12): su un gradino sale al massimo così a tick (1 blocco in 4 tick), niente salto
 };
+// Regola 73 (11/12): il pick-up si fa male solo cadendo da CADUTA_MIN blocchi in su, 3 di salute per blocco oltre 8.
+export const CADUTA_MIN = 9;
+export const dannoCaduta = (blocchi) => (blocchi < CADUTA_MIN ? 0 : Math.round((blocchi - CADUTA_MIN + 1) * 3));
 // Un tick di guida: velocità `v` (negativa = retromarcia), rotazione `yaw`, joystick `mv` {x, y}, grado del pick-up.
 export function passoGuida(v, yaw, mv, g, inAcqua = false) {
   const max = inAcqua ? Math.min(velMax(g), GUIDA.acquaMax) : velMax(g);

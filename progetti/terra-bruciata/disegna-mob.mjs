@@ -150,7 +150,15 @@ const VETRO = [[38, 48, 54], [58, 72, 80]];
 // `rotta`: più ruggine e vetri quasi tutti spariti.
 function pittoriCarrozzeria(VERNICE, rotta = false) {
   const soglia = rotta ? 0.6 : 0.78;
-  const vernice = (x, y) => (hash(x >> 1, y >> 1, 41) > soglia ? mix(...RUGGINE, hash(x, y, 42)) : mix(...VERNICE, hash(x, y, 43)));
+  // Regola 75 (11/12, "l'auto bianca e marrone da lontano sembra una mucca"): le auto rotte non hanno più macchie
+  // grandi di ruggine, ma puntini e colature verticali corte, e la vernice è un po' annerita (bruciata).
+  const vernice = rotta
+    ? (x, y) => {
+        if (hash(x, y, 41) > 0.93 || hash(x, y >> 3, 39) > 0.95) return mix(...RUGGINE, hash(x, y, 42));
+        const c = mix(...VERNICE, hash(x, y, 43)), s = 0.78 + 0.12 * hash(x >> 2, y >> 2, 40);
+        return c.map((v) => Math.round(v * s));
+      }
+    : (x, y) => (hash(x >> 1, y >> 1, 41) > soglia ? mix(...RUGGINE, hash(x, y, 42)) : mix(...VERNICE, hash(x, y, 43)));
   const carrozzeria = (x, y, f, lx, ly, a) => (f !== "sopra" && f !== "sotto" && ly === a - 1 ? mix([30, 28, 26], [44, 40, 36], hash(x, y, 44)) : vernice(x, y));
   const cofano = (x, y, f, lx, ly) => (f === "fronte" && ly === 1 && (lx === 3 || lx === 4 || lx === 23 || lx === 24) ? (rotta ? [70, 66, 54] : [236, 224, 170]) : vernice(x, y));
   const cabina = (x, y, f, lx, ly, a) => {
@@ -233,7 +241,7 @@ export const COLORI_AUTO = {
   rosso: [[118, 50, 38], [140, 66, 48]],
   blu: [[62, 84, 112], [80, 102, 130]],
   verde: [[72, 84, 50], [90, 102, 62]],
-  bianco: [[178, 172, 156], [200, 194, 178]],
+  bianco: [[150, 148, 140], [168, 166, 158]], // grigio sporco: col bianco vero la ruggine faceva le macchie di una mucca
   giallo: [[196, 156, 40], [216, 178, 60]],
 };
 for (const [colore, v] of Object.entries(COLORI_AUTO))

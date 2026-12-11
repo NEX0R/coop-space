@@ -3,7 +3,7 @@ import { prova, uguale } from "./prove.js";
 import { BUNKER, CORTILE, PARTENZA, PIAZZALE, PIAZZOLA, PORTONE_BUNKER, RAMPA, SPIEGAZIONI, STANZE, STILI_ENTRATA, SUPERFICIE, aPezzi, mezziRampa, origineBunker, passaggioPickup, pezziBunker, postiStanza, sopraRampa, stanza, stanzaIn } from "./bunker_dati.js";
 import { GRADI, KIT, POTENZIA, RICETTE, esitoMigliora, mancanti, mancantiAnimali, produzione, rastrelliera, siInceppa, tanicheVersabili } from "./gradi.js";
 import { ANELLI, anello, bottino, entrataVerso, nelBunker, VEICOLI, bottinoAuto, sceltaAuto, postoAuto, postoInsediamento, puntiStrada, tipoZombie, zombiePerGiocatore, daRiempire, PEZZO_STRADA, pianoStrada, pilone, paletto, campioniZona, candidatiPosto, bloccoStrada, altezzaZona, sceltaPosto, cimaTerrapieno, gradiniStrada, LATO_STRADA } from "./luoghi_dati.js";
-import { GUIDA, PICKUP, avanti, benzinaMax, consumo, costoRiparaPickup, dannoInvestimento, eUrto, nellaSagoma, passoGuida, pieno, puoAndare, saluteMax, siInveste, velMaxSecondo } from "./pickup_dati.js";
+import { GUIDA, PICKUP, avanti, benzinaMax, consumo, dannoCaduta, costoRiparaPickup, dannoInvestimento, eUrto, nellaSagoma, passoGuida, pieno, puoAndare, saluteMax, siInveste, velMaxSecondo } from "./pickup_dati.js";
 import { capienza, costoGrado, maxGrado, pianteSerra, proiettiliAlGiorno, ricettaAlGrado, rinascita, rottamiPerPezzo } from "./gradi.js";
 import { MAPPA, casella, freccia, segnalini, sulBordo, testoMappa, tipoCasella } from "./minimappa_dati.js";
 import { asseDaSguardo, eMondoNuovo, ePorticina, ordineFile, origineDa, partiPortone } from "./dati.js";
@@ -124,6 +124,7 @@ prova("pickup_regole", () => {
   uguale([costoRiparaPickup(1), costoRiparaPickup(2)], [4, 2], "riparare costa la metà al grado 2 del garage");
   uguale([puoAndare(10, 60), puoAndare(0, 60), puoAndare(10, 1)], [true, false, false], "si ferma senza benzina o rotto");
   uguale([eUrto(0.3, 0.01), eUrto(0.1, 0), eUrto(0.3, 0.2)], [true, false, false], "urto forte");
+  uguale([dannoCaduta(6), dannoCaduta(8.9), dannoCaduta(9), dannoCaduta(12)], [0, 0, 3, 12], "caduta: danni solo da 9 blocchi (regola 73)");
 });
 prova("luoghi_regole", () => {
   uguale([0, 299, 300, 799, 800, 1999, 2000, 5000].map(anello), [0, 0, 1, 1, 2, 2, 3, 3], "anelli di distanza");
