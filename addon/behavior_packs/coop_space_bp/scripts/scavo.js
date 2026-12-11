@@ -2,7 +2,7 @@
 // Solo API stabili: @minecraft/server 2.11.0 e @minecraft/server-ui 2.3.0.
 import { world, system, EquipmentSlot, GameMode, BlockPermutation } from "@minecraft/server";
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
-import { NORMALI, avantiDa, spigoli, mostra } from "./bacchette.js";
+import { NORMALI, avantiDa, spigoli, mostra, angoli } from "./bacchette.js";
 import { prova } from "./prove.js";
 
 const PROP_SCELTA = "coop:scavo_scelta";
@@ -15,7 +15,15 @@ const FORME = {
   scale: { nome: "Scale", misure: ["lunghezza"] },
   blocco: { nome: "Blocco pieno", misure: ["larghezza", "altezza", "profondita"] },
   da_x_a_y: { nome: "Da X a Y", misure: [] },
+  tutto: { nome: "Tutto da X a Y", misure: [] },
 };
+// "Tutto da X a Y": rompe ogni blocco nella scatola tra i due punti, di qualsiasi tipo (una casa intera),
+// fino a 48 blocchi per lato, come la copia della bacchetta. Non tocca bedrock e simili (NERI) né i blocchi
+// con un inventario (bauli, barili, fornaci...), per non perdere quello che c'è dentro.
+const LATO_TUTTO = 48;
+const VUOTI = new Set(["minecraft:air", "minecraft:water", "minecraft:flowing_water", "minecraft:lava", "minecraft:flowing_lava"]);
+// "Annulla l'ultima distruzione": i blocchi rotti dall'ultimo colpo multiplo, con il loro stato, per rimetterli.
+const ultimeDistruzioni = new Map(); // id giocatore -> { dimensione, voci: [{ pos, permutazione }] }
 const NOMI_MISURE = { larghezza: "Larghezza", altezza: "Altezza", profondita: "Profondità", lunghezza: "Lunghezza" };
 const INIZIALE = { vena: false, forma: "un_blocco", larghezza: 3, altezza: 3, profondita: 3, lunghezza: 5 };
 const NERI = new Set([
@@ -74,6 +82,94 @@ function bloccoAdatto(permutazione, tipo) {
   return TAG_RISERVA[tipo].some((tag) => permutazione.hasTag(tag));
 }
 
+// Per "Tutto da X a Y": si rompe qualsiasi blocco, tranne vuoti, NERI e blocchi con un inventario.
+export function rompibile(blocco) {
+  if (!blocco || VUOTI.has(blocco.typeId) || NERI.has(blocco.typeId)) return false;
+  try {
+    return !blocco.getComponent("minecraft:inventory");
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Rimette i blocchi rotti, solo dove ora c'è una casella vuota. "prendi(permutazione)" dice se si può rimettere
+ * quel blocco (in sopravvivenza: se c'è nell'inventario). Restituisce { rimessi, mancanti }.
+ */
+export function ripristina(dimensione, voci, prendi = () => true) {
+  let rimessi = 0;
+  let mancanti = 0;
+  for (const { pos, permutazione } of voci) {
+    let casella;
+    try {
+      casella = dimensione.getBlock(pos);
+    } catch {
+      continue;
+    }
+    if (!casella || !VUOTI.has(casella.typeId)) continue; // lì nel frattempo c'è altro: non si sostituisce
+    if (!prendi(permutazione)) {
+      mancanti++;
+      continue;
+    }
+    casella.setPermutation(permutazione);
+    rimessi++;
+  }
+  return { rimessi, mancanti };
+}
+
+function contaNellInventario(contenitore, tipo) {
+  let totale = 0;
+  for (let i = 0; i < contenitore.size; i++) {
+    const oggetto = contenitore.getItem(i);
+    if (oggetto?.typeId === tipo) totale += oggetto.amount;
+  }
+  return totale;
+}
+
+function togliDallInventario(contenitore, tipo, quanti) {
+  for (let i = 0; i < contenitore.size && quanti > 0; i++) {
+    const oggetto = contenitore.getItem(i);
+    if (oggetto?.typeId !== tipo) continue;
+    const via = Math.min(quanti, oggetto.amount);
+    quanti -= via;
+    if (via === oggetto.amount) contenitore.setItem(i, undefined);
+    else {
+      oggetto.amount -= via;
+      contenitore.setItem(i, oggetto);
+    }
+  }
+}
+
+function annullaDistruzione(player) {
+  const ultima = ultimeDistruzioni.get(player.id);
+  if (!ultima) {
+    puntoAzione(player, "§eNon c'è nessuna distruzione da annullare.");
+    return;
+  }
+  ultimeDistruzioni.delete(player.id);
+  anteprime.delete(player.id);
+  const creativa = player.getGameMode() === GameMode.Creative;
+  const contenitore = player.getComponent("minecraft:inventory")?.container;
+  // In sopravvivenza ogni blocco rimesso costa il suo oggetto: niente blocchi gratis (né doppi con quelli caduti a terra).
+  const scorte = new Map();
+  const usati = new Map();
+  const prendi = (permutazione) => {
+    if (creativa) return true;
+    const oggetto = permutazione.getItemStack(1)?.typeId;
+    if (!oggetto || !contenitore) return false;
+    if (!scorte.has(oggetto)) scorte.set(oggetto, contaNellInventario(contenitore, oggetto));
+    if (scorte.get(oggetto) <= 0) return false;
+    scorte.set(oggetto, scorte.get(oggetto) - 1);
+    usati.set(oggetto, (usati.get(oggetto) ?? 0) + 1);
+    return true;
+  };
+  const { rimessi, mancanti } = ripristina(world.getDimension(ultima.dimensione), ultima.voci, prendi);
+  if (contenitore) for (const [oggetto, quanti] of usati) togliDallInventario(contenitore, oggetto, quanti);
+  let testo = `§aAnnullata l'ultima distruzione: rimessi ${rimessi} blocchi.`;
+  if (mancanti) testo += ` §e${mancanti} non rimessi: servono quei blocchi nell'inventario.`;
+  puntoAzione(player, testo);
+}
+
 /** Calcola le caselle candidate, senza accedere al mondo o ai giocatori. */
 export function calcolaScavo({ blocco, faccia, vista, scelta, massimo: limite, puntoX }) {
   const n = NORMALI[faccia];
@@ -111,12 +207,14 @@ export function calcolaScavo({ blocco, faccia, vista, scelta, massimo: limite, p
       for (let d = 0; d < P; d++) for (const h of centrati(A)) for (const w of centrati(L))
         aggiungi(somma(somma(somma(origine, per(laterale, w)), per(secondo, h)), per(n, -d)));
       break;
-    case "da_x_a_y": {
+    case "da_x_a_y":
+    case "tutto": {
       if (!puntoX) return { posizioni: [origine], richieste: 1, segnaX: true };
       const lo = { x: Math.min(puntoX.x, origine.x), y: Math.min(puntoX.y, origine.y), z: Math.min(puntoX.z, origine.z) };
       const hi = { x: Math.max(puntoX.x, origine.x), y: Math.max(puntoX.y, origine.y), z: Math.max(puntoX.z, origine.z) };
       const richieste = (hi.x - lo.x + 1) * (hi.y - lo.y + 1) * (hi.z - lo.z + 1);
-      if (richieste > 20000) return { posizioni: [], richieste, troppoGrande: true };
+      const lati = [hi.x - lo.x, hi.y - lo.y, hi.z - lo.z].map((d) => d + 1);
+      if (scelta.forma === "tutto" ? lati.some((l) => l > LATO_TUTTO) : richieste > 20000) return { posizioni: [], richieste, troppoGrande: true };
       for (let x = lo.x; x <= hi.x; x++) for (let y = lo.y; y <= hi.y; y++) for (let z = lo.z; z <= hi.z; z++) aggiungi({ x, y, z });
       break;
     }
@@ -180,6 +278,8 @@ async function apriMenu(player, oggetto) {
     menu.button(id === scelta.forma && !scelta.vena ? `§2> ${forma.nome} <` : forma.nome);
     azioni.push(() => sceltaMisure(player, id, scelta, max));
   }
+  menu.button("Annulla l'ultima distruzione");
+  azioni.push(() => annullaDistruzione(player));
   const risposta = await mostra(menu, player);
   if (!risposta.canceled && risposta.selection !== undefined) await azioni[risposta.selection]?.();
 }
@@ -204,8 +304,12 @@ function consumaDurata(player, oggetto) {
   return true;
 }
 
-function scava(player, oggetto, dimensione, posizioni, tipoId, max, tagliate) {
+// tipoId: rompe solo i blocchi di quel tipo; null = qualsiasi blocco rompibile ("Tutto da X a Y").
+// primo: il blocco rotto a mano con questo colpo, per "Annulla l'ultima distruzione".
+function scava(player, oggetto, dimensione, posizioni, tipoId, max, tagliate, primo) {
   const creative = player.getGameMode() === GameMode.Creative;
+  const voci = primo ? [primo] : [];
+  ultimeDistruzioni.set(player.id, { dimensione: dimensione.id, voci });
   // Si parte da quello che c'è in mano DOPO il colpo normale: se l'attrezzo si è appena rotto, non si continua.
   let rotti = 1, indice = 0, attrezzo = player.getComponent("minecraft:equippable")?.getEquipment(EquipmentSlot.Mainhand);
   function* lavoro() {
@@ -213,7 +317,9 @@ function scava(player, oggetto, dimensione, posizioni, tipoId, max, tagliate) {
       const pos = posizioni[indice++];
       if (!creative && attrezzo?.typeId !== oggetto.typeId) break; // l'attrezzo si è rotto o è cambiato
       try {
-        if (dimensione.getBlock(pos)?.typeId !== tipoId) continue;
+        const casella = dimensione.getBlock(pos);
+        if (tipoId ? casella?.typeId !== tipoId : !rompibile(casella)) continue;
+        voci.push({ pos, permutazione: casella.permutation });
         if (!creative) {
           const { x, y, z } = pos;
           try {
@@ -237,7 +343,7 @@ function scava(player, oggetto, dimensione, posizioni, tipoId, max, tagliate) {
       yield;
     }
     dimensione.playSound("dig.stone", posizioni[0] ?? player.location);
-    puntoAzione(player, `§aRotti ${rotti} blocchi${tagliate ? ` §e(questo attrezzo ne rompe al massimo ${max})` : ""}`);
+    puntoAzione(player, `§aRotti ${rotti} blocchi${tagliate ? ` §e(questo attrezzo ne rompe al massimo ${max})` : ""} §7(menu: annulla)`);
   }
   const generatore = lavoro();
   if (posizioni.length >= 64) system.runJob(generatore);
@@ -264,9 +370,12 @@ world.afterEvents.playerBreakBlock.subscribe(({ player, block, brokenBlockPermut
   facceColpite.delete(chiaveFaccia);
   const oggetto = itemStackBeforeBreak;
   const tipo = tipoAttrezzo(oggetto);
-  if (!tipo || !bloccoAdatto(brokenBlockPermutation, tipo)) return;
+  if (!tipo) return;
   const scelta = lettura(player);
+  const tutto = !scelta.vena && scelta.forma === "tutto";
+  if (!tutto && !bloccoAdatto(brokenBlockPermutation, tipo)) return;
   if (!scelta.vena && scelta.forma === "un_blocco") return;
+  const primo = { pos: { ...block.location }, permutazione: brokenBlockPermutation };
   // Nel gioco un attrezzo si rompe quando il danno SUPERA il massimo. Se era già al massimo, il colpo normale
   // l'ha rotto (in quel momento risulta ancora in mano): niente blocchi in più.
   const durataPrima = oggetto.getComponent("minecraft:durability");
@@ -278,22 +387,33 @@ world.afterEvents.playerBreakBlock.subscribe(({ player, block, brokenBlockPermut
   };
   if (scelta.vena) {
     const vena = trovaVena(loc, uguale, max);
-    scava(player, oggetto, dimensione, vena.filter((p) => chiavePos(p) !== chiavePos(loc)).slice(0, Math.max(0, max - 1)), id, max, vena.length >= max);
+    scava(player, oggetto, dimensione, vena.filter((p) => chiavePos(p) !== chiavePos(loc)).slice(0, Math.max(0, max - 1)), id, max, vena.length >= max, primo);
     return;
   }
   // L'evento dopo la rottura non contiene la faccia: la ricordiamo nell'evento precedente.
   const faccia = facciaColpita;
-  const risultato = calcolaScavo({ blocco: loc, faccia, vista: player.getViewDirection(), scelta, massimo: Math.max(1, max - 1), puntoX: punto?.dimensione === dimensione.id ? punto.pos : undefined });
+  const limite = tutto ? LATO_TUTTO ** 3 : Math.max(1, max - 1);
+  const risultato = calcolaScavo({ blocco: loc, faccia, vista: player.getViewDirection(), scelta, massimo: limite, puntoX: punto?.dimensione === dimensione.id ? punto.pos : undefined });
   if (risultato.troppoGrande) {
-    puntiX.delete(player.id); puntoAzione(player, "§cDa X a Y: i due punti sono troppo lontani."); return;
+    puntiX.delete(player.id);
+    puntoAzione(player, tutto ? `§cTutto da X a Y: al massimo ${LATO_TUTTO} blocchi per lato.` : "§cDa X a Y: i due punti sono troppo lontani.");
+    return;
   }
   if (risultato.segnaX) {
     puntiX.set(player.id, { dimensione: dimensione.id, pos: { ...loc } });
     puntoAzione(player, "§bPunto X segnato. Ora rompi il blocco Y."); return;
   }
   puntiX.delete(player.id);
+  if (tutto) {
+    const dentro = risultato.posizioni.filter((p) => {
+      if (chiavePos(p) === chiavePos(loc)) return false;
+      try { return rompibile(dimensione.getBlock(p)); } catch { return false; }
+    });
+    scava(player, oggetto, dimensione, dentro, null, dentro.length + 1, false, primo);
+    return;
+  }
   const aggiuntivi = risultato.posizioni.filter((p) => chiavePos(p) !== chiavePos(loc) && uguale(p));
-  scava(player, oggetto, dimensione, aggiuntivi, id, max, risultato.tagliate || risultato.richieste > max);
+  scava(player, oggetto, dimensione, aggiuntivi, id, max, risultato.tagliate || risultato.richieste > max, primo);
 });
 
 world.beforeEvents.playerInteractWithBlock.subscribe((evento) => {
@@ -304,8 +424,9 @@ world.beforeEvents.playerInteractWithBlock.subscribe((evento) => {
   system.run(() => apriMenu(evento.player, oggetto));
 });
 
+// Toccando il vuoto con l'attrezzo in mano si apre il menu, come con la bacchetta (accovacciati non serve).
 world.afterEvents.itemUse.subscribe(({ source, itemStack }) => {
-  if (source.typeId !== "minecraft:player" || !source.isSneaking || !tipoAttrezzo(itemStack)) return;
+  if (source.typeId !== "minecraft:player" || !tipoAttrezzo(itemStack)) return;
   apriMenu(source, itemStack);
 });
 
@@ -330,10 +451,20 @@ function anteprima(player) {
   const tipo = tipoAttrezzo(oggetto), scelta = lettura(player);
   if (!tipo || player.isSneaking || (!scelta.vena && scelta.forma === "un_blocco")) { anteprime.delete(player.id); return; }
   const mira = player.getBlockFromViewDirection({ maxDistance: 6 });
-  if (!mira || !bloccoAdatto(mira.block.permutation, tipo)) { anteprime.delete(player.id); return; }
+  const tutto = !scelta.vena && scelta.forma === "tutto";
+  if (!mira || (tutto ? !rompibile(mira.block) : !bloccoAdatto(mira.block.permutation, tipo))) { anteprime.delete(player.id); return; }
   const massimoAttrezzo = massimo(oggetto), blocco = mira.block.location, id = mira.block.typeId;
-  const chiave = [player.dimension.id, chiavePos(blocco), mira.face, id, oggetto.typeId, player.getDynamicProperty(PROP_SCELTA), scelta.vena ? "" : `${player.getViewDirection().x.toFixed(1)},${player.getViewDirection().z.toFixed(1)}`].join("|");
+  const punto = puntiX.get(player.id);
+  const chiave = [player.dimension.id, chiavePos(blocco), mira.face, id, oggetto.typeId, player.getDynamicProperty(PROP_SCELTA), scelta.vena ? "" : `${player.getViewDirection().x.toFixed(1)},${player.getViewDirection().z.toFixed(1)}`, JSON.stringify(punto ?? null)].join("|");
   let stato = anteprime.get(player.id);
+  if (tutto && (!stato || stato.chiave !== chiave)) {
+    // Solo gli angoli della scatola: contare i blocchi dentro (fino a 48x48x48) a ogni sguardo costerebbe troppo.
+    const x = punto?.dimensione === player.dimension.id ? punto.pos : undefined;
+    const lo = x ? { x: Math.min(x.x, blocco.x), y: Math.min(x.y, blocco.y), z: Math.min(x.z, blocco.z) } : blocco;
+    const hi = x ? { x: Math.max(x.x, blocco.x), y: Math.max(x.y, blocco.y), z: Math.max(x.z, blocco.z) } : blocco;
+    stato = { chiave, punti: angoli(lo, hi), tick: -100 };
+    anteprime.set(player.id, stato);
+  }
   if (!stato || stato.chiave !== chiave) {
     const uguale = (p) => { try { return player.dimension.getBlock(p)?.typeId === id; } catch { return false; } };
     const calcolo = scelta.vena ? { posizioni: trovaVena(blocco, uguale, massimoAttrezzo) } : calcolaScavo({ blocco, faccia: mira.face, vista: player.getViewDirection(), scelta, massimo: massimoAttrezzo });
@@ -379,4 +510,29 @@ prova("etichette_scavo", async () => {
   if (!bloccoAdatto(BlockPermutation.resolve("minecraft:coal_ore"), "pickaxe")) throw new Error("il carbone non risulta adatto al piccone");
   if (bloccoAdatto(BlockPermutation.resolve("minecraft:bedrock"), "pickaxe")) throw new Error("la bedrock risulta rompibile");
   return "ottone, pietra, tronco, terra, carbone, bedrock";
+});
+
+prova("scavo_tutto_e_annulla", async ({ dim, origine: o }) => {
+  const at = (x, y, z) => ({ x: o.x + x, y: o.y + y, z: o.z + z });
+  // Una casetta di materiali diversi, con un baule: "Tutto da X a Y" deve prendere tutto tranne il baule.
+  dim.setBlockType(at(1, 0, 1), "minecraft:stone");
+  dim.setBlockType(at(2, 0, 1), "minecraft:oak_planks");
+  dim.setBlockType(at(1, 1, 1), "minecraft:glass");
+  dim.setBlockType(at(2, 1, 2), "minecraft:chest");
+  const { posizioni } = calcolaScavo({ blocco: at(2, 1, 2), faccia: "Up", vista: { x: 0, y: 0, z: 1 }, scelta: { forma: "tutto" }, massimo: LATO_TUTTO ** 3, puntoX: at(1, 0, 1) });
+  if (posizioni.length !== 8) throw new Error(`scatola 2x2x2: attese 8 caselle, trovate ${posizioni.length}`);
+  const troppo = calcolaScavo({ blocco: at(0, 0, 0), faccia: "Up", vista: { x: 0, y: 0, z: 1 }, scelta: { forma: "tutto" }, massimo: 1, puntoX: at(0, 0, 49) });
+  if (!troppo.troppoGrande) throw new Error("49 blocchi di lato dovevano essere troppi");
+  const daRompere = posizioni.filter((p) => rompibile(dim.getBlock(p)));
+  if (daRompere.length !== 3) throw new Error(`attesi 3 blocchi da rompere (pietra, assi, vetro; baule escluso), trovati ${daRompere.length}`);
+  const voci = daRompere.map((pos) => ({ pos, permutazione: dim.getBlock(pos).permutation }));
+  for (const p of daRompere) dim.setBlockType(p, "minecraft:air");
+  dim.setBlockType(at(1, 1, 1), "minecraft:dirt"); // nel frattempo qualcuno ha messo terra dove c'era il vetro
+  const { rimessi } = ripristina(dim, voci);
+  if (rimessi !== 2) throw new Error(`attesi 2 blocchi rimessi (la terra resta), trovati ${rimessi}`);
+  if (dim.getBlock(at(1, 0, 1))?.typeId !== "minecraft:stone" || dim.getBlock(at(2, 0, 1))?.typeId !== "minecraft:oak_planks")
+    throw new Error("pietra e assi non sono tornate al loro posto");
+  if (dim.getBlock(at(1, 1, 1))?.typeId !== "minecraft:dirt") throw new Error("annullare ha sostituito la terra messa dopo");
+  if (dim.getBlock(at(2, 1, 2))?.typeId !== "minecraft:chest") throw new Error("il baule è stato toccato");
+  return "3 blocchi di tipi diversi, baule escluso, 2 rimessi senza toccare la terra";
 });

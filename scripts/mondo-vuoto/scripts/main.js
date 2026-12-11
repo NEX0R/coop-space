@@ -55,7 +55,7 @@ function daiAttrezzi(player) {
   altre.forEach((v, i) => metti(9 + i, v));
   player.selectedSlotIndex = 0;
   player.setDynamicProperty(DATI, true);
-  player.sendMessage("§a[Mondo vuoto]§r Base di bedrock 20x20 pronta. In mano: §abacchetta di netherite§r (accovacciati e toccala per il menu: §e\"Copia la forma\"§r), picconi, asce e pale di netherite per lo §cscavo multiplo§r.");
+  player.sendMessage("§a[Mondo vuoto]§r Base di bedrock 20x20 pronta. In mano: §abacchetta di netherite§r e attrezzi di netherite. Tocca il vuoto con l'oggetto in mano per il menu: §e\"Copia la forma\"§r, §e\"Copia da X a Y\"§r e §e\"Incolla la copia\"§r per la bacchetta, §c\"Tutto da X a Y\"§r e §c\"Annulla l'ultima distruzione\"§r per piccone, ascia e pala.");
 }
 
 system.runInterval(() => {

@@ -39,7 +39,7 @@ Si fanno in ordine. Le istruzioni passo per passo sono in `README.md`, sezione "
 
 ## In corso
 
-- [ ] Bacchetta: modo "Copia la forma" (tocchi la faccia di una forma di blocchi uguali, una C, un anello, un muro, e la forma si allunga di uno strato) e mondo vuoto di prova con base 20x20 di bedrock (`npm run prova-mc -- --vuoto`). **Chi:** Nexor
+- [ ] Bacchetta: modo "Copia la forma" (tocchi la faccia di una forma di blocchi uguali, una C, un anello, un muro, e la forma si allunga di uno strato) , modi "Copia da X a Y" e "Incolla la copia"; per picconi, asce e pale "Tutto da X a Y", "Annulla l'ultima distruzione" e menu toccando il vuoto; mondo vuoto di prova con base 20x20 di bedrock (`npm run prova-mc -- --vuoto`). **Chi:** Nexor
 
 ## Fatto
 
