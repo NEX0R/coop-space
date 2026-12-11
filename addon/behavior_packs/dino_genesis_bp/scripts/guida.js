@@ -9,7 +9,7 @@ const PAGINE = [
   ['Benvenuto a Dino Genesis', "Questa mod ti fa §eriportare in vita il Tirannosauro§r partendo dal DNA conservato nell'§6ambra§r, come nei laboratori dei film.\n\n" +
     "Il percorso completo:\n§61.§r scava §6ambra§r e §ffossili§r\n§b2.§r estrai e sequenzia il DNA\n§a3.§r crea l'uovo\n§64.§r incubalo e fallo schiudere\n§c5.§r cresci il cucciolo fino all'adulto\n\n" +
     "Per vedere tutto dal vivo visita l'§bIsola Genesis§r: ha un laboratorio nuovo di zecca con tutte le macchine, e un T-Rex in ogni eta'."],
-  ['1. Minerali', "§6Ambra nella pietra§r (y 10..70) e §6ambra nell'arenaria§r (deserti, spiagge, mesa): danno §6Ambra§r e a volte §eAmbra con zanzara§r (35-40%). Solo quella con la zanzara contiene sangue di dinosauro!\n\n" +
+  ['1. Minerali', "§6Ambra nella pietra§r (y 10..70) e §6ambra nell'arenaria§r (deserti, spiagge, mesa): danno §6Ambra§r normale.\n\n§6Roccia con ambra fossile§r (pietra, y 0..70): si rompe intera col piccone. Mettila nella §lSega da roccia§r: la lama la taglia a meta' e dentro trovi l'§eAmbra con zanzara§r, l'unica che contiene sangue di dinosauro!\n\n" +
     "§fFossile nella pietra§r (y -20..50) e §fnell'ardesia§r (y -60..0): danno §fFrammenti di fossile§r (DNA piu' rovinato) e ossa.\n\n" +
     "§bTitanio nell'ardesia§r (y -60..-8): §bTitanio grezzo§r -> fornace -> §bLingotto di titanio§r, che serve per costruire le macchine.\n\n§7I minerali compaiono nei chunk nuovi (zone mai esplorate)."],
   ['2. Estrazione', "§lEstrattore d'ambra§r (titanio, vetro, piccone di ferro, quarzo).\nToccalo: il trapano perfora l'ambra con la zanzara e ne estrae il §cSangue antico§r; dai fossili estrae il §6Midollo fossile§r.\n\n" +
@@ -31,7 +31,9 @@ const PAGINE = [
     "Il tablet usato in aria apre il §bSistema del parco§r: i tuoi dinosauri, dove sono, richiamo."],
   ['8. Fucile a dardi stordenti', "Il §2Fucile a dardi stordenti§r e' un fucile da cecchino: §etocca/usa§r per sparare un §6Dardo stordente§r (si consuma, come le frecce; ricarica 1,5 s).\n\n" +
     "Colpisce il primo animale o mostro lungo lo sguardo, fino a §e96 blocchi§r. Il dardo §lnon fa danno§r: il colpito cade in §btorpore per 2 minuti§r (non si muove e non fa male; il T-Rex si sdraia e chiude gli occhi, Zzz). I giocatori non si addormentano.\n\n" +
-    "§2Fucile§r: _ cannocchiale _ / T T ferro / blocco di alghe balestra _\n§6Dardi§r (x4): pepita di ferro / bottiglia di miele / piuma"],
+    "§lMirino§r: §eaccovacciati e tieni premuto§r: la vista si avvicina e compare la lente con la croce; il §cpunto rosso§r al centro e' dove arriva il colpo. §eLascia§r per sparare.\n\n" +
+    "§cProiettile pesante§r: fa §c20 danni§r (10 cuori) invece di addormentare. Il fucile carica la munizione che tieni nella §emano sinistra§r; se non ne hai, prima i dardi e poi i proiettili.\n\n" +
+    "§2Fucile§r: _ cannocchiale _ / T T ferro / blocco di alghe balestra _\n§6Dardi§r (x4): pepita di ferro / bottiglia di miele / piuma\n§cProiettili§r (x8): titanio / polvere da sparo / rame (in colonna)"],
   ['9. Corrente elettrica', "Le §bLuci del laboratorio§r funzionano solo con la corrente: si accendono se entro §e48 blocchi§r c'e' un §6Generatore a carbone§r acceso.\n\n" +
     "Tocca il generatore con §fcarbone§r o §fcarbone di legna§r (+2 minuti ciascuno) o con un §fblocco di carbone§r (+18 minuti); accovacciati per metterne una pila intera (massimo 2 ore). A mano vuota apri il suo pannello: accendi, spegni, carburante.\n\n" +
     "Quando il carbone finisce: §c§lBLACKOUT§r, le luci si spengono una dopo l'altra. Rimetti carbone e si riaccendono a cascata.\n\n" +
@@ -42,7 +44,7 @@ const PAGINE = [
     "§eRecinzione elettrica§r: mettila §eprima§r del titanio. Con la corrente i fili si illuminano di azzurro e chi la tocca prende la §bscossa§r: il T-Rex viene respinto. §cSenza corrente il T-Rex la sfonda!§r\n\n" +
     "§6Batteria di accumulo§r: i moduli attaccati fra loro formano una batteria sola, fino a §e3x3 di base e 4 di altezza§r (36 moduli). Ogni modulo tiene 1 ora di un generatore. I generatori la caricano; quando si spengono, la batteria tiene accese luci e recinzioni. Toccala per vedere la carica.\n\n" +
     "Collega tutto con §bcavi§r, oppure mettendo i blocchi attaccati: generatore, batteria, recinzioni e luci passano la corrente.\n\nSull'isola il recinto del T-Rex ha mura di titanio, un anello elettrico e una batteria piena a sud."],
-  ['11. Ricette', "§bLingotto di titanio§r: titanio grezzo in fornace.\n§fSiringa§r (x2): lingotto + bottiglia + pepita di ferro.\n§6Estrattore§r: TGT / T piccone T / QQQ\n§bSequenziatore§r: Q comparatore Q / vetro-redstone-vetro / QTQ\n" +
+  ['11. Ricette', "§bLingotto di titanio§r: titanio grezzo in fornace.\n§fSiringa§r (x2): lingotto + bottiglia + pepita di ferro.\n§6Estrattore§r: TGT / T piccone T / QQQ\n§6Sega da roccia§r: T tagliapietre T / Q ferro Q / QQQ\n§bSequenziatore§r: Q comparatore Q / vetro-redstone-vetro / QTQ\n" +
     "§aSintetizzatore§r: T cannocchiale T / Q vetro Q / Q redstone Q\n§6Incubatrice a vasca§r: vetro x3 / vetro magma vetro / T Q T\n§bCongelatore§r: TQT / Q ghiaccio blu Q / TQT\n§6Generatore§r: T blocco di redstone T / T altoforno T / Q blocco di rame Q\n§lCavo elettrico§r x16: alga secca x3 / rame redstone rame / alga secca x3\n§lRecinzione di titanio§r x6: T sbarre T / T sbarre T\n§lRecinzione elettrica§r x6: T cavo T / T redstone T\n§lBatteria§r: T blocco redstone T / rame parafulmine rame / T blocco redstone T\n§fTerminale§r: Q lastra di vetro Q / Q redstone Q / TTT\n" +
     "§bTablet§r: T lastra di vetro T / T redstone T\n§6Sella§r: cuoio x3 / T sella T / T _ T\n\n§7T = lingotto di titanio, Q = blocco di quarzo"],
   ['Controllo del pacchetto', null],

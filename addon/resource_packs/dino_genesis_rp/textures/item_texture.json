@@ -53,6 +53,9 @@
   "dino_dardo_stordente": {
    "textures": "textures/items/dino/dardo_stordente"
   },
+  "dino_proiettile_pesante": {
+   "textures": "textures/items/dino/proiettile_pesante"
+  },
   "dino_cavo": {
    "textures": "textures/items/dino/cavo"
   }

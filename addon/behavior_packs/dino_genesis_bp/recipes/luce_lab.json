@@ -9,15 +9,18 @@
   ],
   "ingredients": [
    {
-    "item": "dino:pannello_lab"
+    "item": "minecraft:white_concrete"
    },
    {
     "item": "minecraft:glowstone_dust"
+   },
+   {
+    "item": "dino:lingotto_titanio"
    }
   ],
   "unlock": [
    {
-    "item": "dino:pannello_lab"
+    "item": "minecraft:white_concrete"
    }
   ],
   "result": {

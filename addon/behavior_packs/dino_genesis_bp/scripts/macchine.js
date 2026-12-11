@@ -68,6 +68,11 @@ function effetti(dim, tipo, c) {
   } else if (tipo === 'sequenziatore') {
     U.fx(dim, 'minecraft:electric_spark_particle', { x: c.x + (Math.random() - 0.5) * 0.6, y: c.y + 0.9 + Math.random() * 0.4, z: c.z });
     if (tic % 3 === 0) U.suono(dim, 'note.bit', c, 0.5, 0.8 + Math.random());
+  } else if (tipo === 'sega_roccia') {
+    U.fx(dim, 'minecraft:critical_hit_emitter', { x: c.x, y: c.y + 1.0, z: c.z });
+    U.fx(dim, 'minecraft:basic_smoke_particle', { x: c.x, y: c.y + 1.0, z: c.z });
+    U.suono(dim, 'block.grindstone.use', c, 0.7, 0.8 + Math.random() * 0.3);
+    if (tic % 3 === 0) U.suono(dim, 'dig.stone', c, 0.8, 0.7);
   } else if (tipo === 'sintetizzatore') {
     U.fx(dim, 'minecraft:villager_happy', { x: c.x, y: c.y + 0.8, z: c.z });
     if (tic % 3 === 0) U.suono(dim, 'note.chime', c, 0.4, 1.8);
@@ -104,6 +109,25 @@ function estrattore(p, b) {
     `Il trapano estrae materiale genetico.\n\n§eAmbra con zanzara§r: ${z}  -> §cSangue antico§r (85% riesce)\n§eFrammenti di fossile§r: ${f}  -> §6Midollo fossile§r (70%)\n` +
     (a && !z ? '\n§7L\'ambra normale non contiene insetti: cerca quella con la zanzara (si trova scavando l\'ambra).' : '') +
     (!z && !f ? '\n§cNon hai niente da estrarre.' : ''), voci);
+}
+
+// SEGA DA ROCCIA: taglia a meta' la roccia con l'ambra e tira fuori l'ambra con la zanzara
+function sega_roccia(p, b) {
+  const s = occupata(b);
+  if (s) { pannello(p, '§6Sega da roccia', `Sta tagliando: ancora §e${s} s§r.`, []); return; }
+  const r = U.conta(p, T('roccia_ambra'));
+  const taglia = (n) => {
+    if (!U.togli(p, T('roccia_ambra'), n)) return;
+    avvia(p, b, 'sega_roccia', 3 + 1.5 * (n - 1),
+          [{ t: T('ambra_insetto'), n }, { t: 'minecraft:cobblestone', n }],
+          '§bLa lama taglia a meta\' la roccia…');
+  };
+  const voci = [];
+  if (r) { voci.push(['Taglia una roccia (1)', () => taglia(1)]); if (r > 1) voci.push([`Taglia tutte le rocce (${r})`, () => taglia(r)]); }
+  pannello(p, '§6Sega da roccia',
+    `La lama apre a meta' la §eRoccia con ambra fossile§r: dentro c'e' l'§6ambra con la zanzara§r.\n` +
+    `Ogni roccia -> 1 ambra con zanzara + 1 ciottolato.\n\nRocce nell'inventario: §e${r}§r` +
+    (!r ? '\n§cNon hai rocce con ambra: si trovano nella pietra (y 0..70).' : ''), voci);
 }
 
 function sequenziatore(p, b) {
@@ -211,7 +235,7 @@ function congelatore(p, b) {
   pannello(p, '§bCongelatore criogenico', `Conserva fiale di DNA e uova a §b-196 °C§r: dentro il congelatore l'incubazione si ferma.\n\nContenuto: §e${dentro.length}§r campioni.`, voci);
 }
 
-const PANNELLI = { estrattore, sequenziatore, sintetizzatore, incubatrice, congelatore, terminale: (p) => sistemaParco(p), generatore: pannelloGeneratore };
+const PANNELLI = { estrattore, sega_roccia, sequenziatore, sintetizzatore, incubatrice, congelatore, terminale: (p) => sistemaParco(p), generatore: pannelloGeneratore };
 
 system.beforeEvents.startup.subscribe((ev) => {
   ev.blockComponentRegistry.registerCustomComponent('dino:macchina', {

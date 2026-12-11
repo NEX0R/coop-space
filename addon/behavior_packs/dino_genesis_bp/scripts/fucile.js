@@ -6,7 +6,13 @@ import { world, system } from '@minecraft/server';
 import * as U from './util.js';
 import { TREX } from './dino.js';
 
-export const FUCILE = U.I('fucile_dardi'), DARDO = U.I('dardo_stordente');
+export const FUCILE = U.I('fucile_dardi'), DARDO = U.I('dardo_stordente'), PROIETTILE = U.I('proiettile_pesante');
+export const DANNO_PROIETTILE = 20;
+// MIRINO: accovacciato + tieni premuto = zoom con la croce; lasci = spari. Il segnale per la grafica del mirino (RP/ui/hud_screen.json)
+// e' un titolo fatto solo di codici colore: sullo schermo non si legge niente, ma l'interfaccia lo riconosce e mostra la lente.
+export const SEGNALE_MIRINO = '§d§i§n§o';
+const ZOOM_FOV = 20;
+const mira = new Map();          // id giocatore -> tick d'inizio
 export const DURATA_TORPORE = 2400;        // tick = 2 minuti
 const PORTATA = 96, RICARICA = 30;         // blocchi; tick tra un colpo e l'altro (1,5 s, come il cooldown dell'oggetto)
 const TAG = 'dino_torpore';
@@ -59,12 +65,52 @@ function nomeBersaglio(e) {
   return e.typeId.replace(/^.*:/, '').replace(/_/g, ' ');
 }
 
+/** quale munizione carica: quella nella mano sinistra; altrimenti i dardi; altrimenti i proiettili */
+export function munizione(p) {
+  const sx = U.prova(() => p.getComponent('minecraft:equippable').getEquipment('Offhand'));
+  if (sx?.typeId === DARDO || sx?.typeId === PROIETTILE) return sx.typeId;
+  if (U.conta(p, DARDO) > 0) return DARDO;
+  if (U.conta(p, PROIETTILE) > 0) return PROIETTILE;
+  return undefined;
+}
+
+function togliMunizione(p, id) {
+  const eq = U.prova(() => p.getComponent('minecraft:equippable'));
+  const sx = U.prova(() => eq.getEquipment('Offhand'));
+  if (sx?.typeId === id) {
+    if (sx.amount > 1) { sx.amount -= 1; U.prova(() => eq.setEquipment('Offhand', sx)); } else U.prova(() => eq.setEquipment('Offhand', undefined));
+    return true;
+  }
+  return U.togli(p, id, 1);
+}
+
+// ---------------------------------------------------------------- mirino
+export function inMira(p) { return mira.has(p.id); }
+export function apriMirino(p) {
+  if (mira.has(p.id)) return;
+  mira.set(p.id, system.currentTick);
+  U.prova(() => p.runCommand(`camera @s fov_set ${ZOOM_FOV} 0.15 linear`));
+  mostraMirino(p);
+  U.suono(p.dimension, 'item.spyglass.use', p.location, 0.8, 1);
+}
+export function chiudiMirino(p) {
+  if (!mira.delete(p.id)) return;
+  U.prova(() => p.runCommand('camera @s fov_clear 0.15 linear'));
+  U.prova(() => p.onScreenDisplay.clearTitle());
+  U.prova(() => p.onScreenDisplay.setTitle('§r', { fadeInDuration: 0, stayDuration: 1, fadeOutDuration: 0 }));   // toglie subito la lente
+  U.suono(p.dimension, 'item.spyglass.stop_using', p.location, 0.8, 1);
+}
+function mostraMirino(p) {
+  U.prova(() => p.onScreenDisplay.setTitle(SEGNALE_MIRINO, { fadeInDuration: 0, stayDuration: 10, fadeOutDuration: 0 }));
+}
+
 /** sparo: vero se il colpo e' partito */
 export function spara(p) {
   const t = system.currentTick;
   if ((pronto.get(p.id) ?? 0) > t) return false;
-  if (!U.togli(p, DARDO, 1)) {
-    U.barra(p, '§cNiente dardi: servono §fDardi stordenti§c (pepita di ferro, miele, piuma).');
+  const mun = munizione(p);
+  if (!mun || !togliMunizione(p, mun)) {
+    U.barra(p, '§cNiente munizioni: servono §fDardi stordenti§c o §fProiettili pesanti§c.');
     U.suono(p.dimension, 'random.click', p.location, 0.8, 1.6);
     pronto.set(p.id, t + 10);
     return false;
@@ -81,24 +127,55 @@ export function spara(p) {
   const colpi = U.prova(() => p.getEntitiesFromViewDirection({ maxDistance: PORTATA }), []) ?? [];
   const hit = colpi.find((h) => h.entity?.isValid && h.entity.id !== p.id && !NON_BERSAGLI.has(h.entity.typeId) && h.distance <= distBlocco);
   const fine = hit ? hit.distance : distBlocco;
-  // suono e piccolo contraccolpo
-  U.suono(dim, 'crossbow.shoot', p.location, 1.2, 1.5);
-  U.suono(dim, 'random.bow', p.location, 0.6, 1.8);
-  U.prova(() => p.runCommand('camerashake add @s 0.25 0.12 rotational'));
+  const pesante = mun === PROIETTILE;
+  // suono e contraccolpo (piu' forte col proiettile)
+  if (pesante) {
+    U.suono(dim, 'firework.blast', p.location, 1.5, 0.6);
+    U.suono(dim, 'random.explode', p.location, 0.35, 1.9);
+  } else {
+    U.suono(dim, 'crossbow.shoot', p.location, 1.2, 1.5);
+    U.suono(dim, 'random.bow', p.location, 0.6, 1.8);
+  }
+  U.prova(() => p.runCommand(`camerashake add @s ${pesante ? 0.5 : 0.25} 0.12 rotational`));
   system.runTimeout(() => U.suono(dim, 'random.door_close', p.location, 0.35, 1.9), 12);   // otturatore che ricarica
   // scia: il dardo vola a ~16 blocchi per tick
   for (let s = 1.2; s < fine; s += 1.1) {
     const q = { x: o.x + d.x * s, y: o.y + d.y * s - 0.08, z: o.z + d.z * s };
     system.runTimeout(() => U.fx(dim, 'dino:scia', q), Math.floor(s / 16));
   }
-  if (hit) system.runTimeout(() => { if (hit.entity.isValid) addormenta(hit.entity, p); }, Math.floor(fine / 16));
+  if (hit) system.runTimeout(() => {
+    if (!hit.entity.isValid) return;
+    if (pesante) {
+      U.prova(() => hit.entity.applyDamage(DANNO_PROIETTILE, { cause: 'entityAttack', damagingEntity: p }));
+      U.fx(dim, 'minecraft:critical_hit_emitter', hit.entity.location);
+      U.barra(p, `§cColpito: §f${nomeBersaglio(hit.entity)}§c (-${DANNO_PROIETTILE / 2} cuori)`);
+    } else addormenta(hit.entity, p);
+  }, Math.floor(fine / 16));
   else if (bh?.block) system.runTimeout(() => U.suono(dim, 'random.click', bh.block.location, 0.7, 2), Math.floor(fine / 16));
   return true;
 }
 
+// tocco normale = sparo; accovacciato e tenendo premuto = mirino; quando lasci, spari
 world.afterEvents.itemUse.subscribe(({ source: p, itemStack }) => {
-  if (p?.typeId === 'minecraft:player' && itemStack?.typeId === FUCILE) spara(p);
+  if (p?.typeId !== 'minecraft:player' || itemStack?.typeId !== FUCILE) return;
+  if (p.isSneaking) apriMirino(p); else spara(p);
 });
+world.afterEvents.itemStopUse.subscribe(({ source: p, itemStack }) => {
+  if (p?.typeId !== 'minecraft:player' || !inMira(p)) return;
+  const durata = system.currentTick - (mira.get(p.id) ?? 0);
+  chiudiMirino(p);
+  if (itemStack?.typeId === FUCILE && durata >= 4) spara(p);       // un tocco brevissimo non spara per sbaglio
+});
+// mirino aperto: rinfresca la lente; se cambi oggetto, si chiude
+system.runInterval(() => {
+  for (const id of [...mira.keys()]) {
+    const p = U.giocatori().find((g) => g.id === id);
+    if (!p) { mira.delete(id); continue; }
+    const mano = U.prova(() => p.getComponent('minecraft:equippable').getEquipment('Mainhand'));
+    if (mano?.typeId !== FUCILE) { chiudiMirino(p); continue; }
+    mostraMirino(p);
+  }
+}, 5);
 
 // chi dorme: Zzz, resta sdraiato; alla scadenza si sveglia (anche dopo aver riaperto il mondo)
 system.runInterval(() => {
@@ -115,4 +192,4 @@ system.runInterval(() => {
   }
 }, 40);
 
-world.afterEvents.playerLeave.subscribe(({ playerId }) => pronto.delete(playerId));
+world.afterEvents.playerLeave.subscribe(({ playerId }) => { pronto.delete(playerId); mira.delete(playerId); });

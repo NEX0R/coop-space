@@ -35,7 +35,7 @@ export function registra(block, carburante = 0, acceso = true) {
 // Un cavo si collega ai 6 blocchi accanto se sono cavi, generatori, luci o macchinari Dino Genesis.
 // La corrente passa da un generatore acceso lungo cavi e luci attaccati fra loro, senza limite di distanza.
 const LATI = { n: [0, 0, -1], s: [0, 0, 1], e: [1, 0, 0], w: [-1, 0, 0], u: [0, 1, 0], d: [0, -1, 0] };
-const MACCHINE = ['estrattore', 'sequenziatore', 'sintetizzatore', 'incubatrice', 'congelatore', 'terminale'].map(U.I);
+const MACCHINE = ['estrattore', 'sequenziatore', 'sintetizzatore', 'incubatrice', 'congelatore', 'terminale', 'sega_roccia'].map(U.I);
 export const collegabile = (t) => t === CAVO || t === GENERATORE || t === LUCE || t === BATTERIA || t === RECINTO_E || MACCHINE.includes(t);
 const conduttore = (t) => t === CAVO || t === GENERATORE || t === LUCE || t === BATTERIA || t === RECINTO_E;
 const vicino = (dim, l, v) => U.prova(() => dim.getBlock({ x: l.x + v[0], y: l.y + v[1], z: l.z + v[2] }));
@@ -275,9 +275,8 @@ world.afterEvents.playerPlaceBlock.subscribe(({ player, block }) => {
   }
   if (collegabile(block?.typeId)) { aggiornaCavo(block); aggiornaAttorno(block.dimension, block.location); }
 });
-world.afterEvents.playerInteractWithBlock.subscribe(({ player, block }) => {
-  if (block?.typeId === BATTERIA && !player.isSneaking) pannelloBatteria(player, block);
-});
+// (tocco a mano vuota: l'evento del mondo "playerInteractWithBlock" non scatta, serve il componente del blocco,
+//  come per l'altare del Bifrost)
 // blocco tolto: i cavi accanto ritirano il braccio
 world.afterEvents.playerBreakBlock.subscribe(({ block, brokenBlockPermutation: p }) => {
   if (p?.type?.id === BATTERIA) { delete bat()[chiave(block.dimension.id, block.location)]; salvaBat(); }
@@ -286,6 +285,12 @@ world.afterEvents.playerBreakBlock.subscribe(({ block, brokenBlockPermutation: p
 
 // la luce controlla da sola, ogni 2 s, se ha corrente; i cambi sono un po' sfasati: a cascata, come nei film
 system.beforeEvents.startup.subscribe((ev) => {
+  ev.blockComponentRegistry.registerCustomComponent('dino:batteria', {
+    onPlayerInteract: ({ player, block }) => {
+      if (!player || !block) return;
+      system.run(() => { try { pannelloBatteria(player, block); } catch (x) { console.warn(`[dino batteria] ${x}`); } });
+    },
+  });
   ev.blockComponentRegistry.registerCustomComponent('dino:luce', {
     onTick: (e) => {
       const b = e.block; if (!b) return;

@@ -15,14 +15,11 @@
  "dino:titanio_profondo": {
   "sound": "deepslate"
  },
+ "dino:roccia_ambra": {
+  "sound": "stone"
+ },
  "dino:blocco_titanio": {
   "sound": "metal"
- },
- "dino:blocco_ambra": {
-  "sound": "glass"
- },
- "dino:pannello_lab": {
-  "sound": "stone"
  },
  "dino:piastrelle_lab": {
   "sound": "stone"
@@ -49,6 +46,9 @@
   "sound": "metal"
  },
  "dino:generatore": {
+  "sound": "metal"
+ },
+ "dino:sega_roccia": {
   "sound": "metal"
  },
  "dino:cavo": {

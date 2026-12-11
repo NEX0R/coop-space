@@ -2,29 +2,29 @@
  "format_version": "1.21.90",
  "minecraft:block": {
   "description": {
-   "identifier": "dino:pannello_lab",
+   "identifier": "dino:roccia_ambra",
    "menu_category": {
-    "category": "construction"
+    "category": "nature"
    }
   },
   "components": {
    "minecraft:geometry": "minecraft:geometry.full_block",
-   "minecraft:display_name": "tile.dino:pannello_lab.name",
+   "minecraft:display_name": "tile.dino:roccia_ambra.name",
    "minecraft:material_instances": {
     "*": {
-     "texture": "dino_pannello_lab",
+     "texture": "dino_roccia_ambra",
      "render_method": "opaque",
      "ambient_occlusion": true,
      "face_dimming": true
     }
    },
    "minecraft:destructible_by_mining": {
-    "seconds_to_destroy": 1.5
+    "seconds_to_destroy": 3.5
    },
    "minecraft:destructible_by_explosion": {
     "explosion_resistance": 6
    },
-   "minecraft:map_color": "#eef0f2"
+   "minecraft:map_color": "#8a7a6a"
   }
  }
 }

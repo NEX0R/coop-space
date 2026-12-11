@@ -2,22 +2,28 @@
  "format_version": "1.20.10",
  "minecraft:recipe_shaped": {
   "description": {
-   "identifier": "dino:pannello_lab"
+   "identifier": "dino:sega_roccia"
   },
   "tags": [
    "crafting_table"
   ],
   "pattern": [
-   "QQQ",
-   "QTQ",
+   "TST",
+   "QIQ",
    "QQQ"
   ],
   "key": {
-   "Q": {
-    "item": "minecraft:white_concrete"
-   },
    "T": {
     "item": "dino:lingotto_titanio"
+   },
+   "S": {
+    "item": "minecraft:stonecutter_block"
+   },
+   "I": {
+    "item": "minecraft:iron_block"
+   },
+   "Q": {
+    "item": "minecraft:quartz_block"
    }
   },
   "unlock": [
@@ -26,8 +32,8 @@
    }
   ],
   "result": {
-   "item": "dino:pannello_lab",
-   "count": 8
+   "item": "dino:sega_roccia",
+   "count": 1
   }
  }
 }

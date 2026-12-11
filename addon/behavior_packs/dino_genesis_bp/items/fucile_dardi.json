@@ -14,12 +14,8 @@
     "value": "item.dino:fucile_dardi"
    },
    "minecraft:use_modifiers": {
-    "use_duration": 0.05,
-    "movement_modifier": 1.0
-   },
-   "minecraft:cooldown": {
-    "category": "dino_fucile",
-    "duration": 1.5
+    "use_duration": 3600,
+    "movement_modifier": 0.35
    }
   }
  }

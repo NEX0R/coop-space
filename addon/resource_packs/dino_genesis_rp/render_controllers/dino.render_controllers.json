@@ -52,6 +52,28 @@
    "textures": [
     "Array.c[q.property('dino:crepe')]"
    ]
+  },
+  "controller.render.dino.fucile_fp": {
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.default"
+   ]
+  },
+  "controller.render.dino.fucile_tp": {
+   "geometry": "Geometry.tp",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.default"
+   ]
   }
  }
 }

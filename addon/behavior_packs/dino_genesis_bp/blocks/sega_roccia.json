@@ -1,0 +1,141 @@
+{
+ "format_version": "1.21.90",
+ "minecraft:block": {
+  "description": {
+   "identifier": "dino:sega_roccia",
+   "menu_category": {
+    "category": "items"
+   },
+   "states": {
+    "dino:attiva": [
+     false,
+     true
+    ]
+   },
+   "traits": {
+    "minecraft:placement_direction": {
+     "enabled_states": [
+      "minecraft:cardinal_direction"
+     ]
+    }
+   }
+  },
+  "components": {
+   "minecraft:display_name": "tile.dino:sega_roccia.name",
+   "minecraft:geometry": "geometry.dino.sega_roccia",
+   "minecraft:material_instances": {
+    "*": {
+     "texture": "dino_sega_roccia_off",
+     "render_method": "alpha_test",
+     "ambient_occlusion": false
+    },
+    "vetro": {
+     "texture": "dino_sega_roccia_off",
+     "render_method": "blend",
+     "ambient_occlusion": false
+    }
+   },
+   "minecraft:collision_box": {
+    "origin": [
+     -8,
+     0,
+     -8
+    ],
+    "size": [
+     16,
+     16,
+     16
+    ]
+   },
+   "minecraft:selection_box": {
+    "origin": [
+     -8,
+     0,
+     -8
+    ],
+    "size": [
+     16,
+     16,
+     16
+    ]
+   },
+   "minecraft:destructible_by_mining": {
+    "seconds_to_destroy": 3
+   },
+   "minecraft:destructible_by_explosion": {
+    "explosion_resistance": 12
+   },
+   "minecraft:light_dampening": 0,
+   "minecraft:map_color": "#e8ecf0",
+   "dino:macchina": {}
+  },
+  "permutations": [
+   {
+    "condition": "q.block_state('minecraft:cardinal_direction') == 'north'",
+    "components": {
+     "minecraft:transformation": {
+      "rotation": [
+       0,
+       180,
+       0
+      ]
+     }
+    }
+   },
+   {
+    "condition": "q.block_state('minecraft:cardinal_direction') == 'south'",
+    "components": {
+     "minecraft:transformation": {
+      "rotation": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   },
+   {
+    "condition": "q.block_state('minecraft:cardinal_direction') == 'east'",
+    "components": {
+     "minecraft:transformation": {
+      "rotation": [
+       0,
+       90,
+       0
+      ]
+     }
+    }
+   },
+   {
+    "condition": "q.block_state('minecraft:cardinal_direction') == 'west'",
+    "components": {
+     "minecraft:transformation": {
+      "rotation": [
+       0,
+       -90,
+       0
+      ]
+     }
+    }
+   },
+   {
+    "condition": "q.block_state('dino:attiva')",
+    "components": {
+     "minecraft:light_emission": 6,
+     "minecraft:material_instances": {
+      "*": {
+       "texture": "dino_sega_roccia_on",
+       "render_method": "alpha_test",
+       "ambient_occlusion": false
+      },
+      "vetro": {
+       "texture": "dino_sega_roccia_on",
+       "render_method": "blend",
+       "ambient_occlusion": false
+      }
+     }
+    }
+   }
+  ]
+ }
+}

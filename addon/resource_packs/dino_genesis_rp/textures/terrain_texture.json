@@ -22,11 +22,8 @@
   "dino_blocco_titanio": {
    "textures": "textures/blocks/dino/blocco_titanio"
   },
-  "dino_blocco_ambra": {
-   "textures": "textures/blocks/dino/blocco_ambra"
-  },
-  "dino_pannello_lab": {
-   "textures": "textures/blocks/dino/pannello_lab"
+  "dino_roccia_ambra": {
+   "textures": "textures/blocks/dino/roccia_ambra"
   },
   "dino_piastrelle_lab": {
    "textures": "textures/blocks/dino/piastrelle_lab"
@@ -108,6 +105,12 @@
   },
   "dino_generatore_off": {
    "textures": "textures/blocks/dino/generatore_off"
+  },
+  "dino_sega_roccia_on": {
+   "textures": "textures/blocks/dino/sega_roccia_on"
+  },
+  "dino_sega_roccia_off": {
+   "textures": "textures/blocks/dino/sega_roccia_off"
   }
  }
 }

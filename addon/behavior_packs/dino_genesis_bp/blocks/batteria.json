@@ -33,7 +33,8 @@
    "minecraft:destructible_by_explosion": {
     "explosion_resistance": 12
    },
-   "minecraft:map_color": "#3a4048"
+   "minecraft:map_color": "#3a4048",
+   "dino:batteria": {}
   },
   "permutations": [
    {

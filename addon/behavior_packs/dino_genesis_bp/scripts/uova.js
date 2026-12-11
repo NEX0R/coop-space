@@ -210,7 +210,7 @@ world.beforeEvents.playerInteractWithEntity.subscribe((ev) => {
 world.beforeEvents.playerInteractWithBlock.subscribe((ev) => {
   const { player: p, block, itemStack: it, blockFace, isFirstEvent } = ev;
   if (!isFirstEvent || it?.typeId !== UOVO_OGG || blockFace !== 'Up') return;
-  if (block.typeId.startsWith('dino:') && !['pannello_lab', 'piastrelle_lab', 'luce_lab'].includes(block.typeId.slice(5))) return;
+  if (block.typeId.startsWith('dino:') && !['piastrelle_lab', 'luce_lab'].includes(block.typeId.slice(5))) return;
   ev.cancel = true;
   system.run(() => {
     const sopra = U.prova(() => block.above());
