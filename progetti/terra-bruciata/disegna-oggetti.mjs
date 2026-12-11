@@ -41,11 +41,10 @@ const RUGG = rumore([128, 64, 32], [166, 92, 46], 3);
 const ruggineFerro = (x, y) => (hash(x, y, 4) > 0.6 ? RUGG(x, y) : FERRO(x, y));
 const OTTONE = rumore([196, 150, 60], [226, 186, 90], 5);
 
+// Le icone delle 6 armi da fuoco (32x32) le disegna disegna-armi.mjs, con i modelli 3D in mano (regola 66).
 const ICONE = {
   tubo_ferro: (t) => t.linea(3, 13, 12, 4, ruggineFerro, 2).rett(11, 2, 13, 4, SCURO).bordo(),
   tubo_chiodato: (t) => { t.linea(3, 13, 12, 4, ruggineFerro, 2); for (const [x, y] of [[9, 4], [12, 7], [7, 6], [10, 9]]) t.punto(x, y, [200, 204, 200]); return t.rett(11, 2, 13, 4, SCURO).bordo(); },
-  pistola_arrugginita: (t) => t.rett(2, 5, 13, 7, ruggineFerro).rett(9, 7, 12, 13, rumore([90, 60, 40], [116, 80, 52], 6)).rett(7, 8, 8, 9, SCURO).bordo(),
-  pistola_revisionata: (t) => t.rett(2, 5, 13, 7, SCURO).rett(3, 5, 12, 5, FERRO).rett(9, 7, 12, 13, rumore([40, 40, 44], [60, 60, 64], 7)).rett(7, 8, 8, 9, FERRO).bordo(),
   proiettili: (t) => { for (const x of [3, 7, 11]) t.rett(x, 6, x + 1, 13, OTTONE).rett(x, 4, x + 1, 5, [180, 100, 60]); return t.bordo(); },
   crediti_aurora: (t) => t.cerchio(7.5, 7.5, 6, rumore([70, 150, 160], [110, 190, 200], 8)).cerchio(7.5, 7.5, 4, rumore([120, 70, 170], [150, 100, 200], 9)).linea(6, 10, 7, 5, [240, 230, 160]).linea(8, 5, 9, 10, [240, 230, 160]).rett(6, 8, 9, 8, [240, 230, 160]).bordo(),
   rottami: (t) => t.rett(2, 10, 7, 13, RUGG).rett(6, 8, 12, 12, FERRO).linea(9, 4, 13, 9, ruggineFerro, 2).rett(3, 7, 5, 9, SCURO).bordo(),
@@ -63,10 +62,6 @@ const ICONE = {
   machete: (t) => t.linea(2, 14, 4, 12, rumore([30, 30, 30], [50, 48, 46], 31), 2).linea(5, 11, 13, 3, rumore([170, 174, 170], [206, 208, 204], 32), 2).linea(6, 11, 13, 4, [220, 222, 218]).bordo(),
   ascia_pompiere: (t) => t.linea(3, 14, 11, 4, rumore([110, 76, 46], [140, 100, 62], 33), 2).rett(9, 2, 14, 6, rumore([170, 30, 26], [200, 50, 40], 34)).rett(13, 2, 14, 6, [200, 204, 200]).bordo(),
   lama_dentata: (t) => { t.linea(2, 14, 4, 12, SCURO, 2).linea(5, 11, 13, 3, rumore([80, 84, 88], [116, 120, 124], 35), 2); for (let k = 0; k < 4; k++) t.punto(7 + 2 * k, 11 - 2 * k, [200, 204, 200]); return t.bordo(); },
-  revolver: (t) => t.rett(2, 5, 12, 6, SCURO).cerchio(9, 7.5, 2, FERRO).rett(9, 8, 12, 13, rumore([90, 60, 40], [116, 80, 52], 36)).rett(7, 8, 8, 9, SCURO).bordo(),
-  carabina: (t) => t.rett(1, 6, 14, 7, SCURO).rett(9, 7, 14, 9, rumore([110, 76, 46], [140, 100, 62], 37)).rett(7, 8, 8, 10, SCURO).bordo(),
-  fucile_caccia: (t) => t.rett(0, 7, 15, 8, SCURO).rett(10, 8, 15, 10, rumore([96, 60, 34], [126, 84, 48], 38)).rett(5, 5, 9, 6, [30, 30, 34]).rett(7, 9, 8, 11, SCURO).bordo(),
-  fucile_aurora: (t) => t.rett(0, 6, 15, 8, rumore([70, 150, 160], [110, 190, 200], 39)).rett(2, 7, 13, 7, rumore([120, 70, 170], [150, 100, 200], 40)).rett(10, 8, 14, 10, SCURO).rett(6, 4, 9, 5, [240, 230, 160]).bordo(),
   pick_up: (t) => t.rett(1, 7, 14, 11, rumore([130, 90, 50], [160, 110, 66], 13)).rett(4, 4, 9, 7, rumore([120, 80, 46], [150, 100, 60], 14)).rett(5, 5, 8, 6, [150, 190, 200]).cerchio(4, 12, 2, [30, 30, 30]).cerchio(11.5, 12, 2, [30, 30, 30]).bordo(),
 };
 // Armature: due materiali, quattro pezzi. Le icone hanno la forma dei pezzi di Minecraft.

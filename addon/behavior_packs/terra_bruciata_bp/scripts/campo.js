@@ -1,17 +1,17 @@
 // Terra Bruciata, regole 53-58 (richiesta di Lepsy del 10/12): il campo dei predoni e il superstite.
-// Il campo si costruisce da solo quando un giocatore arriva a 100 blocchi; uccisi tutti i predoni la gabbia si apre
-// e il superstite si può reclutare ("Vieni con noi?"); poi segue chi l'ha reclutato, a piedi o nel cassone del
+// Il campo si costruisce da solo quando un giocatore arriva a 100 blocchi; uccisi tutti i predoni la porta sbarrata
+// della casa dei superstiti si apre (regola 67: niente più gabbia) e il superstite si può reclutare ("Vieni con noi?"); poi segue chi l'ha reclutato, a piedi o nel cassone del
 // pick-up. Le regole pure sono in campo_dati.js.
 import { BlockPermutation, BlockVolume, EntityComponentTypes, system, world } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
 import { aPezzi } from "./bunker_dati.js";
 import { aLocale, aMondo, origineSalvata } from "./bunker.js";
-import { insediamento, riempiCasse, terreno } from "./luoghi.js";
+import { insediamento, postoAsciutto, riempiCasse, terreno } from "./luoghi.js";
 import { bottino, nelBunker } from "./luoghi_dati.js";
 import { dimenticaMappa, titoloATutti } from "./minimappa.js";
 import { bariliSul } from "./barili.js";
 import {
-  FALO, GABBIA, PORTA_GABBIA, POSTI_PREDONI, POSTO_SUPERSTITE, RAGGIO_CAMPO, RAGGIO_CASSONE, VICINO_CAMPO, pezziCampo, postoCampo, predoniFiniti,
+  CASA, FALO, PORTA_CASA, POSTI_PREDONI, POSTO_SUPERSTITE, RAGGIO_CAMPO, RAGGIO_CASSONE, VICINO_CAMPO, pezziCampo, postoCampo, predoniFiniti,
   predoniPerGiocatori, puoSalireNelCassone,
 } from "./campo_dati.js";
 import { prova, uguale, zonaDiProva } from "./prove.js";
@@ -36,7 +36,7 @@ export function campo() {
   return c;
 }
 
-// Lo stato del superstite: { stato: "gabbia" | "libero" | "reclutato" | "cassone", id, padrone, pickup, aspetta }.
+// Lo stato del superstite ("gabbia" = chiuso nella casa: il nome resta per i mondi già avviati): { stato: "gabbia" | "libero" | "reclutato" | "cassone", id, padrone, pickup, aspetta }.
 export function superstite() {
   return json("coop:tb_superstite") ?? { stato: "gabbia" };
 }
@@ -58,7 +58,7 @@ export function costruisciCampo(dim, c, y, giocatori) {
         try {
           for (const r of pezzi)
             for (const q of aPezzi(r)) {
-              dim.fillBlocks(new BlockVolume({ x: c.x + q.da[0], y: y + q.da[1], z: c.z + q.da[2] }, { x: c.x + q.a[0], y: y + q.a[1], z: c.z + q.a[2] }), q.blocco);
+              dim.fillBlocks(new BlockVolume({ x: c.x + q.da[0], y: y + q.da[1], z: c.z + q.da[2] }, { x: c.x + q.a[0], y: y + q.a[1], z: c.z + q.a[2] }), q.stati ? BlockPermutation.resolve(q.blocco, q.stati) : q.blocco);
               yield;
             }
           for (const k of casse) {
@@ -74,7 +74,7 @@ export function costruisciCampo(dim, c, y, giocatori) {
       })()),
     );
     world.setDynamicProperty("coop:tb_campo_y", y);
-    // I predoni (regola 54), con l'etichetta del campo, e il superstite nella gabbia (regola 55).
+    // I predoni (regola 54), con l'etichetta del campo, e il superstite chiuso nella camera (regole 55 e 67).
     const tipi = predoniPerGiocatori(giocatori ?? Math.max(1, world.getPlayers().length));
     tipi.forEach((tipo, k) => {
       const p = POSTI_PREDONI[k % POSTI_PREDONI.length];
@@ -100,14 +100,14 @@ export function costruisciCampo(dim, c, y, giocatori) {
   })().finally(() => lavori--);
 }
 
-// Uccisi tutti i predoni: la porta della gabbia si apre e il superstite si può reclutare.
+// Uccisi tutti i predoni: la porta sbarrata della casa si apre e il superstite si può reclutare.
 function libera(dim) {
   const st = superstite();
   if (st.stato !== "gabbia") return;
   salvaSuperstite({ ...st, stato: "libero" });
   const c = campo(), y = world.getDynamicProperty("coop:tb_campo_y");
   if (c && y !== undefined)
-    for (const p of PORTA_GABBIA)
+    for (const p of PORTA_CASA)
       try {
         dim.getBlock({ x: c.x + p.x, y: y + p.y, z: c.z + p.z })?.setPermutation(BlockPermutation.resolve("minecraft:air"));
       } catch {
@@ -144,6 +144,14 @@ system.runInterval(() => {
     if (d > VICINO_CAMPO) continue;
     try {
       if (y === undefined) {
+        // Regola 65: mai in acqua; se il posto è bagnato si sposta su quello asciutto più vicino.
+        const q = postoAsciutto(dim, c, RAGGIO_CAMPO);
+        if (!q) return;
+        if (q.x !== c.x || q.z !== c.z) {
+          world.setDynamicProperty("coop:tb_campo", JSON.stringify({ ...c, x: q.x, z: q.z }));
+          dimenticaMappa();
+          return;
+        }
         const t = terreno(dim, c.x, c.z);
         if (t) costruisciCampo(dim, c, t.isLiquid ? t.location.y + 1 : t.location.y);
         return;
@@ -225,13 +233,16 @@ world.afterEvents.entityHitEntity.subscribe(({ damagingEntity, hitEntity }) => {
 
 // --- Regola 57: nel cassone del pick-up. Ogni mezzo secondo.
 const avvisati = new Set();
+// Regola 67 (11/12): il pick-up su cui sta il giocatore, cercato tra i pick-up vicini con i loro passeggeri
+// (lo stesso metodo di pickup.js; il componente "riding" del giocatore non lo dava e il superstite non saliva).
 function pickupDi(player) {
   try {
-    const e = player.getComponent(EntityComponentTypes.Riding)?.entityRidden;
-    return e?.typeId === "coop:pickup" ? e : undefined;
+    for (const e of player.dimension.getEntities({ type: "coop:pickup", location: player.location, maxDistance: 8 }))
+      if ((e.getComponent(EntityComponentTypes.Rideable)?.getRiders() ?? []).some((r) => r.id === player.id)) return e;
   } catch {
-    return undefined;
+    // non caricato
   }
+  return undefined;
 }
 system.runInterval(() => {
   const st = superstite();
@@ -297,27 +308,42 @@ system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
   sourceEntity.sendMessage(`§6Campo dei predoni a ${c.x} ${c.z}.`);
 });
 
-// Prova sul server (regola 60): il campo si costruisce con gabbia, falò, predoni con l'etichetta e superstite;
-// uccisi i predoni la gabbia si apre e il superstite si può reclutare.
+// Per le prove (anche quella da giocatore): /scriptevent coop:tb_superstite_qui mette accanto a chi lo lancia il
+// superstite già reclutato da lui (quello vecchio si toglie, anche dal cassone). Serve /scriptevent: solo con i trucchi.
+system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
+  if (id !== "coop:tb_superstite_qui" || sourceEntity?.typeId !== "minecraft:player") return;
+  const st = superstite();
+  try {
+    if (st.id) world.getEntity(st.id)?.remove();
+    if (st.pickup) world.getEntity(st.pickup)?.setProperty("coop:superstite", false);
+  } catch {
+    // non caricato
+  }
+  const l = sourceEntity.location;
+  recluta(sourceEntity, sourceEntity.dimension.spawnEntity(SUPERSTITE, { x: l.x + 1.5, y: l.y, z: l.z }));
+});
+
+// Prova sul server (regole 60 e 67): il campo si costruisce con la casa dei superstiti, falò, predoni con l'etichetta e superstite;
+// uccisi i predoni la porta si apre e il superstite si può reclutare.
 prova("campo_costruito", async () => {
   const chiavi = ["coop:tb_campo", "coop:tb_campo_y", "coop:tb_predoni_totali", "coop:tb_predoni_morti", "coop:tb_superstite", "coop:tb_campo_raggiunto"];
   const salvate = chiavi.map((k) => world.getDynamicProperty(k));
   const c = { x: 3000, z: 3000 }, y = 80;
   const dim = await zonaDiProva("tb_prova_campo", { x: c.x - 24, y: y - 4, z: c.z - 24 }, { x: c.x + 24, y: y + 10, z: c.z + 24 });
-  for (const q of pezziCampo().pezzi) BlockPermutation.resolve(q.blocco); // nomi Bedrock giusti
+  for (const q of pezziCampo().pezzi) BlockPermutation.resolve(q.blocco, q.stati); // nomi e stati Bedrock giusti
   const vicini = () => dim.getEntities({ location: { x: c.x, y: y + 1, z: c.z }, maxDistance: 30 });
   try {
     world.setDynamicProperty("coop:tb_campo", JSON.stringify(c));
     await costruisciCampo(dim, c, y, 1);
     const blocco = (p) => dim.getBlock({ x: c.x + p.x, y: y + p.y, z: c.z + p.z })?.typeId;
-    uguale([blocco({ x: GABBIA.x, y: 1, z: GABBIA.z }), blocco({ ...PORTA_GABBIA[0] }), blocco({ x: FALO.x, y: 1, z: FALO.z })], ["minecraft:spruce_fence", "minecraft:spruce_fence", "minecraft:campfire"], "gabbia chiusa e falò");
+    uguale([blocco({ ...PORTA_CASA[0] }), blocco({ x: FALO.x, y: 1, z: FALO.z }), blocco({ x: -2, y: 1, z: -4 }), blocco({ x: CASA.x1, y: 2, z: 0 }), blocco({ x: 0, y: 5, z: 0 })], ["minecraft:spruce_planks", "minecraft:campfire", "minecraft:bed", "minecraft:iron_bars", "minecraft:spruce_planks"], "casa con la porta sbarrata, letto, finestre, tetto; falò");
     const predoni = vicini().filter((e) => e.typeId === PREDONE && e.hasTag(ETICHETTA));
     uguale(predoni.length, 5, "5 predoni con l'etichetta (1 giocatore)");
     const sup = vicini().filter((e) => e.typeId === SUPERSTITE);
-    uguale([sup.length, superstite().stato, superstite().id === sup[0]?.id], [1, "gabbia", true], "il superstite nella gabbia");
+    uguale([sup.length, superstite().stato, superstite().id === sup[0]?.id], [1, "gabbia", true], "il superstite nella casa");
     for (const e of predoni) e.kill();
     for (let t = 0; t < 40 && superstite().stato === "gabbia"; t += 5) await new Promise((r) => system.runTimeout(r, 5));
-    uguale([numero("coop:tb_predoni_morti"), superstite().stato, blocco({ ...PORTA_GABBIA[0] })], [5, "libero", "minecraft:air"], "uccisi i predoni: porta aperta, superstite da reclutare");
+    uguale([numero("coop:tb_predoni_morti"), superstite().stato, blocco({ ...PORTA_CASA[0] })], [5, "libero", "minecraft:air"], "uccisi i predoni: porta aperta, superstite da reclutare");
     return `campo con ${predoni.length} predoni, superstite libero`;
   } finally {
     for (const e of vicini()) if (e.typeId === PREDONE || e.typeId === SUPERSTITE || e.typeId === "minecraft:item" || e.typeId === "minecraft:arrow") e.remove();

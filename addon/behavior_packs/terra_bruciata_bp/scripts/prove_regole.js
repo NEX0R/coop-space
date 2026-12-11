@@ -10,9 +10,9 @@ import { asseDaSguardo, eMondoNuovo, ePorticina, ordineFile, origineDa, partiPor
 import { TANICHE_PER_BARILE, bariliProdotti, caricaBarile, dovePosare, scaricaBarili } from "./barili_dati.js";
 import { MONTAGGI, RUOTE, ZOMBIE_DA_INVESTIRE, dannoConParaurti, dannoUrto, esitoMonta, nellaZonaSpuntoni, perditaInvestendo, premioGuerra } from "./guerra_dati.js";
 import { cassaLontana } from "./luoghi_dati.js";
-import { DISTANZA_CAMPO, PORTA_GABBIA, POSTI_PREDONI, GABBIA, TENDE, FALO, RAGGIO_CAMPO, pezziCampo, postoCampo, predoniFiniti, predoniPerGiocatori, puoSalireNelCassone } from "./campo_dati.js";
+import { CASA, DISTANZA_CAMPO, PORTA_CASA, POSTI_PREDONI, POSTO_SUPERSTITE, TENDE, FALO, pietraMuro, RAGGIO_CAMPO, pezziCampo, postoCampo, predoniFiniti, predoniPerGiocatori, puoSalireNelCassone } from "./campo_dati.js";
 import { maxBarili } from "./barili_dati.js";
-import { LINEE, NOMI, PISTOLE, esitoPotenzia, livelloDi } from "./gradi.js";
+import { LINEE, NOMI, PISTOLE, conDispersione, esitoPotenzia, livelloDi, potenzaArma } from "./gradi.js";
 import { MISSIONI, ORDINE_MISSIONI, PREMI, premioDi, missioneFinita, passiMissione, prossimaMissione, righeTabella, titoloTabella, larghezza, aCapo, MAX_RIGA } from "./missioni_dati.js";
 
 prova("mondo_nuovo", () => {
@@ -279,13 +279,17 @@ prova("campo_regole", () => {
   uguale([puoSalireNelCassone(0), puoSalireNelCassone(2), puoSalireNelCassone(3)], [true, true, false], "nel cassone con al massimo 2 barili");
   uguale([maxBarili(false), maxBarili(true)], [6, 2], "con il superstite al massimo 2 barili");
   uguale([predoniFiniti(4, 5), predoniFiniti(5, 5), predoniFiniti(0, 0)], [false, true, false], "predoni finiti");
-  // I pezzi: dentro il campo, la gabbia con la porta verso il falò, le tende non toccano gabbia e falò.
+  // I pezzi: dentro il campo, la casa con la porta verso il falò, le tende non toccano casa e falò (regola 67).
   const { pezzi, casse } = pezziCampo();
   uguale(pezzi.every((q) => [...q.da, ...q.a].every((v, i) => i % 3 === 1 || Math.abs(v) <= RAGGIO_CAMPO)), true, "tutto dentro il raggio");
-  uguale(casse.length, TENDE.length, "una cassa per tenda");
+  uguale(casse.length, TENDE.length + 1, "una cassa per tenda e una in cucina");
   const dentroTenda = (x, z) => TENDE.some((t) => x >= t.x && x <= t.x + 5 && z >= t.z && z <= t.z + 4);
-  uguale([dentroTenda(FALO.x, FALO.z), dentroTenda(GABBIA.x, GABBIA.z), POSTI_PREDONI.some((p) => dentroTenda(p.x, p.z))], [false, false, false], "tende lontane da falò, gabbia e predoni");
-  uguale(PORTA_GABBIA.every((p) => p.z === GABBIA.z + GABBIA.lato - 1 && p.z < FALO.z), true, "porta della gabbia verso il falò");
+  const vicinoCasa = (x, z, m = 0) => x >= CASA.x1 - m && x <= CASA.x2 + m && z >= CASA.z1 - m && z <= CASA.z2 + m;
+  const angoliTende = TENDE.flatMap((t) => [[t.x, t.z], [t.x + 5, t.z + 4], [t.x, t.z + 4], [t.x + 5, t.z]]);
+  uguale([dentroTenda(FALO.x, FALO.z), angoliTende.some(([x, z]) => vicinoCasa(x, z, 1)), POSTI_PREDONI.some((p) => dentroTenda(p.x, p.z) || vicinoCasa(p.x, p.z))], [false, false, false], "tende staccate dalla casa, predoni fuori da tende e casa");
+  uguale(PORTA_CASA.every((p) => p.z === CASA.z2 && p.z < FALO.z - 2), true, "porta della casa verso il falò");
+  uguale([vicinoCasa(POSTO_SUPERSTITE.x, POSTO_SUPERSTITE.z, -1), POSTO_SUPERSTITE.z < CASA.tramezzo], [true, true], "superstite dentro la casa, nella camera");
+  uguale(new Set([...Array(40).keys()].map((k) => pietraMuro(k, k % 4, -k))).size, 4, "muri di 4 pietre diverse");
   // Missione 7.
   const p = (s, gia) => passiMissione(7, s, gia).map((x) => x.fatto);
   uguale(p({}), [false, false, false, false], "missione 7 all'inizio");
@@ -305,6 +309,14 @@ prova("armi_livelli", () => {
   uguale([esitoPotenzia("ascia_pompiere", "fabbrica_armi", 5).perche, esitoPotenzia("ascia_pompiere", "fabbrica_armi", 6).p.costo], ["grado", { rottami: 24, pezzi_ricambio: 8 }], "livello 6: fabbrica al grado 6, costo × 8");
   uguale([esitoPotenzia("lama_dentata", "fabbrica_armi", 6).perche, esitoPotenzia("fortuna_elmo", "fabbrica_armi", 6).perche], ["massimo", "oggetto"], "oltre il 6 no; armature solo nella loro fabbrica");
   uguale(esitoPotenzia("antisommossa_corpetto", "fabbrica_armature", 5).p.in, "militare_corpetto", "armatura antisommossa → militare");
-  uguale(LINEE.pistole.livelli.map((id) => [PISTOLE[id].danno, PISTOLE[id].portata]), [[6, 32], [8, 32], [10, 32], [12, 40], [14, 48], [16, 64]], "danno e portata delle pistole");
+  // Regola 66: ogni arma da fuoco spara a modo suo, e la potenza al secondo non cala salendo di livello.
+  const firma = (id) => ["cadenza", "pallini", "raffica", "dispersione", "attraversa", "suono"].map((k) => PISTOLE[id][k]).join();
+  uguale(new Set(LINEE.pistole.livelli.map(firma)).size, 6, "6 armi da fuoco tutte diverse");
+  uguale(new Set(LINEE.pistole.livelli.map((id) => PISTOLE[id].suono)).size, 6, "6 suoni diversi");
+  const pot = LINEE.pistole.livelli.map(potenzaArma);
+  uguale(pot.every((p, i) => i === 0 || p >= pot[i - 1] * 0.9) && pot[5] > pot[0] * 2, true, `potenza al secondo che cresce (${pot.map((p) => p.toFixed(1)).join(", ")})`);
+  const cono = [0, 0.5, 1].map((c) => conDispersione({ x: 0, y: 0, z: 2 }, 7, c, 0.3));
+  uguale(cono.every((d) => Math.abs(Math.hypot(d.x, d.y, d.z) - 1) < 1e-9 && (Math.acos(d.z) * 180) / Math.PI <= 7.01), true, "pallini dentro il cono di 7 gradi");
+  uguale(conDispersione({ x: 1, y: 0, z: 0 }, 0, 0.5, 0.5), { x: 1, y: 0, z: 0 }, "senza dispersione: dritto");
   uguale(GRADI.fabbrica_armi.effetti[2].includes("Potenzia fino al livello 3 (Mazza da cantiere, Revolver)"), true, "testo della fabbrica di armi al grado 3");
 });

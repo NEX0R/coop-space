@@ -1,10 +1,10 @@
-// Terra Bruciata, regole 16 e 23: le pistole sparano dritte (il colpo arriva subito, come un raggio) e
-// consumano Proiettili; la Pistola arrugginita si inceppa 1 volta su 8. Le Bende curano 2 cuori.
-import { EntityComponentTypes, EntityDamageCause, GameMode, ItemStack, system, world } from "@minecraft/server";
-import { BENDE_CURA, LINEE, PISTOLE, PORTATA_PISTOLA, siInceppa } from "./gradi.js";
-const portata = (id) => PISTOLE[id]?.portata ?? PORTATA_PISTOLA;
+// Terra Bruciata, regole 16, 23 e 66: le armi da fuoco sparano dritte (il colpo arriva subito, come un raggio) e
+// consumano Proiettili; ognuna spara a modo suo (cadenza, danno, pallini, raffica, dispersione, portata, quanti nemici
+// attraversa, suono: tabella PISTOLE in gradi.js). La Pistola arrugginita si inceppa 1 volta su 8. Le Bende curano 2 cuori.
+import { BlockPermutation, EntityComponentTypes, EntityDamageCause, GameMode, ItemStack, system, world } from "@minecraft/server";
+import { BENDE_CURA, LINEE, PISTOLE, TICK_RAFFICA, conDispersione, siInceppa } from "./gradi.js";
 import { paga } from "./pannello.js";
-import { prova, uguale } from "./prove.js";
+import { prova, uguale, zonaDiProva } from "./prove.js";
 
 const ultimoColpo = new Map(); // giocatore -> tick dell'ultimo colpo (niente raffiche)
 
@@ -32,36 +32,80 @@ function usura(player) {
   }
 }
 
+// Un colpo (tutti i pallini) da `testa` verso `dir`: dà [{ entita, danno }] con il danno già sommato per entità
+// (i colpi nello stesso istante non si sommerebbero: il gioco ignora il danno durante la pausa dopo una ferita).
+export function colpo(dim, testa, dir, id, chi, caso = Math.random) {
+  const a = PISTOLE[id], danni = new Map();
+  for (let k = 0; k < a.pallini; k++) {
+    const d = conDispersione(dir, a.dispersione, caso(), caso());
+    let muro = a.portata;
+    try {
+      const b = dim.getBlockFromRay(testa, d, { maxDistance: a.portata, includeLiquidBlocks: false, includePassableBlocks: false });
+      if (b) muro = Math.hypot(b.block.x + b.faceLocation.x - testa.x, b.block.y + b.faceLocation.y - testa.y, b.block.z + b.faceLocation.z - testa.z);
+    } catch {
+      // fuori dal mondo caricato
+    }
+    const presi = dim
+      .getEntitiesFromRay(testa, d, { maxDistance: a.portata })
+      .filter((h) => h.distance <= muro && h.entity.id !== chi?.id && h.entity.typeId !== "minecraft:item" && h.entity.typeId !== "minecraft:arrow")
+      .slice(0, a.attraversa);
+    const fine = presi.length ? presi[presi.length - 1].distance : muro;
+    if (k < 3)
+      for (let t = 1.5; t < fine; t += a.pallini > 1 ? 2.5 : 1.5)
+        try {
+          dim.spawnParticle("minecraft:basic_crit_particle", { x: testa.x + d.x * t, y: testa.y + d.y * t - 0.1, z: testa.z + d.z * t });
+        } catch {
+          // fuori dal mondo caricato
+        }
+    for (const h of presi) {
+      const v = danni.get(h.entity.id) ?? { entita: h.entity, danno: 0 };
+      v.danno += a.danno;
+      danni.set(h.entity.id, v);
+    }
+  }
+  return [...danni.values()];
+}
+const ferisci = (colpiti, player) => {
+  for (const { entita, danno } of colpiti)
+    try {
+      if (entita.isValid) entita.applyDamage(danno, { cause: EntityDamageCause.entityAttack, damagingEntity: player });
+    } catch {
+      // già morto
+    }
+};
+
 export function spara(player, id) {
-  const ora = system.currentTick;
-  if (ora - (ultimoColpo.get(player.id) ?? -99) < 8) return "attesa";
+  const a = PISTOLE[id], ora = system.currentTick;
+  if (ora - (ultimoColpo.get(player.id) ?? -99) < a.cadenza) return "attesa";
   ultimoColpo.set(player.id, ora);
   const dim = player.dimension;
-  if (!paga(player, { proiettili: 1 })) {
-    dim.playSound("random.click", player.location, { pitch: 1.6 });
-    return "vuota";
-  }
   if (siInceppa(id, Math.random())) {
     dim.playSound("random.click", player.location, { pitch: 0.7 });
     player.onScreenDisplay.setActionBar("§eInceppata! Riprova.");
     return "inceppata";
   }
-  dim.playSound("firework.blast", player.location, { volume: 1.2, pitch: 0.6 });
-  const testa = player.getHeadLocation(), dir = player.getViewDirection();
-  const blocco = player.getBlockFromViewDirection({ maxDistance: portata(id) });
-  const muro = blocco ? Math.hypot(blocco.block.x + 0.5 - testa.x, blocco.block.y + 0.5 - testa.y, blocco.block.z + 0.5 - testa.z) : portata(id);
-  const colpito = player.getEntitiesFromViewDirection({ maxDistance: portata(id) }).find((h) => h.distance <= muro && h.entity.typeId !== "minecraft:item");
-  const fine = colpito ? colpito.distance : muro;
-  for (let d = 1.5; d < fine; d += 1.5) {
-    try {
-      dim.spawnParticle("minecraft:basic_crit_particle", { x: testa.x + dir.x * d, y: testa.y + dir.y * d - 0.1, z: testa.z + dir.z * d });
-    } catch {
-      // fuori dal mondo caricato
+  // La raffica (carabina): un colpo ogni TICK_RAFFICA, un proiettile a colpo; il danno di tutta la raffica si dà
+  // insieme all'ultimo colpo.
+  const totale = new Map();
+  const uno = (n) => {
+    if (!player.isValid) return;
+    if (!paga(player, { proiettili: 1 })) {
+      dim.playSound("random.click", player.location, { pitch: 1.6 });
+      if (n === 0) player.onScreenDisplay.setActionBar("§eNiente Proiettili.");
+    } else {
+      dim.playSound(a.suono, player.location, { volume: 1.4, pitch: 0.95 + Math.random() * 0.1 });
+      for (const c of colpo(dim, player.getHeadLocation(), player.getViewDirection(), id, player)) {
+        const v = totale.get(c.entita.id) ?? { entita: c.entita, danno: 0 };
+        v.danno += c.danno;
+        totale.set(c.entita.id, v);
+      }
+      if (n === 0) usura(player);
     }
-  }
-  if (colpito) colpito.entity.applyDamage(PISTOLE[id].danno, { cause: EntityDamageCause.entityAttack, damagingEntity: player });
-  usura(player);
-  return colpito ? "colpito" : "mancato";
+    if (n + 1 < a.raffica) system.runTimeout(() => uno(n + 1), TICK_RAFFICA);
+    else ferisci([...totale.values()], player);
+  };
+  uno(0);
+  return "sparato";
 }
 
 system.beforeEvents.startup.subscribe(({ itemComponentRegistry }) => {
@@ -122,4 +166,32 @@ prova("armi_oggetti", () => {
     uguale(durate.every((d, i) => i === 0 || d > durate[i - 1]), true, `durata che cresce (${linea}: ${durate.join(", ")})`);
   }
   return `${Object.values(LINEE).reduce((n, l) => n + l.livelli.length, 0)} oggetti${letta ? "" : ", durata non letta sul server"}`;
+});
+
+// Regola 66 sul server: tre supporti per armature in fila davanti al tiratore. La pistola ne prende uno, il Fucile
+// Aurora li attraversa tutti e tre, il fucile da caccia mette più pallini nel primo; un muro ferma il colpo.
+prova("armi_colpi", async () => {
+  const dim = await zonaDiProva("tb_prova_armi", { x: 460, y: 96, z: 0 }, { x: 475, y: 104, z: 15 });
+  dim.runCommand("fill 460 99 0 475 103 15 air");
+  dim.runCommand("fill 460 98 0 475 98 15 stone");
+  const bersagli = [4, 6, 8].map((dz) => dim.spawnEntity("minecraft:armor_stand", { x: 467.5, y: 99, z: 2.5 + dz }));
+  try {
+    await new Promise((r) => system.runTimeout(r, 2));
+    const testa = { x: 467.5, y: 100.2, z: 2.5 }, avanti = { x: 0, y: 0, z: 1 };
+    let k = 0;
+    const caso = () => ((k = (k * 7 + 3) % 10) + 0.5) / 10; // sempre gli stessi numeri
+    const presi = (id) => colpo(dim, testa, avanti, id, undefined, caso);
+    const pistola = presi("pistola_revisionata"), aurora = presi("fucile_aurora"), fucile = presi("fucile_caccia");
+    uguale([pistola.length, pistola[0]?.entita.id === bersagli[0].id, pistola[0]?.danno], [1, true, 6], "la pistola prende il primo bersaglio");
+    uguale(aurora.length, 3, "il Fucile Aurora attraversa tre bersagli");
+    uguale(fucile.length >= 1 && fucile[0].danno >= 3 * 4, true, `il fucile da caccia mette almeno 4 pallini nel primo (danno ${fucile[0]?.danno})`);
+    dim.getBlock({ x: 467, y: 100, z: 5 }).setPermutation(BlockPermutation.resolve("minecraft:stone"));
+    dim.getBlock({ x: 467, y: 99, z: 5 }).setPermutation(BlockPermutation.resolve("minecraft:stone"));
+    uguale(presi("revolver").length, 0, "un muro ferma il colpo");
+    return `pistola 1, Aurora ${aurora.length}, fucile ${fucile[0]?.danno} di danno nel primo`;
+  } finally {
+    for (const b of bersagli) if (b.isValid) b.remove();
+    dim.runCommand("fill 460 98 0 475 103 15 air");
+    world.tickingAreaManager.removeTickingArea("tb_prova_armi");
+  }
 });

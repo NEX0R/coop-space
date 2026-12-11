@@ -36,6 +36,13 @@ export function terreno(dim, x, z) {
     return undefined;
   }
   for (let k = 0; b && k < 40 && NON_TERRENO.test(b.typeId); k++) b = b.below();
+  // getTopmostBlock salta l'acqua (scoperto l'11/12: dà il fondo, e insediamento, campo e strada finivano sul fondo
+  // dell'acqua, regola 65): se sopra c'è acqua si sale fino alla superficie, così chi chiama vede `isLiquid`.
+  for (let k = 0; b && k < 64; k++) {
+    const su = b.above();
+    if (!su || !(su.isLiquid || /water/.test(su.typeId))) break;
+    b = su;
+  }
   return b;
 }
 export function riempiCasse(dim, cassa, roba) {
@@ -66,8 +73,10 @@ function auto(dim, o, player) {
       if (Math.hypot(p.x - player.location.x, p.z - player.location.z) > VICINO) continue;
       const t = terreno(dim, p.x, p.z);
       if (!t) continue; // non caricato: dopo
+      const bagna = bagnato(dim, p.x, p.z);
+      if (bagna === undefined) continue;
       segna("coop:tb_auto", fatte, k);
-      if (t.isLiquid) continue;
+      if (t.isLiquid || bagna) continue; // regola 65: mai un'auto in acqua
       mettiAuto(dim, { x: p.x + 0.5, y: t.location.y + 1, z: p.z + 0.5 }, sceltaAuto(cx, cz));
     }
 }
@@ -320,6 +329,13 @@ export function bagnato(dim, x, z) {
   } catch {
     return undefined;
   }
+  // getTopmostBlock salta l'acqua (scoperto con la prova dell'11/12: dà il fondo): si guarda anche il blocco sopra.
+  try {
+    const su = b?.above();
+    if (su && (su.isLiquid || /water/.test(su.typeId))) return true;
+  } catch {
+    // fuori dal mondo
+  }
   for (let k = 0; b && k < 40; k++) {
     if (b.isLiquid || b.isWaterlogged || /water|kelp|seagrass/.test(b.typeId)) return true;
     if (!NON_TERRENO.test(b.typeId)) return false;
@@ -405,6 +421,15 @@ prova("insediamento_costruito", async () => {
     for (let i = 0; i < roba.size; i++) if (roba.getItem(i)?.typeId === "coop:cibo_scatola") ciboAuto += roba.getItem(i).amount;
     uguale([auto.getProperty("coop:colore"), ciboAuto > 0, Math.round(auto.getRotation().y)], [3, true, 90], "auto bianca, girata, con il cibo dentro");
     auto.remove();
+    // Regola 65: una colonna con l'acqua in cima è "bagnata", una di pietra no (auto e campo la saltano).
+    const metti = (dx, dy, dz, b) => dim.getBlock({ x: s.x + dx, y: 200 + dy, z: s.z + dz })?.setPermutation(BlockPermutation.resolve(b));
+    metti(6, 0, 6, "minecraft:stone");
+    metti(6, 1, 6, "minecraft:water");
+    metti(-6, 0, -6, "minecraft:stone");
+    const bagnati = [bagnato(dim, s.x + 6, s.z + 6), bagnato(dim, s.x - 6, s.z - 6), terreno(dim, s.x + 6, s.z + 6)?.isLiquid];
+    const cima = dim.getTopmostBlock({ x: s.x + 6, z: s.z + 6 })?.typeId;
+    for (const [dx, dy, dz] of [[6, 1, 6], [6, 0, 6], [-6, 0, -6]]) metti(dx, dy, dz, "minecraft:air");
+    uguale(bagnati, [true, false, true], `acqua in cima: bagnato e terreno liquido; pietra: asciutto (in cima: ${cima})`);
     world.tickingAreaManager.removeTickingArea("tb_prova_auto");
     uguale(BARILI_DEPOSITO.map((b) => dim.getBlock({ x: s.x + b.x, y: 80 + b.y, z: s.z + b.z })?.typeId), ["coop:barile_petrolio", "coop:barile_petrolio"], "2 barili nel deposito");
     const z = dim.getEntities({ location: { x: s.x, y: 81, z: s.z }, maxDistance: 30 }).filter((e) => e.typeId.startsWith("coop:zombie"));

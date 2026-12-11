@@ -279,6 +279,94 @@ function zombie(nome, pelle, vestiti, occhi) {
 }
 zombie("zombie_lento", [[104, 104, 82], [124, 120, 94]], [[92, 66, 42], [112, 82, 52]], [176, 30, 24]);
 zombie("zombie_corridore", [[86, 80, 64], [104, 96, 76]], [[60, 44, 30], [78, 58, 38]], [236, 200, 40]);
-// Regole 54-55 (10/12): predone (pelle abbronzata, vestiti scuri e fazzoletto rosso) e superstite (giacca marrone).
-zombie("predone", [[168, 120, 90], [184, 136, 104]], [[48, 40, 36], [66, 54, 46]], [40, 30, 24]);
-zombie("superstite", [[196, 150, 116], [212, 166, 130]], [[104, 76, 46], [124, 92, 58]], [50, 80, 120]);
+// Regola 67 (11/12, "più diverso dai predoni"): predone e superstite non sono più zombie ricolorati ma persone
+// disegnate faccia per faccia. Predone: cappuccio nero, fazzoletto rosso sul viso, giubbotto di cuoio con borchie,
+// pantaloni mimetici, guanti e anfibi. Superstite: capelli castani, viso pulito, giacca verde aperta sulla maglietta
+// bianca, fascia bianca con la croce rossa sul braccio, jeans e scarponcini. Stessa disposizione UV dello zombie (64x32).
+function umano(nome, pittore) {
+  const zone = [
+    { u: 0, v: 0, l: 8, a: 8, p: 8, tipo: "testa" },
+    { u: 16, v: 16, l: 8, a: 12, p: 4, tipo: "corpo" },
+    { u: 40, v: 16, l: 4, a: 12, p: 4, tipo: "braccio" },
+    { u: 0, v: 16, l: 4, a: 12, p: 4, tipo: "gamba" },
+  ];
+  png(join(rp, `textures/entity/${nome}.png`), 64, 32, (x, y) => {
+    for (const z of zone) {
+      if (x < z.u || y < z.v || x >= z.u + 2 * (z.p + z.l) || y >= z.v + z.p + z.a) continue;
+      const dx = x - z.u, dy = y - z.v;
+      if (dy < z.p) {
+        if (dx < z.p || dx >= z.p + 2 * z.l) return [0, 0, 0, 0];
+        return [...pittore(z.tipo, dx < z.p + z.l ? "sopra" : "sotto", (dx - z.p) % z.l, dy, x, y), 255];
+      }
+      const ly = dy - z.p;
+      const facce = [["destra", 0, z.p], ["fronte", z.p, z.l], ["sinistra", z.p + z.l, z.p], ["retro", 2 * z.p + z.l, z.l]];
+      const [faccia, da] = facce.find(([, d, w]) => dx >= d && dx < d + w);
+      return [...pittore(z.tipo, faccia, dx - da, ly, x, y), 255];
+    }
+    return [0, 0, 0, 0];
+  });
+  console.log(`${nome}: texture 64x32 (persona).`);
+}
+const n = (c, x, y, s, f = 0.25) => mix(c, c.map((v) => Math.round(v * 0.72)), hash(x, y, s) * f * 2);
+umano("predone", (tipo, f, lx, ly, x, y) => {
+  const pelle = [176, 128, 96], cappuccio = [34, 32, 34], rosso = [150, 28, 26], cuoio = [58, 42, 32], borchia = [176, 176, 168];
+  const mimetico = hash(x >> 1, y >> 1, 7) > 0.55 ? [74, 70, 50] : hash(x >> 1, y >> 1, 8) > 0.5 ? [52, 50, 38] : [92, 84, 60];
+  if (tipo === "testa") {
+    if (f === "fronte") {
+      if (ly < 2 || lx === 0 || lx === 7) return n(cappuccio, x, y, 1);
+      if (ly === 3 && (lx === 2 || lx === 5)) return [230, 220, 200];
+      if (ly === 3 && (lx === 3 || lx === 4)) return [40, 28, 22];
+      if (ly === 2) return [70, 46, 34]; // sopracciglia scure
+      if (ly >= 4) return ly === 4 ? mix(rosso, [0, 0, 0], 0.2) : n(rosso, x, y, 2); // fazzoletto
+      return n(pelle, x, y, 3);
+    }
+    if ((f === "destra" || f === "sinistra") && ly >= 4 && ly <= 5) return n(rosso, x, y, 4);
+    return n(cappuccio, x, y, 5);
+  }
+  if (tipo === "corpo") {
+    if (f === "fronte" && (lx === 3 || lx === 4) && ly < 9) return [24, 22, 22]; // cerniera
+    if (ly === 8 || ly === 9) return lx % 3 === 1 ? borchia : [30, 24, 20]; // cintura con borchie
+    if (ly < 2 && lx % 2 === 0) return borchia; // borchie sulle spalle
+    if (ly >= 10) return mimetico;
+    return n(cuoio, x, y, 6);
+  }
+  if (tipo === "braccio") {
+    if (ly < 2) return lx % 2 ? borchia : n(cuoio, x, y, 7);
+    if (ly < 7) return n(cuoio, x, y, 8);
+    if (ly < 9) return n(pelle, x, y, 9);
+    return n([28, 26, 26], x, y, 10); // guanti
+  }
+  if (ly >= 9 || f === "sotto") return n([26, 24, 24], x, y, 11); // anfibi
+  return mimetico;
+});
+umano("superstite", (tipo, f, lx, ly, x, y) => {
+  const pelle = [214, 170, 136], capelli = [92, 58, 32], verde = [72, 104, 64], maglia = [226, 222, 208], jeans = [62, 92, 140];
+  if (tipo === "testa") {
+    if (f === "sotto") return n(pelle, x, y, 20, 0.1);
+    if (f === "sopra" || f === "retro") return n(capelli, x, y, 21);
+    if (f === "fronte") {
+      if (ly < 2 || (ly === 2 && (lx === 0 || lx === 7))) return n(capelli, x, y, 22);
+      if (ly === 3 && (lx === 1 || lx === 6)) return [244, 244, 240];
+      if (ly === 3 && (lx === 2 || lx === 5)) return [40, 110, 170]; // occhi azzurri
+      if (ly === 6 && lx >= 3 && lx <= 4) return [150, 84, 76];
+      if (ly === 5 && (lx === 1 || lx === 6)) return mix(pelle, [220, 120, 110], 0.4); // guance
+      return n(pelle, x, y, 23, 0.1);
+    }
+    if (ly < 4 || (f === "destra" ? lx < 2 : lx > 5)) return n(capelli, x, y, 24);
+    return n(pelle, x, y, 25, 0.1);
+  }
+  if (tipo === "corpo") {
+    if (f === "fronte" && lx >= 2 && lx <= 5 && ly < 10) return lx === 2 || lx === 5 ? mix(verde, [0, 0, 0], 0.35) : n(maglia, x, y, 26, 0.1);
+    if (ly === 10) return [96, 66, 40]; // cintura
+    if (ly > 10) return n(jeans, x, y, 27);
+    return n(verde, x, y, 28);
+  }
+  if (tipo === "braccio") {
+    if (ly >= 2 && ly <= 3) return lx === 1 || ly === 2 && lx === 0 ? [200, 30, 30] : [236, 236, 230]; // fascia con la croce rossa
+    if (ly < 9) return n(verde, x, y, 29);
+    if (ly === 9) return mix(verde, [0, 0, 0], 0.3); // polsino
+    return n(pelle, x, y, 30, 0.1);
+  }
+  if (ly >= 10 || f === "sotto") return n([110, 74, 44], x, y, 31); // scarponcini
+  return n(jeans, x, y, 32);
+});

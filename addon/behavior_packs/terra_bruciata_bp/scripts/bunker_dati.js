@@ -348,6 +348,6 @@ export function aPezzi(r, lato = 16) {
   const [x1, y1, z1] = r.da.map((v, i) => Math.min(v, r.a[i]));
   const [x2, y2, z2] = r.da.map((v, i) => Math.max(v, r.a[i]));
   for (let x = x1; x <= x2; x += lato)
-    for (let z = z1; z <= z2; z += lato) out.push({ da: [x, y1, z], a: [Math.min(x + lato - 1, x2), y2, Math.min(z + lato - 1, z2)], blocco: r.blocco });
+    for (let z = z1; z <= z2; z += lato) out.push({ da: [x, y1, z], a: [Math.min(x + lato - 1, x2), y2, Math.min(z + lato - 1, z2)], blocco: r.blocco, ...(r.stati ? { stati: r.stati } : {}) });
   return out;
 }

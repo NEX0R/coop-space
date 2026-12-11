@@ -167,14 +167,38 @@ export const KIT = [
 
 // Regola 16: pistole. Danno, e se si inceppa (caso in [0, 1)).
 // Regola 45: Revolver 10, Carabina 12 (portata 40), Fucile da caccia 14 (48), Fucile Aurora 16 (64).
+// Regola 66 (11/12, Nexor: "non devono sparare tutte allo stesso modo"): ogni arma ha cadenza (tick tra due spari),
+// danno per colpo, pallini per sparo, raffica, dispersione (gradi), portata, quanti nemici attraversa e il suo suono.
+// La potenza al secondo cresce con il livello (prova "armi_da_fuoco"). Valori scelti da Claude, da confermare.
 export const PISTOLE = {
-  pistola_arrugginita: { danno: 6, inceppa: 1 / 8, portata: 32 },
-  pistola_revisionata: { danno: 8, inceppa: 0, portata: 32 },
-  revolver: { danno: 10, inceppa: 0, portata: 32 },
-  carabina: { danno: 12, inceppa: 0, portata: 40 },
-  fucile_caccia: { danno: 14, inceppa: 0, portata: 48 },
-  fucile_aurora: { danno: 16, inceppa: 0, portata: 64 },
+  pistola_arrugginita: { danno: 5, cadenza: 14, pallini: 1, raffica: 1, dispersione: 3, portata: 24, attraversa: 1, inceppa: 1 / 8, suono: "coop.tb.arrugginita" },
+  pistola_revisionata: { danno: 6, cadenza: 10, pallini: 1, raffica: 1, dispersione: 1.5, portata: 32, attraversa: 1, inceppa: 0, suono: "coop.tb.pistola" },
+  revolver: { danno: 14, cadenza: 20, pallini: 1, raffica: 1, dispersione: 0.5, portata: 36, attraversa: 1, inceppa: 0, suono: "coop.tb.revolver" },
+  carabina: { danno: 6, cadenza: 24, pallini: 1, raffica: 3, dispersione: 2, portata: 48, attraversa: 1, inceppa: 0, suono: "coop.tb.carabina" },
+  fucile_caccia: { danno: 3, cadenza: 24, pallini: 8, raffica: 1, dispersione: 7, portata: 20, attraversa: 1, inceppa: 0, suono: "coop.tb.fucile" },
+  fucile_aurora: { danno: 26, cadenza: 28, pallini: 1, raffica: 1, dispersione: 0, portata: 80, attraversa: 3, inceppa: 0, suono: "coop.tb.aurora" },
 };
+export const TICK_RAFFICA = 3; // tra i colpi di una raffica
+// Danno al secondo (con tutti i pallini a segno).
+export const potenzaArma = (id) => {
+  const a = PISTOLE[id];
+  return (a.danno * a.pallini * a.raffica * 20) / a.cadenza;
+};
+// Una direzione dentro il cono della dispersione (caso1, caso2 tra 0 e 1).
+export function conDispersione(dir, gradi, caso1, caso2) {
+  if (!gradi) return dir;
+  const l = Math.hypot(dir.x, dir.y, dir.z) || 1, d = { x: dir.x / l, y: dir.y / l, z: dir.z / l };
+  // Due direzioni perpendicolari a d.
+  const a = Math.abs(d.y) < 0.9 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 };
+  let u = { x: a.y * d.z - a.z * d.y, y: a.z * d.x - a.x * d.z, z: a.x * d.y - a.y * d.x };
+  const lu = Math.hypot(u.x, u.y, u.z);
+  u = { x: u.x / lu, y: u.y / lu, z: u.z / lu };
+  const v = { x: d.y * u.z - d.z * u.y, y: d.z * u.x - d.x * u.z, z: d.x * u.y - d.y * u.x };
+  const ang = Math.tan((gradi * Math.PI) / 180) * Math.sqrt(caso1), giro = caso2 * 2 * Math.PI;
+  const r = { x: d.x + (u.x * Math.cos(giro) + v.x * Math.sin(giro)) * ang, y: d.y + (u.y * Math.cos(giro) + v.y * Math.sin(giro)) * ang, z: d.z + (u.z * Math.cos(giro) + v.z * Math.sin(giro)) * ang };
+  const lr = Math.hypot(r.x, r.y, r.z);
+  return { x: r.x / lr, y: r.y / lr, z: r.z / lr };
+}
 export const siInceppa = (id, caso) => caso < (PISTOLE[id]?.inceppa ?? 0);
 export const PORTATA_PISTOLA = 32;
 export const BENDE_CURA = 4; // 2 cuori
