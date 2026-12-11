@@ -6,7 +6,7 @@ import { ESTRATTORE, PIAZZALE, aPezzi } from "./bunker_dati.js";
 import { aMondo, origineSalvata } from "./bunker.js";
 import { dimenticaMappa } from "./minimappa.js";
 import {
-  BARACCHE, BARILI_DEPOSITO, cassaLontana, RAGGIO_INSEDIAMENTO, TANICHE_PER_GIOCATORE, TORRE, bottino, bloccoStrada, cellaAuto, daRiempire, entrataVerso,
+  FILO, RECINZIONE, BARACCHE, BARILI_DEPOSITO, cassaLontana, RAGGIO_INSEDIAMENTO, TANICHE_PER_GIOCATORE, TORRE, bottino, bloccoStrada, cellaAuto, daRiempire, entrataVerso,
   bottinoAuto, pezziInsediamento, postoAuto, sceltaAuto, postoInsediamento, puntiStrada, zombieInsediamento, pianoStrada, pilone, paletto, campioniZona, candidatiPosto, LARGO_PONTE,
   SALTO_MAX, altezzaZona, sceltaPosto, cimaTerrapieno, LARGO_SCARPATA, gradiniStrada, LARGO_GRADINI, LATO_STRADA,
 } from "./luoghi_dati.js";
@@ -121,7 +121,7 @@ function costruisciInsediamento(dim, centro, s, y, giocatori) {
         try {
           for (const r of pezzi)
             for (const q of aPezzi(r)) {
-              dim.fillBlocks(new BlockVolume({ x: base.x + q.da[0], y: base.y + q.da[1], z: base.z + q.da[2] }, { x: base.x + q.a[0], y: base.y + q.a[1], z: base.z + q.a[2] }), q.blocco);
+              dim.fillBlocks(new BlockVolume({ x: base.x + q.da[0], y: base.y + q.da[1], z: base.z + q.da[2] }, { x: base.x + q.a[0], y: base.y + q.a[1], z: base.z + q.a[2] }), q.stati ? BlockPermutation.resolve(q.blocco, q.stati) : q.blocco);
               yield;
             }
           for (const c of casse) {
@@ -469,7 +469,66 @@ prova("posto_con_pazienza", async () => {
     world.tickingAreaManager.removeTickingArea("tb_prova_pazienza");
   }
 });
+// Regola 86: chi sta nel filo spinato (piedi o testa) è rallentato e perde 1 punto vita ogni mezzo secondo.
+// Lo script guarda ogni 5 tick i giocatori e i mob vicini a un giocatore (entro 24 blocchi).
+export function nelFilo(e, ferisci) {
+  const l = e.location;
+  const dentro = [0.1, 1.2].some((h) => e.dimension.getBlock({ x: Math.floor(l.x), y: Math.floor(l.y + h), z: Math.floor(l.z) })?.typeId === FILO);
+  if (!dentro) return false;
+  e.addEffect("slowness", 20, { amplifier: 2, showParticles: false });
+  if (ferisci) e.applyDamage(1, { cause: "contact" });
+  return true;
+}
+system.runInterval(() => {
+  const ferisci = system.currentTick % 10 < 5, visti = new Set();
+  for (const p of world.getPlayers()) {
+    let vicini;
+    try {
+      vicini = p.dimension.getEntities({ location: p.location, maxDistance: 24 });
+    } catch {
+      continue;
+    }
+    for (const e of vicini) {
+      if (visti.has(e.id) || !e.getComponent("minecraft:health")) continue;
+      visti.add(e.id);
+      try {
+        nelFilo(e, ferisci);
+      } catch {
+        // mob appena sparito
+      }
+    }
+  }
+}, 5);
+
 // Prova senza giocatori: l'insediamento si costruisce con le sue casse (deposito con le taniche).
+// Regola 86: un superstite nel filo spinato rallenta e perde vita.
+prova("filo_spinato", async () => {
+  const dim = await zonaDiProva("tb_prova_filo", { x: 520, y: 96, z: 0 }, { x: 528, y: 104, z: 8 });
+  const tick = (n = 1) => new Promise((r) => system.runTimeout(r, n));
+  dim.runCommand("fill 520 99 0 528 103 8 air");
+  dim.runCommand("fill 520 98 0 528 98 8 stone");
+  dim.runCommand("fill 523 99 3 525 99 5 coop:filo_spinato");
+  const e = dim.spawnEntity("coop:superstite", { x: 524.5, y: 99, z: 4.5 });
+  e.addTag("coop:tb_prova");
+  try {
+    const vita = () => e.getComponent("minecraft:health")?.currentValue, prima = vita();
+    await tick(2);
+    const dentro = [nelFilo(e, true)];
+    await tick(12);
+    dentro.push(nelFilo(e, true));
+    uguale([dentro, e.getEffect("slowness")?.amplifier, vita() <= prima - 2], [[true, true], 2, true], `nel filo: rallentato e ferito (vita ${prima} → ${vita()})`);
+    e.teleport({ x: 521.5, y: 99, z: 1.5 });
+    await tick(2);
+    uguale(nelFilo(e, true), false, "fuori dal filo: niente");
+    uguale(BlockPermutation.resolve(RECINZIONE, { "minecraft:cardinal_direction": "east" }).getState("minecraft:cardinal_direction"), "east", "la recinzione gira");
+    return "rallenta e ferisce";
+  } finally {
+    if (e.isValid) e.remove();
+    dim.runCommand("fill 520 98 0 528 103 8 air");
+    world.tickingAreaManager.removeTickingArea("tb_prova_filo");
+  }
+});
+
 prova("insediamento_costruito", async () => {
   // Senza toccare l'origine del bunker del mondo: con l'origine, auto e zombie nascerebbero vicino ai giocatori
   // simulati delle altre prove.
@@ -478,6 +537,7 @@ prova("insediamento_costruito", async () => {
   // Nomi Bedrock giusti (un nome Java fa fallire il comando senza avvisi).
   const nomi = new Set([...pezziInsediamento("sud").pezzi.map((q) => q.blocco), ...[0.01, 0.3, 0.7, 0.9].map(bloccoStrada).filter((b) => b !== "buca"), "minecraft:spruce_planks", "minecraft:chest", "minecraft:smooth_stone_slab", "minecraft:spruce_slab", "minecraft:dirt"]);
   for (const n of nomi) BlockPermutation.resolve(n);
+  for (const q of pezziInsediamento("sud").pezzi) if (q.stati) BlockPermutation.resolve(q.blocco, q.stati);
   try {
     // 1 giocatore: sul server di prova ci possono essere i giocatori simulati delle altre prove (10/12: 18 taniche).
     await costruisciInsediamento(dim, centro, s, 80, 1);
@@ -495,6 +555,9 @@ prova("insediamento_costruito", async () => {
     };
     uguale([progetto(deposito, "progetto_paraurti"), progetto(cassaLontana(casse, "sud"), "progetto_spuntoni")], [true, true], "progetti: paraurti nel deposito, spuntoni nella baracca più lontana");
     uguale(dim.getBlock({ x: s.x + TORRE.x, y: 85, z: s.z + TORRE.z })?.typeId, "minecraft:spruce_log", "torre dell'acqua");
+    // Regole 85-86: recinzione di ferro alta 2, filo spinato sopra e ai piedi all'esterno, apertura verso il bunker.
+    const R = RAGGIO_INSEDIAMENTO, b = (x, y, z) => dim.getBlock({ x: s.x + x, y: 80 + y, z: s.z + z });
+    uguale([b(0, 1, -R)?.typeId, b(0, 2, -R)?.typeId, b(0, 3, -R)?.typeId, b(0, 1, -R - 1)?.typeId, b(R, 1, 5)?.permutation.getState("minecraft:cardinal_direction"), b(0, 1, R)?.typeId, b(0, 1, R + 1)?.typeId], [RECINZIONE, RECINZIONE, FILO, FILO, "east", "minecraft:air", "minecraft:air"], "recinzione di ferro alta 2, filo sopra e fuori, apertura a sud");
     // Regola 43: l'auto abbandonata nasce del colore scelto, con il bottino dentro (sempre del Cibo in scatola).
     await zonaDiProva("tb_prova_auto", { x: s.x - 8, y: 76, z: s.z - 8 }, { x: s.x + 8, y: 90, z: s.z + 8 });
     const auto = mettiAuto(dim, { x: s.x + 0.5, y: 82, z: s.z + 0.5 }, { tipo: "coop:auto_abbandonata", colore: 3, rotazione: 90 });

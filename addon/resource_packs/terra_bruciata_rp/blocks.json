@@ -17,5 +17,11 @@
   },
   "coop:barile_petrolio": {
     "sound": "metal"
+  },
+  "coop:recinzione_ferro": {
+    "sound": "metal"
+  },
+  "coop:filo_spinato": {
+    "sound": "metal"
   }
 }

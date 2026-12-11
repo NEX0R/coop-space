@@ -181,4 +181,97 @@ if (!ANTEPRIMA) {
   aggiorna(join(RP, "textures/terrain_texture.json"), {}, (d) => { for (const t of ["barile_lato", "barile_sopra"]) d.texture_data[`coop_${t}`] = { textures: `textures/blocks/${t}` }; });
   aggiorna(join(RP, "blocks.json"), {}, (d) => { d["coop:barile_petrolio"] = { sound: "metal" }; });
 }
-console.log(ANTEPRIMA ? "Anteprime in out/anteprima-tb." : "Blocchi: pannello, rastrelliera, serbatoio, estrattore, barile di petrolio.");
+// --- Recinzione di ferro (regola 85): rete metallica a maglie romboidali tesa tra paletti, come nei campi militari.
+// Un pannello sottile (16x16x1) al centro del blocco con un paletto su un lato; gira con minecraft:cardinal_direction
+// (nord/sud = pannello lungo x, est/ovest = lungo z). Si impila: intorno agli insediamenti è alta 2.
+png(join(RP, "textures/blocks/recinzione_ferro.png"), 16, 16, (x, y) => {
+  if (x <= 1) return mix([84, 88, 86], [110, 114, 110], hash(x, y, 70)); // paletto
+  if (y === 0 || y === 15) return mix([92, 96, 94], [120, 124, 120], hash(x, y, 71)); // fili di bordo
+  const a = (x + y) % 4, b = (x - y + 32) % 4;
+  if (a === 0 || b === 0) return hash(x, y, 72) > 0.85 ? mix(...RUGGINE, hash(x, y, 73)) : mix([128, 132, 130], [160, 164, 160], hash(x, y, 74));
+  return [0, 0, 0, 0];
+});
+json(join(RP, "models/blocks/recinzione_ferro.geo.json"), {
+  format_version: "1.12.0",
+  "minecraft:geometry": [{
+    description: { identifier: "geometry.coop.recinzione_ferro", texture_width: 16, texture_height: 16, visible_bounds_width: 1, visible_bounds_height: 1, visible_bounds_offset: [0, 0.5, 0] },
+    bones: [{
+      name: "rete",
+      pivot: [0, 0, 0],
+      cubes: [
+        cubo([-8, 0, -0.5], [16, 16, 1], { north: { uv: [0, 0], uv_size: [16, 16] }, south: { uv: [16, 0], uv_size: [-16, 16] }, lato: { uv: [0, 0], uv_size: [1, 16] }, up: { uv: [0, 0], uv_size: [16, 1] }, down: { uv: [0, 15], uv_size: [16, 1] } }),
+        cubo([-8, 0, -1], [2, 16, 2], { lato: { uv: [0, 0], uv_size: [2, 16] }, up: { uv: [0, 0], uv_size: [2, 2] }, down: { uv: [0, 0], uv_size: [2, 2] } }),
+      ],
+    }],
+  }],
+});
+
+// --- Filo spinato (regola 86): rotoli di filo con le punte, su due piani incrociati come la ragnatela.
+// Niente collisione: ci si passa dentro, ma lo script (luoghi.js) rallenta e ferisce chi ci sta dentro.
+png(join(RP, "textures/blocks/filo_spinato.png"), 16, 16, (x, y) => {
+  for (const base of [3, 8, 13]) {
+    const yy = Math.round(base + 1.6 * Math.sin((x + base) * 0.9));
+    if (y === yy) return mix([96, 98, 96], [140, 142, 138], hash(x, y, 75));
+    if (x % 4 === 1 && Math.abs(y - yy) === 1) return [70, 72, 70]; // punte
+  }
+  return [0, 0, 0, 0];
+});
+json(join(RP, "models/blocks/filo_spinato.geo.json"), {
+  format_version: "1.12.0",
+  "minecraft:geometry": [{
+    description: { identifier: "geometry.coop.filo_spinato", texture_width: 16, texture_height: 16, visible_bounds_width: 1, visible_bounds_height: 1, visible_bounds_offset: [0, 0.5, 0] },
+    bones: [45, -45].map((r, i) => ({
+      name: `piano${i}`,
+      pivot: [0, 0, 0],
+      rotation: [0, r, 0],
+      cubes: [{ origin: [-8, 0, 0], size: [16, 16, 0], uv: { north: { uv: [0, 0], uv_size: [16, 16] }, south: { uv: [16, 0], uv_size: [-16, 16] } } }],
+    })),
+  }],
+});
+if (!ANTEPRIMA) {
+  json(join(BP, "blocks/recinzione_ferro.json"), {
+    format_version: "1.26.60",
+    "minecraft:block": {
+      description: {
+        identifier: "coop:recinzione_ferro",
+        menu_category: { category: "construction" },
+        traits: { "minecraft:placement_direction": { enabled_states: ["minecraft:cardinal_direction"], y_rotation_offset: 180 } },
+      },
+      components: {
+        "minecraft:geometry": "geometry.coop.recinzione_ferro",
+        "minecraft:material_instances": { "*": { texture: "coop_recinzione_ferro", render_method: "alpha_test" } },
+        "minecraft:collision_box": [{ origin: [-8, 0, -1], size: [16, 16, 2] }],
+        "minecraft:selection_box": { origin: [-8, 0, -1], size: [16, 16, 2] },
+        "minecraft:light_dampening": 0,
+        "minecraft:destructible_by_mining": { seconds_to_destroy: 4 },
+        "minecraft:destructible_by_explosion": { explosion_resistance: 20 },
+        "minecraft:map_color": "#8A8E8A",
+        "minecraft:tags": ["coop:da_piccone", "minecraft:is_pickaxe_item_destructible"],
+      },
+      permutations: Object.entries(ROTAZIONI).map(([dir, r]) => ({
+        condition: `q.block_state('minecraft:cardinal_direction') == '${dir}'`,
+        components: { "minecraft:transformation": { rotation: [0, r, 0] } },
+      })),
+    },
+  });
+  json(join(BP, "blocks/filo_spinato.json"), {
+    format_version: "1.26.60",
+    "minecraft:block": {
+      description: { identifier: "coop:filo_spinato", menu_category: { category: "construction" } },
+      components: {
+        "minecraft:geometry": "geometry.coop.filo_spinato",
+        "minecraft:material_instances": { "*": { texture: "coop_filo_spinato", render_method: "alpha_test" } },
+        "minecraft:collision_box": false,
+        "minecraft:selection_box": { origin: [-7, 0, -7], size: [14, 14, 14] },
+        "minecraft:light_dampening": 0,
+        "minecraft:destructible_by_mining": { seconds_to_destroy: 1 },
+        "minecraft:destructible_by_explosion": { explosion_resistance: 5 },
+        "minecraft:map_color": "#6A6C6A",
+        "minecraft:tags": ["coop:da_piccone"],
+      },
+    },
+  });
+  aggiorna(join(RP, "textures/terrain_texture.json"), {}, (d) => { for (const t of ["recinzione_ferro", "filo_spinato"]) d.texture_data[`coop_${t}`] = { textures: `textures/blocks/${t}` }; });
+  aggiorna(join(RP, "blocks.json"), {}, (d) => { d["coop:recinzione_ferro"] = { sound: "metal" }; d["coop:filo_spinato"] = { sound: "metal" }; });
+}
+console.log(ANTEPRIMA ? "Anteprime in out/anteprima-tb." : "Blocchi: pannello, rastrelliera, serbatoio, estrattore, barile di petrolio, recinzione di ferro, filo spinato.");

@@ -96,6 +96,12 @@
     },
     "coop_barile_sopra": {
       "textures": "textures/blocks/barile_sopra"
+    },
+    "coop_recinzione_ferro": {
+      "textures": "textures/blocks/recinzione_ferro"
+    },
+    "coop_filo_spinato": {
+      "textures": "textures/blocks/filo_spinato"
     }
   }
 }

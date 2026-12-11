@@ -93,6 +93,7 @@ export const GIORNI_RIEMPIRE = 3;
 export const zombieInsediamento = (caso) => 8 + Math.floor(caso * 5); // 8-12
 // Le casse si riempiono di nuovo dopo 3 giorni di Minecraft.
 export const daRiempire = (ultimoGiorno, oggi) => ultimoGiorno === undefined || oggi - ultimoGiorno >= GIORNI_RIEMPIRE;
+export const RECINZIONE = "coop:recinzione_ferro", FILO = "coop:filo_spinato";
 // I pezzi dell'insediamento (coordinate locali dal centro, y 0 = il terreno): riempimenti e casse.
 export function pezziInsediamento(entrata) {
   const R = RAGGIO_INSEDIAMENTO, p = [], casse = [];
@@ -100,13 +101,24 @@ export function pezziInsediamento(entrata) {
   riempi(-R - 2, 1, -R - 2, R + 2, 14, R + 2, "minecraft:air");
   riempi(-R - 2, -3, -R - 2, R + 2, -1, R + 2, "minecraft:dirt");
   riempi(-R - 2, 0, -R - 2, R + 2, 0, R + 2, "minecraft:coarse_dirt");
-  // Recinzione con un'apertura di 5 verso il bunker (entrata: "nord", "sud", "est", "ovest").
-  riempi(-R, 1, -R, R, 1, -R, "minecraft:spruce_fence");
-  riempi(-R, 1, R, R, 1, R, "minecraft:spruce_fence");
-  riempi(-R, 1, -R, -R, 1, R, "minecraft:spruce_fence");
-  riempi(R, 1, -R, R, 1, R, "minecraft:spruce_fence");
-  const buco = { nord: [-2, -R, 2, -R], sud: [-2, R, 2, R], ovest: [-R, -2, -R, 2], est: [R, -2, R, 2] }[entrata];
-  riempi(buco[0], 1, buco[1], buco[2], 1, buco[3], "minecraft:air");
+  // Regole 85-86: recinzione di ferro alta 2 con il filo spinato sopra e ai piedi, all'esterno; apertura di 5
+  // verso il bunker (entrata: "nord", "sud", "est", "ovest").
+  const rete = (x1, z1, x2, z2, dir) => p.push({ da: [x1, 1, z1], a: [x2, 2, z2], blocco: RECINZIONE, stati: { "minecraft:cardinal_direction": dir } });
+  rete(-R, -R, R, -R, "north");
+  rete(-R, R, R, R, "north");
+  rete(-R, -R, -R, R, "east");
+  rete(R, -R, R, R, "east");
+  riempi(-R, 3, -R, R, 3, -R, FILO);
+  riempi(-R, 3, R, R, 3, R, FILO);
+  riempi(-R, 3, -R, -R, 3, R, FILO);
+  riempi(R, 3, -R, R, 3, R, FILO);
+  const F = R + 1;
+  riempi(-F, 1, -F, F, 1, -F, FILO);
+  riempi(-F, 1, F, F, 1, F, FILO);
+  riempi(-F, 1, -F, -F, 1, F, FILO);
+  riempi(F, 1, -F, F, 1, F, FILO);
+  const buco = { nord: [-2, -F, 2, -R], sud: [-2, R, 2, F], ovest: [-F, -2, -R, 2], est: [R, -2, F, 2] }[entrata];
+  riempi(buco[0], 1, buco[1], buco[2], 3, buco[3], "minecraft:air");
   // Baracche 6x6 con la porta verso il centro e una cassa dentro.
   for (const b of BARACCHE) {
     riempi(b.x, 1, b.z, b.x + 5, 3, b.z + 5, "minecraft:spruce_planks");
