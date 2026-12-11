@@ -365,9 +365,15 @@ export function postoAsciutto(dim, c, raggio, fermo = false) {
     valutati.push(v);
     if (!v.bagnato && v.salto <= SALTO_MAX) return v;
   }
-  if (!tuttiCaricati) return undefined; // si aspetta che il terreno si carichi
-  return sceltaPosto(valutati) ?? valutati[0]; // tutto acqua intorno: resta dov'era (costruito sulla superficie)
+  // Si aspetta che il terreno si carichi, ma non per sempre: i posti più lontani (fino a 3 raggi) possono restare
+  // fuori dalla distanza di simulazione (visto l'11/12 con l'insediamento in un lago: non nasceva mai). Dopo
+  // PAZIENZA tentativi si sceglie tra quelli caricati.
+  const chiave = `${c.x},${c.z}`, n = (tentativi.get(chiave) ?? 0) + 1;
+  tentativi.set(chiave, n);
+  if (!tuttiCaricati && n < PAZIENZA) return undefined;
+  return sceltaPosto(valutati) ?? valutati.find((v) => v.x === c.x && v.z === c.z); // tutto acqua: resta dov'era (sulla superficie)
 }
+const tentativi = new Map(), PAZIENZA = 15; // controlli ogni 2 s: 30 s
 // Regola 69: terrapieno sotto la piattaforma (fino a `sotto`) e scarpata intorno (cimaTerrapieno). Si riempie solo il
 // vuoto (aria, acqua, piante, alberi) sotto la cima di ogni colonna; in cima alla scarpata erba, o il blocco della
 // strada se la strada passava di lì. Una colonna a ogni passo del lavoro.
@@ -425,6 +431,20 @@ system.afterEvents.scriptEventReceive.subscribe(({ id, message, sourceEntity }) 
   }
 });
 
+// Regola 69: con i posti lontani non caricati la scelta arriva lo stesso, al più dopo PAZIENZA tentativi.
+prova("posto_con_pazienza", async () => {
+  const c = { x: 5003, z: 4997 };
+  const dim = await zonaDiProva("tb_prova_pazienza", { x: c.x - 30, y: 60, z: c.z - 30 }, { x: c.x + 30, y: 100, z: c.z + 30 });
+  try {
+    const risposte = [];
+    for (let i = 0; i < PAZIENZA; i++) risposte.push(postoAsciutto(dim, c, RAGGIO_INSEDIAMENTO));
+    const primo = risposte.findIndex(Boolean), r = risposte[primo];
+    uguale([primo === 0 || primo === PAZIENZA - 1, Number.isFinite(r?.y)], [true, true], `scelta al tentativo ${primo + 1} (${r?.x} ${r?.z}, altezza ${r?.y}, dislivello ${r?.salto})`);
+    return `posto ${r.x} ${r.z} al tentativo ${primo + 1}`;
+  } finally {
+    world.tickingAreaManager.removeTickingArea("tb_prova_pazienza");
+  }
+});
 // Prova senza giocatori: l'insediamento si costruisce con le sue casse (deposito con le taniche).
 prova("insediamento_costruito", async () => {
   // Senza toccare l'origine del bunker del mondo: con l'origine, auto e zombie nascerebbero vicino ai giocatori
