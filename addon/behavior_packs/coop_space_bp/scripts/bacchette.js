@@ -10,6 +10,7 @@
 // Solo API stabili: @minecraft/server 2.11.0 e @minecraft/server-ui 2.3.0.
 import { world, system, BlockPermutation, EquipmentSlot, GameMode, ItemStack } from "@minecraft/server";
 import { ActionFormData, ModalFormData, FormCancelationReason } from "@minecraft/server-ui";
+import { prova } from "./prove.js";
 
 const ETICHETTA = "coop:bacchetta_costruzione";
 
@@ -31,6 +32,7 @@ const LATO_MASSIMO = 15;
 
 // I modi di costruire, come nella mod. "misure" dice quali cursori mostra il menu.
 export const MODI = {
+  forma: { nome: "Copia la forma", misure: [] },
   muro: { nome: "Muro verticale", misure: ["larghezza", "altezza"] },
   pavimento: { nome: "Pavimento", misure: ["larghezza", "profondita"] },
   da_x_a_y: { nome: "Da X a Y", misure: [] },
@@ -99,10 +101,11 @@ function inAvanti(n) {
  * @param {{x:number,y:number,z:number}} p.giocatore posizione del giocatore
  * @param {object} p.scelta                         modo e misure
  * @param {number} p.massimo                        massimo di blocchi della bacchetta
- * @param {(pos:{x:number,y:number,z:number}) => boolean} [p.uguale] per "Superficie": la casella sotto è come il blocco toccato?
+ * @param {(pos:{x:number,y:number,z:number}) => boolean} [p.uguale] per "Superficie" e "Copia la forma": in questa casella c'è lo stesso blocco di quello toccato?
+ * @param {(pos:{x:number,y:number,z:number}) => boolean} [p.libera] per "Copia la forma": si può costruire in questa casella?
  * @param {{x:number,y:number,z:number}} [p.puntoX] per "Da X a Y": la casella segnata col primo tocco
  */
-export function calcolaPosizioni({ blocco, faccia, vista, giocatore, scelta, massimo, uguale, puntoX }) {
+export function calcolaPosizioni({ blocco, faccia, vista, giocatore, scelta, massimo, uguale, libera, puntoX }) {
   const n = NORMALI[faccia];
   const partenza = somma(blocco, n);
   const verticale = n.y !== 0;
@@ -159,6 +162,8 @@ export function calcolaPosizioni({ blocco, faccia, vista, giocatore, scelta, mas
         }
       break;
     }
+    case "forma":
+      return copiaForma(blocco, n, massimo, uguale, libera);
     case "da_x_a_y": {
       // Senza X segnato: solo la casella del primo tocco. Con X: tutto lo spazio da X a qui.
       if (!puntoX) {
@@ -184,6 +189,38 @@ export function calcolaPosizioni({ blocco, faccia, vista, giocatore, scelta, mas
     Math.abs(p.x - origine.x) + Math.abs(p.y - origine.y) + Math.abs(p.z - origine.z);
   posizioni.sort((a, b) => distanza(a) - distanza(b));
   return { posizioni: posizioni.slice(0, massimo), richieste: posizioni.length };
+}
+
+// "Copia la forma", come la bacchetta della mod Construction Wand: partendo dal blocco toccato segue tutti
+// i blocchi uguali attaccati (anche in diagonale, così un arco a scalini resta intero) che stanno nello stesso
+// piano della faccia toccata e hanno davanti una casella libera. Davanti a ognuno mette un blocco: la forma
+// (una C, un anello, un muro...) si allunga di uno strato verso chi guarda. Si ferma al massimo della bacchetta,
+// appena trova una casella in più del massimo: "richieste" > massimo basta per dirlo al giocatore,
+// e la ricerca resta corta anche per l'anteprima, che si ricalcola mentre si guarda in giro.
+export function copiaForma(blocco, n, massimo, uguale = () => true, libera = () => true) {
+  // I due assi del piano della faccia: quelli dove la normale vale 0.
+  const assi = [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }].filter((a) => scalare(a, n) === 0);
+  const vicini = [];
+  for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) if (i || j) vicini.push(somma(per(assi[0], i), per(assi[1], j)));
+  const chiave = (p) => `${p.x},${p.y},${p.z}`;
+  const visti = new Set([chiave(blocco)]);
+  const coda = [blocco];
+  const posizioni = [];
+  let richieste = 0;
+  for (let i = 0; i < coda.length && richieste <= massimo; i++) {
+    const davanti = somma(coda[i], n);
+    if (!libera(davanti)) continue; // senza spazio davanti la forma si ferma qui
+    richieste++;
+    if (richieste <= massimo) posizioni.push(davanti);
+    for (const v of vicini) {
+      const p = somma(coda[i], v);
+      const k = chiave(p);
+      if (visti.has(k)) continue;
+      visti.add(k);
+      if (uguale(p)) coda.push(p);
+    }
+  }
+  return { posizioni, richieste };
 }
 
 // ---------- Ricordi del giocatore ----------
@@ -336,6 +373,13 @@ function progetto(player, bacchetta, blocco, faccia) {
     uguale: (pos) => {
       try {
         return dimensione.getBlock(pos)?.typeId === tipoToccato;
+      } catch {
+        return false;
+      }
+    },
+    libera: (pos) => {
+      try {
+        return VUOTI.has(dimensione.getBlock(pos)?.typeId);
       } catch {
         return false;
       }
@@ -613,4 +657,39 @@ system.runInterval(() => {
 world.afterEvents.itemUse.subscribe(({ source, itemStack }) => {
   if (!eUnaBacchetta(itemStack) || troppoPresto(source)) return;
   apriMenu(source, itemStack);
+});
+
+// ---------- Prova automatica di "Copia la forma" (npm run prova-server) ----------
+// Una C di terra in piedi, con gli angoli in diagonale come un arco, e un anello di terra a terra con il centro vuoto.
+prova("bacchetta_forma", async ({ dim, origine }) => {
+  const o = origine;
+  const terra = BlockPermutation.resolve("minecraft:dirt");
+  const metti = (x, y, z, tipo = "minecraft:dirt") => dim.setBlockType({ x: o.x + x, y: o.y + y, z: o.z + z }, tipo);
+  const eTerra = (x, y, z) => dim.getBlock({ x: o.x + x, y: o.y + y, z: o.z + z })?.typeId === "minecraft:dirt";
+  const casella = (dim2) => ({
+    uguale: (pos) => dim2.getBlock(pos)?.typeId === "minecraft:dirt",
+    libera: (pos) => VUOTI.has(dim2.getBlock(pos)?.typeId),
+  });
+  // La C nel piano x-y, a z = 2: sopra e sotto x 2..4, a sinistra x 1 per y 1..3 (attaccata agli angoli in diagonale).
+  const c = [[2, 0], [3, 0], [4, 0], [1, 1], [1, 2], [1, 3], [2, 4], [3, 4], [4, 4]];
+  for (const [x, y] of c) metti(x, y, 2);
+  metti(5, 2, 2, "minecraft:stone"); // un blocco diverso vicino: non fa parte della forma
+  const base = { faccia: "South", vista: { x: 0, y: 0, z: 1 }, giocatore: o, scelta: { modo: "forma" }, ...casella(dim) };
+  const corta = calcolaPosizioni({ ...base, blocco: { x: o.x + 1, y: o.y + 2, z: o.z + 2 }, massimo: 4 });
+  if (corta.posizioni.length !== 4 || !(corta.richieste > 4)) throw new Error(`con massimo 4: attese 4 caselle e richieste > 4, trovate ${corta.posizioni.length} e ${corta.richieste}`);
+  const { posizioni } = calcolaPosizioni({ ...base, blocco: { x: o.x + 1, y: o.y + 2, z: o.z + 2 }, massimo: 225 });
+  piazza(dim, posizioni, terra);
+  const mancano = c.filter(([x, y]) => !eTerra(x, y, 3));
+  if (mancano.length) throw new Error(`la C non si è copiata a z+1: mancano ${mancano.map((m) => m.join(",")).join(" ")}`);
+  if (posizioni.length !== c.length) throw new Error(`attese ${c.length} caselle per la C, costruite ${posizioni.length}`);
+  // Di nuovo sulla copia: la fila di C si allunga ancora.
+  piazza(dim, calcolaPosizioni({ ...base, blocco: { x: o.x + 3, y: o.y + 4, z: o.z + 3 }, massimo: 225 }).posizioni, terra);
+  if (!c.every(([x, y]) => eTerra(x, y, 4))) throw new Error("il secondo tocco non ha aggiunto la terza C");
+  // L'anello 3x3 a terra (centro vuoto), toccato sopra: si alza il muro, il centro resta vuoto.
+  for (let x = 8; x <= 10; x++) for (let z = 8; z <= 10; z++) if (x !== 9 || z !== 9) metti(x, 0, z);
+  const anello = calcolaPosizioni({ ...base, faccia: "Up", blocco: { x: o.x + 8, y: o.y, z: o.z + 8 }, massimo: 225 });
+  piazza(dim, anello.posizioni, terra);
+  if (anello.posizioni.length !== 8) throw new Error(`anello: attese 8 caselle, trovate ${anello.posizioni.length}`);
+  if (eTerra(9, 1, 9)) throw new Error("anello: il centro è stato riempito");
+  return "C copiata due volte (9 blocchi), massimo rispettato, anello alzato di uno";
 });
