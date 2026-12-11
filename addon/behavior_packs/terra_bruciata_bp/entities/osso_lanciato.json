@@ -13,6 +13,10 @@
       },
       "minecraft:projectile": {
         "on_hit": {
+          "impact_damage": {
+            "damage": 3,
+            "knockback": true
+          },
           "remove_on_hit": {}
         },
         "power": 1.2,
@@ -28,7 +32,7 @@
       },
       "minecraft:conditional_bandwidth_optimization": {
         "default_values": {
-          "max_optimized_distance": 80.0,
+          "max_optimized_distance": 80,
           "max_dropped_ticks": 7,
           "use_motion_prediction_hints": true
         }

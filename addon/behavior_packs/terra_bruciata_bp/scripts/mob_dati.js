@@ -10,11 +10,15 @@ export const SOSTITUTI = {
   "minecraft:spider": "coop:ragno_zombie",
   "minecraft:witch": "coop:strega_zombie",
   "minecraft:enderman": "coop:enderman_zombie",
+  // Regola 93 (Nexor, 11/12): anche creeper, ragno delle grotte e annegato.
+  "minecraft:creeper": "coop:creeper_zombie",
+  "minecraft:cave_spider": "coop:ragno_grotte_zombie",
+  "minecraft:drowned": "coop:annegato_zombie",
 };
 export const sostituto = (tipo, causa) => (causa === "Spawned" ? SOSTITUTI[tipo] : undefined);
 
 // Tutti i mob zombie di Terra Bruciata (contano per il tetto e per "zombie vicini").
-export const TIPI_ZOMBIE = ["coop:zombie_lento", "coop:zombie_corridore", "coop:scheletro_zombie", "coop:ragno_zombie", "coop:strega_zombie", "coop:enderman_zombie"];
+export const TIPI_ZOMBIE = ["coop:zombie_lento", "coop:zombie_corridore", "coop:scheletro_zombie", "coop:ragno_zombie", "coop:strega_zombie", "coop:enderman_zombie", "coop:creeper_zombie", "coop:ragno_grotte_zombie", "coop:annegato_zombie"];
 
 // Regola 81: l'Enderman zombie attacca solo chi NON lo sta guardando; finché qualcuno lo guarda resta immobile.
 // Lo guarda chi ha il centro dello schermo (direzione `dir`, lunga 1) puntato su uno dei suoi punti (piedi, petto,

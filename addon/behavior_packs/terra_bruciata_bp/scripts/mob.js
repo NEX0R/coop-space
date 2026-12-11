@@ -25,21 +25,8 @@ world.afterEvents.entitySpawn.subscribe(({ entity, cause }) => {
   }
 });
 
-// Regole 80-81: i colpi dei proiettili (nello script: il validatore Mojang non accetta il danno nel proiettile).
-// Osso: 3 punti vita (1 cuore e mezzo); fiala marcia: 2 punti e veleno per 5 secondi.
-export const COLPI = { "coop:osso_lanciato": { danno: 3 }, "coop:fiala_marcia": { danno: 2, veleno: 100 } };
-world.afterEvents.projectileHitEntity.subscribe((evento) => {
-  const colpo = COLPI[evento.projectile?.typeId], bersaglio = evento.getEntityHit()?.entity;
-  if (!colpo || !bersaglio?.isValid) return;
-  try {
-    const chi = evento.source?.isValid ? evento.source : undefined;
-    if (evento.projectile?.isValid) bersaglio.applyDamage(colpo.danno, { damagingProjectile: evento.projectile, damagingEntity: chi });
-    else bersaglio.applyDamage(colpo.danno, chi ? { cause: "entityAttack", damagingEntity: chi } : { cause: "entityAttack" });
-    if (colpo.veleno) bersaglio.addEffect("poison", colpo.veleno, { amplifier: 0 });
-  } catch (e) {
-    console.warn(`Terra Bruciata: colpo di ${evento.projectile?.typeId} non riuscito (${e?.message ?? e})`);
-  }
-});
+// Regole 80-81 e 94: il danno di ossa (3 punti vita) e fiale marce (2 punti e veleno 5 s) è nel file del proiettile
+// (minecraft:projectile, on_hit.impact_damage e mob_effect), come negli esempi Mojang.
 
 // Regola 81: l'Enderman zombie. Lo script guarda ogni 5 tick chi è vicino e se lo sta guardando; il mob ha due
 // gruppi di componenti, "fermo" (immobile, non attacca) e "caccia" (corre e attacca), scelti con gli eventi.
@@ -83,11 +70,11 @@ prova("mob_regole", () => {
   const enderman = (x, z) => [0.4, 1.5, 2.6].map((h) => ({ x, y: h, z }));
   uguale([loGuarda(occhi, nord, enderman(0, -20)), loGuarda(occhi, nord, enderman(0, 20)), loGuarda(occhi, nord, enderman(10, -20)), loGuarda(occhi, nord, enderman(2, -5)), loGuarda(occhi, nord, enderman(0, -60))], [true, false, false, true, false], "guardato davanti sì, alle spalle no, di lato no, vicino un po' di lato sì, troppo lontano no");
   uguale([statoEnderman(true, true), statoEnderman(false, true), statoEnderman(false, false)], ["fermo", "caccia", "fermo"], "attacca solo se non lo guardi");
-  uguale([sostituto("minecraft:skeleton", "Spawned"), sostituto("minecraft:creeper", "Spawned"), sostituto("minecraft:spider", "Born")], ["coop:scheletro_zombie", undefined, undefined], "sostituti solo dei mob nati dal gioco");
+  uguale([sostituto("minecraft:skeleton", "Spawned"), sostituto("minecraft:creeper", "Spawned"), sostituto("minecraft:spider", "Born"), sostituto("minecraft:pig", "Spawned")], ["coop:scheletro_zombie", "coop:creeper_zombie", undefined, undefined], "sostituti solo dei mob nati dal gioco");
 });
 
 // Regola 82: il bottino, tirato 400 volte per tabella con il gestore del bottino del gioco.
-const BOTTINI = ["zombie_tb", "scheletro_zombie", "ragno_zombie", "strega_zombie", "enderman_zombie"];
+const BOTTINI = ["zombie_tb", "scheletro_zombie", "ragno_zombie", "strega_zombie", "enderman_zombie", "creeper_zombie", "ragno_grotte_zombie", "annegato_zombie"];
 prova("bottino_mob", () => {
   const conti = {};
   for (const nome of BOTTINI) {
@@ -128,7 +115,7 @@ prova("mob_zombie", async () => {
   const fatti = [], difficolta = world.getDifficulty();
   world.setDifficulty("Easy"); // il server di prova è in Pacifica: lì i mob ostili non nascono
   try {
-    for (const [vanilla, nostro] of [["minecraft:skeleton", "coop:scheletro_zombie"], ["minecraft:spider", "coop:ragno_zombie"], ["minecraft:witch", "coop:strega_zombie"], ["minecraft:enderman", "coop:enderman_zombie"], ["minecraft:husk", "coop:zombie_lento"]]) {
+    for (const [vanilla, nostro] of [["minecraft:skeleton", "coop:scheletro_zombie"], ["minecraft:spider", "coop:ragno_zombie"], ["minecraft:witch", "coop:strega_zombie"], ["minecraft:enderman", "coop:enderman_zombie"], ["minecraft:husk", "coop:zombie_lento"], ["minecraft:creeper", "coop:creeper_zombie"], ["minecraft:cave_spider", "coop:ragno_grotte_zombie"], ["minecraft:drowned", "coop:annegato_zombie"]]) {
       const v = dim.spawnEntity(vanilla, { x: 482.5, y: 99, z: 2.5 });
       v.addTag("coop:tb_prova");
       const z = sostituisci(v, "Spawned");
@@ -166,6 +153,13 @@ prova("mob_zombie", async () => {
       world.afterEvents.projectileHitEntity.unsubscribe(sulMob);
     }
     uguale([colpito, vita() <= vitaPrima - 3], [true, true], `l'osso lanciato toglie 3 punti vita al bersaglio (vita ${vitaPrima} → ${vita()}, colpito: ${dove}, osso ${osso?.isValid ? JSON.stringify(osso.location) : "sparito"})`);
+    // Regola 94: la fiala marcia avvelena (mob_effect nel file del proiettile, non nello script).
+    await tick(12); // passa l'invulnerabilità dopo il colpo dell'osso
+    const fiala = dim.spawnEntity("coop:fiala_marcia", { x: 491.5, y: 100, z: 7.5 });
+    fatti.push(fiala);
+    fiala.getComponent("minecraft:projectile").shoot({ x: 1, y: 0.02, z: 0 });
+    for (let t = 0; t < 40 && !bersaglio.getEffect("poison"); t++) await tick();
+    uguale(bersaglio.getEffect("poison") !== undefined, true, "la fiala marcia avvelena il bersaglio");
     // Enderman zombie: senza giocatori resta fermo; i gruppi si scambiano con gli eventi.
     const e = dim.spawnEntity("coop:enderman_zombie", { x: 490.5, y: 99, z: 12.5 });
     e.addTag("coop:resta"); // senza giocatori vicini i mob zombie spariscono subito, se non hanno questa etichetta
@@ -184,7 +178,23 @@ prova("mob_zombie", async () => {
     e.triggerEvent("coop:fermo");
     await tick(2);
     uguale([fermo, caccia > 0.2, passo()], [0, true, 0], "fermo non si muove, a caccia corre");
-    return "5 mob sostituiti, osso che colpisce, Enderman fermo/caccia";
+    e.remove();
+    // Regola 93: il creeper zombie si gonfia ed esplode come il creeper (miccia di 1,5 s) e ferisce chi è vicino.
+    const creeper = dim.spawnEntity("coop:creeper_zombie", { x: 486.5, y: 99, z: 12.5 });
+    creeper.addTag("coop:resta");
+    fatti.push(creeper);
+    const vicino = dim.spawnEntity("coop:superstite", { x: 488.5, y: 99, z: 12.5 });
+    vicino.addTag("coop:tb_prova");
+    fatti.push(vicino);
+    const vitaVicino = () => vicino.getComponent("minecraft:health")?.currentValue;
+    const primaBoom = vitaVicino();
+    await tick(2);
+    creeper.triggerEvent("coop:inizia_a_esplodere");
+    await tick(10);
+    const durante = creeper.isValid;
+    for (let t = 0; t < 60 && creeper.isValid; t++) await tick();
+    uguale([durante, creeper.isValid, vicino.isValid ? vitaVicino() < primaBoom : true], [true, false, true], `il creeper zombie esplode dopo la miccia e ferisce chi è vicino (vita ${primaBoom} → ${vicino.isValid ? vitaVicino() : "morto"})`);
+    return "8 mob sostituiti, osso che colpisce, Enderman fermo/caccia, creeper zombie che esplode";
   } finally {
     for (const f of fatti) if (f?.isValid) f.remove();
     for (const z of dim.getEntities({ location: { x: 490, y: 100, z: 7 }, maxDistance: 20 })) if (z.typeId !== "minecraft:player") z.remove();

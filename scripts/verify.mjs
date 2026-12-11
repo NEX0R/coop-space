@@ -168,8 +168,21 @@ const fdJson = openSync(fileJson, "w");
 const j = spawnSync(process.execPath, [summary, addonDir, "--json"], { stdio: ["ignore", fdJson, "inherit"] });
 closeSync(fdJson);
 let counts;
+// Falsi allarmi noti del validatore Mojang, ognuno con il motivo. Vengono tolti dal conto degli avvisi e mostrati a parte.
+// - impact_damage.damage come numero nei proiettili: è la forma degli esempi Mojang (custom_snowball.json) e quella che il
+//   gioco usa, ma lo schema del validatore vuole un oggetto. Deciso da Nexor l'11/12 (Terra Bruciata, regola 94, "A").
+const FALSI_ALLARMI = [
+  { codice: "JSONF", testo: "projectile.on_hit.impact_damage.damage, data does not match expected type", motivo: "danno dei proiettili come numero, come negli esempi Mojang" },
+];
 try {
-  counts = JSON.parse(readFileSync(fileJson, "utf8")).counts;
+  const risultato = JSON.parse(readFileSync(fileJson, "utf8"));
+  counts = risultato.counts;
+  for (const a of risultato.warnings ?? []) {
+    const noto = FALSI_ALLARMI.find((f) => a.generatorId === f.codice && a.message?.includes(f.testo));
+    if (!noto) continue;
+    counts.warnings -= a.count ?? 1;
+    console.log(`  Falso allarme noto (${noto.motivo}): ${a.path}`);
+  }
   rmSync(cartellaJson, { recursive: true, force: true });
 } catch {
   console.error("  Il validatore non ha prodotto un risultato leggibile (codice " + j.status + ").");

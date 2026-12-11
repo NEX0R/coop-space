@@ -287,6 +287,8 @@ function zombie(nome, pelle, vestiti, occhi) {
 }
 zombie("zombie_lento", [[104, 104, 82], [124, 120, 94]], [[92, 66, 42], [112, 82, 52]], [176, 30, 24]);
 zombie("zombie_corridore", [[86, 80, 64], [104, 96, 76]], [[60, 44, 30], [78, 58, 38]], [236, 200, 40]);
+// Regola 93: annegato zombie, pelle verde-acqua gonfia, vestiti fradici color alga, occhi azzurri.
+zombie("annegato_zombie", [[70, 110, 104], [92, 132, 122]], [[46, 84, 64], [62, 104, 70]], [90, 220, 230]);
 // Regola 67 (11/12, "più diverso dai predoni"): predone e superstite non sono più zombie ricolorati ma persone
 // disegnate faccia per faccia. Predone: cappuccio nero, fazzoletto rosso sul viso, giubbotto di cuoio con borchie,
 // pantaloni mimetici, guanti e anfibi. Superstite: capelli castani, viso pulito, giacca verde aperta sulla maglietta
@@ -459,6 +461,42 @@ conZone("enderman_zombie", 64, 32, [
   { u: 32, v: 16, l: 8, a: 12, p: 4, tipo: "corpo" },
   { u: 56, v: 0, l: 2, a: 30, p: 2, tipo: "arto" },
 ], pittoreEnder);
+
+// Regola 93 (giro 4, Nexor rifiuta "creeper, ragno delle grotte e annegato restano quelli di Minecraft").
+// Creeper zombie (geometry.creeper.v1.8, 64x32): verde marcio a chiazze grigie, carne che si stacca e lascia
+// vedere costole chiare, faccia nera da creeper con gli occhi rossi.
+const CREEPER = [78, 110, 58];
+conZone("creeper_zombie", 64, 32, [
+  { u: 0, v: 0, l: 8, a: 8, p: 8, tipo: "testa" },
+  { u: 16, v: 16, l: 8, a: 12, p: 4, tipo: "corpo" },
+  { u: 0, v: 16, l: 4, a: 6, p: 4, tipo: "zampa" },
+], (tipo, f, lx, ly, x, y) => {
+  if (tipo === "testa" && f === "fronte") {
+    if ((ly === 2 || ly === 3) && (lx === 1 || lx === 2 || lx === 5 || lx === 6)) return ly === 3 && (lx === 2 || lx === 5) ? [190, 30, 26] : [20, 18, 16];
+    if ((ly === 4 && (lx === 3 || lx === 4)) || (ly >= 5 && ly <= 6 && lx >= 2 && lx <= 5) || (ly === 7 && (lx === 2 || lx === 5))) return [20, 18, 16];
+  }
+  if (tipo === "corpo" && (f === "fronte" || f === "retro") && ly >= 3 && ly <= 8 && lx >= 2 && lx <= 5 && hash(x >> 2, 0, 90) > 0.3) return ly % 2 ? [40, 32, 28] : n(OSSO, x, y, 91); // costole scoperte
+  if (tipo === "zampa" && ly === 5) return [36, 30, 26];
+  return hash(x >> 1, y >> 1, 92) > 0.72 ? n([104, 104, 90], x, y, 93) : hash(x, y, 94) > 0.9 ? n([112, 66, 52], x, y, 95) : n(CREEPER, x, y, 96);
+});
+
+// Ragno delle grotte zombie: stesse zone del ragno, blu-verde scuro come il ragno delle grotte, chiazze di
+// muffa azzurrina, occhi rossi, zanne. Nel gioco è più piccolo (scala 0,7 nel file grafico).
+const GROTTA = [28, 52, 58];
+conZone("ragno_grotte_zombie", 64, 32, [
+  { u: 32, v: 4, l: 8, a: 8, p: 8, tipo: "testa" },
+  { u: 0, v: 0, l: 6, a: 6, p: 6, tipo: "collo" },
+  { u: 0, v: 12, l: 10, a: 8, p: 12, tipo: "corpo" },
+  { u: 18, v: 0, l: 16, a: 2, p: 2, tipo: "zampa" },
+], (tipo, f, lx, ly, x, y) => {
+  if (tipo === "testa" && f === "fronte") {
+    if ((ly === 2 && [1, 2, 5, 6].includes(lx)) || (ly === 3 && (lx === 3 || lx === 4))) return [210, 34, 30];
+    if (ly === 7 && (lx === 2 || lx === 5)) return OSSO;
+  }
+  if (tipo === "corpo" && f === "sopra" && ly % 3 === 1 && lx > 1 && lx < 8) return n(OSSO, x, y, 97);
+  if (tipo === "zampa" && lx % 5 === 4) return n([70, 130, 140], x, y, 98);
+  return hash(x >> 1, y >> 1, 99) > 0.8 ? n([84, 140, 150], x, y, 100) : n(GROTTA, x, y, 101);
+});
 
 // Strega zombie: pelle grigio-verde con le verruche, veste viola strappata, cappello nero a punta con la fascia verde.
 const PELLE_STREGA = [104, 120, 84], VESTE = [72, 40, 86], CAPPELLO = [30, 26, 36];
