@@ -274,4 +274,48 @@ if (!ANTEPRIMA) {
   aggiorna(join(RP, "textures/terrain_texture.json"), {}, (d) => { for (const t of ["recinzione_ferro", "filo_spinato"]) d.texture_data[`coop_${t}`] = { textures: `textures/blocks/${t}` }; });
   aggiorna(join(RP, "blocks.json"), {}, (d) => { d["coop:recinzione_ferro"] = { sound: "metal" }; d["coop:filo_spinato"] = { sound: "metal" }; });
 }
-console.log(ANTEPRIMA ? "Anteprime in out/anteprima-tb." : "Blocchi: pannello, rastrelliera, serbatoio, estrattore, barile di petrolio, recinzione di ferro, filo spinato.");
+
+// --- Armadietto di ferro dell'Armeria (regola 90): due blocchi uno sopra l'altro (stato coop:sopra), due ante grigio-verdi
+// con la riga in mezzo, maniglie a metà, prese d'aria in alto. Gira con minecraft:cardinal_direction (fronte a nord nel modello).
+const ARMADIO = [[74, 84, 76], [88, 98, 88]];
+const armadio = (x, y, s) => (hash(x >> 1, y >> 1, s) > 0.88 ? mix(...RUGGINE, hash(x, y, s + 1)) : mix(...ARMADIO, hash(x, y, s + 2)));
+const fronteArmadio = (x, y) => { // y da 0 a 31: 0-15 il blocco di sopra, 16-31 quello di sotto
+  if (x === 0 || x === 15 || y === 0 || y === 31) return [40, 44, 40];
+  if (x === 7 || x === 8) return x === 7 ? [36, 40, 36] : [104, 112, 104];
+  if (y >= 3 && y <= 9 && y % 2 === 1 && x >= 2 && x <= 13 && x !== 7 && x !== 8) return [30, 32, 30]; // prese d'aria
+  if (y >= 15 && y <= 17 && (x === 5 || x === 10)) return [196, 196, 184]; // maniglie
+  return armadio(x, y, 70);
+};
+png(join(RP, "textures/blocks/armadietto_alto.png"), 16, 16, (x, y) => fronteArmadio(x, y));
+png(join(RP, "textures/blocks/armadietto_basso.png"), 16, 16, (x, y) => fronteArmadio(x, y + 16));
+png(join(RP, "textures/blocks/armadietto_lato.png"), 16, 16, (x, y) => (x === 0 || x === 15 ? [40, 44, 40] : armadio(x, y, 71)));
+if (!ANTEPRIMA) {
+  const mat = (fronte) => ({ "*": { texture: "coop_armadietto_lato", render_method: "opaque" }, north: { texture: fronte, render_method: "opaque" } });
+  json(join(BP, "blocks/armadietto.json"), {
+    format_version: "1.26.60",
+    "minecraft:block": {
+      description: {
+        identifier: "coop:armadietto",
+        menu_category: { category: "items" },
+        states: { "coop:sopra": [false, true] },
+        traits: { "minecraft:placement_direction": { enabled_states: ["minecraft:cardinal_direction"], y_rotation_offset: 180 } },
+      },
+      components: {
+        "minecraft:geometry": "minecraft:geometry.full_block",
+        "minecraft:material_instances": mat("coop_armadietto_basso"),
+        "minecraft:destructible_by_mining": { seconds_to_destroy: 4 },
+        "minecraft:destructible_by_explosion": { explosion_resistance: 30 },
+        "minecraft:map_color": "#58625A",
+        "minecraft:tags": ["coop:da_piccone", "minecraft:is_pickaxe_item_destructible"],
+        "coop:armadietto": {},
+      },
+      permutations: [
+        ...Object.entries(ROTAZIONI).map(([dir, r]) => ({ condition: `q.block_state('minecraft:cardinal_direction') == '${dir}'`, components: { "minecraft:transformation": { rotation: [0, r, 0] } } })),
+        { condition: "q.block_state('coop:sopra')", components: { "minecraft:material_instances": mat("coop_armadietto_alto") } },
+      ],
+    },
+  });
+  aggiorna(join(RP, "textures/terrain_texture.json"), {}, (d) => { for (const t of ["armadietto_alto", "armadietto_basso", "armadietto_lato"]) d.texture_data[`coop_${t}`] = { textures: `textures/blocks/${t}` }; });
+  aggiorna(join(RP, "blocks.json"), {}, (d) => { d["coop:armadietto"] = { sound: "metal" }; });
+}
+console.log(ANTEPRIMA ? "Anteprime in out/anteprima-tb." : "Blocchi: pannello, rastrelliera, serbatoio, estrattore, barile di petrolio, recinzione di ferro, filo spinato, armadietto.");

@@ -102,6 +102,15 @@
     },
     "coop_filo_spinato": {
       "textures": "textures/blocks/filo_spinato"
+    },
+    "coop_armadietto_alto": {
+      "textures": "textures/blocks/armadietto_alto"
+    },
+    "coop_armadietto_basso": {
+      "textures": "textures/blocks/armadietto_basso"
+    },
+    "coop_armadietto_lato": {
+      "textures": "textures/blocks/armadietto_lato"
     }
   }
 }

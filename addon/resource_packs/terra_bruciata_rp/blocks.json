@@ -23,5 +23,8 @@
   },
   "coop:filo_spinato": {
     "sound": "metal"
+  },
+  "coop:armadietto": {
+    "sound": "metal"
   }
 }

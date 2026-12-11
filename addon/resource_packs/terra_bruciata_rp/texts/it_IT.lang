@@ -7,6 +7,7 @@ tile.coop:pannello.name=Pannello del bunker
 entity.coop:golem_infermiere.name=Infermiere golem di rame
 item.spawn_egg.entity.coop:golem_infermiere.name=Infermiere golem di rame
 tile.coop:rastrelliera.name=Rastrelliera
+tile.coop:armadietto.name=Armadietto di ferro
 tile.coop:serbatoio.name=Serbatoio del bunker
 tile.coop:estrattore.name=Estrattore petrolifero
 tile.coop:recinzione_ferro.name=Recinzione di ferro

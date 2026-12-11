@@ -1,6 +1,6 @@
 // Terra Bruciata: le prove delle regole pure di dati.js (scheda, "Prove automatiche").
 import { prova, uguale } from "./prove.js";
-import { BUNKER, CORTILE, PARTENZA, PIAZZALE, PIAZZOLA, PORTONE_BUNKER, RAMPA, SPIEGAZIONI, STANZE, STILI_ENTRATA, SUPERFICIE, aPezzi, mezziRampa, origineBunker, passaggioPickup, pezziBunker, postiStanza, sopraRampa, stanza, stanzaIn } from "./bunker_dati.js";
+import { BALCONATA, BUNKER, CAMPO, CORTILE, PARTENZA, PIAZZALE, PIAZZOLA, PORTONE_BUNKER, RAMPA, SCALA, SERBATOIO, SPIEGAZIONI, STANZE, STILI_ENTRATA, SUPERFICIE, aPezzi, arredi, mezziRampa, oggettoIn, oggetti, origineBunker, passaggioPickup, pezziBunker, postiStanza, protetto, sopraRampa, stanza, stanzaIn } from "./bunker_dati.js";
 import { GRADI, KIT, POTENZIA, RICETTE, esitoMigliora, mancanti, mancantiAnimali, produzione, rastrelliera, siInceppa, tanicheVersabili } from "./gradi.js";
 import { ANELLI, anello, bottino, entrataVerso, nelBunker, VEICOLI, bottinoAuto, sceltaAuto, postoAuto, postoInsediamento, puntiStrada, tipoZombie, zombiePerGiocatore, daRiempire, PEZZO_STRADA, pianoStrada, pilone, paletto, campioniZona, candidatiPosto, bloccoStrada, altezzaZona, sceltaPosto, cimaTerrapieno, gradiniStrada, LATO_STRADA } from "./luoghi_dati.js";
 import { GUIDA, PICKUP, avanti, benzinaMax, consumo, dannoCaduta, costoRiparaPickup, dannoInvestimento, eUrto, nellaSagoma, passoGuida, pieno, puoAndare, saluteMax, siInveste, velMaxSecondo } from "./pickup_dati.js";
@@ -34,20 +34,27 @@ prova("portone_file", () => {
   uguale([asseDaSguardo({ x: 1, z: 0.2 }), asseDaSguardo({ x: 0.1, z: -1 })], [1, 0], "asse dallo sguardo");
 });
 prova("bunker_pianta", () => {
-  const dentro = (s) => s.x1 >= 1 && s.x2 <= BUNKER.x2 - 1 && s.z1 >= 1 && s.z2 <= BUNKER.z2 - 1;
-  uguale(STANZE.every(dentro), true, "stanze dentro i muri");
+  const dentro = (s) => s.x1 >= 1 && s.x2 <= BUNKER.x2 - 1 && s.z1 >= 1 && s.z2 <= BUNKER.z2 - 1 && s.y1 >= 1 && s.y2 < BUNKER.tetto;
+  uguale(STANZE.every(dentro), true, "stanze dentro il guscio");
   for (const a of STANZE)
     for (const b of STANZE)
-      if (a !== b && a.x1 <= b.x2 && b.x1 <= a.x2 && a.z1 <= b.z2 && b.z1 <= a.z2) throw new Error(`${a.id} e ${b.id} si sovrappongono`);
-  uguale(STANZE.filter((s) => s.libera).length >= 6, true, "almeno 6 spazi liberi");
+      if (a !== b && a.x1 <= b.x2 && b.x1 <= a.x2 && a.z1 <= b.z2 && b.z1 <= a.z2 && a.y1 <= b.y2 && b.y1 <= a.y2) throw new Error(`${a.id} e ${b.id} si sovrappongono`);
   const nomi = ["accesso", "garage", "animali", "serra", "officina", "armeria", "fabbrica_armi", "fabbrica_armature", "infermeria"];
-  uguale(nomi.every((n) => STANZE.some((s) => s.id === n && SPIEGAZIONI[n])), true, "le 9 stanze con la loro spiegazione");
+  uguale(nomi.every((n) => STANZE.some((s) => s.id === n && !s.futura && SPIEGAZIONI[n])), true, "le 9 stanze con la loro spiegazione");
+  uguale(STANZE.filter((s) => s.futura).length >= 3, true, "stanze future (regola 91)");
   for (const s of STANZE) {
     const p = postiStanza(s).pannello;
-    if (stanzaIn(p.x, p.y, p.z) !== s) throw new Error(`pannello fuori da ${s.id}`);
+    if (p && stanzaIn(p.x, p.y, p.z) !== s) throw new Error(`pannello fuori da ${s.id}`);
   }
-  uguale(stanzaIn(PARTENZA.x, PARTENZA.y, PARTENZA.z)?.id, "accesso", "si rinasce nell'Accesso");
-  // Regola 11 (09/12, entrata rifatta il 10/12): sotto terra, rampa a cielo aperto, portone nel muro del garage.
+  // Regola 87: due piani e altezze diverse; Camera, Armeria e Infermeria di sopra.
+  uguale(["accesso", "armeria", "infermeria"].map((id) => stanza(id).y1), [6, 6, 6], "Camera, Armeria e Infermeria al piano di sopra");
+  uguale(new Set(STANZE.filter((s) => !s.futura).map((s) => s.y2 - s.y1 + 1)).size >= 2, true, "stanze di altezze diverse");
+  uguale(stanza("garage").y2 - stanza("garage").y1 + 1 >= 8 && stanza("serra").y2 - stanza("serra").y1 + 1 >= 8, true, "capannone e Serra alti almeno 8");
+  uguale([stanzaIn(PARTENZA.x, PARTENZA.y, PARTENZA.z)?.id, stanzaIn(PARTENZA.x, 1, PARTENZA.z)?.id], ["accesso", undefined], "si rinasce nella Camera, di sopra");
+  // La scala sale dal garage alla balconata a mezzi blocchi; la balconata tocca le porte del piano di sopra.
+  uguale([SCALA.z1, BALCONATA.y + 1, Math.floor((SCALA.z2 - SCALA.z1 + 1) / 2)], [BALCONATA.z2 + 1, stanza("accesso").y1, BALCONATA.y], "scala dal garage alla balconata");
+  uguale(STANZE.filter((s) => s.y1 === 6).every((s) => s.porta.z1 === BALCONATA.z1 - 1 && s.porta.x1 >= BALCONATA.x1 && s.porta.x2 <= BALCONATA.x2), true, "porte di sopra sulla balconata");
+  // Regola 11 (entrata del 10/12, rampa allungata per il bunker più profondo): portone nel muro del garage.
   uguale([stanzaIn(RAMPA.x1, 1, BUNKER.z2 - 1)?.id, stanzaIn(RAMPA.x2, 1, BUNKER.z2 - 1)?.id], ["garage", "garage"], "la rampa parte dal garage");
   uguale(BUNKER.tetto < SUPERFICIE - 2, true, "terra sopra il tetto del bunker");
   const salite = [];
@@ -61,9 +68,10 @@ prova("bunker_pianta", () => {
   for (const stile of Object.keys(STILI_ENTRATA)) {
     const mondo = new Map();
     for (const q of pezziBunker(stile))
-      for (let x = Math.max(15, Math.min(q.da[0], q.a[0])); x <= Math.min(31, Math.max(q.da[0], q.a[0])); x++)
-        for (let y = Math.max(-1, Math.min(q.da[1], q.a[1])); y <= Math.min(22, Math.max(q.da[1], q.a[1])); y++)
-          for (let z = Math.max(24, Math.min(q.da[2], q.a[2])); z <= Math.min(62, Math.max(q.da[2], q.a[2])); z++) mondo.set(`${x},${y},${z}`, q.blocco);
+      for (let x = Math.max(25, Math.min(q.da[0], q.a[0])); x <= Math.min(41, Math.max(q.da[0], q.a[0])); x++)
+        for (let y = Math.max(-1, Math.min(q.da[1], q.a[1])); y <= Math.min(SUPERFICIE + 12, Math.max(q.da[1], q.a[1])); y++)
+          for (let z = Math.max(36, Math.min(q.da[2], q.a[2])); z <= Math.min(PIAZZALE.z1 + 8, Math.max(q.da[2], q.a[2])); z++) mondo.set(`${x},${y},${z}`, q.blocco);
+    for (const q of arredi()) if (mondo.has(`${q.pos.x},${q.pos.y},${q.pos.z}`)) mondo.set(`${q.pos.x},${q.pos.y},${q.pos.z}`, q.blocco);
     const solido = (x, y, z) => {
       const b = mondo.get(`${x},${y},${z}`);
       return !b || passa.has(b) ? undefined : b.endsWith("_slab") ? "lastra" : "pieno";
@@ -71,12 +79,25 @@ prova("bunker_pianta", () => {
     const problemi = passaggioPickup(solido);
     if (problemi.length) throw new Error(`entrata "${stile}": il pick-up si incastra (${problemi.join("; ")})`);
     // La prova se ne accorge davvero: un blocco a 3 sopra la rampa la deve far fallire.
-    const z = 45, sopra = Math.floor(sopraRampa(z)) + 3;
+    const z = RAMPA.z1 + 8, sopra = Math.floor(sopraRampa(z)) + 3;
     const conTrave = (x, y, zz) => (y === sopra && zz === z ? "pieno" : solido(x, y, zz));
     uguale(passaggioPickup(conTrave).length > 0, true, `entrata "${stile}": una trave bassa viene trovata`);
   }
-  uguale(stanzaIn(CORTILE.x1, 1, CORTILE.z1), undefined, "cortile fuori dalle stanze");
-  uguale(stanzaIn(10, 1, 14), undefined, "corridoio");
+  uguale(stanzaIn(CORTILE.x1, 1, CORTILE.z1), undefined, "sala dell'estrattore fuori dalle stanze");
+  uguale(stanzaIn(14, 1, 25), undefined, "muro tra capannone e fabbriche");
+  // Regole 88-90: gli oggetti principali, più grandi di un blocco, si toccano da qualsiasi pezzo.
+  const ogg = Object.fromEntries(oggetti().map((o) => [o.id, o]));
+  uguale(ogg.banco_officina.blocchi.filter((q) => q.pos.y === 1).length, 12, "banco dell'Officina 6x2");
+  uguale(ogg.armadietti.blocchi.length, 4, "2 armadietti alti 2");
+  uguale([ogg.cisterna.blocchi.length > 9, ogg.estrattore.blocchi.length > 9], [true, true], "cisterna ed estrattore più grandi di un blocco");
+  uguale([oggettoIn(21, 1, 31)?.stanza, oggettoIn(SERBATOIO.x - 1, 3, SERBATOIO.z + 2)?.azione, oggettoIn(25, 1, 31)], ["officina", "serbatoio", undefined], "pezzi degli oggetti");
+  const letti = arredi().filter((q) => q.blocco === "minecraft:bed");
+  uguale([letti.length, letti.every((q) => stanzaIn(q.pos.x, q.pos.y, q.pos.z)?.id === "accesso")], [4, true], "2 letti (4 metà) nella Camera");
+  // Regola 92: nel bunker non si rompe niente, tranne le piante della Serra e i blocchi posati dai giocatori.
+  uguale([protetto(0, 5, 5, "minecraft:light_gray_concrete"), protetto(60, 3, 5, "minecraft:light_gray_concrete"), protetto(10, SUPERFICIE - 1, 10, "minecraft:dirt"), protetto(10, SUPERFICIE, 10, "minecraft:grass_block")], [true, true, true, false], "muri, stanza futura e terra sì; l'erba no");
+  uguale([protetto(21, 1, 31, "minecraft:spruce_slab"), protetto(46, 3, 22, "minecraft:light_gray_concrete"), protetto(30, BALCONATA.y, 15, "minecraft:smooth_stone")], [true, true, true], "banco, scala e balconata");
+  uguale([protetto(CAMPO.x1, 1, CAMPO.z1, "minecraft:wheat"), protetto(30, 2, 30, "minecraft:dirt"), protetto(60, 3, 5, "minecraft:dirt", ["libero_2"])], [false, false, false], "piante e blocchi posati nelle stanze (anche in una futura sbloccata)");
+  uguale([protetto(33, 3, RAMPA.z1 + 3, "minecraft:smooth_stone_slab"), protetto(200, 3, 30, "minecraft:stone")], [true, false], "rampa sì, lontano no");
   const o = origineBunker({ x: 100.7, y: 64, z: -20.2 });
   uguale([Math.floor(o.x + PARTENZA.x), o.y + SUPERFICIE + 1, Math.floor(o.z + PARTENZA.z)], [100, 64, -21], "origine dalla posizione del giocatore (lui sull'erba sopra il bunker)");
   const pezzi = aPezzi({ da: [-3, 0, 5], a: [30, 2, 40], blocco: "x" });

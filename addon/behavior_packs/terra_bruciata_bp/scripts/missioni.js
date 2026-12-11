@@ -45,7 +45,7 @@ export function statoMissioni() {
     tanicheVersate: numero("coop:tb_taniche_versate"),
     pezzi: tasche("coop:pezzi_ricambio"),
     estrattore: estrattoreRiparato(),
-    stanzeGrado2: STANZE.filter((st) => !st.libera && grado(st.id) >= 2).length,
+    stanzeGrado2: STANZE.filter((st) => !st.futura && grado(st.id) >= 2).length,
     gradoPickup: grado("pickup"),
     // Missione 4 (regole 39-40): barili presi e caricati (anche da chi ne ha uno in mano o in un cassone adesso).
     barilePreso: world.getDynamicProperty("coop:tb_barile_preso") === true || tasche("coop:barile_in_mano") > 0,

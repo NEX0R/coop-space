@@ -7,6 +7,7 @@ tile.coop:pannello.name=Bunker Panel
 entity.coop:golem_infermiere.name=Copper Golem Nurse
 item.spawn_egg.entity.coop:golem_infermiere.name=Copper Golem Nurse
 tile.coop:rastrelliera.name=Weapon Rack
+tile.coop:armadietto.name=Iron Locker
 tile.coop:serbatoio.name=Bunker Tank
 tile.coop:estrattore.name=Oil Extractor
 tile.coop:recinzione_ferro.name=Iron Fence

@@ -2,8 +2,8 @@
 // e i blocchi delle stanze: rastrelliera, serbatoio, estrattore. Le regole e i numeri sono in gradi.js.
 import { EntityComponentTypes, GameMode, ItemStack, system, world } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
-import { CASSA_ESTRATTORE, ESTRATTORE, SPIEGAZIONI } from "./bunker_dati.js";
-import { aMondo, grado, origineSalvata, stanzaDi } from "./bunker.js";
+import { CASSA_ESTRATTORE, ESTRATTORE, SPIEGAZIONI, oggettoIn, stanza } from "./bunker_dati.js";
+import { aLocale, aMondo, grado, origineSalvata, stanzaDi } from "./bunker.js";
 import { scaricaNelSerbatoio } from "./barili.js";
 import { azioniOfficina, imparaProgetti } from "./guerra.js";
 import {
@@ -79,6 +79,7 @@ export async function apriPannello(player, s) {
     if (gp < maxGrado("pickup")) righe.push(`Grado ${gp + 1}: ${GRADI.pickup.effetti[gp]}`, `Per migliorarlo: ${testoCosto(costoGrado("pickup", gp + 1))}`);
   }
   const azioni = [];
+  if (s.id === "armeria") azioni.push(["Prendi il kit (o i proiettili del giorno)", () => prendiKit(player)]); // regola 90
   if (RICETTE[s.id]) azioni.push(["Crea", () => menuCrea(player, s.id)], ["Ripara l'oggetto in mano", () => ripara(player, s.id)], ["Potenzia l'oggetto in mano", () => potenzia(player, s.id)]);
   if (s.id === "officina") azioni.push([`Rottami in Pezzi di ricambio (${rottamiPerPezzo(grado("officina"))} = 1)`, () => trasforma(player)], [`Ripara l'attrezzo in mano (${officinaRiparaGratis(grado("officina")) ? "gratis" : "1 Rottame"})`, () => riparaAttrezzo(player)]);
   if (s.id === "officina") azioni.push(...azioniOfficina(player));
@@ -227,7 +228,7 @@ function lavoraEstrattore() {
   const pos = aMondo(o, ESTRATTORE);
   try {
     if (!dim.isChunkLoaded(pos)) return;
-    if (!estrattoreRiparato()) return dim.spawnParticle("minecraft:large_smoke_particle", { x: pos.x + 0.5, y: pos.y + 1.2, z: pos.z + 0.5 });
+    if (!estrattoreRiparato()) return dim.spawnParticle("minecraft:large_smoke_particle", { x: pos.x + 0.5, y: pos.y + 6.5, z: pos.z + 0.5 }); // in cima alla torre
     const p = produzione(world.getDynamicProperty("coop:tb_estrattore_giorno") ?? world.getDay(), world.getDay(), grado("estrattore"));
     if (p.taniche < 1) return;
     const cassa = dim.getBlock(aMondo(o, CASSA_ESTRATTORE))?.getComponent("minecraft:inventory")?.container;
@@ -245,13 +246,19 @@ system.beforeEvents.startup.subscribe(({ blockComponentRegistry }) => {
     onPlayerInteract({ block, player }) {
       if (!player) return;
       const s = stanzaDi(block.location);
-      if (!s || s.libera) return avvisa(player, "§7Questo pannello non è in una stanza del bunker.");
+      if (!s || s.futura) return avvisa(player, "§7Questo pannello non è in una stanza del bunker.");
       system.run(() => apriPannello(player, s));
     },
   });
   blockComponentRegistry.registerCustomComponent("coop:rastrelliera", {
     onPlayerInteract({ player }) {
       if (player) system.run(() => prendiKit(player));
+    },
+  });
+  // Regola 90: gli armadietti dell'Armeria aprono il menu della stanza (kit e Migliora).
+  blockComponentRegistry.registerCustomComponent("coop:armadietto", {
+    onPlayerInteract({ player }) {
+      if (player) system.run(() => apriPannello(player, stanza("armeria")));
     },
   });
   blockComponentRegistry.registerCustomComponent("coop:serbatoio", {
@@ -264,4 +271,38 @@ system.beforeEvents.startup.subscribe(({ blockComponentRegistry }) => {
       if (player) system.run(() => toccaEstrattore(player, block));
     },
   });
+});
+
+// Regole 88-89: toccando un pezzo di Minecraft di un oggetto grande del bunker (banco 6x2 dell'Officina, banchi delle
+// fabbriche, cisterna, torre dell'estrattore) si usa l'oggetto invece del blocco (niente menu dell'incudine o del
+// telaio). I blocchi "coop:" hanno il loro componente. Con un barile in mano e accovacciati vale il barile (barili.js).
+export function usaOggetto(player, ogg, o) {
+  if (ogg.azione === "pannello") return apriPannello(player, stanza(ogg.stanza));
+  if (ogg.azione === "serbatoio") return versa(player);
+  if (ogg.azione === "estrattore") {
+    const b = player.dimension.getBlock(aMondo(o, ESTRATTORE));
+    if (b) toccaEstrattore(player, b);
+  }
+}
+world.beforeEvents.playerInteractWithBlock.subscribe((ev) => {
+  const { player, block } = ev;
+  if (block.typeId.startsWith("coop:") || (player.isSneaking && ev.itemStack?.typeId === "coop:barile_in_mano")) return;
+  const o = origineSalvata();
+  if (!o || block.dimension.id !== "minecraft:overworld") return;
+  const l = aLocale(o, block.location), ogg = oggettoIn(l.x, l.y, l.z);
+  if (!ogg) return;
+  ev.cancel = true;
+  if (ev.isFirstEvent) system.run(() => usaOggetto(player, ogg, o));
+});
+
+// Regola 88: l'Infermeria si migliora dall'infermiere golem: toccandolo (o colpendolo, sul telefono) si apre il menu.
+const GOLEM = "coop:golem_infermiere";
+world.beforeEvents.playerInteractWithEntity.subscribe((ev) => {
+  if (ev.target.typeId !== GOLEM) return;
+  ev.cancel = true;
+  const { player } = ev;
+  system.run(() => apriPannello(player, stanza("infermeria")));
+});
+world.afterEvents.entityHitEntity.subscribe(({ damagingEntity, hitEntity }) => {
+  if (hitEntity?.typeId === GOLEM && damagingEntity?.typeId === "minecraft:player") apriPannello(damagingEntity, stanza("infermeria"));
 });

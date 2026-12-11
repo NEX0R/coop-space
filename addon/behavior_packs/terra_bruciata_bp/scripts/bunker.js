@@ -1,7 +1,7 @@
 // Terra Bruciata, regole 4, 11, 13, 22: il bunker costruito dal codice, i giocatori che compaiono dentro,
 // la riga della prima volta in una stanza, l'infermiere golem che cura. La pianta è in bunker_dati.js.
 import { BlockPermutation, BlockVolume, system, world } from "@minecraft/server";
-import { aPezzi, arredi, BLOCCHI, campioniArea, campioniBunker, candidatiPianura, eUnaPianura, sceltaPianura, votoPianura, CARTELLO_CREDITI, ESTRATTORE, PARTENZA, PIAZZALE, PORTONE_BUNKER, POSTO_PICKUP, RAMPA, SUPERFICIE, SPIEGAZIONI, STANZE, mezziRampa, origineBunker, passaggioPickup, pezziBunker, postiStanza, stanza, stanzaIn } from "./bunker_dati.js";
+import { aPezzi, arredi, BLOCCHI, campioniArea, campioniBunker, candidatiPianura, eUnaPianura, sceltaPianura, votoPianura, CARTELLO_CREDITI, CARTELLO_ESTRATTORE, ESTRATTORE, PARTENZA, pezziStanza, protetto, PIAZZALE, PORTONE_BUNKER, POSTO_PICKUP, RAMPA, SUPERFICIE, SPIEGAZIONI, STANZE, mezziRampa, origineBunker, passaggioPickup, pezziBunker, postiStanza, stanza, stanzaIn } from "./bunker_dati.js";
 import { muoviSerranda, piazzaPortone } from "./portone.js";
 import { aggiornaMoto, benzina, ferisci, guidaUnTick, pickupNelGarage } from "./pickup.js";
 import { conCoopSpace, prova, proveInCorso, uguale, zonaDiProva } from "./prove.js";
@@ -49,24 +49,72 @@ function* lavoroBunker(dim, o) {
     }
   piazzaPortone(dim, aMondo(o, PORTONE_BUNKER), PORTONE_BUNKER.asse, true);
   for (const s of STANZE) {
-    const p = postiStanza(s);
-    cartello(dim, aMondo(o, p.cartello), p.cartello.verso, s.libera ? "§lSpazio libero§r\n(per dopo)" : `§l${s.nome}`);
-    if (!s.libera) dim.getBlock(aMondo(o, p.pannello))?.setPermutation(BlockPermutation.resolve("coop:pannello", { "minecraft:cardinal_direction": p.pannello.verso }));
-    yield;
+    if (s.futura && !sbloccate().includes(s.id)) continue; // regola 91: le stanze future non si vedono
+    yield* arredaStanza(dim, o, s);
   }
   cartello(dim, aMondo(o, CARTELLO_CREDITI), CARTELLO_CREDITI.verso, CARTELLO_CREDITI.testo);
+  cartello(dim, aMondo(o, CARTELLO_ESTRATTORE), CARTELLO_ESTRATTORE.verso, CARTELLO_ESTRATTORE.testo);
   for (const a of arredi()) {
     dim.getBlock(aMondo(o, a.pos))?.setPermutation(BlockPermutation.resolve(a.blocco, a.stati));
     yield;
   }
 }
+function* arredaStanza(dim, o, s) {
+  const p = postiStanza(s);
+  if (p.cartello) cartello(dim, aMondo(o, p.cartello), p.cartello.verso, s.futura ? "§lSpazio libero" : `§l${s.nome}`);
+  if (p.pannello) dim.getBlock(aMondo(o, p.pannello))?.setPermutation(BlockPermutation.resolve("coop:pannello", { "minecraft:cardinal_direction": p.pannello.verso }));
+  yield;
+}
+
+// Regola 91: le stanze future sbloccate (proprietà del mondo, id separati da virgole).
+export const sbloccate = () => String(world.getDynamicProperty("coop:tb_sbloccate") ?? "").split(",").filter(Boolean);
+// Costruisce una stanza futura (vuoto, pavimento, porta, luci, cartello). Per ora si sblocca solo con
+// /scriptevent coop:tb_sblocca <id> (scelta da Claude, da confermare: come si sbloccano nel gioco).
+export function sblocca(dim, o, id) {
+  const s = stanza(id);
+  if (!s?.futura) return false;
+  const pezzi = [];
+  pezziStanza(s, (x1, y1, z1, x2, y2, z2, blocco) => pezzi.push({ da: [x1, y1, z1], a: [x2, y2, z2], blocco }));
+  for (const r of pezzi) for (const q of aPezzi(r)) dim.fillBlocks(new BlockVolume(aMondo(o, { x: q.da[0], y: q.da[1], z: q.da[2] }), aMondo(o, { x: q.a[0], y: q.a[1], z: q.a[2] })), q.blocco);
+  [...arredaStanza(dim, o, s)];
+  if (!sbloccate().includes(id)) world.setDynamicProperty("coop:tb_sbloccate", [...sbloccate(), id].join(","));
+  return true;
+}
+system.afterEvents.scriptEventReceive.subscribe(({ id, message, sourceEntity }) => {
+  if (id !== "coop:tb_sblocca" || sourceEntity?.typeId !== "minecraft:player") return;
+  const o = origineSalvata();
+  if (!o) return sourceEntity.sendMessage("§cNessun bunker in questo mondo.");
+  const nome = message.trim();
+  if (sblocca(sourceEntity.dimension, o, nome)) sourceEntity.sendMessage(`§aStanza sbloccata: ${nome}`);
+  else sourceEntity.sendMessage(`§cStanze future: ${STANZE.filter((s) => s.futura).map((s) => s.id).join(", ")}`);
+});
+
+// Regola 92: nel bunker non si rompe niente (né i giocatori né le esplosioni), tranne le piante della Serra e i
+// blocchi posati dai giocatori nelle stanze (bunker_dati.js, protetto).
+function protettoNelMondo(block) {
+  const o = origineSalvata();
+  if (!o || block.dimension.id !== "minecraft:overworld") return false;
+  const l = aLocale(o, block.location);
+  return protetto(l.x, l.y, l.z, block.typeId, sbloccate());
+}
+world.beforeEvents.playerBreakBlock.subscribe((ev) => {
+  if (!protettoNelMondo(ev.block)) return;
+  ev.cancel = true;
+  const player = ev.player;
+  system.run(() => player.onScreenDisplay.setActionBar("§7Il bunker non si rompe."));
+});
+world.beforeEvents.explosion.subscribe((ev) => {
+  const blocchi = ev.getImpactedBlocks();
+  const restano = blocchi.filter((b) => !protettoNelMondo(b));
+  if (restano.length !== blocchi.length) ev.setImpactedBlocks(restano);
+});
 
 // Costruisce il bunker con l'origine `o` (angolo nord-ovest del pavimento). Tiene caricata la zona finché lavora.
 export function costruisciBunker(dim, o, salva = true) {
   costruzione = (async () => {
     const area = `tb_bunker_${o.x}_${o.z}`;
     try {
-      await world.tickingAreaManager.createTickingArea(area, { dimension: dim, from: aMondo(o, { x: -14, y: -4, z: -6 }), to: aMondo(o, { x: 78, y: 28, z: 76 }) });
+      await world.tickingAreaManager.createTickingArea(area, { dimension: dim, from: aMondo(o, { x: -8, y: -4, z: -8 }), to: aMondo(o, { x: 80, y: SUPERFICIE + 18, z: PIAZZALE.z2 + 6 }) });
     } catch (e) {
       console.warn(`Terra Bruciata: zona del bunker non tenuta caricata (${e?.message ?? e}), provo lo stesso`);
     }
@@ -96,13 +144,13 @@ export function costruisciBunker(dim, o, salva = true) {
   return costruzione.finally(() => (costruzione = null));
 }
 
-// Regola 4: chi entra per la prima volta compare nell'Accesso, con il punto di rinascita lì.
+// Regola 4: chi entra per la prima volta compare nella Camera, con il punto di rinascita lì.
 function accogli(player) {
   const o = origineSalvata();
   if (!o || !player.isValid) return;
   const dim = world.getDimension("overworld");
   const pos = aMondo(o, PARTENZA);
-  player.teleport(pos, { dimension: dim, rotation: { x: 0, y: 180 } });
+  player.teleport(pos, { dimension: dim, rotation: { x: 0, y: 0 } }); // guarda la porta della Camera (sud)
   player.setSpawnPoint({ dimension: dim, ...pos });
   player.setDynamicProperty("coop:tb_arrivato", true);
 }
@@ -270,13 +318,20 @@ prova("bunker_costruito", async () => {
   };
   const problemi = passaggioPickup(solido);
   if (problemi.length) throw new Error(`il pick-up si incastra: ${problemi.join("; ")}`);
-  const vere = STANZE.filter((s) => !s.libera);
-  uguale(vere.reduce((n, s) => n + conta("coop:pannello", postiStanza(s).pannello), 0), vere.length, "pannelli nelle stanze");
-  uguale(STANZE.filter((s) => s.libera).reduce((n, s) => n + conta(BLOCCHI.chiuso, { x: s.porta, y: 1, z: postiStanza(s).zMuro }), 0), 6, "spazi liberi chiusi");
+  const conPannello = STANZE.filter((s) => !s.futura && s.pannello);
+  uguale(conPannello.reduce((n, s) => n + conta("coop:pannello", s.pannello), 0), conPannello.length, "pannelli al muro");
+  // Regola 91: le stanze future non ci sono (cemento al centro); regola 92 vista dalle regole pure in prove_regole.js.
+  const future = STANZE.filter((s) => s.futura);
+  uguale(future.reduce((n, s) => n + conta(BLOCCHI.muro, postiStanza(s).centro), 0), future.length, "stanze future non costruite");
+  // Una stanza futura sbloccata compare: vuoto al centro e cartello.
+  const lib = future[0];
+  sblocca(dim, o, lib.id);
+  world.setDynamicProperty("coop:tb_sbloccate", undefined); // la prova non lascia stanze sbloccate nel mondo
+  uguale([conta("minecraft:air", postiStanza(lib).centro), conta("minecraft:wall_sign", lib.cartello)], [1, 1], `stanza ${lib.id} sbloccata`);
   const crediti = dim.getBlock(aMondo(o, CARTELLO_CREDITI))?.getComponent("minecraft:sign")?.getText() ?? "";
   if (!crediti.includes("Lepsy")) throw new Error(`cartello dei crediti: "${crediti}"`);
   uguale(dim.getBlock(aMondo(o, PARTENZA))?.typeId, "minecraft:air", "aria dove si rinasce");
-  uguale(dim.getBlock(aMondo(o, ESTRATTORE))?.typeId, "coop:estrattore", "estrattore nel cortile");
+  uguale(dim.getBlock(aMondo(o, ESTRATTORE))?.typeId, "coop:estrattore", "estrattore nella sua sala");
   const mancano = arredi().filter((a) => dim.getBlock(aMondo(o, a.pos))?.typeId !== a.blocco).map((a) => a.blocco);
   if (mancano.length) throw new Error(`arredi mancanti: ${[...new Set(mancano)].join(", ")}`);
   const centro = aMondo(o, postiStanza(stanza("infermeria")).centro);
@@ -292,7 +347,7 @@ prova("bunker_costruito", async () => {
   pk.remove();
   // Il pick-up esce davvero: portone aperto, joystick avanti dal garage su per la rampa fino al piazzale
   // (richiesta di Nexor del 10/12: "uscendo dal bunker si è messa a volare"). Non deve mai staccarsi dal suolo.
-  await zonaDiProva("tb_prova_uscita", aMondo(o, { x: 10, y: -2, z: 16 }), aMondo(o, { x: 36, y: 24, z: 75 }));
+  await zonaDiProva("tb_prova_uscita", aMondo(o, { x: 20, y: -2, z: 28 }), aMondo(o, { x: 46, y: SUPERFICIE + 10, z: PIAZZALE.z1 + 10 }));
   await muoviSerranda(dim, aMondo(o, PORTONE_BUNKER), PORTONE_BUNKER.asse, true);
   const esce = dim.spawnEntity("coop:pickup", aMondo(o, POSTO_PICKUP));
   esce.addTag("coop:tb_prova");
@@ -322,7 +377,7 @@ prova("bunker_costruito", async () => {
     if (esce.isValid) esce.remove();
     world.tickingAreaManager.removeTickingArea("tb_prova_uscita");
   }
-  return `portone 20, ${vere.length} pannelli, 6 spazi liberi, crediti, infermiere, pick-up che esce dalla rampa (al massimo ${piuAlto.toFixed(2)} sopra il suolo)`;
+  return `portone 20, ${conPannello.length} pannelli, ${future.length} stanze future nascoste, crediti, infermiere, pick-up che esce dalla rampa (al massimo ${piuAlto.toFixed(2)} sopra il suolo)`;
 });
 
 prova("pianura_regole", () => {
@@ -336,7 +391,7 @@ prova("pianura_regole", () => {
   // 11/12: tutta l'area del bunker, non un punto solo.
   const p = campioniBunker({ x: 100.5, y: 70, z: 50.5 }), o = origineBunker({ x: 100.5, y: 70, z: 50.5 });
   uguale(p.length, 9, "9 punti sull'area");
-  uguale([Math.min(...p.map((q) => q.x)) - o.x, Math.max(...p.map((q) => q.x)) - o.x, Math.min(...p.map((q) => q.z)) - o.z, Math.max(...p.map((q) => q.z)) - o.z], [-10, 72, 0, 71], "dall'estrattore al piazzale");
+  uguale([Math.min(...p.map((q) => q.x)) - o.x, Math.max(...p.map((q) => q.x)) - o.x, Math.min(...p.map((q) => q.z)) - o.z, Math.max(...p.map((q) => q.z)) - o.z], [-4, 76, -4, PIAZZALE.z2 + 2], "dal guscio al piazzale");
   const punti = (biomi, h) => biomi.map((b, i) => ({ bioma: b, h: h[i], bagnato: false }));
   const nove = (b) => Array(9).fill(b);
   const piano = votoPianura(punti(nove("minecraft:plains"), [64, 65, 66, 64, 65, 67, 63, 64, 65]));
