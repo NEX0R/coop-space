@@ -420,3 +420,40 @@ Nessuna critica nuova di Nexor in chat né di Lepsy nella chat #73: il giro 3 è
 - Prove: `tb_pianura_regole` (9 punti dall'estrattore al piazzale, bosco in un angolo, collina, lago, scelta del primo buono e del ripiego) e `tb_pianura_nel_mondo` (scrive il voto).
 - **Visto nel mondo vero (11/12 notte)**: mondo "Terra Bruciata - prova" rifatto con i pack **0.345.843**; nel primo ingresso il bunker è nato da solo e `/scriptevent coop:tb_pianura_controllo` ha scritto `PIANURA 23/25 DISLIVELLO 10 jungle_edge:2 plains:23 SCELTO 8/9 salto 8`: in 60 s nessun posto era perfetto (9/9 e al massimo 6 di dislivello), è stato scelto il migliore (8 punti su 9 in pianura, 8 blocchi di dislivello); i 2 punti non di pianura sono un "margine di giungla". Con il controllo vecchio (un punto solo, pack 0.345.837) i punti letti erano 19 di pianura su 20. **Scelta da Claude, da confermare**: accettare il ripiego "migliore posto" dopo 60 s invece di cercare più a lungo (il giocatore aspetta già fino a 60 s con la scritta "Il bunker si sta preparando"). Il mondo con la prova è in `~/minecraft-mondi-vecchi/terra_bruciata_prova_0.345.843_controllo_pianura`; quello di Nexor è una copia nuova, mai aperta.
 - Lettura del controllo senza foto intere: `fotomc.py` + conteggio dei pixel gialli nella zona della chat (y 10-40 % dell'altezza), poi un solo ritaglio guardato.
+
+## Critiche di Nexor dopo il giro 3 (11/12 notte) → giro 4, regole 70-90
+
+Nexor ha provato il mondo 0.345.843 e ha dettato le critiche. Ordine proposto da Claude (dal più veloce e più sentito nel gioco al più grande); il restyle del bunker (gruppo 6) ha scelte vere: prima del lavoro si fa una scheda con 2-3 piante da far scegliere a Nexor. Immagini di riferimento delle armi: cartella `immagini di riferimento visuale in prima persona armi di terra bruciata/` nella radice del progetto (6 foto di mod di terzi con marchi di siti: **solo sul PC, non si caricano su GitHub**, esclusa con `.git/info/exclude`).
+
+**1. Correzioni rapide**
+70. **Strada a gradini**: dove la strada scende o sale di colpo oggi c'è un taglio da saltare. Tra due blocchi vicini della strada al massimo 1 blocco di differenza (gradino); dove il terreno salta di più si fa una scala di gradini (o mezze lastre) che scende un blocco alla volta.
+71. **Bambù e canne**: la strada ci passava sopra. Causa trovata: in `NON_TERRENO` (`luoghi.js`) mancano `bamboo` e `sugar_cane` (e altre piante alte: `cactus`, `sweet_berry_bush`, `pitcher`, `small_dripleaf`...): vanno tolti interi come gli alberi.
+72. **Strada più larga** (oggi: vedi `luoghi_dati.js`): almeno 2 blocchi in più.
+73. **Pick-up, danni da caduta** solo da 9 blocchi di caduta in su (`pickup.js`, caduta calcolata dallo script).
+74. **Pick-up che salta**: correndo contro un blocco alto 1 deve salirci sopra e continuare, senza il "salto" di oggi (salita graduale in pochi tick, come le mezze lastre della rampa).
+75. **Auto abbandonata marrone e bianca**: da lontano sembra una mucca. Nuova texture (bruciata/arrugginita ma non a macchie bianche e marroni).
+
+**2. Cure e bunker che si usa**
+76. **Bende**: curano 1 cuore; si usano tenendo premuto circa 1 s come un cibo (animazione e suono propri, non quelli del mangiare); si possono usare anche con la fame piena (scelta di Claude, da confermare).
+77. **Infermiere**: anche al grado più basso cura 1 cuore al secondo a chi è nell'infermeria (ai gradi alti di più o più in fretta).
+78. **Accesso = camera**: la stanza dove si nasce diventa la camera con **2 letti**; resto uguale; si rinasce lì; con il potenziamento di quella stanza si rinasce con le bende in mano.
+
+**3. Zombie e mob**
+79. **Più zombie**, di notte molti di più (oggi di notte quasi nessuno).
+80. **Scheletro zombie** (al posto dello scheletro): lancia **ossa** invece delle frecce, con la stessa cadenza o un po' più lento; niente arco né frecce nel bottino; più ossa, un po' di farina d'ossa, qualche rottame.
+81. **Ragno zombie, strega zombie, Enderman zombie** (l'Enderman zombie attacca se **non** lo guardi). Restyle degli altri mob ostili di Minecraft come zombie.
+82. **Bottino**: carne marcia **sempre**; rottami da 4 zombie su 5; tutti i mob ostili possono dare rottami e ogni tanto 1 moneta; molto raro fino a 20 monete.
+
+**4. Armi**
+83. **Posa in prima persona**: oggi le armi sembrano rivolte verso chi le tiene. Devono stare in basso a destra con la canna dritta in avanti, o appena inclinata verso il mirino al centro dello schermo (come nelle foto di riferimento). In terza persona vanno bene così.
+84. **Modello 3D in mano**: Nexor non vede la forma 3D imbracciando l'arma: controllare se in prima persona si vede il modello o l'icona piatta.
+
+**5. Insediamenti**
+85. **Recinzione di ferro** (blocco nuovo, come quelle dei campi militari) al posto delle staccionate di Minecraft intorno agli insediamenti.
+86. **Filo spinato** (blocco nuovo): sopra la recinzione e ai suoi piedi, all'esterno; ferisce e rallenta chi ci passa (scelta di Claude, da confermare).
+
+**6. Restyle del bunker (scheda da approvare prima)**
+87. Pianta non più un grande quadrato con stanze quadrate: forme e altezze diverse, stanze arredate e non spoglie.
+88. **Potenziamenti dagli oggetti** principali delle stanze: nell'Officina un banco da lavoro grande 6×2 (sdraiato); nell'infermeria dall'infermiere; i pannelli al muro restano solo dove servono.
+89. Oggetti unici più grandi di un blocco e più elaborati (estrattore di petrolio, serbatoio di benzina...).
+90. **Armeria di partenza**: al posto del pannello piccolo, 2 armadietti di ferro alti almeno 2 blocchi.
