@@ -1,0 +1,238 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "animation.dino.embrione.forma": {
+   "loop": true,
+   "bones": {
+    "radice": {
+     "scale": [
+      "v.s",
+      "v.s",
+      "v.s"
+     ],
+     "position": [
+      0,
+      "0.5 * math.sin(v.t * 55)",
+      0
+     ],
+     "rotation": [
+      "3 * math.sin(v.t * 23)",
+      "v.t * 7",
+      "4 * math.sin(v.t * 31)"
+     ]
+    },
+    "corpo": {
+     "position": [
+      0.0,
+      -41.62,
+      31.28
+     ],
+     "rotation": [
+      -8,
+      0,
+      0
+     ]
+    },
+    "torace": {
+     "scale": [
+      "1 + 0.06 * v.batte",
+      "1 + 0.06 * v.batte",
+      "1 + 0.04 * v.batte"
+     ]
+    },
+    "testa": {
+     "rotation": [
+      "26 + -7 * v.tw",
+      0,
+      0
+     ],
+     "scale": [
+      1.35,
+      1.35,
+      1.35
+     ]
+    },
+    "palpebra_s": {
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "palpebra_d": {
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "collo": {
+     "rotation": [
+      34,
+      0,
+      0
+     ]
+    },
+    "braccio_s": {
+     "rotation": [
+      -20,
+      0,
+      0
+     ]
+    },
+    "braccio_d": {
+     "rotation": [
+      -20,
+      0,
+      0
+     ]
+    },
+    "coscia_s": {
+     "rotation": [
+      "-70 + -22 * v.tw",
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      0.9,
+      0.9
+     ]
+    },
+    "coscia_d": {
+     "rotation": [
+      -70,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      0.9,
+      0.9
+     ]
+    },
+    "stinco_s": {
+     "rotation": [
+      "95 + 26 * v.tw",
+      0,
+      0
+     ]
+    },
+    "stinco_d": {
+     "rotation": [
+      95,
+      0,
+      0
+     ]
+    },
+    "metatarso_s": {
+     "rotation": [
+      -35,
+      0,
+      0
+     ]
+    },
+    "metatarso_d": {
+     "rotation": [
+      -35,
+      0,
+      0
+     ]
+    },
+    "piede_s": {
+     "rotation": [
+      20,
+      0,
+      0
+     ]
+    },
+    "piede_d": {
+     "rotation": [
+      20,
+      0,
+      0
+     ]
+    },
+    "coda1": {
+     "rotation": [
+      -34,
+      10,
+      0
+     ],
+     "scale": [
+      0.9,
+      0.9,
+      0.85
+     ]
+    },
+    "coda2": {
+     "rotation": [
+      -36,
+      "12 + 10 * v.tw",
+      0
+     ],
+     "scale": [
+      0.9,
+      0.9,
+      0.85
+     ]
+    },
+    "coda3": {
+     "rotation": [
+      -36,
+      14,
+      0
+     ]
+    },
+    "coda4": {
+     "rotation": [
+      -32,
+      14,
+      0
+     ]
+    },
+    "coda5": {
+     "rotation": [
+      -26,
+      12,
+      0
+     ]
+    }
+   }
+  },
+  "animation.dino.embrione.scarico": {
+   "animation_length": 2.0,
+   "loop": "hold_on_last_frame",
+   "bones": {
+    "radice": {
+     "position": {
+      "0.0": {
+       "post": [
+        0,
+        0,
+        0
+       ],
+       "lerp_mode": "catmullrom"
+      },
+      "1.8": {
+       "post": [
+        0,
+        -5.0,
+        0
+       ],
+       "lerp_mode": "catmullrom"
+      },
+      "2.0": {
+       "post": [
+        0,
+        -5.0,
+        0
+       ],
+       "lerp_mode": "catmullrom"
+      }
+     }
+    }
+   }
+  }
+ }
+}

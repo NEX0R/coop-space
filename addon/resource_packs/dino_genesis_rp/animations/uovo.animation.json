@@ -1,0 +1,114 @@
+{
+ "format_version": "1.10.0",
+ "animations": {
+  "animation.dino.uovo.dondola": {
+   "loop": true,
+   "bones": {
+    "guscio": {
+     "rotation": [
+      "(1 + q.property('dino:crepe') * 2.2) * math.sin(q.life_time * (260 + q.property('dino:crepe') * 160) + 90) * math.pow(math.max(0, math.sin(q.life_time * (30 + q.property('dino:crepe') * 18))), 6)",
+      0,
+      "(1.5 + q.property('dino:crepe') * 3) * math.sin(q.life_time * (300 + q.property('dino:crepe') * 180)) * math.pow(math.max(0, math.sin(q.life_time * (30 + q.property('dino:crepe') * 18))), 6)"
+     ]
+    }
+   }
+  },
+  "animation.dino.uovo.schiusa": {
+   "animation_length": 1.2,
+   "bones": {
+    "calotta": {
+     "position": {
+      "0.0": [
+       0,
+       0,
+       0
+      ],
+      "0.15": [
+       0,
+       1,
+       0
+      ],
+      "0.45": [
+       2,
+       6,
+       -1
+      ],
+      "0.8": [
+       4,
+       3,
+       -2
+      ],
+      "1.0": [
+       5,
+       0,
+       -3
+      ]
+     },
+     "rotation": {
+      "0.0": [
+       0,
+       0,
+       0
+      ],
+      "0.45": [
+       -60,
+       20,
+       35
+      ],
+      "0.8": [
+       -120,
+       40,
+       80
+      ],
+      "1.0": [
+       -160,
+       50,
+       95
+      ]
+     },
+     "scale": {
+      "0.0": [
+       1,
+       1,
+       1
+      ],
+      "0.95": [
+       1,
+       1,
+       1
+      ],
+      "1.1": [
+       0,
+       0,
+       0
+      ],
+      "1.2": [
+       0,
+       0,
+       0
+      ]
+     }
+    },
+    "guscio": {
+     "rotation": {
+      "0.0": [
+       0,
+       0,
+       6
+      ],
+      "0.1": [
+       0,
+       0,
+       -6
+      ],
+      "0.2": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  }
+ }
+}

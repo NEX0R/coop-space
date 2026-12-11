@@ -1,0 +1,28 @@
+{
+ "format_version": "1.20.10",
+ "minecraft:recipe_shapeless": {
+  "description": {
+   "identifier": "dino:luce_lab"
+  },
+  "tags": [
+   "crafting_table"
+  ],
+  "ingredients": [
+   {
+    "item": "dino:pannello_lab"
+   },
+   {
+    "item": "minecraft:glowstone_dust"
+   }
+  ],
+  "unlock": [
+   {
+    "item": "dino:pannello_lab"
+   }
+  ],
+  "result": {
+   "item": "dino:luce_lab",
+   "count": 1
+  }
+ }
+}

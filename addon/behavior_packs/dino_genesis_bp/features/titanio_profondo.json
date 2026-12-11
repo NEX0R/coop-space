@@ -1,0 +1,17 @@
+{
+ "format_version": "1.13.0",
+ "minecraft:ore_feature": {
+  "description": {
+   "identifier": "dino:titanio_profondo"
+  },
+  "count": 4,
+  "replace_rules": [
+   {
+    "places_block": "dino:titanio_profondo",
+    "may_replace": [
+     "minecraft:deepslate"
+    ]
+   }
+  ]
+ }
+}

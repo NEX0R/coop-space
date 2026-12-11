@@ -1,0 +1,18 @@
+{
+ "format_version": "1.13.0",
+ "minecraft:ore_feature": {
+  "description": {
+   "identifier": "dino:fossile_profondo"
+  },
+  "count": 5,
+  "replace_rules": [
+   {
+    "places_block": "dino:fossile_profondo",
+    "may_replace": [
+     "minecraft:deepslate",
+     "minecraft:tuff"
+    ]
+   }
+  ]
+ }
+}

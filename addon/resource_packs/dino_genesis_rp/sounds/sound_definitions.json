@@ -1,0 +1,148 @@
+{
+ "format_version": "1.20.20",
+ "sound_definitions": {
+  "dino.trex.ringhio": {
+   "category": "hostile",
+   "min_distance": 4.0,
+   "max_distance": 56.0,
+   "sounds": [
+    {
+     "name": "sounds/dino/ringhio1",
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/dino/ringhio2",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "dino.trex.ruggito": {
+   "category": "hostile",
+   "min_distance": 4.0,
+   "max_distance": 96.0,
+   "sounds": [
+    {
+     "name": "sounds/dino/ruggito1",
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/dino/ruggito2",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "dino.trex.ruggito_giovane": {
+   "category": "hostile",
+   "min_distance": 4.0,
+   "max_distance": 64.0,
+   "sounds": [
+    {
+     "name": "sounds/dino/ruggito_giovane1",
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/dino/ruggito_giovane2",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "dino.trex.ruggito_cucciolo": {
+   "category": "hostile",
+   "min_distance": 4.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/dino/ruggito_cucciolo1",
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/dino/ruggito_cucciolo2",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "dino.trex.morso": {
+   "category": "hostile",
+   "min_distance": 4.0,
+   "max_distance": 32.0,
+   "sounds": [
+    {
+     "name": "sounds/dino/morso1",
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/dino/morso2",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "dino.trex.passo": {
+   "category": "hostile",
+   "min_distance": 4.0,
+   "max_distance": 48.0,
+   "sounds": [
+    {
+     "name": "sounds/dino/passo1",
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/dino/passo2",
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/dino/passo3",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "dino.trex.passetto": {
+   "category": "hostile",
+   "min_distance": 4.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/dino/passetto1",
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/dino/passetto2",
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/dino/passetto3",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "dino.trex.pigolio": {
+   "category": "hostile",
+   "min_distance": 4.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/dino/pigolio1",
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/dino/pigolio2",
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/dino/pigolio3",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "dino.vasca.scarico": {
+   "category": "block",
+   "min_distance": 4.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/dino/vasca_scarico",
+     "load_on_low_memory": true
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,26 @@
+{
+ "format_version": "1.21.40",
+ "minecraft:item": {
+  "description": {
+   "identifier": "dino:fucile_dardi",
+   "menu_category": {
+    "category": "equipment"
+   }
+  },
+  "components": {
+   "minecraft:icon": "dino_fucile_dardi",
+   "minecraft:max_stack_size": 1,
+   "minecraft:display_name": {
+    "value": "item.dino:fucile_dardi"
+   },
+   "minecraft:use_modifiers": {
+    "use_duration": 0.05,
+    "movement_modifier": 1.0
+   },
+   "minecraft:cooldown": {
+    "category": "dino_fucile",
+    "duration": 1.5
+   }
+  }
+ }
+}

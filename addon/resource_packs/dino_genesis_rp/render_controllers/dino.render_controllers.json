@@ -1,0 +1,57 @@
+{
+ "format_version": "1.10.0",
+ "render_controllers": {
+  "controller.render.dino.trex": {
+   "arrays": {
+    "textures": {
+     "Array.eta": [
+      "Texture.cucciolo",
+      "Texture.giovane",
+      "Texture.adulto"
+     ]
+    }
+   },
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Array.eta[(q.property('dino:crescita') >= 0.35) + (q.property('dino:crescita') >= 0.75)]"
+   ]
+  },
+  "controller.render.dino.embrione": {
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.default"
+   ]
+  },
+  "controller.render.dino.uovo": {
+   "arrays": {
+    "textures": {
+     "Array.c": [
+      "Texture.t0",
+      "Texture.t1",
+      "Texture.t2",
+      "Texture.t3"
+     ]
+    }
+   },
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Array.c[q.property('dino:crepe')]"
+   ]
+  }
+ }
+}

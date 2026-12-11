@@ -1,0 +1,29 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Dino Genesis (risorse)",
+    "description": "Modelli, animazioni e texture di Dino Genesis",
+    "uuid": "e8203f4f-bdc6-472a-be9f-43634f87fb65",
+    "version": [
+      1,
+      0,
+      4
+    ],
+    "min_engine_version": [
+      1,
+      21,
+      90
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "89e220f9-4d3a-47e7-aa87-283ad9997c2f",
+      "version": [
+        1,
+        0,
+        4
+      ]
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+ "format_version": "1.20.10",
+ "minecraft:recipe_shaped": {
+  "description": {
+   "identifier": "dino:estrattore"
+  },
+  "tags": [
+   "crafting_table"
+  ],
+  "pattern": [
+   "TGT",
+   "TPT",
+   "QQQ"
+  ],
+  "key": {
+   "T": {
+    "item": "dino:lingotto_titanio"
+   },
+   "G": {
+    "item": "minecraft:glass"
+   },
+   "P": {
+    "item": "minecraft:iron_pickaxe"
+   },
+   "Q": {
+    "item": "minecraft:quartz_block"
+   }
+  },
+  "unlock": [
+   {
+    "item": "dino:lingotto_titanio"
+   }
+  ],
+  "result": {
+   "item": "dino:estrattore",
+   "count": 1
+  }
+ }
+}

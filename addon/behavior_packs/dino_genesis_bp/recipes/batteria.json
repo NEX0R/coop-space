@@ -1,0 +1,39 @@
+{
+ "format_version": "1.20.10",
+ "minecraft:recipe_shaped": {
+  "description": {
+   "identifier": "dino:batteria"
+  },
+  "tags": [
+   "crafting_table"
+  ],
+  "pattern": [
+   "TRT",
+   "CLC",
+   "TRT"
+  ],
+  "key": {
+   "T": {
+    "item": "dino:lingotto_titanio"
+   },
+   "R": {
+    "item": "minecraft:redstone_block"
+   },
+   "C": {
+    "item": "minecraft:copper_ingot"
+   },
+   "L": {
+    "item": "minecraft:lightning_rod"
+   }
+  },
+  "unlock": [
+   {
+    "item": "dino:lingotto_titanio"
+   }
+  ],
+  "result": {
+   "item": "dino:batteria",
+   "count": 1
+  }
+ }
+}

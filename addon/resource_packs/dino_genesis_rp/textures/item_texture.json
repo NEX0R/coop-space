@@ -1,0 +1,60 @@
+{
+ "resource_pack_name": "dino_genesis",
+ "texture_name": "atlas.items",
+ "texture_data": {
+  "dino_ambra": {
+   "textures": "textures/items/dino/ambra"
+  },
+  "dino_ambra_insetto": {
+   "textures": "textures/items/dino/ambra_insetto"
+  },
+  "dino_fossile": {
+   "textures": "textures/items/dino/fossile"
+  },
+  "dino_titanio_grezzo": {
+   "textures": "textures/items/dino/titanio_grezzo"
+  },
+  "dino_lingotto_titanio": {
+   "textures": "textures/items/dino/lingotto_titanio"
+  },
+  "dino_campione_sangue": {
+   "textures": "textures/items/dino/campione_sangue"
+  },
+  "dino_campione_fossile": {
+   "textures": "textures/items/dino/campione_fossile"
+  },
+  "dino_dna_rana": {
+   "textures": "textures/items/dino/dna_rana"
+  },
+  "dino_fiala_dna": {
+   "textures": "textures/items/dino/fiala_dna"
+  },
+  "dino_siringa": {
+   "textures": "textures/items/dino/siringa"
+  },
+  "dino_uovo_trex": {
+   "textures": "textures/items/dino/uovo_trex"
+  },
+  "dino_sella_trex": {
+   "textures": "textures/items/dino/sella_trex"
+  },
+  "dino_tablet": {
+   "textures": "textures/items/dino/tablet"
+  },
+  "dino_guida": {
+   "textures": "textures/items/dino/guida"
+  },
+  "dino_embrione": {
+   "textures": "textures/items/dino/embrione"
+  },
+  "dino_fucile_dardi": {
+   "textures": "textures/items/dino/fucile_dardi"
+  },
+  "dino_dardo_stordente": {
+   "textures": "textures/items/dino/dardo_stordente"
+  },
+  "dino_cavo": {
+   "textures": "textures/items/dino/cavo"
+  }
+ }
+}

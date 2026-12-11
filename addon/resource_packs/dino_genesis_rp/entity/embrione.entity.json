@@ -1,0 +1,41 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "dino:embrione",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/entity/dino/trex_embrione"
+   },
+   "geometry": {
+    "default": "geometry.dino.trex"
+   },
+   "scripts": {
+    "initialize": [
+     "v.ofs = math.random(0, 6);"
+    ],
+    "pre_animation": [
+     "v.sv = q.property('dino:sviluppo');",
+     "v.s = 0.02 + 0.057 * v.sv;",
+     "v.t = q.life_time;",
+     "v.batte = math.pow(math.max(0, math.sin(v.t * 400)), 6);",
+     "v.tw = math.pow(math.max(0, math.sin(v.t * 70 + v.ofs * 60)), 16) * math.clamp(v.sv * 2.5 - 0.5, 0, 1);"
+    ],
+    "animate": [
+     "forma",
+     "c"
+    ]
+   },
+   "animations": {
+    "forma": "animation.dino.embrione.forma",
+    "scarico": "animation.dino.embrione.scarico",
+    "c": "controller.animation.dino.embrione"
+   },
+   "render_controllers": [
+    "controller.render.dino.embrione"
+   ]
+  }
+ }
+}

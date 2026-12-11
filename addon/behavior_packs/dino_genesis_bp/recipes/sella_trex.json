@@ -1,0 +1,36 @@
+{
+ "format_version": "1.20.10",
+ "minecraft:recipe_shaped": {
+  "description": {
+   "identifier": "dino:sella_trex"
+  },
+  "tags": [
+   "crafting_table"
+  ],
+  "pattern": [
+   "LLL",
+   "TST",
+   "T T"
+  ],
+  "key": {
+   "L": {
+    "item": "minecraft:leather"
+   },
+   "T": {
+    "item": "dino:lingotto_titanio"
+   },
+   "S": {
+    "item": "minecraft:saddle"
+   }
+  },
+  "unlock": [
+   {
+    "item": "minecraft:saddle"
+   }
+  ],
+  "result": {
+   "item": "dino:sella_trex",
+   "count": 1
+  }
+ }
+}
