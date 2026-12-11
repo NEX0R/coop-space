@@ -1,10 +1,11 @@
 // Terra Bruciata, regole 4, 11, 13, 22: il bunker costruito dal codice, i giocatori che compaiono dentro,
 // la riga della prima volta in una stanza, l'infermiere golem che cura. La pianta è in bunker_dati.js.
 import { BlockPermutation, BlockVolume, system, world } from "@minecraft/server";
-import { aPezzi, arredi, BLOCCHI, CARTELLO_CREDITI, ESTRATTORE, PARTENZA, PIAZZALE, PORTONE_BUNKER, POSTO_PICKUP, RAMPA, SUPERFICIE, SPIEGAZIONI, STANZE, mezziRampa, origineBunker, passaggioPickup, pezziBunker, postiStanza, stanza, stanzaIn } from "./bunker_dati.js";
+import { aPezzi, arredi, BLOCCHI, candidatiPianura, eUnaPianura, CARTELLO_CREDITI, ESTRATTORE, PARTENZA, PIAZZALE, PORTONE_BUNKER, POSTO_PICKUP, RAMPA, SUPERFICIE, SPIEGAZIONI, STANZE, mezziRampa, origineBunker, passaggioPickup, pezziBunker, postiStanza, stanza, stanzaIn } from "./bunker_dati.js";
 import { muoviSerranda, piazzaPortone } from "./portone.js";
 import { aggiornaMoto, benzina, ferisci, guidaUnTick, pickupNelGarage } from "./pickup.js";
 import { conCoopSpace, prova, uguale, zonaDiProva } from "./prove.js";
+import { terreno } from "./luoghi.js";
 
 const PROP = "coop:tb_bunker"; // origine del bunker nel mondo, in JSON
 const GOLEM = "coop:golem_infermiere";
@@ -112,15 +113,43 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
   // Insieme a Coop Space (anteprima del gruppo, prima che Terra Bruciata sia una mod separata) il bunker
   // automatico no: sul server di prova rovinerebbe le zone delle prove degli altri. C'è /scriptevent coop:tb_bunker.
   if (conCoopSpace()) return;
-  // Mondo nuovo, primo giocatore: il bunker nasce intorno a lui.
-  const o = origineBunker(player.location);
-  player.onScreenDisplay.setTitle("§6Terra Bruciata", { subtitle: "Il bunker si sta preparando...", fadeInDuration: 10, stayDuration: 100, fadeOutDuration: 20 });
-  player.addEffect("resistance", 400, { amplifier: 255, showParticles: false });
-  costruisciBunker(world.getDimension("overworld"), o).then(() => {
-    world.setDefaultSpawnLocation(aMondo(o, PARTENZA));
-    for (const p of world.getPlayers()) if (!p.getDynamicProperty("coop:tb_arrivato")) accogli(p);
+  // Mondo nuovo, primo giocatore: il bunker nasce nella pianura più vicina (regola 63), se no intorno a lui.
+  const dim = world.getDimension("overworld"), qui = { ...player.location };
+  player.onScreenDisplay.setTitle("§6Terra Bruciata", { subtitle: "Il bunker si sta preparando...", fadeInDuration: 10, stayDuration: 200, fadeOutDuration: 20 });
+  player.addEffect("resistance", 1600, { amplifier: 255, showParticles: false });
+  costruzione = postoInPianura(dim, qui).then((posto) => {
+    const o = origineBunker(posto ?? qui);
+    return costruisciBunker(dim, o).then(() => {
+      world.setDefaultSpawnLocation(aMondo(o, PARTENZA));
+      for (const p of world.getPlayers()) if (!p.getDynamicProperty("coop:tb_arrivato")) accogli(p);
+    });
   });
 });
+
+// Regola 63: il primo punto in pianura tra i candidati (bunker_dati.js). Ogni punto si carica con una zona tenuta
+// caricata (al massimo 10 s l'uno, 60 s in tutto). Dà dove starebbe un giocatore sul terreno, o null.
+export async function postoInPianura(dim, pos, candidati = candidatiPianura(pos.x, pos.z)) {
+  const fine = Date.now() + 60000, area = "tb_cerca_pianura";
+  for (const c of candidati) {
+    if (Date.now() > fine) break;
+    try {
+      let pronta = false;
+      world.tickingAreaManager.createTickingArea(area, { dimension: dim, from: { x: c.x, y: 0, z: c.z }, to: { x: c.x, y: 0, z: c.z } }).then(() => (pronta = true), () => {});
+      for (let t = 0; t < 200 && !pronta; t += 5) await new Promise((r) => system.runTimeout(r, 5));
+      const b = pronta ? terreno(dim, c.x, c.z) : undefined;
+      if (b && !b.isLiquid && eUnaPianura(dim.getBiome(b.location)?.id)) return { x: c.x + 0.5, y: b.location.y + 1, z: c.z + 0.5 };
+    } catch (e) {
+      console.warn(`Terra Bruciata: pianura in ${c.x} ${c.z} non controllata (${e?.message ?? e})`);
+    } finally {
+      try {
+        world.tickingAreaManager.removeTickingArea(area);
+      } catch {
+        // non c'era
+      }
+    }
+  }
+  return null;
+}
 
 // Regola 30: /scriptevent coop:tb_bunker costruisce il bunker vicino a chi lo scrive (anche in un mondo vecchio).
 system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
@@ -255,4 +284,33 @@ prova("bunker_costruito", async () => {
     world.tickingAreaManager.removeTickingArea("tb_prova_uscita");
   }
   return `portone 20, ${vere.length} pannelli, 6 spazi liberi, crediti, infermiere, pick-up che esce dalla rampa (al massimo ${piuAlto.toFixed(2)} sopra il suolo)`;
+});
+
+prova("pianura_regole", () => {
+  const c = candidatiPianura(100.7, -20.2);
+  uguale(c.length, 41, "punti da guardare");
+  uguale(c[0], { x: 100, z: -21 }, "si comincia da dove si è");
+  uguale(c[1], { x: 356, z: -21 }, "primo anello a 256 blocchi");
+  const d = c.map((p) => Math.max(Math.abs(p.x - 100), Math.abs(p.z + 21)));
+  uguale(d.every((v, i) => i === 0 || v >= d[i - 1]), true, "dal più vicino al più lontano");
+  uguale([eUnaPianura("minecraft:plains"), eUnaPianura("sunflower_plains"), eUnaPianura("minecraft:desert"), eUnaPianura(undefined)], [true, true, false, false], "biomi buoni");
+});
+
+prova("pianura_nel_mondo", async () => {
+  // Il bioma si legge davvero; nel mondo del server di prova (piatto) il primo punto è pianura, se no null.
+  const dim = await zonaDiProva("tb_prova_pianura", { x: 467, y: 60, z: 8 }, { x: 468, y: 120, z: 9 });
+  try {
+    const b = terreno(dim, 467, 8);
+    const bioma = dim.getBiome(b?.location ?? { x: 467, y: 100, z: 8 })?.id;
+    uguale(typeof bioma, "string", `bioma letto (${bioma})`);
+    const posto = await postoInPianura(dim, { x: 467, y: 100, z: 8 }, [{ x: 467, z: 8 }]);
+    if (eUnaPianura(bioma)) uguale(posto !== null && Math.floor(posto.x) === 467, true, `pianura trovata dove si è (${bioma})`);
+    else uguale(posto, null, `fuori dalla pianura (${bioma}) non si costruisce`);
+  } finally {
+    try {
+      world.tickingAreaManager.removeTickingArea("tb_prova_pianura");
+    } catch {
+      // già tolta
+    }
+  }
 });

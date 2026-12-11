@@ -171,7 +171,7 @@ prova("armi_oggetti", () => {
 // Regola 66 sul server: tre supporti per armature in fila davanti al tiratore. La pistola ne prende uno, il Fucile
 // Aurora li attraversa tutti e tre, il fucile da caccia mette più pallini nel primo; un muro ferma il colpo.
 prova("armi_colpi", async () => {
-  const dim = await zonaDiProva("tb_prova_armi", { x: 460, y: 96, z: 0 }, { x: 475, y: 104, z: 15 });
+  const dim = await zonaDiProva("tb_prova_armi", { x: 460, y: 96, z: 0 }, { x: 475, y: 104, z: 15 }, 400);
   dim.runCommand("fill 460 99 0 475 103 15 air");
   dim.runCommand("fill 460 98 0 475 98 15 stone");
   const bersagli = [4, 6, 8].map((dz) => dim.spawnEntity("minecraft:armor_stand", { x: 467.5, y: 99, z: 2.5 + dz }));

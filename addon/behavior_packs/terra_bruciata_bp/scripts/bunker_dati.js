@@ -106,6 +106,21 @@ export const CARTELLO_CREDITI = { x: 40, y: 2, z: 24, verso: 4, testo: "§lTerra
 // Chi è in `pos` sta sul terreno: l'erba sopra il bunker sarà all'altezza del blocco sotto i suoi piedi.
 export const origineBunker = (pos) => ({ x: Math.floor(pos.x) - Math.floor(PARTENZA.x), y: Math.floor(pos.y) - 1 - SUPERFICIE, z: Math.floor(pos.z) - Math.floor(PARTENZA.z) });
 
+// Regola 63: il bunker nasce in pianura. I punti da guardare, dal più vicino: dove si è, poi anelli di 8 punti
+// ogni PASSO_PIANURA blocchi (fino a 5 anelli, cioè 1280 blocchi). PIANURE = i biomi buoni.
+export const PASSO_PIANURA = 256;
+export const PIANURE = ["plains", "sunflower_plains"];
+export const eUnaPianura = (id) => PIANURE.includes(String(id ?? "").replace(/^minecraft:/, ""));
+export function candidatiPianura(x, z, anelli = 5) {
+  const punti = [{ x: Math.floor(x), z: Math.floor(z) }];
+  for (let r = 1; r <= anelli; r++)
+    for (let k = 0; k < 8; k++) {
+      const a = (k * Math.PI) / 4;
+      punti.push({ x: Math.floor(x) + Math.round(Math.cos(a)) * r * PASSO_PIANURA, z: Math.floor(z) + Math.round(Math.sin(a)) * r * PASSO_PIANURA });
+    }
+  return punti;
+}
+
 // La rampa: per ogni z, di quanti mezzi blocchi sale il punto dove si cammina sopra il pavimento del garage
 // (a z1 mezzo blocco, a z2 venti mezzi blocchi = 10, cioè l'erba), e a che y si cammina.
 export const mezziRampa = (z) => z - RAMPA.z1 + 1;
