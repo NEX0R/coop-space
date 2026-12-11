@@ -1,0 +1,479 @@
+{
+ "namespace": "server_form",
+ "long_form": {
+  "type": "panel",
+  "controls": [
+   {
+    "long_form@common_dialogs.main_panel_no_buttons": {
+     "$title_panel": "common_dialogs.standard_title_label",
+     "$title_size": [
+      "100% - 15px",
+      10
+     ],
+     "$title_max_size": [
+      "100% - 15px",
+      10
+     ],
+     "size": [
+      225,
+      200
+     ],
+     "$text_name": "#title_text",
+     "$title_text_binding_type": "none",
+     "$child_control": "server_form.long_form_panel",
+     "layer": 2,
+     "bindings": [
+      {
+       "binding_name": "#title_text"
+      },
+      {
+       "binding_type": "view",
+       "source_property_name": "(not (not ((#title_text - 'DG|') = #title_text)))",
+       "target_property_name": "#visible"
+      }
+     ]
+    }
+   },
+   {
+    "dino_olo@server_form.dino_olo": {
+     "bindings": [
+      {
+       "binding_name": "#title_text"
+      },
+      {
+       "binding_type": "view",
+       "source_property_name": "(not ((#title_text - 'DG|') = #title_text))",
+       "target_property_name": "#visible"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "dino_pulsa": {
+  "anim_type": "alpha",
+  "easing": "in_out_sine",
+  "duration": 1.8,
+  "from": 0.55,
+  "to": 1.0,
+  "next": "@server_form.dino_pulsa_giu"
+ },
+ "dino_pulsa_giu": {
+  "anim_type": "alpha",
+  "easing": "in_out_sine",
+  "duration": 1.8,
+  "from": 1.0,
+  "to": 0.55,
+  "next": "@server_form.dino_pulsa"
+ },
+ "dino_appare": {
+  "anim_type": "alpha",
+  "easing": "out_cubic",
+  "duration": 0.25,
+  "from": 0.0,
+  "to": 1.0
+ },
+ "dino_olo": {
+  "type": "panel",
+  "size": [
+   300,
+   224
+  ],
+  "anchor_from": "center",
+  "anchor_to": "center",
+  "layer": 2,
+  "anims": [
+   "@server_form.dino_appare"
+  ],
+  "controls": [
+   {
+    "sfondo": {
+     "type": "image",
+     "texture": "textures/ui/dino/olo_pannello",
+     "size": [
+      "100%",
+      "100%"
+     ],
+     "layer": 0
+    }
+   },
+   {
+    "griglia": {
+     "type": "image",
+     "texture": "textures/ui/dino/olo_griglia",
+     "tiled": true,
+     "size": [
+      "100% - 10px",
+      "100% - 26px"
+     ],
+     "layer": 1
+    }
+   },
+   {
+    "righe": {
+     "type": "image",
+     "texture": "textures/ui/dino/olo_righe",
+     "tiled": true,
+     "size": [
+      "100% - 6px",
+      "100% - 26px"
+     ],
+     "layer": 1,
+     "anims": [
+      "@server_form.dino_pulsa"
+     ]
+    }
+   },
+   {
+    "angolo0": {
+     "type": "image",
+     "texture": "textures/ui/dino/olo_angolo_top_left",
+     "size": [
+      10,
+      10
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      -3,
+      -3
+     ],
+     "layer": 3
+    }
+   },
+   {
+    "angolo1": {
+     "type": "image",
+     "texture": "textures/ui/dino/olo_angolo_top_right",
+     "size": [
+      10,
+      10
+     ],
+     "anchor_from": "top_right",
+     "anchor_to": "top_right",
+     "offset": [
+      3,
+      -3
+     ],
+     "layer": 3
+    }
+   },
+   {
+    "angolo2": {
+     "type": "image",
+     "texture": "textures/ui/dino/olo_angolo_bottom_left",
+     "size": [
+      10,
+      10
+     ],
+     "anchor_from": "bottom_left",
+     "anchor_to": "bottom_left",
+     "offset": [
+      -3,
+      3
+     ],
+     "layer": 3
+    }
+   },
+   {
+    "angolo3": {
+     "type": "image",
+     "texture": "textures/ui/dino/olo_angolo_bottom_right",
+     "size": [
+      10,
+      10
+     ],
+     "anchor_from": "bottom_right",
+     "anchor_to": "bottom_right",
+     "offset": [
+      3,
+      3
+     ],
+     "layer": 3
+    }
+   },
+   {
+    "titolo": {
+     "type": "label",
+     "anchor_from": "top_middle",
+     "anchor_to": "top_middle",
+     "offset": [
+      0,
+      9
+     ],
+     "layer": 4,
+     "size": [
+      "100% - 50px",
+      10
+     ],
+     "text_alignment": "center",
+     "color": [
+      0.62,
+      0.95,
+      1.0
+     ],
+     "shadow": false,
+     "font_type": "smooth",
+     "font_scale_factor": 1.15,
+     "text": "#testo",
+     "bindings": [
+      {
+       "binding_name": "#title_text"
+      },
+      {
+       "binding_type": "view",
+       "source_property_name": "(#title_text - 'DG|')",
+       "target_property_name": "#testo"
+      }
+     ]
+    }
+   },
+   {
+    "linea": {
+     "type": "image",
+     "texture": "textures/ui/dino/olo_linea",
+     "size": [
+      "100% - 30px",
+      3
+     ],
+     "anchor_from": "top_middle",
+     "anchor_to": "top_middle",
+     "offset": [
+      0,
+      23
+     ],
+     "layer": 4,
+     "anims": [
+      "@server_form.dino_pulsa"
+     ]
+    }
+   },
+   {
+    "chiudi@common.button": {
+     "size": [
+      16,
+      16
+     ],
+     "anchor_from": "top_right",
+     "anchor_to": "top_right",
+     "offset": [
+      -8,
+      6
+     ],
+     "layer": 5,
+     "$pressed_button_name": "button.menu_exit",
+     "controls": [
+      {
+       "default": {
+        "type": "image",
+        "texture": "textures/ui/dino/olo_chiudi"
+       }
+      },
+      {
+       "hover": {
+        "type": "image",
+        "texture": "textures/ui/dino/olo_chiudi_su"
+       }
+      },
+      {
+       "pressed": {
+        "type": "image",
+        "texture": "textures/ui/dino/olo_chiudi_su"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "contenuto@common.scrolling_panel": {
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      10,
+      30
+     ],
+     "layer": 4,
+     "size": [
+      "100% - 20px",
+      "100% - 40px"
+     ],
+     "$show_background": false,
+     "$scrolling_content": "server_form.dino_scorre",
+     "$scroll_size": [
+      4,
+      "100% - 4px"
+     ],
+     "$scrolling_pane_size": [
+      "100% - 6px",
+      "100%"
+     ],
+     "$scrolling_pane_offset": [
+      0,
+      0
+     ],
+     "$scroll_bar_right_padding_size": [
+      0,
+      0
+     ]
+    }
+   }
+  ]
+ },
+ "dino_scorre": {
+  "type": "stack_panel",
+  "orientation": "vertical",
+  "size": [
+   "100% - 6px",
+   "100%c"
+  ],
+  "anchor_from": "top_left",
+  "anchor_to": "top_left",
+  "controls": [
+   {
+    "testo": {
+     "type": "label",
+     "size": [
+      "100%",
+      "default"
+     ],
+     "color": [
+      0.84,
+      0.97,
+      1.0
+     ],
+     "text": "#form_text",
+     "font_type": "smooth",
+     "bindings": [
+      {
+       "binding_name": "#form_text"
+      }
+     ]
+    }
+   },
+   {
+    "spazio": {
+     "type": "panel",
+     "size": [
+      "100%",
+      6
+     ]
+    }
+   },
+   {
+    "tasti": {
+     "type": "stack_panel",
+     "orientation": "vertical",
+     "size": [
+      "100%",
+      "100%c"
+     ],
+     "factory": {
+      "name": "buttons",
+      "control_ids": {
+       "button": "@server_form.dino_tasto",
+       "label": "@server_form.dynamic_label",
+       "header": "@server_form.dynamic_header",
+       "divider": "@settings_common.option_group_section_divider"
+      }
+     },
+     "collection_name": "form_buttons",
+     "bindings": [
+      {
+       "binding_name": "#form_button_contents",
+       "binding_name_override": "#collection_length"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "dino_tasto": {
+  "type": "panel",
+  "size": [
+   "100%",
+   24
+  ],
+  "controls": [
+   {
+    "b@common.button": {
+     "size": [
+      "100%",
+      21
+     ],
+     "anchor_from": "top_middle",
+     "anchor_to": "top_middle",
+     "$pressed_button_name": "button.form_button_click",
+     "bindings": [
+      {
+       "binding_type": "collection_details",
+       "binding_collection_name": "form_buttons"
+      }
+     ],
+     "controls": [
+      {
+       "default@server_form.dino_faccia_tasto": {
+        "$sfondo": "textures/ui/dino/olo_tasto",
+        "$colore": [
+         0.72,
+         0.95,
+         1.0
+        ]
+       }
+      },
+      {
+       "hover@server_form.dino_faccia_tasto": {
+        "$sfondo": "textures/ui/dino/olo_tasto_su",
+        "$colore": [
+         1.0,
+         1.0,
+         1.0
+        ]
+       }
+      },
+      {
+       "pressed@server_form.dino_faccia_tasto": {
+        "$sfondo": "textures/ui/dino/olo_tasto_giu",
+        "$colore": [
+         0.02,
+         0.16,
+         0.22
+        ]
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "dino_faccia_tasto": {
+  "type": "image",
+  "texture": "$sfondo",
+  "size": [
+   "100%",
+   "100%"
+  ],
+  "controls": [
+   {
+    "scritta": {
+     "type": "label",
+     "size": [
+      "100% - 12px",
+      "default"
+     ],
+     "text_alignment": "center",
+     "color": "$colore",
+     "font_type": "smooth",
+     "text": "#form_button_text",
+     "layer": 1,
+     "bindings": [
+      {
+       "binding_name": "#form_button_text",
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

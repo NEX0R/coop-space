@@ -1,0 +1,84 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "dino:trex",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "cucciolo": "textures/entity/dino/trex_cucciolo",
+    "giovane": "textures/entity/dino/trex_giovane",
+    "adulto": "textures/entity/dino/trex_adulto"
+   },
+   "geometry": {
+    "default": "geometry.dino.trex"
+   },
+   "scripts": {
+    "initialize": [
+     "v.fase = 0; v.amp = 0; v.corsa = 0; v.alza = 1; v.ofs = math.random(0, 4.7);"
+    ],
+    "pre_animation": [
+     "v.c = q.property('dino:crescita');",
+     "v.s = 0.16 + 0.84 * v.c;",
+     "v.testa = 1 + 0.55 * math.pow(1 - v.c, 2);",
+     "v.zampe = 1 + 0.16 * math.sin(v.c * 180);",
+     "v.coda = 0.74 + 0.26 * v.c;",
+     "v.vel = q.ground_speed;",
+     "v.rel = v.vel / math.sqrt(v.s);",
+     "v.corsa = v.corsa + (math.clamp((v.rel - 5.5) / 3, 0, 1) - v.corsa) * math.min(1, q.delta_time * 4);",
+     "v.amp = v.amp + (math.clamp(v.rel / 1.2, 0, 1) - v.amp) * math.min(1, q.delta_time * 5);",
+     "v.ferm = 1 - v.amp;",
+     "v.R = 54.475 * v.zampe;",
+     "v.A = 15 + 12 * v.corsa;",
+     "v.sa = math.sin(v.A);",
+     "v.passo = 4 * v.R * v.sa / 16 * v.s;",
+     "v.fase = math.mod(v.fase + q.delta_time * v.vel * 360 / v.passo, 360);",
+     "v.ks = math.max(0, math.cos(v.fase));",
+     "v.kd = math.max(0, math.cos(v.fase + 180));",
+     "v.ws = (math.cos(v.fase) > 0) * math.sin(v.fase) + (math.cos(v.fase) <= 0) * math.asin(math.sin(v.fase)) / 90;",
+     "v.wd = (math.cos(v.fase + 180) > 0) * math.sin(v.fase + 180) + (math.cos(v.fase + 180) <= 0) * math.asin(math.sin(v.fase + 180)) / 90;",
+     "v.ts = math.asin(v.sa * v.ws) * v.amp;",
+     "v.td = math.asin(v.sa * v.wd) * v.amp;",
+     "v.cal = v.R * (1 - math.sqrt(1 - math.pow(v.sa * math.asin(math.sin(v.fase)) / 90 * v.amp, 2)));",
+     "v.k1 = (10 + 8 * v.corsa) * v.amp;",
+     "v.k2 = (40 + 22 * v.corsa) * v.amp;",
+     "v.k3 = (30 + 14 * v.corsa) * v.amp;",
+     "v.cx = (5 * v.corsa + 1.2 * math.cos(2 * v.fase)) * v.amp;",
+     "v.cy = 2 * math.sin(v.fase) * v.amp;",
+     "v.cz = 1.0 * math.sin(v.fase) * v.amp;",
+     "v.t = q.life_time;",
+     "v.alza = v.alza + ((1 - q.property('dino:seduto')) * (1 - q.property('dino:nascita')) - v.alza) * math.min(1, q.delta_time * 2);",
+     "v.resp = 75 + 95 * (1 - v.c);",
+     "v.chiudi = (math.mod(q.life_time + v.ofs, 4.7) < 0.16) || q.property('dino:seduto');"
+    ],
+    "animate": [
+     "proporzioni",
+     "cammina",
+     "fermo",
+     "c_azioni",
+     "c_posa"
+    ]
+   },
+   "animations": {
+    "proporzioni": "animation.dino.trex.proporzioni",
+    "cammina": "animation.dino.trex.cammina",
+    "fermo": "animation.dino.trex.fermo",
+    "morso": "animation.dino.trex.morso",
+    "ruggito": "animation.dino.trex.ruggito",
+    "riposo": "animation.dino.trex.riposo",
+    "nascita": "animation.dino.trex.nascita",
+    "c_azioni": "controller.animation.dino.trex.azioni",
+    "c_posa": "controller.animation.dino.trex.posa"
+   },
+   "render_controllers": [
+    "controller.render.dino.trex"
+   ],
+   "spawn_egg": {
+    "base_color": "#5a4632",
+    "overlay_color": "#c8a878"
+   },
+   "enable_attachables": false
+  }
+ }
+}

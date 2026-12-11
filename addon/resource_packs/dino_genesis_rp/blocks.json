@@ -1,0 +1,66 @@
+{
+ "format_version": "1.21.40",
+ "dino:ambra_pietra": {
+  "sound": "stone"
+ },
+ "dino:ambra_arenaria": {
+  "sound": "stone"
+ },
+ "dino:fossile_pietra": {
+  "sound": "stone"
+ },
+ "dino:fossile_profondo": {
+  "sound": "deepslate"
+ },
+ "dino:titanio_profondo": {
+  "sound": "deepslate"
+ },
+ "dino:roccia_ambra": {
+  "sound": "stone"
+ },
+ "dino:blocco_titanio": {
+  "sound": "metal"
+ },
+ "dino:piastrelle_lab": {
+  "sound": "stone"
+ },
+ "dino:luce_lab": {
+  "sound": "glass"
+ },
+ "dino:estrattore": {
+  "sound": "metal"
+ },
+ "dino:sequenziatore": {
+  "sound": "metal"
+ },
+ "dino:sintetizzatore": {
+  "sound": "metal"
+ },
+ "dino:incubatrice": {
+  "sound": "metal"
+ },
+ "dino:congelatore": {
+  "sound": "metal"
+ },
+ "dino:terminale": {
+  "sound": "metal"
+ },
+ "dino:generatore": {
+  "sound": "metal"
+ },
+ "dino:sega_roccia": {
+  "sound": "metal"
+ },
+ "dino:cavo": {
+  "sound": "wool"
+ },
+ "dino:recinto_titanio": {
+  "sound": "metal"
+ },
+ "dino:recinto_elettrico": {
+  "sound": "metal"
+ },
+ "dino:batteria": {
+  "sound": "metal"
+ }
+}

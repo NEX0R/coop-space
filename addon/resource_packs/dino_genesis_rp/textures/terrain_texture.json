@@ -1,0 +1,116 @@
+{
+ "resource_pack_name": "dino_genesis",
+ "texture_name": "atlas.terrain",
+ "padding": 8,
+ "num_mip_levels": 4,
+ "texture_data": {
+  "dino_ambra_pietra": {
+   "textures": "textures/blocks/dino/ambra_pietra"
+  },
+  "dino_ambra_arenaria": {
+   "textures": "textures/blocks/dino/ambra_arenaria"
+  },
+  "dino_fossile_pietra": {
+   "textures": "textures/blocks/dino/fossile_pietra"
+  },
+  "dino_fossile_profondo": {
+   "textures": "textures/blocks/dino/fossile_profondo"
+  },
+  "dino_titanio_profondo": {
+   "textures": "textures/blocks/dino/titanio_profondo"
+  },
+  "dino_blocco_titanio": {
+   "textures": "textures/blocks/dino/blocco_titanio"
+  },
+  "dino_roccia_ambra": {
+   "textures": "textures/blocks/dino/roccia_ambra"
+  },
+  "dino_piastrelle_lab": {
+   "textures": "textures/blocks/dino/piastrelle_lab"
+  },
+  "dino_luce_lab": {
+   "textures": "textures/blocks/dino/luce_lab"
+  },
+  "dino_luce_lab_spenta": {
+   "textures": "textures/blocks/dino/luce_lab_spenta"
+  },
+  "dino_cavo": {
+   "textures": "textures/blocks/dino/cavo"
+  },
+  "dino_recinto_titanio": {
+   "textures": "textures/blocks/dino/recinto_titanio"
+  },
+  "dino_recinto_elettrico_off": {
+   "textures": "textures/blocks/dino/recinto_elettrico_off"
+  },
+  "dino_recinto_elettrico_on": {
+   "textures": "textures/blocks/dino/recinto_elettrico_on"
+  },
+  "dino_batteria_cima": {
+   "textures": "textures/blocks/dino/batteria_cima"
+  },
+  "dino_batteria_0": {
+   "textures": "textures/blocks/dino/batteria_0"
+  },
+  "dino_batteria_1": {
+   "textures": "textures/blocks/dino/batteria_1"
+  },
+  "dino_batteria_2": {
+   "textures": "textures/blocks/dino/batteria_2"
+  },
+  "dino_batteria_3": {
+   "textures": "textures/blocks/dino/batteria_3"
+  },
+  "dino_batteria_4": {
+   "textures": "textures/blocks/dino/batteria_4"
+  },
+  "dino_estrattore_on": {
+   "textures": "textures/blocks/dino/estrattore_on"
+  },
+  "dino_estrattore_off": {
+   "textures": "textures/blocks/dino/estrattore_off"
+  },
+  "dino_sequenziatore_on": {
+   "textures": "textures/blocks/dino/sequenziatore_on"
+  },
+  "dino_sequenziatore_off": {
+   "textures": "textures/blocks/dino/sequenziatore_off"
+  },
+  "dino_sintetizzatore_on": {
+   "textures": "textures/blocks/dino/sintetizzatore_on"
+  },
+  "dino_sintetizzatore_off": {
+   "textures": "textures/blocks/dino/sintetizzatore_off"
+  },
+  "dino_incubatrice_on": {
+   "textures": "textures/blocks/dino/incubatrice_on"
+  },
+  "dino_incubatrice_off": {
+   "textures": "textures/blocks/dino/incubatrice_off"
+  },
+  "dino_congelatore_on": {
+   "textures": "textures/blocks/dino/congelatore_on"
+  },
+  "dino_congelatore_off": {
+   "textures": "textures/blocks/dino/congelatore_off"
+  },
+  "dino_terminale_on": {
+   "textures": "textures/blocks/dino/terminale_on"
+  },
+  "dino_terminale_off": {
+   "textures": "textures/blocks/dino/terminale_off"
+  },
+  "dino_generatore_on": {
+   "textures": "textures/blocks/dino/generatore_on"
+  },
+  "dino_generatore_off": {
+   "textures": "textures/blocks/dino/generatore_off"
+  },
+  "dino_sega_roccia_on": {
+   "textures": "textures/blocks/dino/sega_roccia_on"
+  },
+  "dino_sega_roccia_off": {
+   "textures": "textures/blocks/dino/sega_roccia_off"
+  }
+ }
+}

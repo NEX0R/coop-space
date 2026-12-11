@@ -1,0 +1,81 @@
+{
+ "format_version": "1.10.0",
+ "animation_controllers": {
+  "controller.animation.dino.trex.azioni": {
+   "initial_state": "base",
+   "states": {
+    "base": {
+     "transitions": [
+      {
+       "ruggito": "q.property('dino:azione') == 1"
+      },
+      {
+       "morso": "q.is_delayed_attacking"
+      }
+     ],
+     "blend_transition": 0.3
+    },
+    "ruggito": {
+     "animations": [
+      "ruggito"
+     ],
+     "transitions": [
+      {
+       "base": "q.all_animations_finished"
+      }
+     ],
+     "blend_transition": 0.3
+    },
+    "morso": {
+     "animations": [
+      "morso"
+     ],
+     "transitions": [
+      {
+       "base": "q.all_animations_finished"
+      }
+     ],
+     "blend_transition": 0.15
+    }
+   }
+  },
+  "controller.animation.dino.trex.posa": {
+   "initial_state": "base",
+   "states": {
+    "base": {
+     "transitions": [
+      {
+       "nascita": "q.property('dino:nascita')"
+      },
+      {
+       "riposo": "q.property('dino:seduto')"
+      }
+     ],
+     "blend_transition": 1.0
+    },
+    "riposo": {
+     "animations": [
+      "riposo"
+     ],
+     "transitions": [
+      {
+       "base": "!q.property('dino:seduto')"
+      }
+     ],
+     "blend_transition": 1.2
+    },
+    "nascita": {
+     "animations": [
+      "nascita"
+     ],
+     "transitions": [
+      {
+       "base": "q.all_animations_finished"
+      }
+     ],
+     "blend_transition": 0.2
+    }
+   }
+  }
+ }
+}

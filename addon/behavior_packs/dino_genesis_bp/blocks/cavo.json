@@ -1,0 +1,234 @@
+{
+ "format_version": "1.21.90",
+ "minecraft:block": {
+  "description": {
+   "identifier": "dino:cavo",
+   "menu_category": {
+    "category": "items"
+   },
+   "states": {
+    "dino:c_n": [
+     false,
+     true
+    ],
+    "dino:c_s": [
+     false,
+     true
+    ],
+    "dino:c_e": [
+     false,
+     true
+    ],
+    "dino:c_w": [
+     false,
+     true
+    ],
+    "dino:c_u": [
+     false,
+     true
+    ],
+    "dino:c_d": [
+     false,
+     true
+    ]
+   },
+   "traits": {
+    "minecraft:placement_position": {
+     "enabled_states": [
+      "minecraft:block_face"
+     ]
+    }
+   }
+  },
+  "components": {
+   "minecraft:display_name": "tile.dino:cavo.name",
+   "minecraft:geometry": "geometry.dino.cavo_up",
+   "minecraft:material_instances": {
+    "*": {
+     "texture": "dino_cavo",
+     "render_method": "alpha_test",
+     "ambient_occlusion": false
+    }
+   },
+   "minecraft:collision_box": false,
+   "minecraft:selection_box": {
+    "origin": [
+     -8,
+     0,
+     -8
+    ],
+    "size": [
+     16,
+     2,
+     16
+    ]
+   },
+   "minecraft:destructible_by_mining": {
+    "seconds_to_destroy": 0.2
+   },
+   "minecraft:destructible_by_explosion": {
+    "explosion_resistance": 1
+   },
+   "minecraft:light_dampening": 0,
+   "minecraft:map_color": "#30302e"
+  },
+  "permutations": [
+   {
+    "condition": "q.block_state('minecraft:block_face') == 'up'",
+    "components": {
+     "minecraft:geometry": {
+      "identifier": "geometry.dino.cavo_up",
+      "bone_visibility": {
+       "braccio_n": "q.block_state('dino:c_n')",
+       "braccio_s": "q.block_state('dino:c_s')",
+       "braccio_e": "q.block_state('dino:c_e')",
+       "braccio_w": "q.block_state('dino:c_w')"
+      }
+     },
+     "minecraft:selection_box": {
+      "origin": [
+       -8,
+       0,
+       -8
+      ],
+      "size": [
+       16,
+       2,
+       16
+      ]
+     }
+    }
+   },
+   {
+    "condition": "q.block_state('minecraft:block_face') == 'down'",
+    "components": {
+     "minecraft:geometry": {
+      "identifier": "geometry.dino.cavo_down",
+      "bone_visibility": {
+       "braccio_n": "q.block_state('dino:c_n')",
+       "braccio_s": "q.block_state('dino:c_s')",
+       "braccio_e": "q.block_state('dino:c_e')",
+       "braccio_w": "q.block_state('dino:c_w')"
+      }
+     },
+     "minecraft:selection_box": {
+      "origin": [
+       -8,
+       14,
+       -8
+      ],
+      "size": [
+       16,
+       2,
+       16
+      ]
+     }
+    }
+   },
+   {
+    "condition": "q.block_state('minecraft:block_face') == 'north'",
+    "components": {
+     "minecraft:geometry": {
+      "identifier": "geometry.dino.cavo_north",
+      "bone_visibility": {
+       "braccio_u": "q.block_state('dino:c_u')",
+       "braccio_d": "q.block_state('dino:c_d')",
+       "braccio_e": "q.block_state('dino:c_e')",
+       "braccio_w": "q.block_state('dino:c_w')"
+      }
+     },
+     "minecraft:selection_box": {
+      "origin": [
+       -8,
+       0,
+       6
+      ],
+      "size": [
+       16,
+       16,
+       2
+      ]
+     }
+    }
+   },
+   {
+    "condition": "q.block_state('minecraft:block_face') == 'south'",
+    "components": {
+     "minecraft:geometry": {
+      "identifier": "geometry.dino.cavo_south",
+      "bone_visibility": {
+       "braccio_u": "q.block_state('dino:c_u')",
+       "braccio_d": "q.block_state('dino:c_d')",
+       "braccio_e": "q.block_state('dino:c_e')",
+       "braccio_w": "q.block_state('dino:c_w')"
+      }
+     },
+     "minecraft:selection_box": {
+      "origin": [
+       -8,
+       0,
+       -8
+      ],
+      "size": [
+       16,
+       16,
+       2
+      ]
+     }
+    }
+   },
+   {
+    "condition": "q.block_state('minecraft:block_face') == 'east'",
+    "components": {
+     "minecraft:geometry": {
+      "identifier": "geometry.dino.cavo_east",
+      "bone_visibility": {
+       "braccio_u": "q.block_state('dino:c_u')",
+       "braccio_d": "q.block_state('dino:c_d')",
+       "braccio_s": "q.block_state('dino:c_s')",
+       "braccio_n": "q.block_state('dino:c_n')"
+      }
+     },
+     "minecraft:selection_box": {
+      "origin": [
+       -8,
+       0,
+       -8
+      ],
+      "size": [
+       2,
+       16,
+       16
+      ]
+     }
+    }
+   },
+   {
+    "condition": "q.block_state('minecraft:block_face') == 'west'",
+    "components": {
+     "minecraft:geometry": {
+      "identifier": "geometry.dino.cavo_west",
+      "bone_visibility": {
+       "braccio_u": "q.block_state('dino:c_u')",
+       "braccio_d": "q.block_state('dino:c_d')",
+       "braccio_s": "q.block_state('dino:c_s')",
+       "braccio_n": "q.block_state('dino:c_n')"
+      }
+     },
+     "minecraft:selection_box": {
+      "origin": [
+       6,
+       0,
+       -8
+      ],
+      "size": [
+       2,
+       16,
+       16
+      ]
+     }
+    }
+   }
+  ]
+ }
+}

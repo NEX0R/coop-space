@@ -1,0 +1,73 @@
+{
+ "namespace": "hud",
+ "root_panel": {
+  "modifications": [
+   {
+    "array_name": "controls",
+    "operation": "insert_front",
+    "value": [
+     {
+      "dino_mirino@hud.dino_mirino": {}
+     }
+    ]
+   }
+  ]
+ },
+ "dino_mirino": {
+  "type": "panel",
+  "size": [
+   "100%",
+   "100%"
+  ],
+  "layer": 1,
+  "bindings": [
+   {
+    "binding_name": "#hud_title_text_string",
+    "binding_type": "global"
+   },
+   {
+    "binding_type": "view",
+    "source_property_name": "(#hud_title_text_string = '§d§i§n§o')",
+    "target_property_name": "#visible"
+   }
+  ],
+  "controls": [
+   {
+    "lente": {
+     "type": "image",
+     "texture": "textures/ui/dino_mirino",
+     "size": [
+      "100%y",
+      "100%y"
+     ],
+     "anchor_from": "center",
+     "anchor_to": "center"
+    }
+   },
+   {
+    "nero_sx": {
+     "type": "image",
+     "texture": "textures/ui/dino_nero",
+     "size": [
+      "50% - 50%y + 1px",
+      "100%"
+     ],
+     "anchor_from": "left_middle",
+     "anchor_to": "left_middle"
+    }
+   },
+   {
+    "nero_dx": {
+     "type": "image",
+     "texture": "textures/ui/dino_nero",
+     "size": [
+      "50% - 50%y + 1px",
+      "100%"
+     ],
+     "anchor_from": "right_middle",
+     "anchor_to": "right_middle"
+    }
+   }
+  ]
+ }
+}

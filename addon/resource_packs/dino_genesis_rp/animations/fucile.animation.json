@@ -1,0 +1,26 @@
+{
+ "format_version": "1.10.0",
+ "animations": {
+  "animation.dino.fucile.tp": {
+   "loop": true,
+   "bones": {
+    "arma_tp": {
+     "scale": 0.62
+    }
+   }
+  },
+  "animation.dino.fucile.fp": {
+   "loop": true,
+   "bones": {
+    "presa": {
+     "position": [
+      0,
+      6,
+      0
+     ],
+     "scale": 0.65
+    }
+   }
+  }
+ }
+}

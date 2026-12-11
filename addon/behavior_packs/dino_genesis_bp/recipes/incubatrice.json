@@ -1,0 +1,39 @@
+{
+ "format_version": "1.20.10",
+ "minecraft:recipe_shaped": {
+  "description": {
+   "identifier": "dino:incubatrice"
+  },
+  "tags": [
+   "crafting_table"
+  ],
+  "pattern": [
+   "GGG",
+   "GMG",
+   "TQT"
+  ],
+  "key": {
+   "G": {
+    "item": "minecraft:glass"
+   },
+   "M": {
+    "item": "minecraft:magma"
+   },
+   "T": {
+    "item": "dino:lingotto_titanio"
+   },
+   "Q": {
+    "item": "minecraft:quartz_block"
+   }
+  },
+  "unlock": [
+   {
+    "item": "dino:lingotto_titanio"
+   }
+  ],
+  "result": {
+   "item": "dino:incubatrice",
+   "count": 1
+  }
+ }
+}

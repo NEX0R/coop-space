@@ -1,0 +1,44 @@
+{
+ "format_version": "1.13.0",
+ "minecraft:feature_rules": {
+  "description": {
+   "identifier": "dino:fossile_pietra_regola",
+   "places_feature": "dino:fossile_pietra"
+  },
+  "conditions": {
+   "placement_pass": "underground_pass",
+   "minecraft:biome_filter": [
+    {
+     "test": "has_biome_tag",
+     "operator": "==",
+     "value": "overworld"
+    }
+   ]
+  },
+  "distribution": {
+   "iterations": 4,
+   "coordinate_eval_order": "zyx",
+   "x": {
+    "distribution": "uniform",
+    "extent": [
+     0,
+     16
+    ]
+   },
+   "y": {
+    "distribution": "uniform",
+    "extent": [
+     -20,
+     50
+    ]
+   },
+   "z": {
+    "distribution": "uniform",
+    "extent": [
+     0,
+     16
+    ]
+   }
+  }
+ }
+}

@@ -1,0 +1,20 @@
+{
+ "format_version": "1.21.40",
+ "minecraft:item": {
+  "description": {
+   "identifier": "dino:proiettile_pesante",
+   "menu_category": {
+    "category": "equipment",
+    "group": "minecraft:itemGroup.name.arrow"
+   }
+  },
+  "components": {
+   "minecraft:icon": "dino_proiettile_pesante",
+   "minecraft:max_stack_size": 64,
+   "minecraft:display_name": {
+    "value": "item.dino:proiettile_pesante"
+   },
+   "minecraft:allow_off_hand": true
+  }
+ }
+}

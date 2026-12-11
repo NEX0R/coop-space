@@ -1,0 +1,31 @@
+{
+ "format_version": "1.21.90",
+ "minecraft:block": {
+  "description": {
+   "identifier": "dino:ambra_pietra",
+   "menu_category": {
+    "category": "nature"
+   }
+  },
+  "components": {
+   "minecraft:geometry": "minecraft:geometry.full_block",
+   "minecraft:display_name": "tile.dino:ambra_pietra.name",
+   "minecraft:material_instances": {
+    "*": {
+     "texture": "dino_ambra_pietra",
+     "render_method": "opaque",
+     "ambient_occlusion": true,
+     "face_dimming": true
+    }
+   },
+   "minecraft:destructible_by_mining": {
+    "seconds_to_destroy": 3.0
+   },
+   "minecraft:destructible_by_explosion": {
+    "explosion_resistance": 6
+   },
+   "minecraft:map_color": "#8a7a6a",
+   "minecraft:loot": "loot_tables/blocks/ambra_pietra.json"
+  }
+ }
+}

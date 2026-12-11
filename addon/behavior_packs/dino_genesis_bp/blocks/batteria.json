@@ -1,0 +1,171 @@
+{
+ "format_version": "1.21.90",
+ "minecraft:block": {
+  "description": {
+   "identifier": "dino:batteria",
+   "menu_category": {
+    "category": "items"
+   },
+   "states": {
+    "dino:livello": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  "components": {
+   "minecraft:display_name": "tile.dino:batteria.name",
+   "minecraft:geometry": "minecraft:geometry.full_block",
+   "minecraft:material_instances": {
+    "*": {
+     "texture": "dino_batteria_0",
+     "render_method": "opaque",
+     "ambient_occlusion": true,
+     "face_dimming": true
+    }
+   },
+   "minecraft:destructible_by_mining": {
+    "seconds_to_destroy": 4
+   },
+   "minecraft:destructible_by_explosion": {
+    "explosion_resistance": 12
+   },
+   "minecraft:map_color": "#3a4048",
+   "dino:batteria": {}
+  },
+  "permutations": [
+   {
+    "condition": "q.block_state('dino:livello') == 0",
+    "components": {
+     "minecraft:material_instances": {
+      "*": {
+       "texture": "dino_batteria_0",
+       "render_method": "opaque",
+       "ambient_occlusion": true,
+       "face_dimming": true
+      },
+      "up": {
+       "texture": "dino_batteria_cima",
+       "render_method": "opaque",
+       "ambient_occlusion": true,
+       "face_dimming": true
+      },
+      "down": {
+       "texture": "dino_batteria_cima",
+       "render_method": "opaque",
+       "ambient_occlusion": true,
+       "face_dimming": true
+      }
+     }
+    }
+   },
+   {
+    "condition": "q.block_state('dino:livello') == 1",
+    "components": {
+     "minecraft:material_instances": {
+      "*": {
+       "texture": "dino_batteria_1",
+       "render_method": "opaque",
+       "ambient_occlusion": true,
+       "face_dimming": true
+      },
+      "up": {
+       "texture": "dino_batteria_cima",
+       "render_method": "opaque",
+       "ambient_occlusion": true,
+       "face_dimming": true
+      },
+      "down": {
+       "texture": "dino_batteria_cima",
+       "render_method": "opaque",
+       "ambient_occlusion": true,
+       "face_dimming": true
+      }
+     },
+     "minecraft:light_emission": 3
+    }
+   },
+   {
+    "condition": "q.block_state('dino:livello') == 2",
+    "components": {
+     "minecraft:material_instances": {
+      "*": {
+       "texture": "dino_batteria_2",
+       "render_method": "opaque",
+       "ambient_occlusion": true,
+       "face_dimming": true
+      },
+      "up": {
+       "texture": "dino_batteria_cima",
+       "render_method": "opaque",
+       "ambient_occlusion": true,
+       "face_dimming": true
+      },
+      "down": {
+       "texture": "dino_batteria_cima",
+       "render_method": "opaque",
+       "ambient_occlusion": true,
+       "face_dimming": true
+      }
+     },
+     "minecraft:light_emission": 3
+    }
+   },
+   {
+    "condition": "q.block_state('dino:livello') == 3",
+    "components": {
+     "minecraft:material_instances": {
+      "*": {
+       "texture": "dino_batteria_3",
+       "render_method": "opaque",
+       "ambient_occlusion": true,
+       "face_dimming": true
+      },
+      "up": {
+       "texture": "dino_batteria_cima",
+       "render_method": "opaque",
+       "ambient_occlusion": true,
+       "face_dimming": true
+      },
+      "down": {
+       "texture": "dino_batteria_cima",
+       "render_method": "opaque",
+       "ambient_occlusion": true,
+       "face_dimming": true
+      }
+     },
+     "minecraft:light_emission": 3
+    }
+   },
+   {
+    "condition": "q.block_state('dino:livello') == 4",
+    "components": {
+     "minecraft:material_instances": {
+      "*": {
+       "texture": "dino_batteria_4",
+       "render_method": "opaque",
+       "ambient_occlusion": true,
+       "face_dimming": true
+      },
+      "up": {
+       "texture": "dino_batteria_cima",
+       "render_method": "opaque",
+       "ambient_occlusion": true,
+       "face_dimming": true
+      },
+      "down": {
+       "texture": "dino_batteria_cima",
+       "render_method": "opaque",
+       "ambient_occlusion": true,
+       "face_dimming": true
+      }
+     },
+     "minecraft:light_emission": 3
+    }
+   }
+  ]
+ }
+}

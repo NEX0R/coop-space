@@ -1,0 +1,42 @@
+{
+ "format_version": "1.20.10",
+ "minecraft:recipe_shaped": {
+  "description": {
+   "identifier": "dino:sintetizzatore"
+  },
+  "tags": [
+   "crafting_table"
+  ],
+  "pattern": [
+   "TST",
+   "QGQ",
+   "QRQ"
+  ],
+  "key": {
+   "T": {
+    "item": "dino:lingotto_titanio"
+   },
+   "S": {
+    "item": "minecraft:spyglass"
+   },
+   "Q": {
+    "item": "minecraft:quartz_block"
+   },
+   "G": {
+    "item": "minecraft:glass"
+   },
+   "R": {
+    "item": "minecraft:redstone"
+   }
+  },
+  "unlock": [
+   {
+    "item": "dino:lingotto_titanio"
+   }
+  ],
+  "result": {
+   "item": "dino:sintetizzatore",
+   "count": 1
+  }
+ }
+}

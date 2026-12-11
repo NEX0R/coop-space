@@ -1,0 +1,58 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Dino Genesis (comportamento)",
+    "description": "Dinosauri dal DNA nell'ambra: T-Rex, laboratorio e Isola Genesis",
+    "uuid": "29abe758-38f6-41fe-afe6-d5ab5db02732",
+    "version": [
+      1,
+      0,
+      6
+    ],
+    "min_engine_version": [
+      1,
+      21,
+      90
+    ]
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "8c8aab8b-4187-41b5-84a3-61601ff68dbc",
+      "version": [
+        1,
+        0,
+        6
+      ]
+    },
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "b9d21c99-d41e-43ee-8d53-f6b105443bfc",
+      "version": [
+        1,
+        0,
+        6
+      ],
+      "entry": "scripts/main.js"
+    }
+  ],
+  "dependencies": [
+    {
+      "uuid": "e8203f4f-bdc6-472a-be9f-43634f87fb65",
+      "version": [
+        1,
+        0,
+        6
+      ]
+    },
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.11.0"
+    },
+    {
+      "module_name": "@minecraft/server-ui",
+      "version": "2.3.0"
+    }
+  ]
+}
