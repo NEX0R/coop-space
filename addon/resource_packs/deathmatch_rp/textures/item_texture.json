@@ -1,0 +1,9 @@
+{
+  "resource_pack_name": "deathmatch_rp",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "dm_mitra": { "textures": "textures/items/dm_mitra" },
+    "dm_pistola": { "textures": "textures/items/dm_pistola" },
+    "dm_menu": { "textures": "textures/items/dm_menu" }
+  }
+}

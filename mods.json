@@ -11,6 +11,15 @@
       "autori": ["Nexor"]
     },
     {
+      "id": "deathmatch",
+      "nome": "Deathmatch 1v1",
+      "descrizione": "Arena PvP, classi, partite a punteggio e classifiche persistenti.",
+      "behavior_pack": "deathmatch_bp",
+      "resource_pack": "deathmatch_rp",
+      "file": "deathmatch-1v1.mcaddon",
+      "autori": ["Nexor"]
+    },
+    {
       "id": "sangue_immortale",
       "nome": "Sangue Immortale",
       "descrizione": "Vampiri, cacciatori, rituali sull'altare e la quercia bianca.",

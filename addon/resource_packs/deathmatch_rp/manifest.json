@@ -1,0 +1,17 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Deathmatch 1v1 - grafica",
+    "description": "Nomi e interfaccia della modalita Deathmatch.",
+    "uuid": "f551182a-f41a-4c9f-81e4-fc7a39427ab2",
+    "version": [0, 1, 0],
+    "min_engine_version": [1, 26, 60]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "afe52562-f9ee-4004-8d88-b5aa6b7e25da",
+      "version": [0, 1, 0]
+    }
+  ]
+}

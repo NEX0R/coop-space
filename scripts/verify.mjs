@@ -148,6 +148,10 @@ for (const rp of rpDirs) {
 }
 console.log(`  ${contenuti} contenuti controllati, ${projectErrors} problemi.`);
 
+console.log("  Prove automatiche della logica Deathmatch...");
+const proveDeathmatch = spawnSync(process.execPath, [join(root, "scripts/prove-deathmatch.mjs")], { stdio: "inherit" });
+if (proveDeathmatch.status !== 0) problema("una prova automatica Deathmatch non è passata (vedi i dettagli sopra).");
+
 console.log("3/3 Validatore ufficiale Mojang...");
 const summary = join(
   root,

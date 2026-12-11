@@ -1,0 +1,18 @@
+{
+  "format_version": "1.21.60",
+  "minecraft:item": {
+    "description": {
+      "identifier": "coop:dm_menu",
+      "menu_category": { "category": "equipment" }
+    },
+    "components": {
+      "minecraft:icon": "dm_menu",
+      "minecraft:max_stack_size": 1,
+      "minecraft:display_name": { "value": "item.coop:dm_menu.name" },
+      "minecraft:use_modifiers": {
+        "use_duration": 0.1,
+        "movement_modifier": 1.0
+      }
+    }
+  }
+}
