@@ -3,7 +3,7 @@
   "mods": [
     {
       "id": "coop_space",
-      "nome": "Coop Space",
+      "nome": "Sem1 Utilities",
       "descrizione": "Attrezzi e blocchi del gruppo: bacchette da costruzione, scavo multiplo, tubi per oggetti, ottone.",
       "behavior_pack": "coop_space_bp",
       "resource_pack": "coop_space_rp",
