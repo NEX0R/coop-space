@@ -119,7 +119,7 @@ if (rw.status !== 0 || !existsSync(mondo)) {
   process.exit(1);
 }
 const nomeMondo = `Coop Space ${nomeVersione}`;
-const nomeMondoDeathmatch = `Deathmatch 1v1 ${nomeVersione}`;
+const nomeMondoDeathmatch = `Deathmatch ${nomeVersione}`;
 const u16 = (n) => {
   const b = Buffer.alloc(2);
   b.writeUInt16LE(n);

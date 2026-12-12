@@ -16,6 +16,9 @@ const tavolozza = {
   d: [102, 69, 49, 255],
   o: [225, 146, 44, 255],
   w: [231, 231, 216, 255],
+  v: [84, 196, 92, 255],
+  u: [64, 120, 230, 255],
+  r: [214, 58, 52, 255],
 };
 
 function crc32(buf) {
@@ -42,7 +45,17 @@ function disegna(oggetto) {
     for (let y = y1; y <= y2; y++) for (let x = x1; x <= x2; x++) pixel[y][x] = colore;
   };
 
-  {
+  if (oggetto === "bacchetta_mappa") {
+    // Bacchetta di legno in diagonale con in cima una bandierina: blu e rossa come le due squadre.
+    for (let i = 0; i < 10; i++) {
+      pixel[14 - i][1 + i] = "k";
+      pixel[13 - i][1 + i] = "d";
+    }
+    rettangolo(10, 1, 14, 3, "u");
+    rettangolo(10, 4, 14, 5, "r");
+    rettangolo(10, 1, 10, 5, "w");
+    pixel[14][1] = "v";
+  } else {
     rettangolo(2, 2, 13, 13, "k");
     rettangolo(3, 3, 12, 12, "g");
     rettangolo(4, 4, 11, 11, " ");
@@ -69,8 +82,8 @@ function disegna(oggetto) {
   ]);
 }
 
-// Le armi vengono da Terra Bruciata (scripts/armeria-deathmatch.mjs): qui resta solo l'icona del menu.
-for (const nome of ["menu"]) {
+// Le armi vengono da Terra Bruciata (scripts/armeria-deathmatch.mjs): qui restano l'icona del menu e quella della Bacchetta della mappa.
+for (const nome of ["menu", "bacchetta_mappa"]) {
   writeFileSync(join(cartella, `dm_${nome}.png`), disegna(nome));
   console.log(`Icona 16x16 creata: dm_${nome}.png`);
 }

@@ -1,3 +1,4 @@
+// Statistiche del Deathmatch: classifiche nel tabellone dei punteggi del mondo, ultima partita, cartelli della hub.
 import { world, DisplaySlotId } from "@minecraft/server";
 import { aggiornaCartello } from "./arena.js";
 
@@ -7,27 +8,14 @@ const NOMI = Object.freeze({
   dm_losses: "Sconfitte Deathmatch",
   dm_draws: "Pareggi Deathmatch",
   dm_kills: "Eliminazioni Deathmatch",
-  all_games: "Partite totali",
-  all_wins: "Vittorie totali",
-  all_losses: "Sconfitte totali",
-  all_draws: "Pareggi totali",
-  all_kills: "Eliminazioni totali",
-  dm_round: "Deathmatch 1v1",
 });
+const BARRA = "dm_round";
 
-function obiettivo(id) {
+function obiettivo(id, nome = NOMI[id] ?? id) {
   try {
-    return world.scoreboard.getObjective(id) ?? world.scoreboard.addObjective(id, NOMI[id] ?? id);
+    return world.scoreboard.getObjective(id) ?? world.scoreboard.addObjective(id, nome);
   } catch {
     return undefined;
-  }
-}
-
-function punteggio(id, identita) {
-  try {
-    return obiettivo(id)?.getScore(identita) ?? 0;
-  } catch {
-    return 0;
   }
 }
 
@@ -35,121 +23,125 @@ export function inizializzaStatistiche() {
   for (const id of Object.keys(NOMI)) obiettivo(id);
 }
 
-export function azzeraRound(giocatori) {
-  const ob = obiettivo("dm_round");
+// La barra a destra durante la partita: a squadre "Blu" e "Rossi", a tutti contro tutti un nome per giocatore.
+export function mostraBarra(titolo, righe) {
   try {
+    if (world.scoreboard.getObjective(BARRA)) world.scoreboard.removeObjective(BARRA);
+    const ob = world.scoreboard.addObjective(BARRA, titolo);
+    for (const [nome, punti] of righe) ob.setScore(nome, punti);
     world.scoreboard.setObjectiveAtDisplaySlot(DisplaySlotId.Sidebar, { objective: ob });
-  } catch {}
-  for (const g of giocatori) {
-    if (g.identita) {
-      try { ob?.setScore(g.identita, 0); } catch {}
-    }
+  } catch {
+    // la barra non è indispensabile
+  }
+}
+export function aggiornaBarra(nome, punti) {
+  try {
+    world.scoreboard.getObjective(BARRA)?.setScore(nome, punti);
+  } catch {
+    // niente
+  }
+}
+export function chiudiBarra() {
+  try {
+    world.scoreboard.clearObjectiveAtDisplaySlot(DisplaySlotId.Sidebar);
+    if (world.scoreboard.getObjective(BARRA)) world.scoreboard.removeObjective(BARRA);
+  } catch {
+    // niente
   }
 }
 
-export function aggiornaRound(giocatore, uccisioni) {
+const aggiungi = (chi, id, valore = 1) => {
   try {
-    if (giocatore.identita) obiettivo("dm_round")?.setScore(giocatore.identita, uccisioni);
-  } catch {}
-}
+    if (chi) obiettivo(id)?.addScore(chi, valore);
+  } catch {
+    // niente
+  }
+};
 
-export function chiudiRound() {
-  try { world.scoreboard.clearObjectiveAtDisplaySlot(DisplaySlotId.Sidebar); } catch {}
-}
-
-function aggiorna(identita, id, valore = 1) {
-  if (!identita) return;
-  try { obiettivo(id)?.addScore(identita, valore); } catch {}
-}
-
-export function registraPartita(giocatori, esito, vincitore) {
-  for (const g of giocatori) {
-    aggiorna(g.identita, "dm_games");
-    aggiorna(g.identita, "all_games");
-    aggiorna(g.identita, "dm_kills", g.kills);
-    aggiorna(g.identita, "all_kills", g.kills);
-    if (esito === "pareggio") {
-      aggiorna(g.identita, "dm_draws");
-      aggiorna(g.identita, "all_draws");
-    } else if (g.id === vincitore) {
-      aggiorna(g.identita, "dm_wins");
-      aggiorna(g.identita, "all_wins");
-    } else {
-      aggiorna(g.identita, "dm_losses");
-      aggiorna(g.identita, "all_losses");
-    }
+// righe: [{ player, kills, esito: "vittoria" | "sconfitta" | "pareggio" }] (player può essere già uscito)
+export function registraPartita(righe) {
+  for (const r of righe) {
+    const chi = r.player?.isValid ? r.player : undefined;
+    aggiungi(chi, "dm_games");
+    aggiungi(chi, "dm_kills", r.kills);
+    aggiungi(chi, r.esito === "vittoria" ? "dm_wins" : r.esito === "pareggio" ? "dm_draws" : "dm_losses");
   }
 }
 
 export function leggiUltimaPartita() {
   try {
     const raw = world.getDynamicProperty("coop:dm_ultima_partita");
-    return typeof raw === "string" ? JSON.parse(raw) : undefined;
+    const d = typeof raw === "string" ? JSON.parse(raw) : undefined;
+    return Array.isArray(d?.righe) ? d : undefined;
   } catch {
     return undefined;
   }
 }
 
+// dati: { modalita, mappa, righe: [{ nome, team, kills }], risultato }
 export function salvaUltimaPartita(dati) {
-  try { world.setDynamicProperty("coop:dm_ultima_partita", JSON.stringify(dati)); } catch {}
+  try {
+    world.setDynamicProperty("coop:dm_ultima_partita", JSON.stringify(dati));
+  } catch {
+    // niente
+  }
 }
 
-function classifica(gruppo = "dm") {
-  const giochi = obiettivo(`${gruppo}_games`);
+function classifica() {
+  const giochi = obiettivo("dm_games");
   if (!giochi) return [];
-  let righe = [];
+  const punti = (id, p) => {
+    try {
+      return obiettivo(id)?.getScore(p) ?? 0;
+    } catch {
+      return 0;
+    }
+  };
   try {
-    righe = giochi.getScores()
+    return giochi
+      .getScores()
       .filter((r) => r.score > 0)
-      .map(({ participant }) => ({
-        nome: participant.displayName,
-        partite: punteggio(`${gruppo}_games`, participant),
-        vittorie: punteggio(`${gruppo}_wins`, participant),
-        sconfitte: punteggio(`${gruppo}_losses`, participant),
-        pareggi: punteggio(`${gruppo}_draws`, participant),
-        uccisioni: punteggio(`${gruppo}_kills`, participant),
+      .map(({ participant: p }) => ({
+        nome: p.displayName,
+        partite: punti("dm_games", p),
+        vittorie: punti("dm_wins", p),
+        sconfitte: punti("dm_losses", p),
+        pareggi: punti("dm_draws", p),
+        uccisioni: punti("dm_kills", p),
       }))
       .sort((a, b) => b.vittorie - a.vittorie || b.uccisioni - a.uccisioni || b.partite - a.partite || a.nome.localeCompare(b.nome));
-  } catch {}
-  return righe;
+  } catch {
+    return [];
+  }
+}
+
+function testoUltima(u) {
+  if (!u) return "Nessuna partita ancora.";
+  const righe = [...u.righe].sort((a, b) => b.kills - a.kills).map((r) => `${r.nome}: ${r.kills}`);
+  return `${u.mappa ?? ""} · ${u.modalita ?? ""}\n${righe.join("\n")}\n${u.risultato}`;
 }
 
 export function testoStatistiche() {
-  const ultima = leggiUltimaPartita();
-  const ultimaTesto = !ultima
-    ? "Nessuna partita ancora."
-    : `${ultima.a.nome} (${ultima.a.kills}) vs ${ultima.b.nome} (${ultima.b.kills})\n${ultima.risultato}`;
-  const formatta = (r) => `${r.nome}: V ${r.vittorie}, S ${r.sconfitte}, P ${r.pareggi}, K ${r.uccisioni}, G ${r.partite}`;
-  const generale = classifica("all");
-  const modalita = classifica("dm");
+  const c = classifica();
+  const formatta = (r) => `${r.nome}: vittorie ${r.vittorie}, sconfitte ${r.sconfitte}, pareggi ${r.pareggi}, eliminazioni ${r.uccisioni}, partite ${r.partite}`;
   return [
-    `ULTIMA PARTITA\n${ultimaTesto}`,
-    `CLASSIFICA GENERALE\n${generale.length ? generale.slice(0, 10).map((r, i) => `${i + 1}. ${formatta(r)}`).join("\n") : "Nessun risultato."}`,
-    `DEATHMATCH\n${modalita.length ? modalita.slice(0, 10).map((r, i) => `${i + 1}. ${formatta(r)}`).join("\n") : "Nessun risultato."}`,
+    `§lULTIMA PARTITA§r\n${testoUltima(leggiUltimaPartita())}`,
+    `§lCLASSIFICA§r\n${c.length ? c.slice(0, 10).map((r, i) => `${i + 1}. ${formatta(r)}`).join("\n") : "Nessun risultato."}`,
   ].join("\n\n");
 }
 
-function breve(nome, max = 14) {
+const breve = (nome, max = 14) => {
   const n = String(nome ?? "Giocatore");
   return n.length > max ? `${n.slice(0, max - 1)}…` : n;
-}
+};
 
 export function aggiornaTabellone() {
-  const ultima = leggiUltimaPartita();
-  aggiornaCartello(0, ultima
-    ? `§lULTIMA PARTITA\nA: ${breve(ultima.a.nome)} K${ultima.a.kills}\nB: ${breve(ultima.b.nome)} K${ultima.b.kills}\n${breve(ultima.risultato, 18)}`
-    : "§lULTIMA PARTITA\nNessun risultato\n\nTocca: classifica");
-
-  const generale = classifica("all");
-  const dm = classifica("dm");
-  for (let i = 0; i < 2; i++) {
-    const g = generale[i];
-    const m = dm[i];
-    aggiornaCartello(i + 1, g
-      ? `§lGENERALE #${i + 1}\n${breve(g.nome)}\nV${g.vittorie} S${g.sconfitte} P${g.pareggi}\nK${g.uccisioni} G${g.partite}`
-      : `§lGENERALE #${i + 1}\nNessun risultato\n\n`);
-    aggiornaCartello(i + 3, m
-      ? `§lDEATHMATCH #${i + 1}\n${breve(m.nome)}\nV${m.vittorie} S${m.sconfitte} P${m.pareggi}\nK${m.uccisioni} G${m.partite}`
-      : `§lDEATHMATCH #${i + 1}\nNessun risultato\n\n`);
+  const u = leggiUltimaPartita();
+  const migliori = u ? [...u.righe].sort((a, b) => b.kills - a.kills).slice(0, 2) : [];
+  aggiornaCartello(0, u ? `§lULTIMA PARTITA\n${migliori.map((r) => `${breve(r.nome)} ${r.kills}`).join("\n")}\n${breve(u.risultato, 18)}` : "§lULTIMA PARTITA\nNessun risultato");
+  const c = classifica();
+  for (let i = 0; i < 4; i++) {
+    const r = c[i];
+    aggiornaCartello(i + 1, r ? `§lCLASSIFICA #${i + 1}\n${breve(r.nome)}\nVittorie ${r.vittorie}\nElimin. ${r.uccisioni}` : `§lCLASSIFICA #${i + 1}\nNessuno`);
   }
 }

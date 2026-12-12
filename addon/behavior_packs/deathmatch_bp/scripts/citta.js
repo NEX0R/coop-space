@@ -88,6 +88,9 @@ export function progettoCitta() {
     box(MAX - x1, y1, MAX - z1, MAX - x2, y2, MAX - z2, b);
   }
 
+  // Soffitto invisibile: nessuno esce saltando dai tetti (come i muri invisibili delle mappe fatte da voi).
+  box(0, 27, 0, MAX, 27, MAX, "barrier");
+
   // 7. Hub, fuori dalle mura a sud: piazzale con sacchi di sabbia, luci e il tabellone.
   box(20, -3, 64, 43, -1, 80, "stone");
   box(20, 1, 64, 43, 12, 80, "air");
@@ -117,6 +120,7 @@ export function progettoCitta() {
     controlli: [
       { pos: [0, 26, 0], blocco: "barrier" },
       { pos: [MAX, 26, MAX], blocco: "barrier" },
+      { pos: [31, 27, 31], blocco: "barrier" },
       { pos: [3, 9, 3], blocco: "stone_bricks" },
       { pos: [MAX - 3, 9, MAX - 3], blocco: "stone_bricks" },
       { pos: [25, 4, 25], blocco: "campfire" },
@@ -185,11 +189,11 @@ function palazzo(boxM, bloccoM) {
 
 function condominio(boxM, bloccoM) {
   const [x1, z1, x2, z2] = [43, 3, 60, 18];
-  boxM(x1, 1, z1, x2, 10, z2, "bricks");
+  boxM(x1, 1, z1, x2, 10, z2, "brick_block");
   boxM(x1 + 1, 1, z1 + 1, x2 - 1, 10, z2 - 1, "air");
   for (const [x, z] of [[x1, z1], [x2, z1], [x1, z2], [x2, z2]]) boxM(x, 1, z, x, 10, z, "stone_bricks");
   boxM(x1 + 1, 5, z1 + 1, x2 - 1, 5, z2 - 1, "dark_oak_planks");
-  boxM(51, 1, z1 + 1, 51, 4, z2 - 1, "bricks"); // muro in mezzo con due porte
+  boxM(51, 1, z1 + 1, 51, 4, z2 - 1, "brick_block"); // muro in mezzo con due porte
   boxM(51, 1, 6, 51, 3, 7, "air");
   boxM(51, 1, 13, 51, 3, 14, "air");
   for (const yb of [1, 6]) {

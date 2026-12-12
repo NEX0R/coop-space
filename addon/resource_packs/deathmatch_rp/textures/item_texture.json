@@ -34,6 +34,9 @@
     },
     "coop_dm_militare_stivali": {
       "textures": "textures/items/dm_militare_stivali"
+    },
+    "dm_bacchetta_mappa": {
+      "textures": "textures/items/dm_bacchetta_mappa"
     }
   }
 }

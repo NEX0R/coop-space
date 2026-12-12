@@ -14,7 +14,8 @@
     "prova-server": "node scripts/prova-server.mjs",
     "prova-server:deathmatch": "node scripts/prova-server.mjs --mod deathmatch",
     "prova-mc": "node scripts/prova-mc.mjs",
-    "importa": "node scripts/importa.mjs"
+    "importa": "node scripts/importa.mjs",
+    "armeria-deathmatch": "node scripts/armeria-deathmatch.mjs"
   },
   "devDependencies": {
     "@minecraft/creator-tools": "0.23.0",

@@ -1,15 +1,128 @@
+// Prove del Deathmatch fuori dal gioco (le lancia npm run verify): logica della partita, città in rovina simulata
+// blocco per blocco, mappe fatte da voi (controllo, muri invisibili, punti di rinascita).
 import assert from "node:assert/strict";
-import { assegnaSquadre, puoAvviare, risultatoObiettivo, risultatoTempo, sonoAlleati, STATO } from "../addon/behavior_packs/deathmatch_bp/scripts/stati.js";
+import { assegnaSquadre, puoAvviare, sonoAlleati, punteggi, inTesta, obiettivoRaggiunto, squadreInGioco, sceltaRinascita, tempo, dopoSparo, STATO } from "../addon/behavior_packs/deathmatch_bp/scripts/stati.js";
+import { progettoCitta, LATO } from "../addon/behavior_packs/deathmatch_bp/scripts/citta.js";
+import { areaDaAngoli, cambiaPunto, controllaMappa, dentro, facceMuri, mappaVuota, misure, normalizzaMappa, nuovoId, passabile, problemaArea, puntiRinascita, spezza, BLOCCHI_PER_RIEMPIMENTO } from "../addon/behavior_packs/deathmatch_bp/scripts/mappe.js";
+
+// La città costruita in un mondo finto: una mappa x,y,z -> blocco, come farebbe fillBlocks.
+function simulaCitta() {
+  const p = progettoCitta(), mondo = new Map();
+  const k = (x, y, z) => `${x},${y},${z}`;
+  for (const o of p.ops)
+    for (let x = o.da[0]; x <= o.a[0]; x++) for (let y = o.da[1]; y <= o.a[1]; y++) for (let z = o.da[2]; z <= o.a[2]; z++) mondo.set(k(x, y, z), o.blocco);
+  return { p, tipo: (x, y, z) => mondo.get(k(x, y, z)) ?? "air" };
+}
+const citta = simulaCitta();
+
+// Una mappa "costruita da voi" in un mondo finto: pavimento di pietra a y 0, un muro in mezzo.
+function mondoFinto() {
+  return (x, y, z) => {
+    if (y < 0) return "minecraft:stone";
+    if (y === 0) return x === 15 && z === 15 ? "minecraft:lava" : "minecraft:stone";
+    if (x === 10 && y <= 3) return "minecraft:stone_bricks";
+    return "minecraft:air";
+  };
+}
+const mappaBuona = () => ({
+  ...mappaVuota(),
+  nome: "Prova",
+  area: areaDaAngoli({ x: 0, y: 1, z: 0 }, { x: 20, y: 10, z: 20 }),
+  rinascita: { blu: [{ x: 3, y: 1, z: 3 }, { x: 3, y: 1, z: 6 }], rossi: [{ x: 17, y: 1, z: 17 }, { x: 17, y: 1, z: 14 }], tutti: [] },
+});
 
 const controlli = [
-  ["stati", () => STATO.LOBBY === "LOBBY" && STATO.MATCHMAKING === "MATCHMAKING" && STATO.CLASS_SELECTION === "CLASS_SELECTION" && STATO.PREPARATION === "PREPARATION" && STATO.ACTIVE_MATCH === "ACTIVE_MATCH" && STATO.MATCH_END === "MATCH_END"],
-  ["matchmaking 1v1", () => puoAvviare(["a", "b"], ["a", "b"]) && !puoAvviare(["a"], ["a"]) && !puoAvviare(["a", "b"], ["a", "b", "c"]) && !puoAvviare(["a", "a"], ["a", "b"]) && !puoAvviare(["a", "b"], ["a", "b"], true)],
-  ["squadre estendibili", () => {
-    const risultato = assegnaSquadre([{ id: "a" }, { id: "b" }, { id: "c" }, { id: "d" }]);
-    return risultato.map((p) => p.team).join("") === "ABAB" && sonoAlleati("A", "A") && !sonoAlleati("A", "B");
+  ["stati", () => STATO.LOBBY === "LOBBY" && STATO.ACTIVE_MATCH === "ACTIVE_MATCH" && !("CLASS_SELECTION" in STATO)],
+  ["coda: almeno 2, tutti nella hub, Avvia ora", () =>
+    puoAvviare(["a", "b"], ["a", "b"]) && !puoAvviare(["a"], ["a"]) && !puoAvviare(["a", "b"], ["a", "b", "c"]) && puoAvviare(["a", "b"], ["a", "b", "c"], false, true) && !puoAvviare(["a", "a"], ["a"]) && !puoAvviare(["a", "b"], ["a", "b"], true)],
+  ["squadre equilibrate e tutti contro tutti", () => {
+    const sq = assegnaSquadre([{ id: "a" }, { id: "b" }, { id: "c" }, { id: "d" }, { id: "e" }]).map((g) => g.team);
+    const tu = assegnaSquadre([{ id: "a" }, { id: "b" }], "tutti").map((g) => g.team);
+    return sq.join() === "blu,rossi,blu,rossi,blu" && tu.join() === "solo_a,solo_b" && sonoAlleati("blu", "blu") && !sonoAlleati("solo_a", "solo_b") && !sonoAlleati(undefined, undefined);
   }],
-  ["obiettivo", () => risultatoObiettivo(9, 8, 10) === undefined && risultatoObiettivo(10, 8, 10) === "A" && risultatoObiettivo(6, 10, 10) === "B"],
-  ["timer e pareggio", () => risultatoTempo(7, 4) === "A" && risultatoTempo(4, 7) === "B" && risultatoTempo(4, 4) === "pareggio"],
+  ["punteggi, chi è in testa, obiettivo", () => {
+    const g = [{ team: "blu", kills: 4 }, { team: "blu", kills: 3 }, { team: "rossi", kills: 6 }];
+    return punteggi(g).get("blu") === 7 && inTesta(g) === "blu" && obiettivoRaggiunto(g, "squadre", 7) === "blu" && obiettivoRaggiunto(g, "squadre", 8) === undefined && inTesta([{ team: "blu", kills: 1 }, { team: "rossi", kills: 1 }]) === "pareggio" && punteggi([], "squadre").get("rossi") === 0;
+  }],
+  ["la partita continua solo con avversari", () =>
+    squadreInGioco([{ team: "blu" }, { team: "rossi" }]) && !squadreInGioco([{ team: "blu" }, { team: "blu" }]) && squadreInGioco([{ team: "solo_a" }, { team: "solo_b" }], "tutti") && !squadreInGioco([{ team: "solo_a" }], "tutti")],
+  ["rinascita lontano dai nemici", () => {
+    const punti = [{ x: 0, y: 0, z: 0 }, { x: 50, y: 0, z: 0 }];
+    return sceltaRinascita(punti, [{ x: 5, y: 0, z: 0 }]) === punti[1] && sceltaRinascita(punti, []) === punti[0] && sceltaRinascita([], []) === undefined;
+  }],
+  ["tempo e caricatore", () => tempo(65) === "1:05" && dopoSparo(2, 6).colpi === 1 && !dopoSparo(2, 6).ricarica && dopoSparo(1, 6).ricarica],
+  ["città: tutti i punti di rinascita liberi e sul pavimento", () => {
+    const { p, tipo } = citta, male = [];
+    for (const [team, punti] of Object.entries(p.rinascita))
+      for (const [x, y, z] of punti) if (!passabile(tipo(x, y, z)) || !passabile(tipo(x, y + 1, z)) || passabile(tipo(x, y - 1, z))) male.push(`${team} ${x},${y},${z}`);
+    assert.deepEqual(male, []);
+    return p.rinascita.blu.length >= 2 && p.rinascita.rossi.length >= 2 && p.rinascita.tutti.length >= 4;
+  }],
+  ["città: blocchi di controllo, soffitto e mura invisibili", () => {
+    const { p, tipo } = citta;
+    for (const c of p.controlli) assert.equal(tipo(...c.pos), c.blocco, `controllo a ${c.pos}`);
+    for (let i = 0; i < LATO; i += 9) assert.equal(tipo(i, 27, 40), "barrier", `soffitto a ${i},27,40`);
+    return tipo(0, 20, 30) === "barrier" && tipo(LATO - 1, 20, 30) === "barrier";
+  }],
+  ["città: le due metà sono uguali girate (nessuna squadra avvantaggiata)", () => {
+    const { tipo } = citta, M = LATO - 1;
+    let diverse = 0;
+    for (let x = 0; x < LATO; x++) for (let z = 0; z < LATO; z++) for (const y of [1, 2, 6, 11]) if (tipo(x, y, z) !== tipo(M - x, y, M - z)) diverse++;
+    assert.equal(diverse, 0, `${diverse} caselle non simmetriche (il pavimento, con le strisce delle strade, non conta)`);
+    return true;
+  }],
+  ["mappe vostre: area da due angoli e limiti", () => {
+    const a = areaDaAngoli({ x: 10, y: 5, z: -3 }, { x: -2, y: 1, z: 7 });
+    return a.min.x === -2 && a.max.z === 7 && misure(a).x === 13 && !problemaArea(a) && /massimo 128/.test(problemaArea(areaDaAngoli({ x: 0, y: 0, z: 0 }, { x: 200, y: 10, z: 10 }))) && /almeno/.test(problemaArea(areaDaAngoli({ x: 0, y: 0, z: 0 }, { x: 3, y: 10, z: 3 }))) && Boolean(problemaArea(null));
+  }],
+  ["mappe vostre: toccare un punto lo aggiunge, ritoccarlo lo toglie", () => {
+    const uno = cambiaPunto([], { x: 1.7, y: 2, z: 3 });
+    const due = cambiaPunto(uno.lista, { x: 2, y: 2, z: 3 });
+    return uno.aggiunto && uno.lista[0].x === 1 && !due.aggiunto && due.lista.length === 0;
+  }],
+  ["mappe vostre: Controlla trova gli errori", () => {
+    const tipo = mondoFinto();
+    assert.deepEqual(controllaMappa(mappaBuona(), tipo).errori, []);
+    const m = mappaBuona();
+    m.nome = "";
+    m.rinascita.blu = [{ x: 3, y: 1, z: 3 }, { x: 30, y: 1, z: 3 }]; // il secondo è fuori dall'area
+    m.rinascita.rossi = [{ x: 10, y: 1, z: 12 }]; // dentro il muro, e ne manca uno
+    m.rinascita.tutti = [{ x: 15, y: 1, z: 15 }, { x: 5, y: 4, z: 5 }]; // sulla lava; in aria
+    const e = controllaMappa(m, tipo).errori.map((x) => x.testo).join("\n");
+    for (const atteso of ["manca il nome", "almeno 2 punti di rinascita Rossi", "fuori dall'area", "dentro un blocco", "fa male", "non c'è il pavimento"]) assert.match(e, new RegExp(atteso), `manca l'errore "${atteso}" in:\n${e}`);
+    return true;
+  }],
+  ["mappe vostre: tutti contro tutti usa anche i punti delle squadre se sono pochi", () => {
+    const m = mappaBuona();
+    return puntiRinascita(m, "tutti").length === 4 && puntiRinascita(m, "squadre", "rossi").length === 2;
+  }],
+  ["mappe vostre: muri invisibili su 4 lati e soffitto, senza sovrapposizioni, e mai dentro l'area", () => {
+    const area = areaDaAngoli({ x: 0, y: 1, z: 0 }, { x: 20, y: 10, z: 30 }), viste = new Set();
+    for (const f of facceMuri(area))
+      for (let x = f.da[0]; x <= f.a[0]; x++) for (let y = f.da[1]; y <= f.a[1]; y++) for (let z = f.da[2]; z <= f.a[2]; z++) {
+        const k = `${x},${y},${z}`;
+        assert.ok(!viste.has(k), `muro doppio a ${k}`);
+        viste.add(k);
+        assert.ok(!dentro(area, { x, y: y - 1, z }) || y === area.max.y, `muro dentro l'area a ${k}`);
+      }
+    const m = misure(area);
+    const attese = 2 * m.y * m.z + 2 * m.y * (m.x - 2) + (m.x - 2) * (m.z - 2);
+    return viste.size === attese;
+  }],
+  ["riempimenti a pezzi non troppo grandi", () => {
+    const pezzi = spezza({ da: [0, 0, 0], a: [127, 63, 127], blocco: "air" });
+    let totale = 0;
+    for (const p of pezzi) {
+      const v = (p.a[0] - p.da[0] + 1) * (p.a[1] - p.da[1] + 1) * (p.a[2] - p.da[2] + 1);
+      assert.ok(v <= BLOCCHI_PER_RIEMPIMENTO);
+      totale += v;
+    }
+    return totale === 128 * 64 * 128 && pezzi.every((p) => p.blocco === "air");
+  }],
+  ["mappe vostre: dati rovinati non bloccano", () => {
+    const n = normalizzaMappa({ nome: 5, area: { min: { x: 1, y: 2, z: 3 }, max: { x: "a" } }, rinascita: { blu: [{ x: 1, y: 1, z: 1 }, null] } });
+    return n.nome === "5" && n.area === null && n.rinascita.blu.length === 1 && n.rinascita.rossi.length === 0 && normalizzaMappa(null) === undefined && nuovoId(["m1", "m3"]) === "m2";
+  }],
 ];
 
 let errori = 0;

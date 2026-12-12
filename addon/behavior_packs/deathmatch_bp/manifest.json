@@ -1,8 +1,8 @@
 {
   "format_version": 2,
   "header": {
-    "name": "Deathmatch 1v1",
-    "description": "Hub e modalita Deathmatch per Coop Space.",
+    "name": "Deathmatch",
+    "description": "Sparatutto a squadre e tutti contro tutti: città in rovina e mappe costruite da voi.",
     "uuid": "e7c9ed8a-efeb-4ec5-bab1-9f4c30411776",
     "version": [0, 1, 0],
     "min_engine_version": [1, 26, 60]

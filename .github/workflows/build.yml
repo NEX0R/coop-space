@@ -104,7 +104,7 @@ jobs:
             exit 0
           fi
           VERSIONE=$(node -e "const fs=require('fs'),p='out/pacchetto/behavior_packs/';const d=fs.readdirSync(p)[0];console.log(JSON.parse(fs.readFileSync(p+d+'/manifest.json','utf8')).header.version.join('.'))")
-          NOTE="Anteprima della pull request #$NUMERO ($COOP_ETICHETTA), versione $VERSIONE (commit ${COMMIT::7}). Per provare Coop Space: scarica coop-space-mondo-prova.mcworld. Per provare Deathmatch 1v1: scarica deathmatch-1v1.mcworld, il mondo dedicato con arena e pack attivo. Gli add-on singoli sono nei file .mcaddon; per la modalità usa deathmatch-1v1.mcaddon in un mondo nuovo. Apri i file con Minecraft chiuso. Si cancella da sola quando la pull request viene chiusa."
+          NOTE="Anteprima della pull request #$NUMERO ($COOP_ETICHETTA), versione $VERSIONE (commit ${COMMIT::7}). Per provare Coop Space: scarica coop-space-mondo-prova.mcworld. Per provare il Deathmatch: scarica deathmatch-1v1.mcworld, il mondo dedicato con la città in rovina e il pack attivo. Gli add-on singoli sono nei file .mcaddon; per la modalità usa deathmatch-1v1.mcaddon in un mondo nuovo. Apri i file con Minecraft chiuso. Si cancella da sola quando la pull request viene chiusa."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/*.mcaddon dist/coop-space-mondo-prova.mcworld dist/deathmatch-1v1.mcworld --clobber
             gh release edit "$TAG" --title "Anteprima PR #$NUMERO ($VERSIONE)" --notes "$NOTE"
