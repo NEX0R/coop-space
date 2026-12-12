@@ -42,17 +42,7 @@ function disegna(oggetto) {
     for (let y = y1; y <= y2; y++) for (let x = x1; x <= x2; x++) pixel[y][x] = colore;
   };
 
-  if (oggetto === "mitra") {
-    rettangolo(1, 4, 5, 9, "k"); rettangolo(4, 4, 12, 9, "k"); rettangolo(11, 5, 15, 8, "k");
-    rettangolo(5, 8, 8, 14, "k"); rettangolo(8, 8, 11, 13, "k"); rettangolo(8, 3, 10, 5, "k");
-    rettangolo(2, 5, 4, 8, "g"); rettangolo(5, 5, 11, 8, "a"); rettangolo(12, 6, 14, 7, "b");
-    rettangolo(5, 9, 7, 12, "d"); rettangolo(8, 9, 10, 12, "c"); rettangolo(8, 4, 9, 4, "b");
-    rettangolo(6, 6, 10, 6, "b"); rettangolo(2, 6, 2, 6, "a");
-  } else if (oggetto === "pistola") {
-    rettangolo(3, 5, 11, 9, "k"); rettangolo(10, 6, 15, 8, "k"); rettangolo(5, 8, 8, 14, "k");
-    rettangolo(4, 6, 10, 8, "a"); rettangolo(11, 7, 14, 7, "b"); rettangolo(5, 9, 7, 12, "d");
-    rettangolo(7, 5, 9, 5, "b"); rettangolo(9, 9, 10, 9, "o");
-  } else {
+  {
     rettangolo(2, 2, 13, 13, "k");
     rettangolo(3, 3, 12, 12, "g");
     rettangolo(4, 4, 11, 11, " ");
@@ -79,7 +69,8 @@ function disegna(oggetto) {
   ]);
 }
 
-for (const nome of ["mitra", "pistola", "menu"]) {
+// Le armi vengono da Terra Bruciata (scripts/armeria-deathmatch.mjs): qui resta solo l'icona del menu.
+for (const nome of ["menu"]) {
   writeFileSync(join(cartella, `dm_${nome}.png`), disegna(nome));
   console.log(`Icona 16x16 creata: dm_${nome}.png`);
 }

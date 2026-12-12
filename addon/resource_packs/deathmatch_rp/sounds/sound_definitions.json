@@ -1,0 +1,60 @@
+{
+  "format_version": "1.20.20",
+  "sound_definitions": {
+    "coop.dm.carabina": {
+      "category": "player",
+      "min_distance": 4,
+      "max_distance": 48,
+      "sounds": [
+        {
+          "name": "sounds/dm/carabina",
+          "volume": 1
+        }
+      ]
+    },
+    "coop.dm.fucile": {
+      "category": "player",
+      "min_distance": 4,
+      "max_distance": 48,
+      "sounds": [
+        {
+          "name": "sounds/dm/fucile",
+          "volume": 1
+        }
+      ]
+    },
+    "coop.dm.aurora": {
+      "category": "player",
+      "min_distance": 4,
+      "max_distance": 48,
+      "sounds": [
+        {
+          "name": "sounds/dm/aurora",
+          "volume": 1
+        }
+      ]
+    },
+    "coop.dm.pistola": {
+      "category": "player",
+      "min_distance": 4,
+      "max_distance": 48,
+      "sounds": [
+        {
+          "name": "sounds/dm/pistola",
+          "volume": 1
+        }
+      ]
+    },
+    "coop.dm.revolver": {
+      "category": "player",
+      "min_distance": 4,
+      "max_distance": 48,
+      "sounds": [
+        {
+          "name": "sounds/dm/revolver",
+          "volume": 1
+        }
+      ]
+    }
+  }
+}
