@@ -1,0 +1,71 @@
+// Texture della Discarica (Eclissi Viola), disegnate da codice con un seme fisso: rilanciando escono uguali.
+// Uso: node progetti/eclissi-viola/disegna-texture.mjs addon/resource_packs/eclissi_viola_rp/textures/blocks
+// (con SCALA=12 davanti fa anteprime ingrandite da guardare)
+import { deflateSync } from "node:zlib";
+import { writeFileSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+const out = process.argv[2];
+mkdirSync(out, { recursive: true });
+const crc = (b) => { let c = ~0; for (const x of b) { c ^= x; for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xedb88320 : c >>> 1; } return ~c >>> 0; };
+const pezzo = (t, d) => { const l = Buffer.alloc(4); l.writeUInt32BE(d.length); const td = Buffer.concat([Buffer.from(t), d]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([l, td, c]); };
+function png(file, w0, h0, px0) {
+  const k = Number(process.env.SCALA || 1), w = w0 * k, h = h0 * k, px = (x, y) => px0(Math.floor(x / k), Math.floor(y / k));
+  const righe = [];
+  for (let y = 0; y < h; y++) { const r = [0]; for (let x = 0; x < w; x++) r.push(...px(x, y)); righe.push(Buffer.from(r)); }
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 6;
+  writeFileSync(join(out, file), Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), pezzo("IHDR", ihdr), pezzo("IDAT", deflateSync(Buffer.concat(righe))), pezzo("IEND", Buffer.alloc(0))]));
+}
+const hash = (x, y, s) => { let h = (x * 374761393 + y * 668265263 + s * 982451653) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const rgba = (c) => [...c, 255];
+
+// Ammasso di carne: rosso scuro-viola, venature chiare, pieghe scure, qualche osso.
+png("ammasso_carne.png", 16, 16, (x, y) => {
+  const n = hash(x, y, 1), v = Math.sin((x + y * 0.6) * 1.3 + hash(x >> 2, y >> 2, 2) * 4);
+  let c = mix([92, 22, 34], [140, 40, 52], n);
+  if (v > 0.85) c = [176, 82, 88];
+  if (hash(x >> 1, y >> 1, 3) > 0.86) c = [52, 10, 22];
+  if (hash(x, y >> 1, 4) > 0.95) c = [214, 200, 170];
+  return rgba(c);
+});
+// Mucchio d'ossa: ossa corte che si incrociano (con le teste tonde) e un teschio, su fondo grigio-bruno.
+const OSSA = [[1, 2, 6, 6], [9, 1, 14, 3], [2, 12, 8, 9], [10, 13, 15, 8], [6, 14, 11, 15], [0, 7, 3, 5]];
+const suSegmento = (x, y, [x1, y1, x2, y2]) => {
+  const dx = x2 - x1, dy = y2 - y1, t = Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(x - (x1 + t * dx), y - (y1 + t * dy));
+};
+png("mucchio_ossa.png", 16, 16, (x, y) => {
+  let c = mix([54, 44, 40], [76, 62, 54], hash(x, y, 5));
+  for (const o of OSSA) {
+    const d = suSegmento(x, y, o), testa = Math.min(Math.hypot(x - o[0], y - o[1]), Math.hypot(x - o[2], y - o[3]));
+    if (d < 0.75 || testa < 1.1) c = mix([190, 180, 156], [226, 218, 196], hash(x, y, 6));
+  }
+  const teschio = (x - 9) ** 2 + (y - 7) ** 2 < 6;
+  if (teschio) c = [222, 214, 192];
+  if (teschio && (x === 8 || x === 10) && y === 7) c = [30, 24, 22];
+  if (teschio && x === 9 && y === 9) c = [60, 50, 44];
+  return rgba(c);
+});
+// Cadavere mutato (32x32): 4 quadranti. 0,0 pelle grigio-verde con vene viola; 16,0 lama d'osso;
+// 0,16 carne lacerata; 16,16 stracci scuri.
+png("cadavere_mutato.png", 32, 32, (x, y) => {
+  const qx = x >> 4, qy = y >> 4, lx = x & 15, ly = y & 15, n = hash(x, y, 8);
+  let c;
+  if (qx === 0 && qy === 0) {
+    c = mix([110, 118, 104], [132, 140, 122], n);
+    if (Math.abs(Math.sin(lx * 0.9 + ly * 0.3) * 4 + 8 - ly) < 0.7) c = [96, 54, 120];
+    if (hash(lx >> 1, ly >> 1, 9) > 0.9) c = [80, 30, 40];
+  } else if (qx === 1 && qy === 0) {
+    c = mix([196, 190, 172], [232, 228, 214], ly / 15);
+    if (lx === 0 || lx === 15) c = [150, 142, 124];
+    if (hash(lx, ly, 10) > 0.9) c = [120, 30, 40];
+  } else if (qx === 0) {
+    c = mix([120, 20, 30], [168, 48, 56], n);
+    if (hash(lx >> 1, ly, 11) > 0.8) c = [70, 8, 18];
+  } else {
+    c = mix([34, 28, 36], [52, 44, 54], n);
+    if (hash(lx, ly >> 2, 12) > 0.85) c = [70, 22, 30];
+  }
+  return rgba(c);
+});
+console.log("ok");

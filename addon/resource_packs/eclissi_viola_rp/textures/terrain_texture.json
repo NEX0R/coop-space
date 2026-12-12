@@ -1,0 +1,11 @@
+{
+  "resource_pack_name": "eclissi_viola_rp",
+  "texture_name": "atlas.terrain",
+  "padding": 8,
+  "num_mip_levels": 4,
+  "texture_data": {
+    "coop_ammasso_carne": { "textures": "textures/blocks/ammasso_carne" },
+    "coop_mucchio_ossa": { "textures": "textures/blocks/mucchio_ossa" },
+    "coop_cadavere_mutato": { "textures": "textures/blocks/cadavere_mutato" }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "coop:cadavere_braccio",
+      "materials": { "default": "entity_alphatest" },
+      "textures": { "default": "textures/entity/mutato" },
+      "geometry": { "default": "geometry.coop.mutato_cadavere" },
+      "render_controllers": ["controller.render.coop.cadavere_braccio"]
+    }
+  }
+}
