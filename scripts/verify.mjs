@@ -5,7 +5,8 @@
 // 3) Lancia il validatore ufficiale Mojang (Minecraft Creator Tools) tramite lo script
 //    della skill "debug-addon", che filtra i falsi positivi e controlla le dipendenze tra pack.
 import { spawnSync } from "node:child_process";
-import { readdirSync, statSync, existsSync, readFileSync } from "node:fs";
+import { readdirSync, statSync, existsSync, readFileSync, mkdtempSync, openSync, closeSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -159,10 +160,14 @@ if (!existsSync(summary)) {
 }
 // Prima il resoconto leggibile, poi i conteggi in JSON per decidere.
 spawnSync(process.execPath, [summary, addonDir], { stdio: "inherit" });
-const j = spawnSync(process.execPath, [summary, addonDir, "--json"], { encoding: "utf8" });
+// Il JSON va su un file, non su una pipe: con molte voci "likely noise" una pipe arrivava tagliata a 64 KB.
+const jsonFile = join(mkdtempSync(join(tmpdir(), "verify-")), "validate.json");
+const jsonFd = openSync(jsonFile, "w");
+const j = spawnSync(process.execPath, [summary, addonDir, "--json"], { stdio: ["ignore", jsonFd, "inherit"] });
+closeSync(jsonFd);
 let counts;
 try {
-  counts = JSON.parse(j.stdout).counts;
+  counts = JSON.parse(readFileSync(jsonFile, "utf8")).counts;
 } catch {
   console.error("  Il validatore non ha prodotto un risultato leggibile (codice " + j.status + ").");
   process.exit(2);
