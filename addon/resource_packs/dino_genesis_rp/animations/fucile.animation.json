@@ -4,8 +4,18 @@
   "animation.dino.fucile.tp": {
    "loop": true,
    "bones": {
-    "arma_tp": {
-     "scale": 0.62
+    "presa": {
+     "position": [
+      0.0,
+      -2.053,
+      -4.803
+     ],
+     "rotation": [
+      90.0,
+      0.0,
+      0.0
+     ],
+     "scale": 0.6
     }
    }
   },
@@ -14,11 +24,112 @@
    "bones": {
     "presa": {
      "position": [
-      0,
-      6,
-      0
+      -3.424,
+      5.179,
+      -5.598
      ],
-     "scale": 0.65
+     "rotation": [
+      64.948,
+      58.912,
+      -69.06
+     ],
+     "scale": 0.85
+    }
+   }
+  },
+  "animation.dino.fucile.posa_mira": {
+   "loop": true,
+   "override_previous_animation": true,
+   "bones": {
+    "rightarm": {
+     "rotation": [
+      "variable.is_first_person ? (95.0) : ((100.0)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)-90.0)",
+      "variable.is_first_person ? (-45.0) : ((0.0)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)-43.52)",
+      "variable.is_first_person ? (115.0) : ((0.0)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)+0.0)"
+     ],
+     "position": [
+      "variable.is_first_person ? (13.5) : (-0.988-query.is_sneaking*math.clamp(query.target_y_rotation,0.0,45.0)*0.04)",
+      "variable.is_first_person ? (-10.0) : (0.0)",
+      "variable.is_first_person ? (12.0) : (-0.68)"
+     ]
+    },
+    "leftarm": {
+     "rotation": [
+      "variable.is_first_person ? (0.0) : ((((-15.14)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)+20.34)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)+117.9)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)-106.24)",
+      "variable.is_first_person ? (0.0) : ((((6.37)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)+30.66)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)+0.49)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)+11.91)",
+      "variable.is_first_person ? (0.0) : ((((25.9)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)+3.46)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)+27.37)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)-3.65)"
+     ],
+     "position": [
+      "variable.is_first_person ? (0.0) : ((((-1.6)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)-2.15)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)+1.16)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)-0.21-query.is_sneaking*math.clamp(query.target_y_rotation,0.0,45.0)*0.04)",
+      "variable.is_first_person ? (0.0) : ((((5.31)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)+2.43)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)-5.53)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)-1.12)",
+      "variable.is_first_person ? (0.0) : ((((-2.98)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)+0.91)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)+1.58)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)-1.33)"
+     ]
+    }
+   }
+  },
+  "animation.dino.fucile.posa_riposo": {
+   "loop": true,
+   "override_previous_animation": true,
+   "bones": {
+    "rightarm": {
+     "rotation": [
+      "variable.is_first_person ? (95.0) : (-50.788+math.sin(query.life_time*90.0)*0.7)",
+      "variable.is_first_person ? (-45.0) : (-39.445)",
+      "variable.is_first_person ? (115.0) : (-11.989)"
+     ],
+     "position": [
+      "variable.is_first_person ? (13.5) : (-0.755)",
+      "variable.is_first_person ? (-10.0) : (-0.45)",
+      "variable.is_first_person ? (12.0) : (-0.82)"
+     ]
+    },
+    "leftarm": {
+     "rotation": [
+      "variable.is_first_person ? (0.0) : (-59.613+math.sin(query.life_time*90.0)*0.7)",
+      "variable.is_first_person ? (0.0) : (13.443)",
+      "variable.is_first_person ? (0.0) : (6.693)"
+     ],
+     "position": [
+      "variable.is_first_person ? (0.0) : (-0.162)",
+      "variable.is_first_person ? (0.0) : (-0.815)",
+      "variable.is_first_person ? (0.0) : (-0.862)"
+     ]
+    }
+   }
+  },
+  "animation.dino.fucile.posa_corpo_mira": {
+   "loop": true,
+   "bones": {
+    "body": {
+     "rotation": [
+      0,
+      "variable.is_first_person ? (0.0) : (43.52+math.clamp(query.target_y_rotation,-45.0,45.0))",
+      0
+     ]
+    }
+   }
+  },
+  "animation.dino.fucile.posa_corpo_riposo": {
+   "loop": true,
+   "bones": {
+    "body": {
+     "rotation": [
+      0,
+      "variable.is_first_person ? (0.0) : (24.23)",
+      0
+     ]
+    }
+   }
+  },
+  "animation.dino.fucile.posa_fine": {
+   "animation_length": 0.05,
+   "bones": {
+    "rightitem": {
+     "rotation": [
+      0,
+      0,
+      0
+     ]
     }
    }
   }

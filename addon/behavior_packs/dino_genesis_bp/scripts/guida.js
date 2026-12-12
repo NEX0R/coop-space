@@ -31,7 +31,7 @@ const PAGINE = [
     "Il tablet usato in aria apre il §bSistema del parco§r: i tuoi dinosauri, dove sono, richiamo."],
   ['8. Fucile a dardi stordenti', "Il §2Fucile a dardi stordenti§r e' un fucile da cecchino: §etocca/usa§r per sparare un §6Dardo stordente§r (si consuma, come le frecce; ricarica 1,5 s).\n\n" +
     "Colpisce il primo animale o mostro lungo lo sguardo, fino a §e96 blocchi§r. Il dardo §lnon fa danno§r: il colpito cade in §btorpore per 2 minuti§r (non si muove e non fa male; il T-Rex si sdraia e chiude gli occhi, Zzz). I giocatori non si addormentano.\n\n" +
-    "§lMirino§r: §eaccovacciati e tieni premuto§r: la vista si avvicina e compare la lente con la croce; il §cpunto rosso§r al centro e' dove arriva il colpo. §eLascia§r per sparare.\n\n" +
+    "§lMirino§r: §eaccovacciati col fucile in mano§r: la vista si avvicina e guardi dentro il cannocchiale del fucile; il §cpunto rosso§r al centro della croce e' dove arriva il colpo. §eTocca§r per sparare, §erialzati§r per chiudere il mirino.\n\n" +
     "§cProiettile pesante§r: fa §c20 danni§r (10 cuori) invece di addormentare. Il fucile carica la munizione che tieni nella §emano sinistra§r; se non ne hai, prima i dardi e poi i proiettili.\n\n" +
     "§2Fucile§r: _ cannocchiale _ / T T ferro / blocco di alghe balestra _\n§6Dardi§r (x4): pepita di ferro / bottiglia di miele / piuma\n§cProiettili§r (x8): titanio / polvere da sparo / rame (in colonna)"],
   ['9. Corrente elettrica', "Le §bLuci del laboratorio§r funzionano solo con la corrente: si accendono se entro §e48 blocchi§r c'e' un §6Generatore a carbone§r acceso.\n\n" +

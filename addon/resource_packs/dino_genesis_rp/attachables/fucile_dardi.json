@@ -31,7 +31,7 @@
    },
    "render_controllers": [
     {
-     "controller.render.dino.fucile_fp": "c.is_first_person"
+     "controller.render.dino.fucile_fp": "c.is_first_person && !q.is_sneaking"
     },
     {
      "controller.render.dino.fucile_tp": "!c.is_first_person"

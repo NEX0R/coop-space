@@ -43,30 +43,6 @@
      "anchor_from": "center",
      "anchor_to": "center"
     }
-   },
-   {
-    "nero_sx": {
-     "type": "image",
-     "texture": "textures/ui/dino_nero",
-     "size": [
-      "50% - 50%y + 1px",
-      "100%"
-     ],
-     "anchor_from": "left_middle",
-     "anchor_to": "left_middle"
-    }
-   },
-   {
-    "nero_dx": {
-     "type": "image",
-     "texture": "textures/ui/dino_nero",
-     "size": [
-      "50% - 50%y + 1px",
-      "100%"
-     ],
-     "anchor_from": "right_middle",
-     "anchor_to": "right_middle"
-    }
    }
   ]
  }

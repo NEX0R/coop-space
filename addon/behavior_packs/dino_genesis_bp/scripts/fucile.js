@@ -8,7 +8,7 @@ import { TREX } from './dino.js';
 
 export const FUCILE = U.I('fucile_dardi'), DARDO = U.I('dardo_stordente'), PROIETTILE = U.I('proiettile_pesante');
 export const DANNO_PROIETTILE = 20;
-// MIRINO: accovacciato + tieni premuto = zoom con la croce; lasci = spari. Il segnale per la grafica del mirino (RP/ui/hud_screen.json)
+// MIRINO: basta accovacciarsi col fucile in mano = zoom con la croce; tocchi = spari; ti rialzi = si chiude. Il segnale per la grafica del mirino (RP/ui/hud_screen.json)
 // e' un titolo fatto solo di codici colore: sullo schermo non si legge niente, ma l'interfaccia lo riconosce e mostra la lente.
 export const SEGNALE_MIRINO = '§d§i§n§o';
 const ZOOM_FOV = 20;
@@ -104,6 +104,33 @@ function mostraMirino(p) {
   U.prova(() => p.onScreenDisplay.setTitle(SEGNALE_MIRINO, { fadeInDuration: 0, stayDuration: 10, fadeOutDuration: 0 }));
 }
 
+// ---------------------------------------------------------------- posa a due mani (la vedono tutti in 3a persona)
+// riposo = arma bassa davanti al petto; mira = calcio alla spalla, quando sei accovacciato o hai appena sparato.
+const pose = new Map();           // id giocatore -> posa attiva
+const sparato = new Map();        // id giocatore -> tick dell'ultimo colpo
+const DOPO_SPARO = 30;
+export const posaAttiva = (p) => pose.get(p.id);
+function anima(p, nome) {
+  U.prova(() => p.playAnimation(`animation.dino.fucile.posa_${nome}`, { controller: 'dino_fucile_braccia', blendOutTime: 0.15 }));
+  U.prova(() => p.playAnimation(`animation.dino.fucile.posa_${nome === 'fine' ? 'fine' : 'corpo_' + nome}`, { controller: 'dino_fucile_corpo', blendOutTime: 0.15 }));
+}
+function aggiornaPosa(p, ripeti) {
+  const mano = U.prova(() => p.getComponent('minecraft:equippable').getEquipment('Mainhand'));
+  const t = system.currentTick;
+  const voluta = mano?.typeId !== FUCILE ? undefined
+    : (p.isSneaking || mira.has(p.id) || t - (sparato.get(p.id) ?? -999) < DOPO_SPARO) ? 'mira' : 'riposo';
+  if (voluta === pose.get(p.id) && !(ripeti && voluta)) return;
+  if (voluta) pose.set(p.id, voluta); else pose.delete(p.id);
+  anima(p, voluta ?? 'fine');
+}
+system.runInterval(() => {
+  const g = U.giocatori();
+  // con piu' giocatori la posa si ripete ogni 5 s: chi arriva dopo deve vederla anche lui
+  const ripeti = g.length > 1 && system.currentTick % 100 < 2;
+  for (const p of g) aggiornaPosa(p, ripeti);
+}, 2);
+world.afterEvents.playerSpawn.subscribe(({ player }) => pose.delete(player.id));      // rinato o rientrato: la posa riparte
+
 /** sparo: vero se il colpo e' partito */
 export function spara(p) {
   const t = system.currentTick;
@@ -116,6 +143,7 @@ export function spara(p) {
     return false;
   }
   pronto.set(p.id, t + RICARICA);
+  sparato.set(p.id, t); aggiornaPosa(p);                 // porta il fucile alla spalla
   const dim = p.dimension, o = p.getHeadLocation(), d = p.getViewDirection();
   // il primo bersaglio vivente lungo lo sguardo, ma solo se e' prima del primo blocco solido
   let distBlocco = PORTATA;
@@ -155,27 +183,21 @@ export function spara(p) {
   return true;
 }
 
-// tocco normale = sparo; accovacciato e tenendo premuto = mirino; quando lasci, spari
+// tocco = sparo, in piedi o dal mirino
 world.afterEvents.itemUse.subscribe(({ source: p, itemStack }) => {
   if (p?.typeId !== 'minecraft:player' || itemStack?.typeId !== FUCILE) return;
-  if (p.isSneaking) apriMirino(p); else spara(p);
+  spara(p);
 });
-world.afterEvents.itemStopUse.subscribe(({ source: p, itemStack }) => {
-  if (p?.typeId !== 'minecraft:player' || !inMira(p)) return;
-  const durata = system.currentTick - (mira.get(p.id) ?? 0);
-  chiudiMirino(p);
-  if (itemStack?.typeId === FUCILE && durata >= 4) spara(p);       // un tocco brevissimo non spara per sbaglio
-});
-// mirino aperto: rinfresca la lente; se cambi oggetto, si chiude
+// accovacciato col fucile in mano = mirino aperto; ti rialzi o cambi oggetto = si chiude
 system.runInterval(() => {
-  for (const id of [...mira.keys()]) {
-    const p = U.giocatori().find((g) => g.id === id);
-    if (!p) { mira.delete(id); continue; }
-    const mano = U.prova(() => p.getComponent('minecraft:equippable').getEquipment('Mainhand'));
-    if (mano?.typeId !== FUCILE) { chiudiMirino(p); continue; }
-    mostraMirino(p);
+  const g = U.giocatori();
+  for (const id of [...mira.keys()]) if (!g.some((p) => p.id === id)) mira.delete(id);
+  for (const p of g) {
+    const pronta = p.isSneaking && U.prova(() => p.getComponent('minecraft:equippable').getEquipment('Mainhand'))?.typeId === FUCILE;
+    if (!pronta) { chiudiMirino(p); continue; }
+    if (!inMira(p)) apriMirino(p); else if (system.currentTick % 6 < 2) mostraMirino(p);
   }
-}, 5);
+}, 2);
 
 // chi dorme: Zzz, resta sdraiato; alla scadenza si sveglia (anche dopo aver riaperto il mondo)
 system.runInterval(() => {
@@ -192,4 +214,4 @@ system.runInterval(() => {
   }
 }, 40);
 
-world.afterEvents.playerLeave.subscribe(({ playerId }) => { pronto.delete(playerId); mira.delete(playerId); });
+world.afterEvents.playerLeave.subscribe(({ playerId }) => { pronto.delete(playerId); mira.delete(playerId); pose.delete(playerId); sparato.delete(playerId); });
