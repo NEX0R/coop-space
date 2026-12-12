@@ -16,8 +16,10 @@ on:
     workflows: ["Build add-on"]
     types: [completed]
   # Quando una pull request esce dalla bozza, cambia titolo o viene riaperta.
-  # pull_request_target usa sempre la versione di questo file che sta su main.
-  pull_request_target:
+  # Era pull_request_target, ma dal 3/12 GitHub lo blocca nei repository pubblici ("startup failure").
+  # pull_request usa la versione di questo file che sta nel ramo della proposta; il controllo qui sotto
+  # tiene fuori le copie esterne (fork), e i rami di questo repository li scrive solo chi ha già accesso.
+  pull_request:
     types: [ready_for_review, edited, reopened]
 
 permissions:
@@ -34,7 +36,7 @@ jobs:
   fondi:
     # Solo pull request nate da rami di questo repository, mai da copie esterne (fork).
     if: >-
-      (github.event_name == 'pull_request_target'
+      (github.event_name == 'pull_request'
         && github.event.pull_request.head.repo.full_name == github.repository)
       || (github.event_name == 'workflow_run'
         && github.event.workflow_run.event == 'pull_request'

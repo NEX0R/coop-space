@@ -5,5 +5,14 @@
   },
   "coop:blocco_ottone": {
     "sound": "metal"
+  },
+  "coop:tubo": {
+    "sound": "metal"
+  },
+  "coop:nucleo_compattatore": {
+    "sound": "metal"
+  },
+  "coop:compattatore_parte": {
+    "sound": "metal"
   }
 }

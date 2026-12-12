@@ -117,7 +117,7 @@ const CAPITOLI = [
     "§4• Covo dei vampiri:§r case di pietra nera, cripta, lanterne delle anime, §f5 vampiri§r (3 con l'anello diurno) che attaccano gli umani ma non i vampiri, e una §cSedia del prelievo§r con un abitante già legato.",
     "§6• Rocca del Drago (dimora dell'Originale):§r un'enorme isola sospesa a §f50 blocchi§r da terra, in pietra nera con la §eluminite§r, a forma di stella come il castello del tutorial \"Dragonstone\": gradoni con le costole, il mastio con le corna, sotto un cono di roccia con la luminite che pende. Si sale con la §fscala a chiocciola sospesa§r davanti al portale. Dentro: salone del trono, Tavolo dipinto, camerata, stanza del tesoro e camera del Signore; 18 guardie Antiche e Millenarie e il §6Signore Originale§r (col medaglione). È §fcalmo§r: §cse lo colpisci§r diventa l'Antico Originale (il boss).",
     '',
-    "Comandi (trucchi attivi): §f/scriptevent vamp:villaggio umano§r (o cacciatori, vampiri, originale) lo costruisce 30 blocchi davanti a te; §f/scriptevent vamp:villaggi off§r / §fon§r spegne o riaccende la generazione."]],
+    "Comandi (trucchi attivi): §f/scriptevent vamp:villaggio umano§r (o cacciatori, vampiri, originale) lo costruisce 30 blocchi davanti a te; §f/scriptevent vamp:villaggi off§r / §fon§r spegne o riaccende la generazione; §f/scriptevent vamp:rocca§r ricostruisce una Rocca del Drago sparita (lo fa anche da solo quando entri nel mondo)."]],
   ['Creature e medaglione', [
     "§4Vampiri§r: escono di notte. Feriti crollano e si rialzano dopo 30 secondi: finiscili con un paletto, col fuoco, al sole o strappando il cuore.",
     "§4Squartatori§r: più veloci e feroci, attaccano tutti.",

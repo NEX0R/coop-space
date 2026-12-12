@@ -112,7 +112,7 @@ Se fai già add-on per conto tuo, dillo: il tuo assistente confronta il tuo modo
 
 1. **Scegli un compito** nel sito o in `TASKS.md`, o proponi un'idea, e dillo al tuo assistente.
 2. **L'assistente ti propone un piano.** Lo approvi o lo correggi. Solo dopo scrive i file.
-3. **Apre una proposta in bozza**: il cartello "occupato" che vedono tutti.
+3. **Apre una proposta in bozza**: il cartello "occupato" che vedono tutti. Poi carica ogni passo che funziona: dopo circa 2 minuti il gruppo lo vede nel sito tra i prototipi. Se un amico lavora già su quella cosa, il tuo assistente può aiutarlo sulla stessa proposta invece di rifarla.
 4. **Prova da solo** con i controlli automatici e prepara la lista "Come provarlo".
 5. **Tu provi nel gioco**: sul PC trovi Minecraft già aperto con il laboratorio; dal telefono scarichi il mondo di prova dal sito, nel gruppo "Prototipi".
 6. **Se va bene, premi "Ready for review"** nella pagina della proposta (o dillo al tuo assistente). La proposta entra da sola nella versione stabile. Se poi qualcosa non va, c'è "Revert".

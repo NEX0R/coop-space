@@ -1,0 +1,38 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "coop:nucleo_compattatore"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "IRI",
+      "PHP",
+      "IRI"
+    ],
+    "key": {
+      "I": {
+        "item": "minecraft:iron_ingot"
+      },
+      "R": {
+        "item": "minecraft:redstone"
+      },
+      "P": {
+        "item": "minecraft:piston"
+      },
+      "H": {
+        "item": "minecraft:hopper"
+      }
+    },
+    "unlock": [
+      {
+        "item": "minecraft:hopper"
+      }
+    ],
+    "result": {
+      "item": "coop:nucleo_compattatore"
+    }
+  }
+}

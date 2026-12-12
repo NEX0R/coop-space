@@ -274,7 +274,7 @@ function avviaServer(comandi, aspettaProve, aspettaProveGiocatore) {
       try { srv.stdin.write("stop\n"); } catch { /* già chiuso */ }
       setTimeout(() => { try { srv.kill(); } catch { /* già chiuso */ } }, 10000);
     };
-    const tempoMassimo = setTimeout(spegni, 240000);
+    const tempoMassimo = setTimeout(spegni, 480000);
 
     async function mandaComandi() {
       await attesa(2000); // lascia finire gli script di avvio
@@ -287,8 +287,8 @@ function avviaServer(comandi, aspettaProve, aspettaProveGiocatore) {
       for (let i = 0; i < 60 && !dopo.some((r) => r.includes(SENTINELLA)); i++) await attesa(250);
       // Le prove degli script girano nei tick del gioco: si aspetta la loro riga finale (massimo 60 s).
       if (aspettaProve) for (let i = 0; i < 240 && !dopo.some((r) => r.includes(FINE_PROVE)); i++) await attesa(250);
-      // Prove da giocatore: si aspetta la loro riga finale (massimo 120 s: il tutorial ne chiede fino a 40), poi Saltato se non è arrivata.
-      if (aspettaProveGiocatore) for (let i = 0; i < 480 && !dopo.some((r) => r.includes(FINE_PROVE_GIOCATORE)); i++) await attesa(250);
+      // Prove da giocatore: si aspetta la loro riga finale (massimo 360 s: il tutorial ne chiede fino a 40, la Rocca del Drago fino a 90 e la sua ricostruzione altri 90), poi Saltato se non è arrivata.
+      if (aspettaProveGiocatore) for (let i = 0; i < 1440 && !dopo.some((r) => r.includes(FINE_PROVE_GIOCATORE)); i++) await attesa(250);
       spegni();
     }
 

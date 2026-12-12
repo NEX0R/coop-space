@@ -6,6 +6,9 @@
   <title>Coop Space</title>
   <meta name="description" content="A che punto siamo con gli add-on Minecraft Bedrock di Coop Space">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%233C8527'/%3E%3Crect y='10' width='16' height='6' fill='%23795635'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&display=swap">
   <link rel="stylesheet" href="stile.css">
   <script type="importmap">
   {
@@ -28,10 +31,17 @@
       </div>
       <div class="azioni">
         <a class="bottone" id="mondo" href="#" title="Mondo piatto in creativa con l'add-on già attivo: aprilo con Minecraft chiuso">Mondo di prova</a>
-        <a class="bottone secondario" id="scarica" href="#" title="Tutte e due le mod in un file, per i tuoi mondi: poi attiva &quot;Coop Space&quot; nei Pacchetti comportamento">Add-on completo</a>
+        <a class="bottone secondario" id="scarica" href="#" title="Tutte le mod in un file, per i tuoi mondi: poi attiva &quot;Coop Space&quot; nei Pacchetti comportamento">Add-on completo</a>
       </div>
+      <div class="solo-mod" id="solo-mod" hidden></div>
     </div>
   </header>
+
+  <div class="striscia" id="striscia" hidden>
+    <p class="striscia-titolo">Ultime novità</p>
+    <div class="fila" role="group" aria-label="Ultime novità delle mod"></div>
+  </div>
+  <div class="adesivi" id="adesivi" role="group" aria-label="Adesivi delle mod"></div>
 
   <main>
     <section aria-labelledby="t-punto">
@@ -55,6 +65,8 @@
     <section aria-labelledby="t-corso">
       <h2 id="t-corso">Lavori in corso su GitHub</h2>
       <p class="nota">Richieste del team, proposte di modifica aperte (pull request) e ultime modifiche entrate nel progetto. Si aggiorna da solo.</p>
+      <p class="nota diretta"></p>
+      <p class="nota" id="ricarica" hidden><a href="">Una proposta è entrata nella versione stabile: ricarica la pagina</a> per vedere i contenuti aggiornati.</p>
       <h3>Richieste del team</h3>
       <ul class="elenco" id="richieste"><li class="nota">Caricamento…</li></ul>
       <h3>Proposte di modifica</h3>
@@ -66,7 +78,7 @@
     <section aria-labelledby="t-contenuti">
       <h2 id="t-contenuti">Contenuti dell'add-on</h2>
       <p class="nota">Divisi per mod, con chi li ha fatti e quando sono cambiati l'ultima volta. Tocca un contenuto per vederlo in 3D: i blocchi si possono anche rompere, come nel gioco.</p>
-      <p class="nota avviso-file" id="avviso-file" hidden>Per scaricare scegli <strong>un solo file</strong>: "Add-on completo" (in alto) contiene già tutte e due le mod; "Scarica solo…" serve a chi ne vuole una sola.</p>
+      <p class="nota avviso-file" id="avviso-file" hidden>Per scaricare scegli <strong>un solo file</strong>: "Add-on completo" (in alto) contiene già tutte le mod; "Solo…" e "Scarica solo…" servono a chi ne vuole solo alcune.</p>
       <div class="filtri">
         <div class="chips" id="filtro-mod" role="group" aria-label="Mod"></div>
         <div class="chips" id="filtro-tipo" role="group" aria-label="Tipo"></div>
@@ -75,6 +87,7 @@
       <div id="contenuti"></div>
       <h3>Prototipi: non ancora nella versione stabile</h3>
       <p class="nota">Contenuti delle proposte aperte. Si provano con il loro mondo di prova; quando qualcuno preme "Ready for review" nella proposta, entrano nella versione stabile e passano qui sopra.</p>
+      <p class="nota diretta"></p>
       <div id="prototipi"><p class="nota">Caricamento…</p></div>
       <h3>Progetti personali</h3>
       <p class="nota">Lavori di una persona sola, visibili a tutti ma separati dall'add-on: non entrano mai da soli nella versione stabile. Si provano con il loro mondo di prova. Per copiarne uno o per unirlo all'add-on basta chiederlo al proprio assistente ("prendi il progetto #N", "unisci il progetto #N").</p>

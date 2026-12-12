@@ -2,24 +2,28 @@
 
 Guida per gli assistenti. Leggila quando la persona deve provare una modifica in Minecraft o quando qualcosa non funziona nel gioco. Alla persona dai sempre i nomi del menu **in italiano**, come li vede lei.
 
-## Sul PC: il mondo "Coop Space - laboratorio" (`npm run prova-mc`)
+## Sul PC: i mondi "Coop Space - laboratorio" e "Coop Space - le mie mod" (`npm run prova-mc`)
 
 Se lavori sul PC (Windows) dove c'è Minecraft, **non dare link da scaricare**: prepara tu il gioco.
 
 - `npm run prova-mc -- <N>`: installa l'anteprima della pull request #N (la pubblica la build qualche minuto dopo il push; dopo la fusione non c'è più).
 - `npm run prova-mc`: crea il pacchetto da `addon/` e installa quello (utile prima del push, o dopo la fusione).
 
-Se Minecraft è aperto lo script **si ferma**: prima chiedi alla persona di uscire dal mondo (Salva ed esci) e chiudere il gioco, poi rilancia (oppure, se ti dice che è già fuori dal mondo, aggiungi `--chiudi`). Mai chiuderlo con la persona dentro: il 27/11 un laboratorio ha perso le zone non ancora salvate. Prima di toccare il laboratorio lo script ne salva una copia in `out/prova-mc/copie del laboratorio` (le ultime 3). Poi sostituisce i pack "Coop Space" installati con quelli nuovi (li riconosce dall'UUID), aggiorna l'add-on nel mondo fisso **"Coop Space - laboratorio"** (lo crea la prima volta), lo mette primo nella lista e avvia il gioco. La persona deve solo entrare nel primo mondo: in chat compare "Coop Space <versione> attivo.".
+Se Minecraft è aperto lo script **si ferma**: prima chiedi alla persona di uscire dal mondo (Salva ed esci) e chiudere il gioco, poi rilancia (oppure, se ti dice che è già fuori dal mondo, aggiungi `--chiudi`). Mai chiuderlo con la persona dentro: il 27/11 un laboratorio ha perso le zone non ancora salvate. Prima di toccare il laboratorio lo script ne salva una copia in `out/prova-mc/copie del laboratorio` (le ultime 3). Poi sostituisce i pack "Coop Space" installati con quelli nuovi (li riconosce dall'UUID), aggiorna l'add-on nei due mondi fissi (li crea la prima volta), li mette primi nella lista e avvia il gioco. In chat compare "Coop Space <versione> attivo.".
+
+- **"Coop Space - laboratorio"** (cartella `coopLaboratorio`): **tutto insieme**. Coop Space, Sangue Immortale con la Rocca del Drago e i **progetti personali** del gruppo (rami `personale-*` e proposte aperte con l'etichetta `personale`, oggi la Katana e i Golem Operai di Jowa). I progetti personali stanno solo dentro questo mondo, mai nell'add-on.
+- **"Coop Space - le mie mod"** (cartella `coopMieMod`): **solo Coop Space** (bacchette, scavo multiplo, tubi, compattatore), senza i vampiri, dal pacchetto `coop-space-solo.mcaddon` con una versione sua (minuto + 2000) per non confonderlo con quello installato. Si parte sulla strada di ghiaia, a 50 blocchi dal quartiere (x 110).
+- **Punto iniziale**: dopo il primo ingresso in un mondo nuovo (tutorial e Rocca costruiti, la persona è uscita e ha chiuso il gioco) lancia `npm run prova-mc -- --salva-inizio`, che copia i due mondi in `out/prova-mc/punto iniziale` (resta anche il punto di prima, "(precedente)"). `npm run prova-mc -- --ripristina` li riporta lì in pochi secondi, con l'add-on più nuovo, dopo la solita copia di riserva. Senza punto iniziale salvato, li rifà da zero. Le copie di riserva di "le mie mod" stanno nella sottocartella `coopMieMod` di `out/prova-mc/copie del laboratorio`.
 
 - Nel laboratorio **costruzioni e impostazioni restano** da una prova all'altra: cambia solo l'add-on dentro il mondo.
-- `--mondo-nuovo` rifà il laboratorio da zero. **Solo quando serve davvero** (deciso da Nexor il 26/11): per le cose che nascono quando il mondo viene generato, cioè biomi, strutture, minerali e generazione naturale, impostazioni del mondo. Avvisa prima la persona che le costruzioni del laboratorio si perdono.
-- `--pulisci` cancella i mondi di prova "Coop Space …" importati a mano (mai il laboratorio né i mondi della persona). `--non-avviare` installa senza aprire il gioco.
+- `--mondo-nuovo` rifà da zero i due mondi. **Solo quando serve davvero** (deciso da Nexor il 26/11): per le cose che nascono quando il mondo viene generato, cioè biomi, strutture, minerali e generazione naturale, impostazioni del mondo. Avvisa prima la persona che le costruzioni del laboratorio si perdono.
+- `--pulisci` cancella i mondi di prova "Coop Space …" importati a mano (mai i due mondi fissi né i mondi della persona). `--non-avviare` installa senza aprire il gioco.
 - Codici: 0 = pronto, 3 = non è stato possibile prepararlo (il messaggio dice perché).
 
 Altre cose utili sul PC:
 
 - **Pack installati**: `%APPDATA%\Minecraft Bedrock\Users\Shared\games\com.mojang\behavior_packs` e `resource_packs` (cartelle `CoopSpaceB`, `CoopSpaceR`).
-- **Mondi**: `%APPDATA%\Minecraft Bedrock\Users\<numero>\games\com.mojang\minecraftWorlds\<cartella>` (il laboratorio è `coopLaboratorio`); `world_behavior_packs.json` dice quali pack e versioni usa il mondo.
+- **Mondi**: `%APPDATA%\Minecraft Bedrock\Users\<numero>\games\com.mojang\minecraftWorlds\<cartella>` (`coopLaboratorio` e `coopMieMod`); `world_behavior_packs.json` dice quali pack e versioni usa il mondo.
 - **Registro su file**: chiedi alla persona di attivare **Abilita file registro dei contenuti** (Impostazioni → Creatore → Impostazioni registro dei contenuti). Il gioco scrive `%APPDATA%\Minecraft Bedrock\logs\ContentLog*.txt`. Se il file è vuoto, fai chiudere Minecraft e rileggilo. Cerca le righe con `[error]` o `[warning]` che citano `coop`.
 
 ## Sul telefono: il mondo di prova

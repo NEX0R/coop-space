@@ -1,0 +1,91 @@
+{
+  "format_version": "1.10.0",
+  "animations": {
+    "animation.coop.compattatore.verso": {
+      "loop": true,
+      "bones": {
+        "radice": {
+          "rotation": [
+            0,
+            "q.property('coop:verso') * 90 - q.body_y_rotation",
+            0
+          ]
+        }
+      }
+    },
+    "animation.coop.compattatore.ventola": {
+      "loop": true,
+      "bones": {
+        "ventola": {
+          "rotation": [
+            0,
+            0,
+            "q.anim_time * -720"
+          ]
+        }
+      }
+    },
+    "animation.coop.compattatore.pressa": {
+      "animation_length": 0.8,
+      "bones": {
+        "pressa": {
+          "position": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.3": [
+              0,
+              -5,
+              0
+            ],
+            "0.6": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "pistone_sx": {
+          "position": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.3": [
+              2,
+              0,
+              0
+            ],
+            "0.6": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "pistone_dx": {
+          "position": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.3": [
+              -2,
+              0,
+              0
+            ],
+            "0.6": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -9,23 +9,25 @@
     "package": "node scripts/package.mjs",
     "skills": "mct skills",
     "sito": "node scripts/sito.mjs",
+    "prova-sito": "node scripts/prova-sito.mjs",
     "prova-server": "node scripts/prova-server.mjs",
     "prova-mc": "node scripts/prova-mc.mjs",
     "importa": "node scripts/importa.mjs"
   },
   "devDependencies": {
-    "@minecraft/creator-tools": "0.21.0",
+    "@minecraft/creator-tools": "0.23.0",
     "@minecraft/server": "2.11.0",
     "@minecraft/server-gametest": "1.0.0-beta.1.26.66-stable",
     "@minecraft/server-ui": "^2.3.0"
   },
-  "overrides": {
-    "axios": "1.21.1",
-    "@modelcontextprotocol/sdk": "1.32.2",
-    "@hono/node-server": "2.1.8",
-    "zod": "4.6.7"
-  },
   "engines": {
     "node": ">=20"
+  },
+  "overrides": {
+    "axios": "1.22.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@hono/node-server": "2.1.11",
+    "zod": "4.6.7",
+    "ws": "8.23.1"
   }
 }

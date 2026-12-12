@@ -183,6 +183,7 @@ world.afterEvents.playerSpawn.subscribe((ev) => g(() => {
     if (S.eVampiro(p)) B.sistema(p);
     if (C.eCacciatore(p)) C.sistema(p);
     system.runTimeout(() => g(() => { if (p.isValid) Tut.avvia(p); }), 40);       // mondo del tutorial: si costruisce da solo la prima volta
+    system.runTimeout(() => g(() => Vil.controllaRocche()), 200);                  // una Rocca del Drago persa (mai salvata) si rifà
     if (U.get(p, 'in_pipistrello', false)) {   // uscito dal mondo da pipistrello: torna visibile e scende piano
       U.set(p, 'in_pipistrello', false); U.togliEff(p, 'invisibility'); U.eff(p, 'slow_falling', 200, 0);
     }
@@ -231,6 +232,13 @@ world.afterEvents.playerPlaceBlock.subscribe((ev) => g(() => A.piazzato(ev.block
 // ---------------------------------------------------------------- comandi di prova
 system.afterEvents.scriptEventReceive.subscribe((ev) => g(() => {
   let p = ev.sourceEntity;
+  // /scriptevent vamp:rocca: controlla le Rocche del Drago e rifà quelle perse (anche senza giocatore: la usa la prova del tutorial)
+  if (ev.id === 'vamp:rocca') {
+    const chi = p?.typeId === 'minecraft:player' ? p : undefined;
+    const partito = Vil.controllaRocche((n, rifatte) => { if (chi?.isValid) U.tell(chi, `§6[Rocca]§r Rocche controllate: ${n}, da ricostruire: ${rifatte}.`); });
+    if (!partito && chi) U.tell(chi, '§6[Rocca]§r Controllo già in corso.');
+    return;
+  }
   // Su un amico: /scriptevent vamp:originale NomeAmico (anche vamp:vampiro e vamp:umano). Più semplice di
   // /execute as, che dà errore di sintassi con i nomi con spazi o simboli (provato da Nexor il 27/11).
   const nome = String(ev.message || '').trim().replace(/^"(.*)"$/, '$1').replace(/^@/, '').toLowerCase();

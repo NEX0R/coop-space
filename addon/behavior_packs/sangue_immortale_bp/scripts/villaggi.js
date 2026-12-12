@@ -388,11 +388,18 @@ function incantato(id, incantesimi, nome) {
 const ARMATURA = [['protection', 4], ['unbreaking', 3], ['mending', 1]];
 
 /** Rocca del Drago v2 (rocca.js): isola sospesa a 50 blocchi, costruita a pezzi; alla fine il Signore e le 18 guardie */
+const roccheInCostruzione = new Set();                    // "x,z" delle Rocche che si stanno costruendo in questa partita
 function dimoraOriginale(dim, c) {
   const base = U.v3(c.x, c.y + Rocca.ALTO, c.z);
   const aiuti = { lanterna: lanternaAppesa, letto, scala, cassa };
+  const chiave = c.x + ',' + c.z;
+  roccheInCostruzione.add(chiave);
   Rocca.usaApi(MC);
   Rocca.costruisciRocca(dim, base, aiuti, () => {
+    roccheInCostruzione.delete(chiave);
+    // ricostruita dopo una perdita (controllaRocche): se il Signore c'è ancora non si raddoppiano lui e le guardie
+    const giaLi = (() => { try { return dim.getEntities({ type: U.I('originale'), location: base, maxDistance: Rocca.RAGGIO + 20 }).length > 0; } catch { return false; } })();
+    if (giaLi) return;
     const [tx, ty, tz] = Rocca.TRONO;
     const lord = (() => { try { return dim.spawnEntity(U.I('originale'), U.v3(base.x + tx, base.y + ty, base.z + tz)); } catch { return undefined; } })();
     if (lord) {
@@ -407,6 +414,41 @@ function dimoraOriginale(dim, c) {
     }
   });
   return 1 + Rocca.GUARDIE.length;                         // compaiono quando la costruzione è finita
+}
+
+// ---------------------------------------------------------------- Rocca persa: si ricostruisce
+// Nel laboratorio di Nexor (27/11) la Rocca risultava costruita (è nella lista dei villaggi) ma i suoi blocchi non erano
+// mai stati salvati: Minecraft si era chiuso prima di salvare quelle zone, e il tutorial non riparte più. Ora a ogni
+// ingresso nel mondo (e con /scriptevent vamp:rocca) si guarda la colonna centrale di ogni Rocca della lista: se tutti e
+// 5 i blocchi sono aria la Rocca non c'è più e si rifà uguale. Se ne manca solo qualcuno (un giocatore ha scavato) resta così.
+let controlloInCorso = false;
+/** controlla le Rocche della lista; fatto(rocche controllate, rocche da rifare) alla fine */
+export function controllaRocche(fatto) {
+  if (controlloInCorso) return false;
+  controlloInCorso = true;
+  const lista = U.wGetJ('villaggi', []).filter((v) => v.tipo === 'originale');
+  let k = 0, rifatte = 0;
+  const prossima = () => U.guard(() => {
+    if (k >= lista.length) { controlloInCorso = false; U.guard(() => fatto?.(lista.length, rifatte)); return; }
+    const v = lista[k++];
+    if (roccheInCostruzione.has(v.x + ',' + v.z)) { prossima(); return; }
+    let dim;
+    try { dim = world.getDimension(v.d); } catch { prossima(); return; }
+    const base = U.v3(v.x, v.y + Rocca.ALTO, v.z);
+    U.conAreaCaricata(dim, v.x, v.z, v.x, v.z, base.y, 'vamp_rocca_controllo', (area) => U.guard(() => {
+      const letti = Rocca.COLONNA.map((dy) => U.blk(dim, U.v3(base.x, base.y + dy, base.z)));
+      U.togliArea(dim, area);
+      const persa = letti.every((b) => b && b.typeId === 'minecraft:air');   // zona non caricata = non si sa: si lascia stare
+      if (persa) {
+        rifatte++;
+        world.sendMessage(`§6[Sangue Immortale]§r La §6Rocca del Drago§r (x ${v.x}, z ${v.z}) non c'era più: la ricostruisco.`);
+        dimoraOriginale(dim, v);
+      }
+      prossima();
+    }));
+  });
+  prossima();
+  return true;
 }
 
 const COSTRUTTORI = { umano: borgoUmano, cacciatori: avampostoCacciatori, vampiri: covoVampiri, originale: dimoraOriginale };
