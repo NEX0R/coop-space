@@ -1,6 +1,6 @@
 // Terra Bruciata, regola 66 (11/12, Nexor: "in mano sembrano mirare in basso", "armi lunghe fatte meglio"):
 // le 6 armi da fuoco disegnate di profilo, pixel per pixel. Dallo stesso disegno escono:
-// - il modello 3D in mano (ogni riga di pixel diventa un parallelepipedo spesso 2: geometry.coop.<id>), con
+// - il modello 3D in mano (ogni riga di pixel diventa un parallelepipedo spesso 4: geometry.coop.<id>), con
 //   l'attachable che lo aggancia alla mano e due animazioni (prima e terza persona) che lo puntano in avanti;
 // - l'icona 32x32 con il bordo scuro (le armi lunghe ora ci stanno intere).
 // Uso: node progetti/terra-bruciata/disegna-armi.mjs   (rilanciabile)
@@ -11,6 +11,8 @@ const RP = process.argv[2] || "addon/resource_packs/terra_bruciata_rp";
 // Solo per regolare le pose: TB_POSE_PROVA=<file json> { "<id>": { prima: {...}, terza: {...} } } dà a ogni arma la sua posa.
 import { readFileSync } from "node:fs";
 const PROVA = process.env.TB_POSE_PROVA ? JSON.parse(readFileSync(process.env.TB_POSE_PROVA, "utf8")) : null;
+// Regola 84 (12/12): spesse 4 pixel (prima 2: da dietro, in prima persona, sembravano una riga).
+const SPESSORE = 4;
 const COLORI = {
   S: [62, 64, 68], // acciaio scuro
   s: [92, 95, 98], // acciaio
@@ -109,9 +111,13 @@ const icone = {};
 for (const [id, a] of Object.entries(ARMI)) {
   const W = Math.max(...a.righe.map((r) => r.length)), H = a.righe.length;
   const px = (x, y) => COLORI[a.righe[y]?.[x]];
+  // Solo per regolare le pose (TB_MARCATORI=1): punta della canna rossa, calcio blu, facce di sopra verdi, fianco
+  // "west" giallo, così uno script misura dove stanno nella foto (righe H e H+1 della texture: verde e giallo).
+  const MARC = process.env.TB_MARCATORI ? 2 : 0;
+  const colore = (x, y) => (y === H ? [0, 255, 0] : y === H + 1 ? [255, 255, 0] : !px(x, y) ? null : MARC && x >= W - 2 ? [255, 0, 0] : MARC && x <= 1 ? [0, 0, 255] : px(x, y));
   // Texture del modello: il disegno così com'è.
-  png(join(RP, `textures/entity/armi/${id}.png`), W, H, (x, y) => (px(x, y) ? [...px(x, y), 255] : [0, 0, 0, 0]));
-  // Modello: una fila di pixel pieni = un parallelepipedo largo 2 (x), alto 1 (y), lungo quanto la fila (z, verso la
+  png(join(RP, `textures/entity/armi/${id}.png`), W, H + MARC, (x, y) => (colore(x, y) ? [...colore(x, y), 255] : [0, 0, 0, 0]));
+  // Modello: una fila di pixel pieni = un parallelepipedo largo SPESSORE (x), alto 1 (y), lungo quanto la fila (z, verso la
   // canna). Le facce di lato mostrano la fila del disegno; sopra, sotto e le punte il colore di un pixel della fila.
   const [gx, gy] = a.presa, cubi = [];
   for (let y = 0; y < H; y++)
@@ -121,12 +127,12 @@ for (const [id, a] of Object.entries(ARMI)) {
       while (px(x2 + 1, y)) x2++;
       const l = x2 - x + 1, m = x + Math.floor(l / 2);
       cubi.push({
-        origin: [-1, gy - y, x - gx],
-        size: [2, 1, l],
+        origin: [-SPESSORE / 2, gy - y, x - gx],
+        size: [SPESSORE, 1, l],
         uv: {
           east: { uv: [x, y], uv_size: [l, 1] },
-          west: { uv: [x2 + 1, y], uv_size: [-l, 1] },
-          up: { uv: [m, y], uv_size: [1, 1] },
+          west: MARC ? { uv: [0, H + 1], uv_size: [1, 1] } : { uv: [x2 + 1, y], uv_size: [-l, 1] },
+          up: { uv: MARC ? [0, H] : [m, y], uv_size: [1, 1] },
           down: { uv: [m, y], uv_size: [1, 1] },
           north: { uv: [x, y], uv_size: [1, 1] },
           south: { uv: [x2, y], uv_size: [1, 1] },
@@ -137,7 +143,7 @@ for (const [id, a] of Object.entries(ARMI)) {
   json(join(RP, `models/entity/armi/${id}.geo.json`), {
     format_version: "1.16.0",
     "minecraft:geometry": [{
-      description: { identifier: `geometry.coop.${id}`, texture_width: W, texture_height: H, visible_bounds_width: 3, visible_bounds_height: 3, visible_bounds_offset: [0, 1, 0] },
+      description: { identifier: `geometry.coop.${id}`, texture_width: W, texture_height: H + MARC, visible_bounds_width: 3, visible_bounds_height: 3, visible_bounds_offset: [0, 1, 0] },
       bones: [
         { name: "arma", binding: "q.item_slot_to_bone_name(context.item_slot)", pivot: [0, 0, 0] },
         { name: "corpo", parent: "arma", pivot: [0, 0, 0], cubes: cubi },
