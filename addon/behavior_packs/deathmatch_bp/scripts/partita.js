@@ -149,6 +149,7 @@ async function menuHub(player) {
     { testo: "Classifica", fai: () => mostra(player, new ActionFormData().title("Classifica").body(testoStatistiche()).button("Chiudi")) },
   );
   if (!costruisce) voci.push({ testo: "Costruisci mappe", fai: () => entraCostruzione(player) });
+  if (!costruisce) voci.push({ testo: "Vetrina armi\n§8le armi da fuoco in mano, a giro", fai: () => vetrina(player) });
   if (!cittaPronta() && !statoCitta()) voci.push({ testo: "Costruisci la città in rovina qui", fai: () => cittaQui(player) });
   const corpo = [
     `Modalità: §e${MODALITA[config.modalita].nome}§r`,
@@ -165,6 +166,31 @@ async function menuHub(player) {
   for (const v of voci) f.button(v.testo);
   const r = await mostra(player, f);
   if (!r.canceled && r.selection !== undefined) await voci[r.selection].fai();
+}
+
+// Vetrina armi: le 5 armi da fuoco passano in mano una alla volta (4 secondi ciascuna, 3 giri), per guardarle
+// in prima persona e per le foto di controllo (scripts/foto-minecraft.ps1). Solo nella hub, fuori dalle partite.
+const inVetrina = new Set();
+function vetrina(player) {
+  if (membro(player.id) || inVetrina.has(player.id)) return;
+  inVetrina.add(player.id);
+  const armi = [...Object.entries(PRIMARIE), ...Object.entries(SECONDARIE)];
+  let passo = 0;
+  player.sendMessage("§bVetrina armi: guarda dritto davanti a te, le armi cambiano ogni 4 secondi.");
+  const giro = system.runInterval(() => {
+    if (!player.isValid || membro(player.id) || passo >= armi.length * 3) {
+      system.clearRun(giro);
+      inVetrina.delete(player.id);
+      if (player.isValid && !membro(player.id)) inHub(player);
+      return;
+    }
+    const [id, nome] = armi[passo % armi.length];
+    const inv = inventario(player);
+    inv?.setItem(0, pezzo(`coop:dm_${id}`));
+    sicuro(() => (player.selectedSlotIndex = 0));
+    player.onScreenDisplay.setActionBar(`§eVetrina: ${nome}`);
+    passo++;
+  }, 80);
 }
 
 function cambiaModalita(player, modalita) {
