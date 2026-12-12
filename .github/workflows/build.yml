@@ -100,7 +100,7 @@ jobs:
             exit 0
           fi
           VERSIONE=$(node -e "const fs=require('fs'),p='out/pacchetto/behavior_packs/';const d=fs.readdirSync(p)[0];console.log(JSON.parse(fs.readFileSync(p+d+'/manifest.json','utf8')).header.version.join('.'))")
-          NOTE="Anteprima della pull request #$NUMERO ($COOP_ETICHETTA), versione $VERSIONE (commit ${COMMIT::7}). Per provarla: scarica coop-space-mondo-prova.mcworld (mondo già pronto, add-on attivo) oppure coop-space.mcaddon (poi attiva \"Coop Space\" nei Pacchetti comportamento di un mondo nuovo), e aprilo con Minecraft chiuso. Si cancella da sola quando la pull request viene chiusa."
+          NOTE="Anteprima della pull request #$NUMERO ($COOP_ETICHETTA), versione $VERSIONE (commit ${COMMIT::7}). Per provarla: scarica coop-space-mondo-prova.mcworld (mondo già pronto, add-on attivo) oppure coop-space.mcaddon (poi attiva \"Sem1 Utilities\" nei Pacchetti comportamento di un mondo nuovo), e aprilo con Minecraft chiuso. Si cancella da sola quando la pull request viene chiusa."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/*.mcaddon dist/coop-space-mondo-prova.mcworld --clobber
             gh release edit "$TAG" --title "Anteprima PR #$NUMERO ($VERSIONE)" --notes "$NOTE"
@@ -117,7 +117,7 @@ jobs:
           # La release viene ricreata a ogni modifica su main: così in cima alla pagina Releases c'è sempre,
           # con la data e la versione vere. Il link di download resta lo stesso.
           VERSIONE=$(node -e "const fs=require('fs'),p='out/pacchetto/behavior_packs/';const d=fs.readdirSync(p)[0];console.log(JSON.parse(fs.readFileSync(p+d+'/manifest.json','utf8')).header.version.join('.'))")
-          NOTE="Versione $VERSIONE del $(date -u '+%d/%m/%Y alle %H:%M') UTC (commit ${GITHUB_SHA::7}). Per provare: coop-space-mondo-prova.mcworld è un mondo già pronto con l'add-on attivo. Per i tuoi mondi: coop-space.mcaddon, poi attiva \"Coop Space\" nei Pacchetti comportamento. Apri i file con Minecraft chiuso."
+          NOTE="Versione $VERSIONE del $(date -u '+%d/%m/%Y alle %H:%M') UTC (commit ${GITHUB_SHA::7}). Per provare: coop-space-mondo-prova.mcworld è un mondo già pronto con l'add-on attivo. Per i tuoi mondi: coop-space.mcaddon, poi attiva \"Sem1 Utilities\" nei Pacchetti comportamento. Apri i file con Minecraft chiuso."
           gh release delete ultima-versione --cleanup-tag --yes >/dev/null 2>&1 || true
           gh release create ultima-versione dist/*.mcaddon dist/coop-space-mondo-prova.mcworld --title "Ultima versione $VERSIONE" --notes "$NOTE" --latest --target "$GITHUB_SHA"
           echo "Ultima versione $VERSIONE pubblicata." >> "$GITHUB_STEP_SUMMARY"

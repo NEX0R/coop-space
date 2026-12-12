@@ -318,7 +318,7 @@ const QUARTIERE = v3(110, -59, 0); // fuori dai 62 blocchi che il tutorial di Jo
 
 function avvisa(player) {
   try {
-    player.sendMessage("§a[Coop Space]§r Il quartiere delle §abacchette§r, dello §cscavo multiplo§r, dei §6tubi§r e del §8compattatore§r è pronto: dalla piazza segui la §fstrada di ghiaia§r che passa per la stazione 4 e va avanti dritta (x 110).");
+    player.sendMessage("§a[Sem1 Utilities]§r Il quartiere delle §abacchette§r, dello §cscavo multiplo§r, dei §6tubi§r e del §8compattatore§r è pronto: dalla piazza segui la §fstrada di ghiaia§r che passa per la stazione 4 e va avanti dritta (x 110).");
   } catch {}
 }
 
@@ -343,7 +343,7 @@ function aggiungiStazione6(player, tentativi = 0) {
   costruisciStazione(dim, c, st, -1);
   for (let k = 6; k <= 8; k++) metti(dim, v3(QUARTIERE.x, QUARTIERE.y - 1, QUARTIERE.z + k), "gravel");
   cartello(dim, v3(QUARTIERE.x - 2, QUARTIERE.y, QUARTIERE.z - 3), "Compattatore:\nstazione 6\n(dritto a sud)");
-  player.sendMessage("§a[Coop Space]§r Nuova stazione nel quartiere: §86 Compattatore§r, a sud della piazza (x 110, z 14).");
+  player.sendMessage("§a[Sem1 Utilities]§r Nuova stazione nel quartiere: §86 Compattatore§r, a sud della piazza (x 110, z 14).");
 }
 
 // Compattatore in funzione nei mondi dove il quartiere era già stato costruito prima che esistesse.
@@ -365,7 +365,7 @@ function aggiungiDimostrazione(player, tentativi = 0) {
   }
   world.setDynamicProperty(FATTO_DIMO, true);
   costruisciDimostrazione(dim, q);
-  player.sendMessage("§a[Coop Space]§r Nuovo nel quartiere: un §8compattatore in funzione§r, con una gabbia che fa mostri, subito a sud della stazione 6 (x 110, z 20).");
+  player.sendMessage("§a[Sem1 Utilities]§r Nuovo nel quartiere: un §8compattatore in funzione§r, con una gabbia che fa mostri, subito a sud della stazione 6 (x 110, z 20).");
 }
 
 function avviaNelTutorial(player, tentativi = 0) {
@@ -426,7 +426,7 @@ system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
   system.run(() => {
     costruisciQuartiere(sourceEntity.dimension, q);
     try {
-      sourceEntity.sendMessage("§a[Coop Space]§r Tutorial costruito intorno a te: 6 stazioni, bacchette (1 e 2), scavo multiplo (3 e 4), tubi (5) e compattatore (6), e a sud della 6 un compattatore in funzione.");
+      sourceEntity.sendMessage("§a[Sem1 Utilities]§r Tutorial costruito intorno a te: 6 stazioni, bacchette (1 e 2), scavo multiplo (3 e 4), tubi (5) e compattatore (6), e a sud della 6 un compattatore in funzione.");
     } catch {}
   });
 });
