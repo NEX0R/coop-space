@@ -5,7 +5,7 @@ import { world, system, ItemStack, GameMode, InputPermissionCategory, EntityComp
 import { ActionFormData, ModalFormData, MessageFormData, FormCancelationReason } from "@minecraft/server-ui";
 import { STATO, MODALITA, SQUADRE, puoAvviare, assegnaSquadre, sonoAlleati, punteggi, inTesta, obiettivoRaggiunto, squadreInGioco, sceltaRinascita, tempo } from "./stati.js";
 import { dentro, puntiRinascita } from "./mappe.js";
-import { leggiMappe, leggiMappa, vaiAllaHub, posizioneHub, cittaPronta, costruisciCitta, statoCitta } from "./arena.js";
+import { leggiMappe, leggiMappa, vaiAllaHub, posizioneHub, cittaPronta, costruisciCitta, statoCitta, aggiornaCartello } from "./arena.js";
 import { impostaRegole, ricaricaTutto, statoArma } from "./armi.js";
 import { daiBacchetta, togliBacchetta } from "./editor.js";
 import { inizializzaStatistiche, mostraBarra, aggiornaBarra, chiudiBarra, registraPartita, salvaUltimaPartita, testoStatistiche, aggiornaTabellone } from "./statistiche.js";
@@ -28,6 +28,8 @@ const costruttori = new Set(); // chi sta costruendo mappe (in Creativa)
 const protettiFino = new Map(); // id -> tick fino a cui non prende danni
 const inAttesa = new Set(); // eliminati che aspettano di rinascere
 const ultimoDentro = new Map();
+const rinatoAl = new Map(); // id -> tick dell'ultimo kit ricevuto (cambio armi subito nei primi secondi)
+const SECONDI_CAMBIO_SUBITO = 6;
 
 const giocatore = (id) => world.getEntity(id);
 const membro = (id) => partita?.giocatori.find((g) => g.id === id);
@@ -104,6 +106,8 @@ export function daiKit(player) {
   for (const [slot, id] of [[EquipmentSlot.Head, "elmo"], [EquipmentSlot.Chest, "corpetto"], [EquipmentSlot.Legs, "gambali"], [EquipmentSlot.Feet, "stivali"]]) sicuro(() => eq?.setEquipment(slot, pezzo(`coop:dm_militare_${id}`)));
   sicuro(() => (player.selectedSlotIndex = 0));
   ricaricaTutto(player);
+  daiMenu(player); // anche in partita: serve a cambiare le armi
+  rinatoAl.set(player.id, system.currentTick);
 }
 
 function daiMenu(player) {
@@ -112,6 +116,7 @@ function daiMenu(player) {
   for (let i = 0; i < inv.size; i++) if (inv.getItem(i)?.typeId === MENU) return;
   const it = new ItemStack(MENU, 1);
   it.keepOnDeath = true;
+  it.lockMode = ItemLockMode.inventory;
   inv.setItem(8, it);
 }
 
@@ -134,8 +139,12 @@ async function menuHub(player) {
   if (costruisce) voci.push({ testo: "§6Esci dalla costruzione", fai: () => esciCostruzione(player) });
   else voci.push({ testo: coda.has(player.id) ? "§cEsci dalla coda" : "§aEntra in coda", fai: () => cambiaCoda(player) });
   if (coda.size >= 2 && !partita) voci.push({ testo: `§2Avvia ora (${coda.size} in coda)`, fai: () => provaAvvio(true) });
+  if (!partita) {
+    const altra = config.modalita === "squadre" ? "tutti" : "squadre";
+    voci.push({ testo: `Modalità: §l${MODALITA[config.modalita].breve}§r\n§8tocca per: ${MODALITA[altra].breve}`, fai: () => cambiaModalita(player, altra) });
+  }
   voci.push(
-    { testo: "Equipaggiamento", fai: () => menuEquip(player) },
+    { testo: "Equipaggiamento (armi)", fai: () => menuEquip(player) },
     { testo: "Impostazioni", fai: () => menuImpostazioni(player) },
     { testo: "Classifica", fai: () => mostra(player, new ActionFormData().title("Classifica").body(testoStatistiche()).button("Chiudi")) },
   );
@@ -147,12 +156,22 @@ async function menuHub(player) {
     `Durata: §e${config.durata ? tempo(config.durata) : "senza tempo"}§r · Obiettivo: §e${config.obiettivo} eliminazioni§r`,
     `In coda: §e${coda.size}§r${partita ? " · §6partita in corso§r" : ""}`,
     "",
+    config.modalita === "squadre"
+      ? "§7A squadre: chi è in coda viene diviso in Blu e Rossi (2 contro 2, 4 contro 4…)."
+      : "§7Tutti contro tutti: ognuno gioca per sé, vince chi fa più eliminazioni.",
     "§7La partita parte da sola quando tutti quelli nella hub sono in coda (almeno 2).",
   ].join("\n");
   const f = new ActionFormData().title("Deathmatch").body(corpo);
   for (const v of voci) f.button(v.testo);
   const r = await mostra(player, f);
   if (!r.canceled && r.selection !== undefined) await voci[r.selection].fai();
+}
+
+function cambiaModalita(player, modalita) {
+  if (partita) return;
+  config.modalita = modalita;
+  salvaConfig();
+  for (const p of giocatoriHub()) p.sendMessage(`§b${player.name} ha scelto: ${MODALITA[modalita].nome}.`);
 }
 
 function nomeMappa(id) {
@@ -182,7 +201,14 @@ async function menuEquip(player) {
   if (r.canceled) return;
   const nuovo = { primaria: prim[r.formValues[0]], secondaria: sec[r.formValues[1]] };
   player.setDynamicProperty(CHIAVE_EQUIP, JSON.stringify(nuovo));
-  player.sendMessage(`§aEquipaggiamento: ${PRIMARIE[nuovo.primaria]}, ${SECONDARIE[nuovo.secondaria]}, Machete e armatura militare.`);
+  const armi = `${PRIMARIE[nuovo.primaria]}, ${SECONDARIE[nuovo.secondaria]}, Machete e armatura militare`;
+  if (!membro(player.id)) return player.sendMessage(`§aEquipaggiamento: ${armi}.`);
+  // In partita, come negli sparatutto: subito se sei appena rinato, altrimenti alla prossima rinascita.
+  const appena = system.currentTick - (rinatoAl.get(player.id) ?? -9999) <= SECONDI_CAMBIO_SUBITO * 20;
+  if (appena && !inAttesa.has(player.id)) {
+    daiKit(player);
+    player.sendMessage(`§aArmi cambiate: ${armi}.`);
+  } else player.sendMessage(`§eNuove armi alla prossima rinascita: ${armi}.`);
 }
 
 async function menuImpostazioni(player) {
@@ -271,7 +297,7 @@ function avvia(players) {
     if (!p) continue;
     sicuro(() => p.setGameMode(GameMode.Adventure));
     daiKit(p);
-    if (SQUADRE[g.team]) sicuro(() => (p.nameTag = `${SQUADRE[g.team].colore}${p.name}`));
+    sicuro(() => (p.nameTag = "")); // in partita i nomi sopra la testa non si vedono (nella hub sì)
     // Si aspetta nel punto di attesa, se la mappa ce l'ha; altrimenti fermi nel proprio punto di partenza.
     const punto = mappa.attesa ?? sceltaRinascita(puntiRinascita(mappa, partita.modalita, g.team), presi);
     presi.push(punto);
@@ -308,6 +334,8 @@ function inizia(ctx) {
     }
     sicuro(() => p.inputPermissions.setPermissionCategory(InputPermissionCategory.Movement, true));
     protettiFino.set(g.id, system.currentTick + PROTEZIONE);
+    rinatoAl.set(g.id, system.currentTick);
+    p.sendMessage("§7Per cambiare armi usa il Menù Deathmatch (ultimo posto della barra): subito nei primi secondi dopo la rinascita, altrimenti alla prossima.");
   }
   ctx.timer = system.runInterval(() => giro(ctx), 5);
 }
@@ -467,7 +495,9 @@ world.beforeEvents.playerBreakBlock.subscribe((ev) => {
 });
 
 world.afterEvents.itemUse.subscribe(({ source, itemStack }) => {
-  if (itemStack?.typeId === MENU && source?.typeId === "minecraft:player") menuHub(source);
+  if (itemStack?.typeId !== MENU || source?.typeId !== "minecraft:player") return;
+  if (membro(source.id)) menuEquip(source); // in partita il menù serve a cambiare le armi
+  else menuHub(source);
 });
 
 // Chi passa in Creativa da solo (per esempio con un comando) costruisce: non conta per la coda.
@@ -478,6 +508,31 @@ world.afterEvents.playerGameModeChange.subscribe(({ player, toGameMode }) => {
     coda.delete(player.id);
   } else costruttori.delete(player.id);
 });
+
+// ---------- Terzo schermo del tabellone: la prossima partita, o quella in corso ----------
+
+function testoPannello() {
+  if (partita) {
+    const p = punteggi(partita.giocatori, partita.modalita);
+    const stato =
+      partita.modalita === "squadre"
+        ? `§9Blu ${p.get("blu")}§r  -  §c${p.get("rossi")} Rossi`
+        : [...partita.giocatori].sort((a, b) => b.kills - a.kills).slice(0, 4).map((g) => `${g.nome}  §e${g.kills}`).join("§r\n");
+    const rimasti = partita.fine ? `\n§7${tempo(Math.max(0, Math.ceil((partita.fine - system.currentTick) / 20)))}` : "";
+    return `§l§cPARTITA IN CORSO§r\n§7${MODALITA[partita.modalita].breve} · ${partita.mappa.nome}§r\n${stato}§r${rimasti}`;
+  }
+  const inCoda = [...coda].map((id) => giocatore(id)?.name).filter(Boolean);
+  return [
+    "§l§aPROSSIMA PARTITA§r",
+    `§e${MODALITA[config.modalita].nome}`,
+    `§fMappa: ${nomeMappa(config.mappa)}`,
+    `§f${config.obiettivo} eliminazioni${config.durata ? ` · ${config.durata / 60} min` : ""}`,
+    `§7In coda: ${inCoda.length ? inCoda.join(", ") : "nessuno"}`,
+  ].join("\n");
+}
+system.runInterval(() => {
+  if (world.getAllPlayers().length) aggiornaCartello(2, testoPannello());
+}, 20);
 
 // ---------- Entrata nel mondo ----------
 

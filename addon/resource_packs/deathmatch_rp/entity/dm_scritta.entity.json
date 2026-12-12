@@ -1,0 +1,20 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "coop:dm_scritta",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/dm_tabellone"
+      },
+      "geometry": {
+        "default": "geometry.coop.dm_scritta"
+      },
+      "render_controllers": [
+        "controller.render.coop.dm_tabellone"
+      ]
+    }
+  }
+}

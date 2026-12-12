@@ -111,7 +111,7 @@ for (const mod of JSON.parse(readFileSync(join(root, "mods.json"), "utf8")).mods
 // Lo esporta Creator Tools; noi cambiamo il nome e spegniamo l'esperimento "Beta API" (gametest),
 // che Creator Tools accende ma a noi non serve (usiamo solo API stabili).
 const mondo = join(dist, "coop-space-mondo-prova.mcworld");
-const mondoDeathmatch = join(dist, "deathmatch-1v1.mcworld");
+const mondoDeathmatch = join(dist, "deathmatch.mcworld");
 for (const file of [mondo, mondoDeathmatch]) if (existsSync(file)) rmSync(file);
 const rw = spawnSync(process.execPath, [mct, "-i", copia, "-o", dist, "--of", mondo, "export", "world"], { stdio: "inherit" });
 if (rw.status !== 0 || !existsSync(mondo)) {
@@ -213,10 +213,10 @@ scriviMondo(mondo, nomeMondo, packsCoop);
 scriviMondo(mondoDeathmatch, nomeMondoDeathmatch, packsDeathmatch);
 verificaMondo(mondo, packsCoop);
 verificaMondo(mondoDeathmatch, packsDeathmatch);
-const vociAddonDeathmatch = leggiZip(readFileSync(join(dist, "deathmatch-1v1.mcaddon")));
+const vociAddonDeathmatch = leggiZip(readFileSync(join(dist, "deathmatch.mcaddon")));
 for (const pack of packsDeathmatch) {
   if (!vociAddonDeathmatch.some((v) => v.nome === `${pack.nome}/manifest.json`)) {
-    throw new Error(`deathmatch-1v1.mcaddon: manca ${pack.nome}/manifest.json.`);
+    throw new Error(`deathmatch.mcaddon: manca ${pack.nome}/manifest.json.`);
   }
 }
 

@@ -16,7 +16,7 @@
       "descrizione": "Sparatutto stile Call of Duty: a squadre (Blu contro Rossi) o tutti contro tutti, nella città in rovina o in mappe costruite da voi con la Bacchetta della mappa. Armi e armatura militare da Terra Bruciata (Lepsy e Nexor).",
       "behavior_pack": "deathmatch_bp",
       "resource_pack": "deathmatch_rp",
-      "file": "deathmatch-1v1.mcaddon",
+      "file": "deathmatch.mcaddon",
       "autori": ["Nexor", "Lepsy"]
     },
     {

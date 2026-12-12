@@ -97,7 +97,7 @@ export async function costruisciCitta(origine) {
       const mancanti = p.controlli.filter((c) => d.getBlock(posizioneMondo(c.pos, origine))?.typeId !== `minecraft:${c.blocco}`);
       if (mancanti.length) throw new Error(`mancano ${mancanti.length} blocchi di controllo (es. ${mancanti[0].blocco} a ${mancanti[0].pos})`);
       scriviJson(CHIAVE_CITTA, { versione: VERSIONE_CITTA, origine });
-      p.tabellone.forEach((pos, i) => cartello(posizioneMondo(pos, origine), i === 0 ? "§lULTIMA PARTITA\nNessun risultato" : "§lCLASSIFICA\n…"));
+      preparaTabellone();
       try {
         world.setDefaultSpawnLocation(posizioneMondo(p.hub, origine));
       } catch {
@@ -169,25 +169,73 @@ export function vaiAllaHub(player) {
   if (hub) player.teleport(hub, { dimension: dim(), keepVelocity: false });
 }
 
-function cartello(pos, testo) {
+// ---------- Il tabellone della hub ----------
+// Tre pannelli 3D (entità coop:dm_tabellone) con davanti una scritta (coop:dm_scritta): il testo è il nome della
+// scritta, sempre girato verso chi guarda e leggibile da lontano. Al posto dei cartelli di prima, che si tolgono.
+const VECCHI_CARTELLI = [[27, 1, 67], [29, 1, 67], [31, 1, 67], [33, 1, 67], [35, 1, 67]];
+const testi = [];
+const ALTEZZA_SCRITTA = 1.15; // la scritta cresce verso l'alto: parte dal fondo dello schermo
+const DAVANTI = 0.45; // verso la hub (sud)
+
+function trova(tipo, tag) {
   try {
-    const b = dim().getBlock(pos);
-    if (!b) return;
-    if (b.typeId !== "minecraft:standing_sign") b.setType("minecraft:standing_sign");
-    const segno = b.getComponent("minecraft:sign");
-    segno?.setText(testo, "Front");
-    segno?.setText(testo, "Back");
-    segno?.setWaxed?.(true);
+    return dim().getEntities({ type: tipo, tags: [tag] });
   } catch {
-    // zona non caricata: si aggiorna la prossima volta
+    return [];
   }
 }
 
-export function aggiornaCartello(indice, testo) {
+// Mette pannelli e scritte che mancano (solo dove la zona è caricata) e toglie i doppioni. Dà quanti pannelli ci sono.
+export function preparaTabellone() {
   const s = statoCitta();
-  const pos = progettoUnaVolta().tabellone[indice];
-  if (s?.versione === VERSIONE_CITTA && pos) cartello(posizioneMondo(pos, s.origine), testo);
+  if (s?.versione !== VERSIONE_CITTA) return 0;
+  const d = dim();
+  let pronti = 0;
+  for (const pos of VECCHI_CARTELLI)
+    try {
+      const b = d.getBlock(posizioneMondo(pos, s.origine));
+      if (b?.typeId === "minecraft:standing_sign") b.setType("minecraft:air");
+    } catch {
+      // zona non caricata
+    }
+  progettoUnaVolta().tabellone.forEach((pos, i) => {
+    const w = posizioneMondo(pos, s.origine);
+    try {
+      if (!d.getBlock(w)) return; // zona non caricata: ci si riprova dopo
+    } catch {
+      return;
+    }
+    for (const [tipo, tag, dove] of [
+      ["coop:dm_tabellone", `dm_pannello_${i}`, w],
+      ["coop:dm_scritta", `dm_scritta_${i}`, { x: w.x, y: w.y + ALTEZZA_SCRITTA, z: w.z + DAVANTI }],
+    ]) {
+      const presenti = trova(tipo, tag);
+      for (const doppio of presenti.slice(1)) doppio.remove();
+      let e = presenti[0];
+      if (!e) {
+        e = d.spawnEntity(tipo, dove);
+        e.addTag(tag);
+      } else if (Math.abs(e.location.x - dove.x) + Math.abs(e.location.y - dove.y) + Math.abs(e.location.z - dove.z) > 0.05) e.teleport(dove);
+      if (tipo === "coop:dm_scritta" && testi[i] !== undefined && e.nameTag !== testi[i]) e.nameTag = testi[i];
+    }
+    pronti++;
+  });
+  return pronti;
 }
+
+export function aggiornaCartello(indice, testo) {
+  testi[indice] = testo;
+  const e = trova("coop:dm_scritta", `dm_scritta_${indice}`)[0];
+  if (e) {
+    if (e.nameTag !== testo) e.nameTag = testo;
+  }
+  else preparaTabellone();
+}
+
+// Ogni 5 secondi: se qualcuno è vicino alla hub (zona caricata) e manca un pezzo del tabellone, si rimette.
+system.runInterval(() => {
+  if (world.getAllPlayers().length) preparaTabellone();
+}, 100);
 
 // ---------- Le mappe vostre ----------
 

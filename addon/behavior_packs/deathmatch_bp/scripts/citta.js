@@ -110,7 +110,8 @@ export function progettoCitta() {
   return {
     ops,
     hub: [31.5, 1, 74.5],
-    tabellone: [[27, 1, 67], [29, 1, 67], [31, 1, 67], [33, 1, 67], [35, 1, 67]],
+    // Tabellone 3D: tre schermi (ultima partita, classifica, prossima partita) rivolti verso la hub.
+    tabellone: [[27.5, 1, 67.5], [31.5, 1, 67.5], [35.5, 1, 67.5]],
     rinascita: {
       blu,
       rossi: blu.map(giraM),

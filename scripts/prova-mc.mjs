@@ -118,9 +118,9 @@ if (pr) {
   addonSolo = join(cartella, "coop-space-solo.mcaddon");
   mondo = join(cartella, "coop-space-mondo-prova.mcworld");
   // Il mondo del Deathmatch non è indispensabile: se l'anteprima non ce l'ha, si salta quel mondo.
-  const rDm = await fetch(`https://github.com/${REPO}/releases/download/anteprima-pr-${pr}/deathmatch-1v1.mcworld`).catch(() => ({ ok: false }));
+  const rDm = await fetch(`https://github.com/${REPO}/releases/download/anteprima-pr-${pr}/deathmatch.mcworld`).catch(() => ({ ok: false }));
   if (rDm.ok) {
-    mondoDm = join(cartella, "deathmatch-1v1.mcworld");
+    mondoDm = join(cartella, "deathmatch.mcworld");
     writeFileSync(mondoDm, Buffer.from(await rDm.arrayBuffer()));
   } else await rDm.body?.cancel().catch(() => {});
 } else {
@@ -130,7 +130,7 @@ if (pr) {
   addon = join(radice, "dist", "coop-space.mcaddon");
   addonSolo = join(radice, "dist", "coop-space-solo.mcaddon");
   mondo = join(radice, "dist", "coop-space-mondo-prova.mcworld");
-  mondoDm = join(radice, "dist", "deathmatch-1v1.mcworld");
+  mondoDm = join(radice, "dist", "deathmatch.mcworld");
 }
 
 // ---------- 2. chiudere Minecraft (i pack nuovi si leggono solo all'avvio) ----------
@@ -301,7 +301,7 @@ for (const [k, m] of MONDI_PROVA.entries()) {
   const dir = join(mondi, m.cartella);
   let lista = m.deathmatch ? packDm : m.tutto ? [...packTutti, ...personali] : soloCoop;
   if (!lista) {
-    console.log(`(Salto "${m.nome}": manca ${m.deathmatch ? "deathmatch-1v1.mcworld" : "coop-space-solo.mcaddon"}.)`);
+    console.log(`(Salto "${m.nome}": manca ${m.deathmatch ? "deathmatch.mcworld" : "coop-space-solo.mcaddon"}.)`);
     continue;
   }
   if (!m.tutto && !m.deathmatch) lista = lista.sort((a, b) => (a.tipo === b.tipo ? 0 : a.tipo === "behavior_packs" ? -1 : 1));

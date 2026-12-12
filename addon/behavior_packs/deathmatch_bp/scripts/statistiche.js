@@ -1,4 +1,4 @@
-// Statistiche del Deathmatch: classifiche nel tabellone dei punteggi del mondo, ultima partita, cartelli della hub.
+// Statistiche del Deathmatch: classifiche nel tabellone dei punteggi del mondo, ultima partita, tabellone della hub.
 import { world, DisplaySlotId } from "@minecraft/server";
 import { aggiornaCartello } from "./arena.js";
 
@@ -135,13 +135,21 @@ const breve = (nome, max = 14) => {
   return n.length > max ? `${n.slice(0, max - 1)}…` : n;
 };
 
+// I primi due schermi del tabellone della hub (il terzo, "prossima partita", lo scrive partita.js).
 export function aggiornaTabellone() {
   const u = leggiUltimaPartita();
-  const migliori = u ? [...u.righe].sort((a, b) => b.kills - a.kills).slice(0, 2) : [];
-  aggiornaCartello(0, u ? `§lULTIMA PARTITA\n${migliori.map((r) => `${breve(r.nome)} ${r.kills}`).join("\n")}\n${breve(u.risultato, 18)}` : "§lULTIMA PARTITA\nNessun risultato");
-  const c = classifica();
-  for (let i = 0; i < 4; i++) {
-    const r = c[i];
-    aggiornaCartello(i + 1, r ? `§lCLASSIFICA #${i + 1}\n${breve(r.nome)}\nVittorie ${r.vittorie}\nElimin. ${r.uccisioni}` : `§lCLASSIFICA #${i + 1}\nNessuno`);
-  }
+  const righe = u ? [...u.righe].sort((a, b) => b.kills - a.kills).slice(0, 5) : [];
+  aggiornaCartello(
+    0,
+    u
+      ? `§l§eULTIMA PARTITA§r\n§7${u.mappa ?? ""} · ${u.modalita ?? ""}§r\n${righe.map((r) => `${r.team === "blu" ? "§9" : r.team === "rossi" ? "§c" : "§f"}${breve(r.nome)}§r  §e${r.kills}§r`).join("\n")}\n§l${u.risultato}`
+      : "§l§eULTIMA PARTITA§r\n\n§7Ancora nessuna partita.\nEntra in coda dal\nMenù Deathmatch!",
+  );
+  const c = classifica().slice(0, 6);
+  aggiornaCartello(
+    1,
+    c.length
+      ? `§l§bCLASSIFICA§r\n§7vittorie · eliminazioni§r\n${c.map((r, i) => `${i === 0 ? "§6" : i === 1 ? "§7" : i === 2 ? "§c" : "§f"}${i + 1}. ${breve(r.nome)}§r  §a${r.vittorie}§r · §e${r.uccisioni}`).join("\n")}`
+      : "§l§bCLASSIFICA§r\n\n§7Ancora vuota.",
+  );
 }
