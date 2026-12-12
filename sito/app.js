@@ -212,6 +212,19 @@ const leggiCrudo = (url) =>
     .then((r) => (r.ok ? r.json() : null))
     .catch(() => null);
 
+// Geometrie nei due formati Bedrock -> { identificativo: geometria nel formato nuovo } (come scripts/sito-contenuti.mjs).
+function geometrieDa(j) {
+  const out = {};
+  if (!j) return out;
+  for (const g of j["minecraft:geometry"] || []) if (g?.description?.identifier) out[g.description.identifier] = g;
+  for (const [k, v] of Object.entries(j)) {
+    if (!k.startsWith("geometry.") || !v || typeof v !== "object") continue;
+    const id = k.split(":")[0];
+    out[id] = { description: { identifier: id, texture_width: v.texturewidth, texture_height: v.textureheight }, bones: v.bones || [] };
+  }
+  return out;
+}
+
 // Righe "- [ ] ...", "- ..." o "1. ..." sotto il titolo "## Come provarlo", fino al titolo dopo.
 function comeProvarlo(corpo) {
   const righe = String(corpo || "").split(/\r?\n/);
@@ -249,21 +262,49 @@ async function contenutiDellaProposta(repo, p) {
   const lang = (nome) => righeLang(files.find((f) => f.filename.endsWith(`/texts/${nome}.lang`)));
   const it = lang("it_IT");
   const en = lang("en_US");
-  const rp = files.map((f) => f.filename.match(/^addon\/resource_packs\/[^/]+/)?.[0]).find(Boolean) || RP_PREDEFINITO;
-  const blocksPromise = nuovi.some((f) => f.filename.includes("/blocks/"))
-    ? leggiCrudo(crudo(repo, p.head.sha, `${rp}/blocks.json`))
-    : Promise.resolve({});
-  const atlanti = {};
-  const atlante = (nome) => (atlanti[nome] ??= leggiCrudo(crudo(repo, p.head.sha, `${rp}/textures/${nome}.json`)).then((j) => j?.texture_data || {}));
-  const png = async (nomeAtlante, chiave) => {
-    if (!chiave) return "";
-    let t = (await atlante(nomeAtlante))[chiave]?.textures;
-    if (Array.isArray(t)) t = t[0];
-    if (t && typeof t === "object") t = t.path;
-    return t ? crudo(repo, p.head.sha, `${rp}/${t}.png`) : "";
+  // Ogni behavior pack ha il suo resource pack (terra_bruciata_bp -> terra_bruciata_rp): una proposta può toccarne più d'uno.
+  const rpToccati = [...new Set(files.map((f) => f.filename.match(/^addon\/resource_packs\/[^/]+/)?.[0]).filter(Boolean))];
+  const rpDi = (bpFile) => {
+    const gemello = bpFile.replace(/^addon\/behavior_packs\/([^/]+?)(_bp)?\/.*$/, "addon/resource_packs/$1_rp");
+    return rpToccati.includes(gemello) ? gemello : rpToccati[0] || RP_PREDEFINITO;
+  };
+  const perRp = {};
+  const daRp = (rp) => {
+    if (perRp[rp]) return perRp[rp];
+    const atlanti = {};
+    const atlante = (nome) => (atlanti[nome] ??= leggiCrudo(crudo(repo, p.head.sha, `${rp}/textures/${nome}.json`)).then((j) => j?.texture_data || {}));
+    const png = async (nomeAtlante, chiave) => {
+      if (!chiave) return "";
+      let t = (await atlante(nomeAtlante))[chiave]?.textures;
+      if (Array.isArray(t)) t = t[0];
+      if (t && typeof t === "object") t = t.path;
+      return t ? crudo(repo, p.head.sha, `${rp}/${t}.png`) : "";
+    };
+    return (perRp[rp] = { png, blocks: leggiCrudo(crudo(repo, p.head.sha, `${rp}/blocks.json`)) });
+  };
+  // Modelli 3D: gli stessi file .geo.json che usa il gioco, letti dal ramo solo quando si apre il visore.
+  const fileGeo = files.filter((f) => f.status !== "removed" && /^addon\/resource_packs\/.+\.geo\.json$/.test(f.filename)).map((f) => f.filename);
+  const giaLetti = {};
+  const geometria = async (id) => {
+    const breve = String(id).split(".").pop();
+    const ordine = [...fileGeo].sort((a, b) => Number(b.includes(breve)) - Number(a.includes(breve)));
+    for (const nome of ordine) {
+      const g = geometrieDa(await (giaLetti[nome] ??= leggiCrudo(crudo(repo, p.head.sha, nome))))[id];
+      if (g) return g;
+    }
+    return null;
+  };
+  const fileEntita = files.filter((f) => f.status !== "removed" && /^addon\/resource_packs\/[^/]+\/entity\/.+\.json$/.test(f.filename)).map((f) => f.filename);
+  const clientEntita = async (id) => {
+    for (const nome of fileEntita) {
+      const d = (await leggiCrudo(crudo(repo, p.head.sha, nome)))?.["minecraft:client_entity"]?.description;
+      if (d?.identifier === id) return { d, rp: nome.match(/^addon\/resource_packs\/[^/]+/)[0] };
+    }
+    return null;
   };
   return Promise.all(
     nuovi.map(async (f) => {
+      const { png, blocks: blocksPromise } = daRp(rpDi(f.filename));
       const tipo = CARTELLE[f.filename.split("/")[3]];
       const j = (await leggiCrudo(crudo(repo, p.head.sha, f.filename))) || {};
       const radice = j["minecraft:block"] || j["minecraft:item"] || j["minecraft:entity"] || {};
@@ -271,6 +312,7 @@ async function contenutiDellaProposta(repo, p) {
       const comp = radice.components || {};
       let chiave = `entity.${id}.name`;
       let texture = "";
+      let caricaModello = null;
       if (tipo === "oggetto") {
         chiave = comp["minecraft:display_name"]?.value || "";
         let icona = comp["minecraft:icon"];
@@ -280,12 +322,31 @@ async function contenutiDellaProposta(repo, p) {
         chiave = `tile.${id}.name`;
         const mi = comp["minecraft:material_instances"] || {};
         texture = await png("terrain_texture", (mi["*"] || Object.values(mi)[0] || {}).texture);
+        let forma = comp["minecraft:geometry"];
+        if (forma && typeof forma === "object") forma = forma.identifier;
+        if (forma && !String(forma).startsWith("minecraft:")) caricaModello = async () => {
+          const geo = await geometria(forma);
+          if (!geo) return null;
+          const istanze = Object.fromEntries((await Promise.all(Object.entries(mi).map(async ([k, v]) => [k, await png("terrain_texture", mi[v?.texture]?.texture || v?.texture)]))).filter(([, u]) => u));
+          return { modello: { geo, animazioni: {} }, istanze: Object.keys(istanze).length > 1 ? istanze : undefined };
+        };
+      } else if (tipo === "entita") {
+        caricaModello = async () => {
+          const c = await clientEntita(id);
+          if (!c) return null;
+          const geoId = c.d.geometry?.default || Object.values(c.d.geometry || {})[0];
+          let t = c.d.textures?.default || Object.values(c.d.textures || {})[0];
+          const tex = t ? crudo(repo, p.head.sha, `${c.rp}/${t}.png`) : "";
+          if (geoId === "geometry.item_sprite") return { sprite: true, texture: tex };
+          const geo = await geometria(geoId);
+          return geo && tex ? { texture: tex, genere: "creatura", modello: { geo, animazioni: {}, sempre: [] } } : null;
+        };
       }
       const blocksRp = await blocksPromise || {};
       const mining = comp["minecraft:destructible_by_mining"];
       const seconds = typeof mining === "number" ? mining : Number(mining?.seconds_to_destroy);
       const suono = blocksRp[id]?.sound || "stone";
-      return { tipo, id, nome: it[chiave] || "", nomeEn: en[chiave] || "", texture,
+      return { tipo, id, nome: it[chiave] || "", nomeEn: en[chiave] || "", texture, caricaModello,
         durezza: tipo === "blocco" && Number.isFinite(seconds) && seconds >= 0 ? seconds : 1.5,
         suono: ["metal", "stone", "wood", "gravel", "sand", "grass"].includes(suono) ? suono : "stone" };
     })
@@ -319,9 +380,14 @@ async function mostraPrototipi(repo, prs, anteprime) {
   ]);
   aggiungiPrototipi(modelliPrototipo);
 }
-function apriPrototipo(c) {
-  if (!c || !c.texture || !["blocco", "oggetto"].includes(c.tipo)) return; // le entità dei prototipi non hanno ancora il modello qui
-  apriContenuto({ ...c, prototipo: true, facce: { "*": c.texture }, attrezzi: [], controlli: [] });
+// Il prototipo si apre con il suo modello vero (lo stesso .geo.json del gioco), letto dal ramo la prima volta.
+async function apriPrototipo(c) {
+  if (!c || !["blocco", "oggetto", "entita"].includes(c.tipo)) return;
+  const extra = c.caricaModello ? await (c.modelloLetto ??= c.caricaModello().catch(() => null)) : null;
+  const voce = { ...c, ...(extra || {}), prototipo: true, attrezzi: [], controlli: [] };
+  if (!voce.texture || (voce.tipo === "entita" && !voce.modello && !voce.sprite)) return; // niente da mostrare
+  voce.facce = { "*": voce.texture };
+  apriContenuto(voce);
 }
 
 async function disegnaProposte(dove, repo, proposte, anteprime, modelliPrototipo, vuoto) {
@@ -493,6 +559,35 @@ function applicaFiltri() {
   }
 }
 
+// Modello con più istanze di materiale (es. "*" per i lati e "sopra" per il coperchio): le texture
+// si impilano in un'unica immagine e ogni faccia punta alla sua, come fa il gioco con material_instances.
+async function conIstanze(geo, istanze) {
+  const nomi = Object.keys(istanze || {});
+  if (nomi.length < 2) return null;
+  const W = geo.description?.texture_width || 16;
+  const H = geo.description?.texture_height || 16;
+  const carica = (url) => new Promise((ok, no) => Object.assign(new Image(), { crossOrigin: "anonymous", onload() { ok(this); }, onerror: no, src: url }));
+  const immagini = await Promise.all(nomi.map((n) => carica(istanze[n]))).catch(() => null);
+  if (!immagini) return null;
+  const tela = Object.assign(document.createElement("canvas"), { width: W, height: H * nomi.length });
+  const ctx = tela.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+  immagini.forEach((im, k) => ctx.drawImage(im, 0, k * H, W, H));
+  const base = Math.max(0, nomi.indexOf("*"));
+  const nuova = structuredClone(geo);
+  nuova.description = { ...nuova.description, texture_height: H * nomi.length };
+  for (const osso of nuova.bones || [])
+    for (const cubo of osso.cubes || []) {
+      if (Array.isArray(cubo.uv)) cubo.uv = [cubo.uv[0], cubo.uv[1] + base * H];
+      else
+        for (const faccia of Object.values(cubo.uv || {})) {
+          const k = nomi.indexOf(faccia.material_instance);
+          if (Array.isArray(faccia.uv)) faccia.uv = [faccia.uv[0], faccia.uv[1] + (k < 0 ? base : k) * H];
+        }
+    }
+  return { geo: nuova, texture: tela.toDataURL() };
+}
+
 // Miniature 3D di blocchi ed entità, disegnate una alla volta quando la scheda arriva sullo schermo.
 function preparaMiniature() {
   const oss = new IntersectionObserver(
@@ -524,7 +619,7 @@ const trova = (id, tipo) => DATI?.contenuti.find((x) => x.id === id && (!tipo ||
 async function scenaDi(c, scelte = {}) {
   const v = await apriVisore();
   if (c.tipo === "blocco") {
-    const base = c.modello ? { geo: c.modello.geo, texture: c.texture } : await v.geoBlocco(c.facce || { "*": c.texture });
+    const base = c.modello ? (await conIstanze(c.modello.geo, c.istanze)) || { geo: c.modello.geo, texture: c.texture } : await v.geoBlocco(c.facce || { "*": c.texture });
     return { scena: { ...base, tipo: "blocco", durezza: c.durezza ?? 1.5, materiale: c.suono, suoni: DATI?.suoni?.[c.suono], particelle: c.texture } };
   }
   if (c.tipo === "entita") {
