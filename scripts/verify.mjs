@@ -5,7 +5,8 @@
 // 3) Lancia il validatore ufficiale Mojang (Minecraft Creator Tools) tramite lo script
 //    della skill "debug-addon", che filtra i falsi positivi e controlla le dipendenze tra pack.
 import { spawnSync } from "node:child_process";
-import { readdirSync, statSync, existsSync, readFileSync } from "node:fs";
+import { readdirSync, statSync, existsSync, readFileSync, mkdtempSync, openSync, closeSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -161,26 +162,20 @@ if (!existsSync(summary)) {
   console.error("  Creator Tools non installato: esegui prima `npm install`.");
   process.exit(2);
 }
-// Il riepilogo testuale è leggibile sia da Bedrock Creator Tools che da CI. Il JSON del validatore
-// può arrivare malformato su Linux; leggiamo la riga dei conteggi già stampata dal riepilogo.
-const j = spawnSync(process.execPath, [summary, addonDir], {
-  encoding: "utf8",
-  maxBuffer: 8 * 1024 * 1024,
-});
-process.stdout.write(j.stdout ?? "");
-process.stderr.write(j.stderr ?? "");
-const rigaEsito = (j.stdout ?? "").match(/^Validated .*: (\d+) error\(s\), (\d+) warning\(s\)/m);
-if (j.error || ![0, 1].includes(j.status) || !rigaEsito) {
-  const dettaglio = j.error?.message ?? (j.stderr ?? "").trim().slice(0, 300);
-  console.error(
-    "  Il validatore non ha prodotto un risultato leggibile (codice " +
-      j.status +
-      (dettaglio ? `; ${dettaglio}` : "") +
-      ").",
-  );
+// Prima il resoconto leggibile, poi i conteggi in JSON per decidere.
+spawnSync(process.execPath, [summary, addonDir], { stdio: "inherit" });
+// Il JSON va su un file, non su una pipe: con molte voci "likely noise" una pipe arrivava tagliata a 64 KB.
+const jsonFile = join(mkdtempSync(join(tmpdir(), "verify-")), "validate.json");
+const jsonFd = openSync(jsonFile, "w");
+const j = spawnSync(process.execPath, [summary, addonDir, "--json"], { stdio: ["ignore", jsonFd, "inherit"] });
+closeSync(jsonFd);
+let counts;
+try {
+  counts = JSON.parse(readFileSync(jsonFile, "utf8")).counts;
+} catch {
+  console.error("  Il validatore non ha prodotto un risultato leggibile (codice " + j.status + ").");
   process.exit(2);
 }
-const counts = { errors: Number(rigaEsito[1]), warnings: Number(rigaEsito[2]) };
 // Anche gli avvisi bloccano: la skill ufficiale "debug-addon" li considera problemi reali
 // (es. [PACKDEP]: i pack non si attivano insieme). Il "likely noise" invece è accettato da Bedrock.
 if (counts.errors > 0 || counts.warnings > 0) failed = true;
