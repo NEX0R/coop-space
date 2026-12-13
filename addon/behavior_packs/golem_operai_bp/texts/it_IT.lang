@@ -1,0 +1,8 @@
+item.operai:guida=Guida dei Golem Operai
+item.operai:guida.name=Guida dei Golem Operai
+entity.operai:operaio.name=Golem operaio
+entity.operai:emblema.name=Disegno della cassa
+pack.name=Golem Operai
+pack.description=Dai un attrezzo al golem di rame: abbatte alberi, scava, spala, zappa o ti difende.
+
+entity.minecraft:copper_golem.name=Golem di rame
