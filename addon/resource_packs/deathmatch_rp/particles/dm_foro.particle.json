@@ -25,7 +25,7 @@
           0.07,
           0.07
         ],
-        "facing_camera_mode": "direction_z",
+        "facing_camera_mode": "lookat_xyz",
         "uv": {
           "texture_width": 16,
           "texture_height": 16,
@@ -36,14 +36,6 @@
           "uv_size": [
             16,
             16
-          ]
-        },
-        "direction": {
-          "mode": "custom",
-          "custom_direction": [
-            "variable.nx",
-            "variable.ny",
-            "variable.nz"
           ]
         }
       },

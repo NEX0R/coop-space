@@ -46,7 +46,8 @@
           "variable.dm_wb2": "public",
           "variable.dm_wb3": "public",
           "variable.dm_wb4": "public",
-          "variable.dm_wric": "public"
+          "variable.dm_wric": "public",
+          "variable.dm_mirato": "public"
         },
         "initialize": [
           "v.is_holding_right = 0.0;",
@@ -99,10 +100,12 @@
           "variable.dm_wt0 = -10.0;",
           "variable.dm_wt1 = -10.0;",
           "variable.dm_wt2 = -10.0;",
-          "variable.dm_wt3 = -10.0;"
+          "variable.dm_wt3 = -10.0;",
+          "variable.dm_uso = 0.0;"
         ],
         "pre_animation": [
           "variable.attack_time = query.is_item_name_any('slot.weapon.mainhand', 0, 'coop:dm_precisione', 'coop:dm_precisione_mira', 'coop:dm_semiauto_mira', 'coop:dm_semiauto', 'coop:dm_assalto_mira', 'coop:dm_assalto') ? 0.0 : variable.attack_time;",
+          "variable.dm_uso = (query.is_using_item && query.is_item_name_any('slot.weapon.mainhand', 0, 'coop:dm_precisione', 'coop:dm_precisione_mira', 'coop:dm_semiauto_mira', 'coop:dm_semiauto', 'coop:dm_assalto_mira', 'coop:dm_assalto')) ? variable.dm_uso + query.delta_time : 0.0;",
           "v.helmet_layer_visible = !query.has_head_gear;",
           "v.leg_layer_visible = 1.0;",
           "v.boot_layer_visible = 1.0;",
@@ -171,7 +174,7 @@
           "  v.tp_melee_spear_attack_attachable_position_z = (t.melee_spear_attack_thrust_scale * -0.15 + t.melee_spear_attack_recover_scale * 0.15) * v.melee_spear_java_to_bedrock_scale;",
           "};",
           "variable.dm_fucile = variable.is_paperdoll ? 0.0 : query.is_item_name_any('slot.weapon.mainhand', 0, 'coop:dm_precisione', 'coop:dm_precisione_mira');",
-          "variable.dm_mirato = variable.dm_fucile && query.is_item_name_any('slot.weapon.mainhand', 0, 'coop:dm_precisione_mira');",
+          "variable.dm_mirato = variable.dm_fucile && (query.is_item_name_any('slot.weapon.mainhand', 0, 'coop:dm_precisione_mira') || variable.dm_uso > 0.15);",
           "variable.dm_inizio = variable.dm_fucile && query.cooldown_time_remaining('slot.weapon.mainhand') > 1.0 && !variable.dm_attesa;",
           "variable.dm_sparo = (variable.dm_inizio && query.life_time - variable.dm_sparo >= 1.8) ? query.life_time : variable.dm_sparo;",
           "variable.dm_attesa = query.cooldown_time_remaining('slot.weapon.mainhand') > 1.0;",
@@ -184,7 +187,7 @@
           "variable.dm_gira = math.hermite_blend(math.clamp((variable.dm_fase-0.2)/0.3,0.0,1.0))-math.hermite_blend(math.clamp((variable.dm_fase-1.6)/0.35,0.0,1.0));",
           "variable.dm_volo = math.clamp((variable.dm_fase-0.8)/0.5,0.0,1.0);",
           "variable.dm_warma = variable.is_paperdoll ? 0.0 : (query.is_item_name_any('slot.weapon.mainhand', 0, 'coop:dm_semiauto', 'coop:dm_semiauto_mira') ? 1.0 : (query.is_item_name_any('slot.weapon.mainhand', 0, 'coop:dm_assalto', 'coop:dm_assalto_mira') ? 2.0 : 0.0));",
-          "variable.dm_wmirato = variable.dm_warma && query.is_item_name_any('slot.weapon.mainhand', 0, 'coop:dm_semiauto_mira', 'coop:dm_assalto_mira');",
+          "variable.dm_wmirato = variable.dm_warma && (query.is_item_name_any('slot.weapon.mainhand', 0, 'coop:dm_semiauto_mira', 'coop:dm_assalto_mira') || variable.dm_uso > 0.15);",
           "variable.dm_watt = variable.dm_warma ? query.cooldown_time_remaining('slot.weapon.mainhand') : 0.0;",
           "variable.dm_wcambio = variable.dm_warma != variable.dm_wprima;",
           "variable.dm_watt0 = variable.dm_wcambio ? variable.dm_watt : variable.dm_watt0;",

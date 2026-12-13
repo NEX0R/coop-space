@@ -48,7 +48,12 @@ function rinomina(s) {
 const json = (s) => JSON.stringify(JSON.parse(s), null, 2) + "\n";
 
 // ---------- resource pack ----------
-for (const [da, a] of ARMI) scrivi(`${RP}attachables/realistiche/dm_${a}.json`, json(rinomina(testo(`${DA_RP}attachables/${da}.json`))));
+for (const [da, a] of ARMI) {
+  let t = rinomina(testo(`${DA_RP}attachables/${da}.json`));
+  // Il fucile normale mostra la lente quando chi lo tiene mira tenendo premuto (v.dm_mirato del giocatore, vedi sotto).
+  if (a === "precisione") t = t.replaceAll("(0.0)", "(c.owning_entity->v.dm_mirato)");
+  scrivi(`${RP}attachables/realistiche/dm_${a}.json`, json(t));
+}
 for (const m of ["fucile_dardi", "pistola", "m16", "dino_mani", "dino_mani_pistola"])
   scrivi(`${RP}models/entity/realistiche/${m.replace("dino_", "dm_")}.geo.json`, json(rinomina(testo(`${DA_RP}models/entity/${m}.geo.json`))));
 for (const f of ["fucile", "armi"]) {
@@ -59,9 +64,22 @@ for (const f of ["fucile", "armi"]) {
 // si vede solo il rinculo dell'arma. Nella mod di Jowa si spara toccando lo schermo, per questo lì non serviva.
 const giocatore = JSON.parse(rinomina(testo(`${DA_RP}entity/player.entity.json`)));
 const tutte = ARMI.map(([, a]) => `'coop:dm_${a}'`).join(", ");
-giocatore["minecraft:client_entity"].description.scripts.pre_animation.unshift(
+const desc = giocatore["minecraft:client_entity"].description;
+// Mira "finché tieni premuto" (tasto destro, LT, o il dito tenuto sullo schermo): dopo 0,15 s di uso dell'arma si mira,
+// senza scambiare l'oggetto (lo scambio interromperebbe l'uso). Un tocco veloce (sparo dal telefono) resta più corto.
+desc.scripts.pre_animation.unshift(
   `variable.attack_time = query.is_item_name_any('slot.weapon.mainhand', 0, ${tutte}) ? 0.0 : variable.attack_time;`,
+  `variable.dm_uso = (query.is_using_item && query.is_item_name_any('slot.weapon.mainhand', 0, ${tutte})) ? variable.dm_uso + query.delta_time : 0.0;`,
 );
+desc.scripts.initialize.push("variable.dm_uso = 0.0;");
+desc.scripts.variables["variable.dm_mirato"] = "public";
+const pre = desc.scripts.pre_animation;
+for (const nome of ["variable.dm_mirato", "variable.dm_wmirato"]) {
+  const i = pre.findIndex((r) => r.startsWith(`${nome} = `));
+  if (i < 0) throw new Error(`manca ${nome} nel giocatore di Jowa`);
+  pre[i] = pre[i].replace(/&& (query\.is_item_name_any\([^)]*\));$/, "&& ($1 || variable.dm_uso > 0.15);");
+  if (!pre[i].includes("dm_uso")) throw new Error(`${nome} ha cambiato forma: ${pre[i]}`);
+}
 scrivi(`${RP}entity/player.entity.json`, JSON.stringify(giocatore, null, 2) + "\n");
 
 // Render controller: solo quelli delle armi e delle mani (gli altri sono dei dinosauri).
@@ -74,13 +92,13 @@ const hud = JSON.parse(rinomina(testo(`${DA_RP}ui/hud_screen.json`)));
 hud.dm_tasti_gruppo.controls = hud.dm_tasti_gruppo.controls.filter((c) => !/sella/.test(Object.keys(c)[0]));
 
 scrivi(`${RP}particles/dm_scia.particle.json`, json(rinomina(testo(`${DA_RP}particles/scia.particle.json`))));
-// Foro del proiettile: il quadratino di Jowa si vede da un lato solo (3 facce su 6). Qui è orientato dalla normale della faccia
-// (variable.nx/ny/nz, date dallo script) e lo script lo crea due volte, con la normale e al contrario: uno dei due si vede sempre.
+// Foro del proiettile: il quadratino di Jowa (piatto sulla faccia) si vede da un lato solo, quindi su 3 facce su 6; anche
+// orientandolo con una direzione restava così (provato il 13/12). Qui guarda sempre verso chi lo vede (lookat_xyz) e lo script
+// lo mette 4 cm fuori dalla faccia: più del suo raggio (3,5 cm), così non entra mai nel blocco.
 const foro = JSON.parse(rinomina(testo(`${DA_RP}particles/foro_xy.particle.json`)));
 foro.particle_effect.description.identifier = "coop:dm_foro";
 const quadro = foro.particle_effect.components["minecraft:particle_appearance_billboard"];
-quadro.facing_camera_mode = "direction_z";
-quadro.direction = { mode: "custom", custom_direction: ["variable.nx", "variable.ny", "variable.nz"] };
+quadro.facing_camera_mode = "lookat_xyz";
 scrivi(`${RP}particles/dm_foro.particle.json`, JSON.stringify(foro, null, 2) + "\n");
 for (const t of ["foro", "fumo"]) scrivi(`${RP}textures/particle/dm_${t}.png`, leggi(`${DA_RP}textures/particle/dino_${t}.png`));
 

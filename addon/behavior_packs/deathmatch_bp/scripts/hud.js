@@ -1,7 +1,8 @@
 // La barra in basso (barra d'azione) del Deathmatch è una sola e la usano tutti: il testo (tempo, punti, colpi), i codici
 // invisibili dei pulsanti delle armi realistiche (solo da telefono) e quelli della barra della vita 0-100 (ui/hud_screen.json).
 // Si riscrive solo quando cambia qualcosa: ogni riscrittura ricrea i pulsanti e un tocco in corso si perde (consiglio di Jowa).
-// Qui anche fame (non cala e non si vede) e cuori nascosti quando la vita è a barra.
+// Qui anche fame (non cala e non si vede), cuori nascosti quando la vita è a barra e il nome dell'oggetto preso in mano:
+// quello di Minecraft è nascosto perché sotto il nome delle armi bloccate aggiunge ogni volta "gli oggetti bloccati non possono…".
 import { world, system, HudVisibility, HudElement } from "@minecraft/server";
 import { codiceVita, puntiVita } from "./stati.js";
 
@@ -16,7 +17,8 @@ const sicuro = (f, d) => {
 };
 
 let vitaABarra = false;
-const ultimi = new Map(); // id -> { testo, tasti, tieni, da (quando è arrivato il testo), scritto, t }
+const ultimi = new Map(); // id -> { testo, tasti, tieni, da (quando è arrivato il testo), scritto, t, oggetto, nome, nomeFino }
+const NOME_TICK = 40; // il nome dell'oggetto preso in mano resta 2 secondi
 
 /** "cuori" o "barra" (Impostazioni → Vita) */
 export function impostaVita(stile) {
@@ -33,15 +35,26 @@ export function barra(p, testo, tasti = "", tieni = false) {
   scrivi(p, u);
 }
 
+// Le armi "_mira" sono la stessa arma: il nome non ricompare quando si mira.
+const base = (id) => id?.replace(/_mira$/, "");
 function scrivi(p, u, forza = false) {
   const ora = system.currentTick;
+  const inMano = sicuro(() => p.getComponent("minecraft:inventory").container.getItem(p.selectedSlotIndex));
+  if (base(inMano?.typeId) !== u.oggetto) {
+    u.oggetto = base(inMano?.typeId);
+    // Le nostre: la chiave del nome è quella di texts/*.lang (la versione "_mira" ha il nome dell'arma); le altre: quella del gioco.
+    u.nome = !inMano ? "" : u.oggetto.startsWith("coop:") ? `item.${u.oggetto}.name` : sicuro(() => inMano.localizationKey, "");
+    u.nomeFino = ora + NOME_TICK;
+  }
+  const nome = u.nome && ora < u.nomeFino ? u.nome : "";
   const vivo = u.testo && (u.tieni || ora - (u.da ?? 0) < 60);
   const vita = vitaABarra ? codiceVita(puntiVita(sicuro(() => p.getComponent("minecraft:health"))?.currentValue ?? 20, 20)) : "";
-  const tutto = (vivo ? u.testo : NASCOSTO) + (u.tasti ?? "") + vita;
+  const resto = (vivo ? (nome ? "\n" : "") + u.testo : nome ? "" : NASCOSTO) + (u.tasti ?? "") + vita;
+  const tutto = `${nome}|${resto}`;
   if (!forza && tutto === u.scritto && !(u.tieni && ora - (u.t ?? 0) >= TIENI) && ora - (u.t ?? 0) < 600) return;
   u.scritto = tutto;
   u.t = ora;
-  sicuro(() => p.onScreenDisplay.setActionBar(tutto));
+  sicuro(() => p.onScreenDisplay.setActionBar(nome ? { rawtext: [{ translate: nome }, { text: resto }] } : resto));
 }
 
 const nascosti = new Map(); // id -> vita a barra quando si sono nascosti i cuori
@@ -49,10 +62,12 @@ function aggiornaVisibilita(p, forza = false) {
   if (!forza && nascosti.get(p.id) === vitaABarra) return;
   nascosti.set(p.id, vitaABarra);
   sicuro(() => p.onScreenDisplay.setHudVisibility(HudVisibility.Reset, [HudElement.Health]));
-  sicuro(() => p.onScreenDisplay.setHudVisibility(HudVisibility.Hide, vitaABarra ? [HudElement.Hunger, HudElement.Health] : [HudElement.Hunger]));
+  const via = [HudElement.Hunger, HudElement.ItemText];
+  if (vitaABarra) via.push(HudElement.Health);
+  sicuro(() => p.onScreenDisplay.setHudVisibility(HudVisibility.Hide, via));
 }
 
-// Ogni quarto di secondo: la vita a barra si aggiorna se cambia; la fame resta piena.
+// Ogni tick (per far comparire subito il nome dell'oggetto): la barra si riscrive solo se qualcosa cambia; la fame resta piena.
 system.runInterval(() => {
   for (const p of world.getAllPlayers()) {
     aggiornaVisibilita(p);
@@ -61,7 +76,7 @@ system.runInterval(() => {
     ultimi.set(p.id, u);
     scrivi(p, u);
   }
-}, 5);
+}, 1);
 
 world.afterEvents.playerSpawn.subscribe(({ player }) => {
   nascosti.delete(player.id);

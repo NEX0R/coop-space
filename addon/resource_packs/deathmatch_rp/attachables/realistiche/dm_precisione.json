@@ -51,10 +51,10 @@
       },
       "render_controllers": [
         {
-          "controller.render.coop_dm.fucile_fp": "c.is_first_person && !(0.0)"
+          "controller.render.coop_dm.fucile_fp": "c.is_first_person && !(c.owning_entity->v.dm_mirato)"
         },
         {
-          "controller.render.coop_dm.fucile_mirino": "c.is_first_person && (0.0)"
+          "controller.render.coop_dm.fucile_mirino": "c.is_first_person && (c.owning_entity->v.dm_mirato)"
         },
         {
           "controller.render.coop_dm.fucile_tp": "!c.is_first_person"

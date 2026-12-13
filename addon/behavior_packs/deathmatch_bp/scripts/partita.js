@@ -138,6 +138,7 @@ export function daiKit(player) {
   sicuro(() => (player.selectedSlotIndex = 0));
   ricaricaTutto(player);
   ricaricaRealistiche(player);
+  sicuro(() => player.getComponent(EntityComponentTypes.Health)?.resetToMaxValue()); // in partita si entra con la vita piena (nella hub ci si può ferire)
   daiMenu(player); // anche in partita: serve a cambiare le armi
   rinatoAl.set(player.id, system.currentTick);
 }
