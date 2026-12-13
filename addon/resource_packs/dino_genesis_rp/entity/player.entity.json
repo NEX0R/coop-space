@@ -15,7 +15,8 @@
    },
    "geometry": {
     "default": "geometry.humanoid.custom",
-    "cape": "geometry.cape"
+    "cape": "geometry.cape",
+    "dino_mani": "geometry.dino.mani"
    },
    "scripts": {
     "scale": "0.9375",
@@ -40,7 +41,12 @@
      "variable.dino_sparo = -10.0;",
      "variable.dino_rinculo = 0.0;",
      "variable.dino_attesa = 0.0;",
-     "variable.dino_fase = 10.0;"
+     "variable.dino_fase = 10.0;",
+     "variable.dino_leva = 0.0;",
+     "variable.dino_corsa = 0.0;",
+     "variable.dino_mano = 0.0;",
+     "variable.dino_gira = 0.0;",
+     "variable.dino_volo = 0.0;"
     ],
     "pre_animation": [
      "v.helmet_layer_visible = !query.has_head_gear;",
@@ -117,10 +123,18 @@
      "variable.dino_attesa = query.cooldown_time_remaining('slot.weapon.mainhand') > 1.0;",
      "variable.dino_sparo = variable.dino_fucile ? variable.dino_sparo : -10.0;",
      "variable.dino_fase = math.clamp(query.life_time - variable.dino_sparo, 0.0, 10.0);",
-     "variable.dino_rinculo = math.min(math.clamp((query.life_time - variable.dino_sparo) / 0.06, 0.0, 1.0), math.clamp(1.0 - (query.life_time - variable.dino_sparo - 0.06) / 0.32, 0.0, 1.0));"
+     "variable.dino_rinculo = math.min(math.clamp((query.life_time - variable.dino_sparo) / 0.06, 0.0, 1.0), math.clamp(1.0 - (query.life_time - variable.dino_sparo - 0.06) / 0.32, 0.0, 1.0));",
+     "variable.dino_leva = math.hermite_blend(math.clamp((variable.dino_fase-0.45)/0.15,0.0,1.0))-math.hermite_blend(math.clamp((variable.dino_fase-1.45)/0.15,0.0,1.0));",
+     "variable.dino_corsa = math.hermite_blend(math.clamp((variable.dino_fase-0.65)/0.2,0.0,1.0))-math.hermite_blend(math.clamp((variable.dino_fase-1.15)/0.25,0.0,1.0));",
+     "variable.dino_mano = math.hermite_blend(math.clamp((variable.dino_fase-0.3)/0.15,0.0,1.0))-math.hermite_blend(math.clamp((variable.dino_fase-1.6)/0.2,0.0,1.0));",
+     "variable.dino_gira = math.hermite_blend(math.clamp((variable.dino_fase-0.2)/0.3,0.0,1.0))-math.hermite_blend(math.clamp((variable.dino_fase-1.6)/0.35,0.0,1.0));",
+     "variable.dino_volo = math.clamp((variable.dino_fase-0.8)/0.5,0.0,1.0);"
     ],
     "animate": [
      "root",
+     {
+      "dino_mani": "variable.is_first_person && variable.dino_fucile"
+     },
      "dino_fucile"
     ],
     "should_update_effects_offscreen": "1.0"
@@ -200,7 +214,8 @@
     "dino_fucile_corpo_riposo": "animation.dino.fucile.posa_corpo_riposo",
     "dino_fucile_passo": "animation.dino.fucile.posa_passo",
     "dino_fucile_rinculo": "animation.dino.fucile.posa_rinculo",
-    "dino_fucile": "controller.animation.dino.fucile"
+    "dino_fucile": "controller.animation.dino.fucile",
+    "dino_mani": "animation.dino.fucile.mani"
    },
    "render_controllers": [
     {
@@ -217,6 +232,9 @@
     },
     {
      "controller.render.player.map": "variable.map_face_icon"
+    },
+    {
+     "controller.render.dino.mani": "variable.is_first_person && variable.dino_fucile && !variable.dino_mirato && !query.is_spectator"
     }
    ],
    "enable_attachables": true

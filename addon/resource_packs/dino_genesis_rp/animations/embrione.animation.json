@@ -66,6 +66,20 @@
       1
      ]
     },
+    "palpebra_giu_s": {
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "palpebra_giu_d": {
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
     "collo": {
      "rotation": [
       34,

@@ -11,7 +11,7 @@ import { RECINTO_T, RECINTO_E, BLOCCO_T, aggiornaIntorno } from './collegamenti.
 
 
 // blocchi che il T-Rex NON puo' sfondare
-export const INDISTRUTTIBILI = new Set([BLOCCO_T, RECINTO_T, U.I('mangiatoia'), 'minecraft:bedrock', 'minecraft:barrier', 'minecraft:command_block',
+export const INDISTRUTTIBILI = new Set([BLOCCO_T, U.I('vetro_smaltato'), RECINTO_T, U.I('mangiatoia'), 'minecraft:bedrock', 'minecraft:barrier', 'minecraft:command_block',
   'minecraft:chain_command_block', 'minecraft:repeating_command_block', 'minecraft:structure_block', 'minecraft:jigsaw',
   'minecraft:end_portal_frame', 'minecraft:end_portal', 'minecraft:end_gateway', 'minecraft:portal', 'minecraft:reinforced_deepslate',
   'minecraft:light_block', 'minecraft:allow', 'minecraft:deny', 'minecraft:border_block']);

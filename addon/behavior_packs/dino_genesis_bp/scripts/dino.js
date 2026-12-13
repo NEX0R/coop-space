@@ -229,12 +229,22 @@ world.afterEvents.entityHurt.subscribe(({ hurtEntity: e, damageSource: d }) => {
   if (Math.random() < 0.35) ruggisci(e);
 });
 
+// ---------------------------------------------------------------- "Resta qui": finche' e' sdraiato non fa nemmeno un passo, qualunque cosa voglia fare
+function immobile(e) { U.prova(() => e.addEffect('slowness', 50, { amplifier: 255, showParticles: false })); }
+system.runInterval(() => {
+  for (const dim of U.dimensioni()) for (const e of U.prova(() => dim.getEntities({ type: TREX }), []))
+    if (e?.isValid && U.prova(() => e.getProperty('dino:seduto'), false) && !e.hasTag('dino_torpore')) immobile(e);
+}, 20);
+
 // ---------------------------------------------------------------- comandi del padrone
 export function comanda(e, cosa, silenzioso) {
   if (cosa === 'segui') { U.prova(() => e.setProperty('dino:seduto', false)); U.prova(() => e.triggerEvent('dino:segui')); }
   if (cosa === 'fermo') { U.prova(() => e.setProperty('dino:seduto', true)); U.prova(() => e.triggerEvent('dino:fermo')); }
   if (cosa === 'libero') { U.prova(() => e.setProperty('dino:seduto', false)); U.prova(() => e.triggerEvent('dino:libero')); }
   U.prova(() => e.setDynamicProperty('dino:comando', cosa));
+  if (cosa === 'libero') puntoCasa(e); else casa.delete(e.id);
+  if (cosa === 'fermo') { U.prova(() => e.clearVelocity()); immobile(e); }
+  else if (!e.hasTag('dino_torpore')) U.prova(() => e.removeEffect('slowness'));
   if (!silenzioso) U.suono(e.dimension, crescita(e) < 0.35 ? 'dino.trex.pigolio' : 'dino.trex.ringhio', e.location, 0.6, crescita(e) < 0.35 ? 1 : 1.5 - crescita(e) * 0.4);
 }
 
@@ -251,13 +261,13 @@ export function menuComandi(p, e) {
   const sellato = U.prova(() => e.hasComponent('minecraft:is_saddled'), false);
   const f = new ActionFormData().title(U.olo(nomeDino(e)))
     .body(`§lEta':§r ${stadio(c)}  (crescita §e${Math.round(c * 100)}%§r)\n§lSalute:§r ${Math.ceil(vita?.currentValue ?? 0)} / ${vita?.effectiveMax ?? '?'}\n` +
-          `§lFame:§r sazio al ${Math.round(sazieta(e))}%\n§lOrdine:§r ${{ segui: 'ti segue', fermo: 'resta sdraiato qui', libero: 'gira libero' }[cmd] ?? cmd}\n` +
+          `§lFame:§r sazio al ${Math.round(sazieta(e))}%\n§lOrdine:§r ${{ segui: 'ti segue', fermo: 'resta sdraiato qui', libero: `passeggia entro ${PASSEGGIATA} blocchi da dove glielo hai detto` }[cmd] ?? cmd}\n` +
           (c < 1 ? `\nCresce da solo col tempo; ogni pezzo di §ecarne§r lo fa crescere del 2,5%.` : '') +
           (c >= 0.99 ? (sellato ? `\nHa la sella: avvicinati a mano vuota e premi §eCavalca§r.` : `\nE' adulto: dagli la §eSella da T-Rex§r per cavalcarlo.`) : ''));
   const azioni = [];
   f.button('Seguimi'); azioni.push(() => comanda(e, 'segui'));
   f.button('Resta qui (si sdraia)'); azioni.push(() => comanda(e, 'fermo'));
-  f.button('Vai libero'); azioni.push(() => comanda(e, 'libero'));
+  f.button(`Passeggiata (entro ${PASSEGGIATA} blocchi)`); azioni.push(() => comanda(e, 'libero'));
   f.button('Ruggisci!'); azioni.push(() => ruggisci(e));
   f.button('Dagli un nome'); azioni.push(() => rinomina(p, e));
   if (sellato) { f.button('Togli la sella'); azioni.push(() => { U.prova(() => e.triggerEvent('dino:togli_sella')); U.dai(p, U.oggetto(U.I('sella_trex'))); }); }
@@ -344,3 +354,60 @@ export function fialaDna(perc) {
   return f;
 }
 export const integrita = (it) => U.prova(() => it.getDynamicProperty('dino:integrita'), 0) ?? 0;
+
+// ---------------------------------------------------------------- passeggiata del T-Rex ADDESTRATO: resta entro 30 blocchi (avanti, indietro e ai lati)
+// dal punto in cui gli hai dato l'ordine. I selvatici (anche quelli messi in creativa) non hanno limiti.
+export const PASSEGGIATA = 30;
+const RITORNO = 27, DENTRO = 22;                       // da 27 torna indietro, finche' non e' di nuovo entro 22
+const casa = new Map();                                // id -> { e, x, z, torna, urto }
+const fuori = (r, l) => Math.max(Math.abs(l.x - r.x), Math.abs(l.z - r.z));
+function puntoCasa(e) {
+  const l = e.location;
+  U.prova(() => e.setDynamicProperty('dino:casa', JSON.stringify({ d: e.dimension.id, x: l.x, z: l.z })));
+  casa.set(e.id, { e, x: l.x, z: l.z, torna: false, urto: 0 });
+}
+/** per la mangiatoia: quel punto e' dentro la zona della passeggiata? */
+export const inZona = (e, x, z) => { const r = casa.get(e.id); return !r || fuori(r, { x, z }) <= PASSEGGIATA - 2; };
+system.runInterval(() => {
+  for (const dim of U.dimensioni()) for (const e of U.prova(() => dim.getEntities({ type: TREX }), [])) {
+    if (!e?.isValid) continue;
+    if (!padroneId(e) || U.prova(() => e.getDynamicProperty('dino:comando')) !== 'libero') { casa.delete(e.id); continue; }
+    const c = U.prova(() => JSON.parse(e.getDynamicProperty('dino:casa')));
+    const cavalcato = (U.prova(() => e.getComponent('minecraft:rideable')?.getRiders(), []) ?? []).length > 0;
+    if (!c || c.d !== dim.id || cavalcato) { puntoCasa(e); continue; }      // se lo cavalchi, il punto nuovo e' dove scendi
+    const r = casa.get(e.id); if (r) r.e = e; else casa.set(e.id, { e, x: c.x, z: c.z, torna: false, urto: 0 });
+  }
+}, 10);
+system.runInterval(() => {
+  for (const [id, r] of casa) {
+    const e = r.e; if (!e?.isValid) { casa.delete(id); continue; }
+    const l = e.location, f = fuori(r, l);
+    if (f >= RITORNO) r.torna = true; else if (f <= DENTRO) r.torna = false;
+    if (!r.torna || U.prova(() => e.getProperty('dino:seduto'), false) || U.prova(() => e.getProperty('dino:azione')) === 2) continue;
+    const dx = r.x - l.x, dz = r.z - l.z, d = Math.hypot(dx, dz) || 1, v = U.prova(() => e.getVelocity(), { x: 0, y: 0, z: 0 }), passo = 0.07 + 0.06 * crescita(e);
+    // terreno davanti: mai spingerlo in un burrone, nell'acqua o nella lava; in quel caso gli si toglie solo la spinta verso l'esterno
+    const a = { x: Math.floor(l.x + dx / d * 2.5), z: Math.floor(l.z + dz / d * 2.5) }; let sicuro = false;
+    for (let y = 2; y >= -4; y--) { const b = U.prova(() => e.dimension.getBlock({ ...a, y: Math.floor(l.y) + y })); if (!b) break; if (b.isLiquid) break; if (!b.isAir) { sicuro = true; break; } }
+    if (!sicuro) { const via = (v.x * dx + v.z * dz) / d; if (via < 0) U.prova(() => e.applyImpulse({ x: -via * dx / d, y: 0, z: -via * dz / d })); continue; }
+    r.urto = Math.hypot(v.x, v.z) < 0.015 && Math.abs(v.y) < 0.09 ? r.urto + 1 : 0;
+    U.prova(() => e.setRotation({ x: 0, y: Math.atan2(-dx, dz) * 180 / Math.PI }));
+    U.prova(() => e.applyImpulse({ x: dx / d * passo - v.x, y: r.urto > 6 ? 0.45 : 0, z: dz / d * passo - v.z }));
+    if (r.urto > 6) r.urto = 0;
+  }
+}, 2);
+
+// ---------------------------------------------------------------- caccia: chi uccide mangia la preda (si china, +25 di sazieta'; +60 se era un altro T-Rex)
+world.afterEvents.entityDie.subscribe(({ deadEntity, damageSource }) => {
+  const e = damageSource?.damagingEntity;
+  if (!e?.isValid || e.typeId !== TREX || deadEntity?.id === e.id) return;
+  const tipo = U.prova(() => deadEntity.typeId), l = U.prova(() => ({ ...deadEntity.location }), e.location);
+  if (!tipo || tipo === 'minecraft:player') return;
+  impostaSazieta(e, sazieta(e) + (tipo === TREX ? 60 : 25));
+  if ((U.prova(() => e.getComponent('minecraft:rideable')?.getRiders(), []) ?? []).length) return;   // cavalcato: si sazia senza chinarsi, i pulsanti restano pronti
+  system.runTimeout(() => {
+    if (!e.isValid || U.prova(() => e.getProperty('dino:azione')) !== 0) return;
+    U.prova(() => e.setProperty('dino:azione', 2));
+    system.runTimeout(() => U.suono(e.dimension, 'random.eat', l, 1, 0.8), 12);
+    system.runTimeout(() => U.prova(() => { if (e.getProperty('dino:azione') === 2) e.setProperty('dino:azione', 0); }), 33);
+  }, 10);
+});

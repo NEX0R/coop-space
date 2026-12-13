@@ -16,7 +16,7 @@
    },
    "scripts": {
     "initialize": [
-     "v.fase = 0; v.amp = 0; v.corsa = 0; v.alza = 1; v.ofs = math.random(0, 4.7);"
+     "v.nato = 0; v.sonno = math.max(q.property('dino:nascita'), q.property('dino:seduto')); v.stringi = 0; v.fase = 0; v.amp = 0; v.corsa = 0; v.alza = 1; v.ofs = math.random(0, 4.7);"
     ],
     "pre_animation": [
      "v.c = q.property('dino:crescita');",
@@ -73,7 +73,12 @@
      "v.t = q.life_time;",
      "v.alza = v.alza + ((1 - q.property('dino:seduto')) * (1 - q.property('dino:nascita')) - v.alza) * math.min(1, q.delta_time * 2);",
      "v.resp = 75 + 95 * (1 - v.c);",
-     "v.chiudi = (math.mod(q.life_time + v.ofs, 4.7) < 0.16) || q.property('dino:seduto');"
+     "v.batti1 = math.clamp(math.mod(q.life_time + v.ofs, 4.7) / 0.08, 0, 1) * math.clamp((0.34 - math.mod(q.life_time + v.ofs, 4.7)) / 0.2, 0, 1);",
+     "v.batti2 = math.clamp(math.mod(q.life_time + v.ofs, 7.3) / 0.08, 0, 1) * math.clamp((0.34 - math.mod(q.life_time + v.ofs, 7.3)) / 0.2, 0, 1);",
+     "v.nato = q.property('dino:nascita') * (v.nato + q.delta_time);",
+     "v.sonno = v.sonno + (math.max(math.max(q.property('dino:seduto'), 1 - q.is_alive), q.property('dino:nascita') * (v.nato < 1.2)) - v.sonno) * math.min(1, q.delta_time * 2.2);",
+     "v.stringi = v.stringi + (math.max((q.property('dino:azione') == 4) + 0.5 * (q.property('dino:azione') == 2), 0.4 * math.max(q.is_delayed_attacking, math.max(q.property('dino:azione') == 1, q.property('dino:azione') == 3))) - v.stringi) * math.min(1, q.delta_time * 12);",
+     "v.chiudi = math.max(math.max(v.batti1, v.batti2), math.max(v.sonno, v.stringi));"
     ],
     "animate": [
      "proporzioni",

@@ -1,6 +1,51 @@
 {
  "format_version": "1.10.0",
  "animations": {
+  "animation.dino.fucile.mani": {
+   "loop": true,
+   "bones": {
+    "mani_presa": {
+     "position": [
+      -5.763,
+      2.983,
+      -7.338
+     ],
+     "rotation": [
+      64.948,
+      58.912,
+      -69.06
+     ],
+     "scale": 0.85
+    },
+    "mani_braccio_dx": {
+     "rotation": [
+      "30.0*variable.dino_mano",
+      "0.0*variable.dino_mano",
+      "-20.0*variable.dino_mano"
+     ],
+     "position": [
+      "-3.800*variable.dino_mano+1.055*variable.dino_leva",
+      "2.850*variable.dino_mano+2.048*variable.dino_leva",
+      "-0.150*variable.dino_mano+3.5*variable.dino_corsa"
+     ]
+    },
+    "mani_dita_dx": {
+     "scale": "1.0-math.clamp(variable.dino_mano*4.0,0.0,1.0)"
+    },
+    "mani_rinculo": {
+     "rotation": [
+      "-7.0*variable.dino_rinculo+0.0*variable.dino_gira-2.5*variable.dino_corsa",
+      "70.0*variable.dino_gira",
+      "10.0*variable.dino_gira"
+     ],
+     "position": [
+      "8.0*variable.dino_gira",
+      "0.5*variable.dino_rinculo+1.0*variable.dino_gira",
+      "3.0*variable.dino_rinculo-10.0*variable.dino_gira+0.8*variable.dino_corsa"
+     ]
+    }
+   }
+  },
   "animation.dino.fucile.tp": {
    "loop": true,
    "bones": {
@@ -64,21 +109,6 @@
       "7.0*variable.volo-13.0*variable.volo*variable.volo",
       "2.0*variable.volo"
      ]
-    },
-    "braccio_dx": {
-     "rotation": [
-      "30.0*variable.mano",
-      "0.0*variable.mano",
-      "-20.0*variable.mano"
-     ],
-     "position": [
-      "-3.800*variable.mano+1.055*variable.leva",
-      "2.850*variable.mano+2.048*variable.leva",
-      "-0.150*variable.mano+3.5*variable.corsa"
-     ]
-    },
-    "dita_dx": {
-     "scale": "1.0-math.clamp(variable.mano*4.0,0.0,1.0)"
     },
     "rinculo": {
      "rotation": [

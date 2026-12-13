@@ -9,9 +9,14 @@ export const ora = () => Date.now();
 export function suono(dim, id, loc, vol = 1, pitch = 1) { try { dim.playSound(id, loc, { volume: vol, pitch }); } catch {} }
 export function fx(dim, id, loc) { try { dim.spawnParticle(id, loc); } catch {} }
 export function msg(p, t) { try { p.sendMessage(t); } catch {} }
-/** scritta sopra la barra; in coda i codici invisibili dei pulsanti del fucile (fucile.js), cosi' un messaggio non li fa sparire */
-export const tasti = new Map(), scritta = new Map(), inSella = new Set();      // per id giocatore: codici; ultima scritta {t, testo}; chi ha la barra del T-Rex
-export function barra(p, t) { scritta.set(p.id, { t: system.currentTick, testo: t }); try { p.onScreenDisplay.setActionBar(t + (tasti.get(p.id) ?? '')); } catch {} }
+/** scritta sopra la barra; in coda i codici invisibili dei pulsanti (fucile.js, cavalca.js), cosi' un messaggio non li fa sparire */
+export const tasti = new Map(), tastiSella = new Map(), scritta = new Map(), inSella = new Set();      // per id giocatore: codici; ultima scritta {t, testo}; chi ha la barra del T-Rex
+/** ogni quanto riscrivere i pulsanti se non cambia niente (30 s, solo per sicurezza): ogni riscrittura li ricrea, e un tocco in corso si perde
+ *  (provato sul telefono il 13/12/2026: con 2 s si perdevano tocchi). I pulsanti restano da soli sullo schermo finche' non arriva un'altra scritta */
+export const RIPETI = 600;
+/** da chiamare quando il gioco puo' aver ricreato lo schermo (nascita, cambio dimensione): al prossimo giro i pulsanti si riscrivono */
+export const ridisegna = (p) => { const u = scritta.get(p?.id); if (u) u.t = -9999; };
+export function barra(p, t) { scritta.set(p.id, { t: system.currentTick, testo: t }); try { p.onScreenDisplay.setActionBar(t + (tastiSella.get(p.id) ?? '') + (tasti.get(p.id) ?? '')); } catch {} }
 export const centro = (b) => ({ x: b.location.x + 0.5, y: b.location.y, z: b.location.z + 0.5 });
 export const chiaveBlocco = (b) => `${b.dimension.id}|${b.location.x}|${b.location.y}|${b.location.z}`;
 export const creativa = (p) => prova(() => p.getGameMode() === GameMode.Creative, false);

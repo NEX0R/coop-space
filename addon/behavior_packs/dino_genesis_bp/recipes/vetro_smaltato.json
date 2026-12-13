@@ -1,0 +1,33 @@
+{
+ "format_version": "1.20.10",
+ "minecraft:recipe_shaped": {
+  "description": {
+   "identifier": "dino:vetro_smaltato"
+  },
+  "tags": [
+   "crafting_table"
+  ],
+  "pattern": [
+   "GTG",
+   "TGT",
+   "GTG"
+  ],
+  "key": {
+   "T": {
+    "item": "dino:lingotto_titanio"
+   },
+   "G": {
+    "item": "minecraft:glass"
+   }
+  },
+  "unlock": [
+   {
+    "item": "dino:lingotto_titanio"
+   }
+  ],
+  "result": {
+   "item": "dino:vetro_smaltato",
+   "count": 8
+  }
+ }
+}

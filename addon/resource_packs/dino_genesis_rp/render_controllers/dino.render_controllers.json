@@ -75,6 +75,17 @@
     "Texture.default"
    ]
   },
+  "controller.render.dino.mani": {
+   "geometry": "Geometry.dino_mani",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.default"
+   ]
+  },
   "controller.render.dino.fucile_mirino": {
    "geometry": "Geometry.mirino",
    "materials": [

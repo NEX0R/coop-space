@@ -22,6 +22,9 @@
   "dino_blocco_titanio": {
    "textures": "textures/blocks/dino/blocco_titanio"
   },
+  "dino_vetro_smaltato": {
+   "textures": "textures/blocks/dino/vetro_smaltato"
+  },
   "dino_roccia_ambra": {
    "textures": "textures/blocks/dino/roccia_ambra"
   },

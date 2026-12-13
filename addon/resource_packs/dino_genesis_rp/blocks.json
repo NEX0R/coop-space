@@ -21,6 +21,9 @@
  "dino:blocco_titanio": {
   "sound": "metal"
  },
+ "dino:vetro_smaltato": {
+  "sound": "glass"
+ },
  "dino:piastrelle_lab": {
   "sound": "stone"
  },

@@ -67,9 +67,20 @@
      "entity_types": [
       {
        "filters": {
-        "test": "is_family",
-        "subject": "other",
-        "value": "monster"
+        "all_of": [
+         {
+          "test": "is_family",
+          "subject": "other",
+          "value": "monster"
+         },
+         {
+          "test": "bool_property",
+          "subject": "self",
+          "domain": "dino:seduto",
+          "operator": "==",
+          "value": false
+         }
+        ]
        },
        "max_dist": 8,
        "walk_speed_multiplier": 1.2,
@@ -109,6 +120,13 @@
           "domain": "dino:sazio",
           "operator": "==",
           "value": false
+         },
+         {
+          "test": "bool_property",
+          "subject": "self",
+          "domain": "dino:seduto",
+          "operator": "==",
+          "value": false
          }
         ]
        },
@@ -144,9 +162,20 @@
      "entity_types": [
       {
        "filters": {
-        "test": "is_family",
-        "subject": "other",
-        "value": "monster"
+        "all_of": [
+         {
+          "test": "is_family",
+          "subject": "other",
+          "value": "monster"
+         },
+         {
+          "test": "bool_property",
+          "subject": "self",
+          "domain": "dino:seduto",
+          "operator": "==",
+          "value": false
+         }
+        ]
        },
        "max_dist": 8,
        "walk_speed_multiplier": 1.2,
@@ -184,6 +213,13 @@
           "test": "bool_property",
           "subject": "self",
           "domain": "dino:sazio",
+          "operator": "==",
+          "value": false
+         },
+         {
+          "test": "bool_property",
+          "subject": "self",
+          "domain": "dino:seduto",
           "operator": "==",
           "value": false
          }
@@ -243,6 +279,13 @@
           "test": "has_component",
           "subject": "self",
           "value": "minecraft:is_tamed"
+         },
+         {
+          "test": "bool_property",
+          "subject": "self",
+          "domain": "dino:seduto",
+          "operator": "==",
+          "value": false
          }
         ]
        },
@@ -266,6 +309,13 @@
           "test": "bool_property",
           "subject": "self",
           "domain": "dino:sazio",
+          "operator": "==",
+          "value": false
+         },
+         {
+          "test": "bool_property",
+          "subject": "self",
+          "domain": "dino:seduto",
           "operator": "==",
           "value": false
          }
@@ -332,10 +382,81 @@
           "domain": "dino:sazio",
           "operator": "==",
           "value": false
+         },
+         {
+          "test": "bool_property",
+          "subject": "self",
+          "domain": "dino:seduto",
+          "operator": "==",
+          "value": false
          }
         ]
        },
        "max_dist": 16
+      },
+      {
+       "filters": {
+        "all_of": [
+         {
+          "test": "is_family",
+          "subject": "other",
+          "value": "mob"
+         },
+         {
+          "test": "bool_property",
+          "subject": "self",
+          "domain": "dino:sazio",
+          "operator": "==",
+          "value": false
+         },
+         {
+          "test": "bool_property",
+          "subject": "self",
+          "domain": "dino:seduto",
+          "operator": "==",
+          "value": false
+         },
+         {
+          "test": "is_family",
+          "subject": "other",
+          "operator": "!=",
+          "value": "player"
+         },
+         {
+          "test": "is_family",
+          "subject": "other",
+          "operator": "!=",
+          "value": "inanimate"
+         },
+         {
+          "any_of": [
+           {
+            "test": "has_component",
+            "subject": "self",
+            "operator": "!=",
+            "value": "minecraft:is_tamed"
+           },
+           {
+            "all_of": [
+             {
+              "test": "is_family",
+              "subject": "other",
+              "operator": "!=",
+              "value": "trex"
+             },
+             {
+              "test": "has_component",
+              "subject": "other",
+              "operator": "!=",
+              "value": "minecraft:is_tamed"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       "max_dist": 12
       }
      ]
     },
@@ -395,6 +516,13 @@
           "test": "has_component",
           "subject": "self",
           "value": "minecraft:is_tamed"
+         },
+         {
+          "test": "bool_property",
+          "subject": "self",
+          "domain": "dino:seduto",
+          "operator": "==",
+          "value": false
          }
         ]
        },
@@ -418,6 +546,13 @@
           "test": "bool_property",
           "subject": "self",
           "domain": "dino:sazio",
+          "operator": "==",
+          "value": false
+         },
+         {
+          "test": "bool_property",
+          "subject": "self",
+          "domain": "dino:seduto",
           "operator": "==",
           "value": false
          }
@@ -484,10 +619,81 @@
           "domain": "dino:sazio",
           "operator": "==",
           "value": false
+         },
+         {
+          "test": "bool_property",
+          "subject": "self",
+          "domain": "dino:seduto",
+          "operator": "==",
+          "value": false
          }
         ]
        },
        "max_dist": 16
+      },
+      {
+       "filters": {
+        "all_of": [
+         {
+          "test": "is_family",
+          "subject": "other",
+          "value": "mob"
+         },
+         {
+          "test": "bool_property",
+          "subject": "self",
+          "domain": "dino:sazio",
+          "operator": "==",
+          "value": false
+         },
+         {
+          "test": "bool_property",
+          "subject": "self",
+          "domain": "dino:seduto",
+          "operator": "==",
+          "value": false
+         },
+         {
+          "test": "is_family",
+          "subject": "other",
+          "operator": "!=",
+          "value": "player"
+         },
+         {
+          "test": "is_family",
+          "subject": "other",
+          "operator": "!=",
+          "value": "inanimate"
+         },
+         {
+          "any_of": [
+           {
+            "test": "has_component",
+            "subject": "self",
+            "operator": "!=",
+            "value": "minecraft:is_tamed"
+           },
+           {
+            "all_of": [
+             {
+              "test": "is_family",
+              "subject": "other",
+              "operator": "!=",
+              "value": "trex"
+             },
+             {
+              "test": "has_component",
+              "subject": "other",
+              "operator": "!=",
+              "value": "minecraft:is_tamed"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       "max_dist": 12
       }
      ]
     },
@@ -547,6 +753,13 @@
           "test": "has_component",
           "subject": "self",
           "value": "minecraft:is_tamed"
+         },
+         {
+          "test": "bool_property",
+          "subject": "self",
+          "domain": "dino:seduto",
+          "operator": "==",
+          "value": false
          }
         ]
        },
@@ -570,6 +783,13 @@
           "test": "bool_property",
           "subject": "self",
           "domain": "dino:sazio",
+          "operator": "==",
+          "value": false
+         },
+         {
+          "test": "bool_property",
+          "subject": "self",
+          "domain": "dino:seduto",
           "operator": "==",
           "value": false
          }
@@ -636,10 +856,81 @@
           "domain": "dino:sazio",
           "operator": "==",
           "value": false
+         },
+         {
+          "test": "bool_property",
+          "subject": "self",
+          "domain": "dino:seduto",
+          "operator": "==",
+          "value": false
          }
         ]
        },
        "max_dist": 16
+      },
+      {
+       "filters": {
+        "all_of": [
+         {
+          "test": "is_family",
+          "subject": "other",
+          "value": "mob"
+         },
+         {
+          "test": "bool_property",
+          "subject": "self",
+          "domain": "dino:sazio",
+          "operator": "==",
+          "value": false
+         },
+         {
+          "test": "bool_property",
+          "subject": "self",
+          "domain": "dino:seduto",
+          "operator": "==",
+          "value": false
+         },
+         {
+          "test": "is_family",
+          "subject": "other",
+          "operator": "!=",
+          "value": "player"
+         },
+         {
+          "test": "is_family",
+          "subject": "other",
+          "operator": "!=",
+          "value": "inanimate"
+         },
+         {
+          "any_of": [
+           {
+            "test": "has_component",
+            "subject": "self",
+            "operator": "!=",
+            "value": "minecraft:is_tamed"
+           },
+           {
+            "all_of": [
+             {
+              "test": "is_family",
+              "subject": "other",
+              "operator": "!=",
+              "value": "trex"
+             },
+             {
+              "test": "has_component",
+              "subject": "other",
+              "operator": "!=",
+              "value": "minecraft:is_tamed"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       "max_dist": 12
       }
      ]
     },
@@ -699,6 +990,13 @@
           "test": "has_component",
           "subject": "self",
           "value": "minecraft:is_tamed"
+         },
+         {
+          "test": "bool_property",
+          "subject": "self",
+          "domain": "dino:seduto",
+          "operator": "==",
+          "value": false
          }
         ]
        },
@@ -722,6 +1020,13 @@
           "test": "bool_property",
           "subject": "self",
           "domain": "dino:sazio",
+          "operator": "==",
+          "value": false
+         },
+         {
+          "test": "bool_property",
+          "subject": "self",
+          "domain": "dino:seduto",
           "operator": "==",
           "value": false
          }
@@ -788,10 +1093,81 @@
           "domain": "dino:sazio",
           "operator": "==",
           "value": false
+         },
+         {
+          "test": "bool_property",
+          "subject": "self",
+          "domain": "dino:seduto",
+          "operator": "==",
+          "value": false
          }
         ]
        },
        "max_dist": 16
+      },
+      {
+       "filters": {
+        "all_of": [
+         {
+          "test": "is_family",
+          "subject": "other",
+          "value": "mob"
+         },
+         {
+          "test": "bool_property",
+          "subject": "self",
+          "domain": "dino:sazio",
+          "operator": "==",
+          "value": false
+         },
+         {
+          "test": "bool_property",
+          "subject": "self",
+          "domain": "dino:seduto",
+          "operator": "==",
+          "value": false
+         },
+         {
+          "test": "is_family",
+          "subject": "other",
+          "operator": "!=",
+          "value": "player"
+         },
+         {
+          "test": "is_family",
+          "subject": "other",
+          "operator": "!=",
+          "value": "inanimate"
+         },
+         {
+          "any_of": [
+           {
+            "test": "has_component",
+            "subject": "self",
+            "operator": "!=",
+            "value": "minecraft:is_tamed"
+           },
+           {
+            "all_of": [
+             {
+              "test": "is_family",
+              "subject": "other",
+              "operator": "!=",
+              "value": "trex"
+             },
+             {
+              "test": "has_component",
+              "subject": "other",
+              "operator": "!=",
+              "value": "minecraft:is_tamed"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       "max_dist": 12
       }
      ]
     },
@@ -872,7 +1248,9 @@
       0,
       0
      ],
-     "target_blocks": "dino:mangiatoia"
+     "target_blocks": [
+      "dino:mangiatoia"
+     ]
     }
    },
    "affamato_1": {
@@ -890,7 +1268,9 @@
       0,
       0
      ],
-     "target_blocks": "dino:mangiatoia"
+     "target_blocks": [
+      "dino:mangiatoia"
+     ]
     }
    },
    "affamato_2": {
@@ -908,7 +1288,9 @@
       0,
       0
      ],
-     "target_blocks": "dino:mangiatoia"
+     "target_blocks": [
+      "dino:mangiatoia"
+     ]
     }
    },
    "affamato_3": {
@@ -926,7 +1308,9 @@
       0,
       0
      ],
-     "target_blocks": "dino:mangiatoia"
+     "target_blocks": [
+      "dino:mangiatoia"
+     ]
     }
    },
    "affamato_4": {
@@ -944,7 +1328,9 @@
       0,
       0
      ],
-     "target_blocks": "dino:mangiatoia"
+     "target_blocks": [
+      "dino:mangiatoia"
+     ]
     }
    },
    "affamato_5": {
@@ -962,7 +1348,9 @@
       0,
       0
      ],
-     "target_blocks": "dino:mangiatoia"
+     "target_blocks": [
+      "dino:mangiatoia"
+     ]
     }
    },
    "sellato": {

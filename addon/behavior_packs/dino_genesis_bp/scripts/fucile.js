@@ -104,21 +104,13 @@ export function chiudiMirino(p) {
 // ---------------------------------------------------------------- pulsanti MIRA e SPARA
 // Un tocco su un pulsante seleziona per un attimo una casella VUOTA della barra (Bedrock non offre altro modo di avvisare lo script).
 const COD = '§h§u', SOLO = COD + '§p', pugno = new Map();                    // pugno: id giocatore -> { casella del fucile, caselle legate ai pulsanti }
-/** due caselle vuote e possibilmente distanti (cosi' un tocco che arriva alla casella accanto si riconosce lo stesso); senza vuote, le ultime */
+/** due caselle vuote da destra (mai l'ultima: il comando touch non ci arriva); se mancano, quelle piene. Solo queste due: tutte le altre si scelgono come sempre */
 function caselle(p, slot) {
-  const inv = U.inventario(p), da = U.inSella.has(p.id) ? 4 : 0, tutte = [8, 7, 6, 5, 4, 3, 2, 1, 0].filter((i) => i !== slot && i >= da);
-  const vuote = tutte.filter((i) => !U.prova(() => inv.getItem(i), true)), m = vuote[0] ?? tutte[0];
-  const s = [3, 2, 1].map((d) => vuote.find((i) => Math.abs(i - m) >= d)).find((i) => i !== undefined) ?? tutte.find((i) => i !== m);
-  return [m, s];
+  const inv = U.inventario(p), da = U.inSella.has(p.id) ? 4 : 0, tutte = [7, 6, 5, 4, 3, 2, 1, 0].filter((i) => i !== slot && i >= da);
+  const vuote = tutte.filter((i) => !U.prova(() => inv.getItem(i), true));
+  return [...vuote, ...tutte.filter((i) => !vuote.includes(i))].slice(0, 2);
 }
-/** quale pulsante corrisponde alla casella selezionata: quella giusta, o la vicina se e' vuota (sul touch il gioco puo' contare anche la casella "...") */
-function premuto(p, f, i) {
-  if (i === f.slot) return undefined;
-  if (i === f.mira || i === f.spara) return i === f.mira ? 'mira' : 'spara';
-  if (U.prova(() => U.inventario(p).getItem(i), true)) return undefined;
-  const a = Math.abs(i - f.mira), b = Math.abs(i - f.spara);
-  return Math.min(a, b) > 1 ? undefined : a < b ? 'mira' : 'spara';
-}
+const ultimoMira = new Map();                                // un tocco puo' arrivare due volte (dito giu' e dito su): la mira cambia una volta sola
 /** codici per l'interfaccia: pulsanti, caselle, mira attiva, ricarica */
 function codici(p, f) {
   const carica = (pronto.get(p.id) ?? 0) > system.currentTick || !munizione(p);
@@ -209,11 +201,14 @@ system.runInterval(() => {
     const t = system.currentTick, scelto = p.selectedSlotIndex, f = pugno.get(p.id);
     if (f && U.inSella.has(p.id) && scelto < 4 && f.slot > 3) continue;             // e' un'abilita' del T-Rex: la selezione torna subito
     // pulsante premuto: la selezione e' passata alla sua casella -> torna al fucile ed esegue
-    const tasto = f && premuto(p, f, scelto);
+    const tasto = !f || scelto === f.slot ? undefined : scelto === f.mira ? 'mira' : scelto === f.spara ? 'spara' : undefined;
     if (tasto) {
       const id = U.prova(() => U.inventario(p).getItem(f.slot))?.typeId;
       if (eFucile(id)) {
-        if (tasto === 'mira') blocca(p, f.slot, id === FUCILE);
+        if (tasto === 'mira') {
+          if (t - (ultimoMira.get(p.id) ?? -99) > 12) blocca(p, f.slot, id === FUCILE);
+          ultimoMira.set(p.id, t);
+        }
         U.prova(() => { p.selectedSlotIndex = f.slot; });
         if (tasto === 'spara') spara(p);
         continue;                                             // al prossimo giro il fucile e' di nuovo in mano: la lente non si chiude
@@ -227,8 +222,8 @@ system.runInterval(() => {
       const [m, s] = caselle(p, scelto), n = { slot: scelto, mira: m, spara: s }, c = codici(p, n), u = U.scritta.get(p.id);
       pugno.set(p.id, n);
       const nuovo = U.tasti.get(p.id) !== c; U.tasti.set(p.id, c);
-      // si riscrive solo se cambia qualcosa, o ogni 2,5 s (riscrivere di continuo farebbe perdere dei tocchi); i messaggi recenti restano leggibili
-      if (!U.inSella.has(p.id) && (nuovo || t - (u?.t ?? -99) >= 50)) {
+      // si riscrive solo se cambia qualcosa, o ogni 30 s (riscrivere di continuo farebbe perdere dei tocchi); i messaggi recenti restano leggibili
+      if (!U.inSella.has(p.id) && (nuovo || t - (u?.t ?? -9999) >= U.RIPETI)) {
         const messaggio = u && u.testo !== SOLO && t - (u.da ?? u.t) < 40;
         U.barra(p, messaggio ? u.testo : SOLO);
         if (messaggio) U.scritta.get(p.id).da = u.da ?? u.t;
@@ -252,4 +247,6 @@ system.runInterval(() => {
   }
 }, 40);
 
-world.afterEvents.playerLeave.subscribe(({ playerId }) => { pronto.delete(playerId); mira.delete(playerId); U.tasti.delete(playerId); U.scritta.delete(playerId); U.inSella.delete(playerId); pugno.delete(playerId); });
+world.afterEvents.playerSpawn.subscribe(({ player }) => U.ridisegna(player));
+world.afterEvents.playerDimensionChange.subscribe(({ player }) => U.ridisegna(player));
+world.afterEvents.playerLeave.subscribe(({ playerId }) => { pronto.delete(playerId); mira.delete(playerId); U.tasti.delete(playerId); ultimoMira.delete(playerId); U.scritta.delete(playerId); U.inSella.delete(playerId); pugno.delete(playerId); });
