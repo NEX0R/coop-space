@@ -1,0 +1,20 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "coop:dm_tabellone",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/dm_tabellone"
+      },
+      "geometry": {
+        "default": "geometry.coop.dm_tabellone"
+      },
+      "render_controllers": [
+        "controller.render.coop.dm_tabellone"
+      ]
+    }
+  }
+}

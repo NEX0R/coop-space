@@ -1,0 +1,699 @@
+// La partita del Deathmatch, stile sparatutto: a squadre (Blu contro Rossi) o tutti contro tutti, su una mappa scelta
+// nella hub (la città in rovina o una costruita da voi). Kit uguale per tutti: arma principale e secondaria scelte
+// nell'Equipaggiamento, Machete, armatura militare. La logica pura sta in stati.js e mappe.js.
+import { world, system, ItemStack, GameMode, InputPermissionCategory, EntityComponentTypes, EquipmentSlot, ItemLockMode } from "@minecraft/server";
+import { ActionFormData, ModalFormData, MessageFormData, FormCancelationReason } from "@minecraft/server-ui";
+import { STATO, MODALITA, SQUADRE, puoAvviare, assegnaSquadre, sonoAlleati, punteggi, inTesta, vincitoreCongelato, dopoUscita, dopoRientro, sceltaRinascita, tempo, colpoNellaHub } from "./stati.js";
+import { dentro, puntiRinascita } from "./mappe.js";
+import { leggiMappe, leggiMappa, vaiAllaHub, posizioneHub, cittaPronta, costruisciCitta, statoCitta, aggiornaCartello } from "./arena.js";
+import { impostaRegole, ricaricaTutto, statoArma } from "./armi.js";
+import { daiBacchetta, togliBacchetta } from "./editor.js";
+import { colonne, inizializzaStatistiche, mostraBarra, aggiornaBarra, chiudiBarra, registraPartita, salvaUltimaPartita, testoStatistiche, aggiornaTabellone } from "./statistiche.js";
+
+const MENU = "coop:dm_menu";
+const CHIAVE_CONFIG = "coop:dm_config";
+const CHIAVE_EQUIP = "coop:dm_equip";
+const PREPARAZIONE = 8; // secondi
+const PROTEZIONE = 40; // tick senza danni dopo la rinascita
+export const PRIMARIE = Object.freeze({ carabina: "Carabina", fucile_caccia: "Fucile da caccia", fucile_aurora: "Fucile Aurora" });
+export const SECONDARIE = Object.freeze({ pistola_revisionata: "Pistola revisionata", revolver: "Revolver" });
+const DURATE = [0, 180, 300, 600, 900]; // 0 = senza tempo
+const OBIETTIVI = [5, 10, 15, 20, 30, 50];
+const CONFIG_BASE = Object.freeze({ modalita: "squadre", durata: 300, obiettivo: 20, respawn: 3, mappa: "citta" });
+
+let config = { ...CONFIG_BASE };
+let partita; // { stato, mappa, modalita, obiettivo, durata, respawn, giocatori: [{ id, nome, team, kills }], fine, timer }
+const coda = new Set();
+const costruttori = new Set(); // chi sta costruendo mappe (in Creativa)
+const protettiFino = new Map(); // id -> tick fino a cui non prende danni
+const inAttesa = new Set(); // eliminati che aspettano di rinascere
+const ultimoDentro = new Map();
+const rinatoAl = new Map(); // id -> tick dell'ultimo kit ricevuto (cambio armi subito nei primi secondi)
+const SECONDI_CAMBIO_SUBITO = 6;
+
+const giocatore = (id) => world.getEntity(id);
+const membro = (id) => partita?.giocatori.find((g) => g.id === id);
+const inGioco = (id) => partita?.stato === STATO.ACTIVE_MATCH && membro(id)?.presente !== false && Boolean(membro(id));
+
+// Toglie ogni segno per-giocatore: chi esce o finisce una partita non deve portarsi dietro attese e protezioni.
+function pulisciGiocatore(id) {
+  inAttesa.delete(id);
+  protettiFino.delete(id);
+  ultimoDentro.delete(id);
+  rinatoAl.delete(id);
+  nelMenu.delete(id);
+  inVetrina.delete(id);
+}
+const sicuro = (f) => {
+  try {
+    return f();
+  } catch {
+    return undefined;
+  }
+};
+const inventario = (p) => p.getComponent(EntityComponentTypes.Inventory)?.container;
+const nomeTeam = (team) => (SQUADRE[team] ? `${SQUADRE[team].colore}${SQUADRE[team].nome}§r` : (partita?.giocatori.find((g) => g.team === team)?.nome ?? team));
+const centro = (p) => ({ x: p.x + 0.5, y: p.y, z: p.z + 0.5 });
+
+// Chi ha un menu aperto (nella hub) è immortale: vedi colpoNellaHub.
+const nelMenu = new Set();
+async function mostra(player, modulo) {
+  const id = player.id;
+  nelMenu.add(id);
+  try {
+    for (let i = 0; i < 10; i++) {
+      const r = await modulo.show(player);
+      if (r.cancelationReason !== FormCancelationReason.UserBusy) return r;
+      await new Promise((ok) => system.runTimeout(ok, 10));
+    }
+    return { canceled: true };
+  } finally {
+    nelMenu.delete(id);
+  }
+}
+
+// ---------- Impostazioni e Equipaggiamento ----------
+
+function caricaConfig() {
+  try {
+    const l = JSON.parse(String(world.getDynamicProperty(CHIAVE_CONFIG) ?? "{}"));
+    config = {
+      modalita: l.modalita in MODALITA ? l.modalita : CONFIG_BASE.modalita,
+      durata: DURATE.includes(l.durata) ? l.durata : CONFIG_BASE.durata,
+      obiettivo: OBIETTIVI.includes(l.obiettivo) ? l.obiettivo : CONFIG_BASE.obiettivo,
+      respawn: Number.isInteger(l.respawn) && l.respawn >= 0 && l.respawn <= 10 ? l.respawn : CONFIG_BASE.respawn,
+      mappa: typeof l.mappa === "string" ? l.mappa : CONFIG_BASE.mappa,
+    };
+  } catch {
+    config = { ...CONFIG_BASE };
+  }
+}
+const salvaConfig = () => sicuro(() => world.setDynamicProperty(CHIAVE_CONFIG, JSON.stringify(config)));
+
+function equipaggiamento(player) {
+  try {
+    const e = JSON.parse(String(player.getDynamicProperty(CHIAVE_EQUIP) ?? "{}"));
+    return { primaria: e.primaria in PRIMARIE ? e.primaria : "carabina", secondaria: e.secondaria in SECONDARIE ? e.secondaria : "pistola_revisionata" };
+  } catch {
+    return { primaria: "carabina", secondaria: "pistola_revisionata" };
+  }
+}
+
+// ---------- Inventario ----------
+
+const pezzo = (id) => {
+  const it = new ItemStack(id, 1);
+  it.lockMode = ItemLockMode.inventory;
+  it.keepOnDeath = true;
+  return it;
+};
+
+function svuota(player) {
+  sicuro(() => inventario(player)?.clearAll());
+  const eq = player.getComponent(EntityComponentTypes.Equippable);
+  for (const s of [EquipmentSlot.Head, EquipmentSlot.Chest, EquipmentSlot.Legs, EquipmentSlot.Feet, EquipmentSlot.Offhand]) sicuro(() => eq?.setEquipment(s, undefined));
+}
+
+export function daiKit(player) {
+  svuota(player);
+  const e = equipaggiamento(player), inv = inventario(player);
+  inv?.setItem(0, pezzo(`coop:dm_${e.primaria}`));
+  inv?.setItem(1, pezzo(`coop:dm_${e.secondaria}`));
+  inv?.setItem(2, pezzo("coop:dm_machete"));
+  const eq = player.getComponent(EntityComponentTypes.Equippable);
+  for (const [slot, id] of [[EquipmentSlot.Head, "elmo"], [EquipmentSlot.Chest, "corpetto"], [EquipmentSlot.Legs, "gambali"], [EquipmentSlot.Feet, "stivali"]]) sicuro(() => eq?.setEquipment(slot, pezzo(`coop:dm_militare_${id}`)));
+  sicuro(() => (player.selectedSlotIndex = 0));
+  ricaricaTutto(player);
+  daiMenu(player); // anche in partita: serve a cambiare le armi
+  rinatoAl.set(player.id, system.currentTick);
+}
+
+function daiMenu(player) {
+  const inv = inventario(player);
+  if (!inv) return;
+  for (let i = 0; i < inv.size; i++) if (inv.getItem(i)?.typeId === MENU) return;
+  const it = new ItemStack(MENU, 1);
+  it.keepOnDeath = true;
+  it.lockMode = ItemLockMode.inventory;
+  inv.setItem(8, it);
+}
+
+function inHub(player) {
+  svuota(player);
+  inventario(player)?.setItem(0, pezzo("coop:dm_machete")); // nella hub ci si sfida corpo a corpo
+  sicuro(() => player.setGameMode(GameMode.Adventure));
+  sicuro(() => player.inputPermissions.setPermissionCategory(InputPermissionCategory.Movement, true));
+  sicuro(() => (player.nameTag = player.name));
+  daiMenu(player);
+}
+
+// ---------- Menu della hub ----------
+
+const giocatoriHub = () => world.getPlayers().filter((p) => !membro(p.id) && !costruttori.has(p.id));
+
+async function menuHub(player) {
+  if (membro(player.id)) return;
+  const costruisce = costruttori.has(player.id);
+  const voci = [];
+  if (costruisce) voci.push({ testo: "§6Esci dalla costruzione", fai: () => esciCostruzione(player) });
+  else voci.push({ testo: coda.has(player.id) ? "§cEsci dalla coda" : "§aEntra in coda", fai: () => cambiaCoda(player) });
+  if (coda.size >= 2 && !partita) voci.push({ testo: `§2Avvia ora (${coda.size} in coda)`, fai: () => provaAvvio(true) });
+  if (!partita) {
+    const altra = config.modalita === "squadre" ? "tutti" : "squadre";
+    voci.push({ testo: `Modalità: §l${MODALITA[config.modalita].breve}§r\n§8tocca per: ${MODALITA[altra].breve}`, fai: () => cambiaModalita(player, altra) });
+  }
+  voci.push(
+    { testo: "Equipaggiamento (armi)", fai: () => menuEquip(player) },
+    { testo: "Impostazioni", fai: () => menuImpostazioni(player) },
+    { testo: "Classifica", fai: () => mostra(player, new ActionFormData().title("Classifica").body(testoStatistiche()).button("Chiudi")) },
+  );
+  if (!costruisce) voci.push({ testo: "Costruisci mappe", fai: () => entraCostruzione(player) });
+  if (!costruisce) voci.push({ testo: "Vetrina armi\n§8le armi da fuoco in mano, a giro", fai: () => vetrina(player) });
+  if (!cittaPronta() && !statoCitta()) voci.push({ testo: "Costruisci la città in rovina qui", fai: () => cittaQui(player) });
+  const corpo = [
+    `Modalità: §e${MODALITA[config.modalita].nome}§r`,
+    `Mappa: §e${nomeMappa(config.mappa)}§r`,
+    `Durata: §e${config.durata ? tempo(config.durata) : "senza tempo"}§r · Obiettivo: §e${config.obiettivo} eliminazioni§r`,
+    `In coda: §e${coda.size}§r${partita ? " · §6partita in corso§r" : ""}`,
+    "",
+    config.modalita === "squadre"
+      ? "§7A squadre: chi è in coda viene diviso in Blu e Rossi (2 contro 2, 4 contro 4…)."
+      : "§7Tutti contro tutti: ognuno gioca per sé, vince chi fa più eliminazioni.",
+    "§7La partita parte da sola quando tutti quelli nella hub sono in coda (almeno 2).",
+  ].join("\n");
+  const f = new ActionFormData().title("Deathmatch").body(corpo);
+  for (const v of voci) f.button(v.testo);
+  const r = await mostra(player, f);
+  if (!r.canceled && r.selection !== undefined) await voci[r.selection].fai();
+}
+
+// Vetrina armi: le 5 armi da fuoco passano in mano una alla volta (5 secondi ciascuna), per guardarle in prima persona.
+const inVetrina = new Set();
+function vetrina(player) {
+  if (membro(player.id) || inVetrina.has(player.id)) return;
+  inVetrina.add(player.id);
+  const passi = Object.entries({ ...PRIMARIE, ...SECONDARIE });
+  let passo = 0;
+  player.sendMessage("§bVetrina armi: guarda dritto davanti a te, le armi cambiano ogni 5 secondi.");
+  const giro = system.runInterval(() => {
+    if (!player.isValid || membro(player.id) || passo >= passi.length) {
+      system.clearRun(giro);
+      inVetrina.delete(player.id);
+      if (player.isValid && !membro(player.id)) inHub(player);
+      return;
+    }
+    const [id, nome] = passi[passo];
+    inventario(player)?.setItem(0, pezzo(`coop:dm_${id}`));
+    sicuro(() => (player.selectedSlotIndex = 0));
+    player.onScreenDisplay.setActionBar(`§eVetrina: ${nome}`);
+    passo++;
+  }, 100);
+}
+
+function cambiaModalita(player, modalita) {
+  if (partita) return;
+  config.modalita = modalita;
+  salvaConfig();
+  for (const p of giocatoriHub()) p.sendMessage(`§b${player.name} ha scelto: ${MODALITA[modalita].nome}.`);
+}
+
+function nomeMappa(id) {
+  if (id === "caso") return "A caso";
+  return leggiMappa(id)?.nome ?? leggiMappe()[0]?.nome ?? "§7nessuna pronta";
+}
+
+function cambiaCoda(player) {
+  if (coda.has(player.id)) {
+    coda.delete(player.id);
+    player.sendMessage("§eSei uscito dalla coda.");
+  } else {
+    coda.add(player.id);
+    for (const p of giocatoriHub()) p.sendMessage(`§a${player.name} è in coda (${coda.size}).`);
+    provaAvvio(false);
+  }
+}
+
+async function menuEquip(player) {
+  const e = equipaggiamento(player);
+  const prim = Object.keys(PRIMARIE), sec = Object.keys(SECONDARIE);
+  const f = new ModalFormData()
+    .title("Equipaggiamento")
+    .dropdown("Arma principale", Object.values(PRIMARIE), { defaultValueIndex: prim.indexOf(e.primaria) })
+    .dropdown("Arma secondaria", Object.values(SECONDARIE), { defaultValueIndex: sec.indexOf(e.secondaria) });
+  const r = await mostra(player, f);
+  if (r.canceled) return;
+  const nuovo = { primaria: prim[r.formValues[0]], secondaria: sec[r.formValues[1]] };
+  player.setDynamicProperty(CHIAVE_EQUIP, JSON.stringify(nuovo));
+  const armi = `${PRIMARIE[nuovo.primaria]}, ${SECONDARIE[nuovo.secondaria]}, Machete e armatura militare`;
+  if (!membro(player.id)) return player.sendMessage(`§aEquipaggiamento: ${armi}.`);
+  // In preparazione il cambio vale sempre subito (la partita non è ancora cominciata);
+  // in partita, come negli sparatutto: subito se sei appena rinato, altrimenti alla prossima rinascita.
+  const appena = system.currentTick - (rinatoAl.get(player.id) ?? -9999) <= SECONDI_CAMBIO_SUBITO * 20;
+  if ((partita.stato === STATO.PREPARATION || appena) && !inAttesa.has(player.id)) {
+    daiKit(player);
+    player.sendMessage(`§aArmi cambiate: ${armi}.`);
+  } else player.sendMessage(`§eNuove armi alla prossima rinascita: ${armi}.`);
+}
+
+async function menuImpostazioni(player) {
+  if (partita) return player.sendMessage("§eC'è una partita in corso: le impostazioni si cambiano dopo.");
+  const mappe = leggiMappe();
+  const idMappe = [...mappe.map((m) => m.id), "caso"];
+  const modi = Object.keys(MODALITA);
+  const f = new ModalFormData()
+    .title("Impostazioni")
+    .dropdown("Mappa", [...mappe.map((m) => m.nome), "A caso"], { defaultValueIndex: Math.max(0, idMappe.indexOf(config.mappa)) })
+    .dropdown("Modalità", modi.map((m) => MODALITA[m].nome), { defaultValueIndex: modi.indexOf(config.modalita) })
+    .dropdown("Durata", DURATE.map((d) => (d ? `${d / 60} minuti` : "Senza tempo")), { defaultValueIndex: DURATE.indexOf(config.durata) })
+    .dropdown("Eliminazioni per vincere", OBIETTIVI.map(String), { defaultValueIndex: OBIETTIVI.indexOf(config.obiettivo) })
+    .slider("Secondi prima di rinascere", 0, 10, { valueStep: 1, defaultValue: config.respawn });
+  const r = await mostra(player, f);
+  if (r.canceled) return;
+  const [m, mod, dur, ob, resp] = r.formValues;
+  config = { mappa: idMappe[m] ?? "caso", modalita: modi[mod], durata: DURATE[dur], obiettivo: OBIETTIVI[ob], respawn: Number(resp) };
+  salvaConfig();
+  for (const p of giocatoriHub()) p.sendMessage(`§b${player.name} ha scelto: ${MODALITA[config.modalita].nome}, mappa ${nomeMappa(config.mappa)}, ${config.obiettivo} eliminazioni.`);
+}
+
+function entraCostruzione(player) {
+  // A partita in corso niente Creativa: chi costruisce potrebbe toccare l'arena mentre gli altri giocano.
+  if (partita || membro(player.id)) return player.sendMessage("§eAspetta la fine della partita per costruire le mappe.");
+  coda.delete(player.id);
+  costruttori.add(player.id);
+  sicuro(() => player.setGameMode(GameMode.Creative));
+  daiBacchetta(player);
+  player.sendMessage("§6Sei in Creativa. Costruisci la tua zona, poi usa la Bacchetta della mappa: accovacciati e usala in aria per il menu.");
+  provaAvvio(false);
+}
+
+function esciCostruzione(player) {
+  costruttori.delete(player.id);
+  togliBacchetta(player);
+  inHub(player);
+  vaiAllaHub(player);
+  player.sendMessage("§aSei tornato nella hub.");
+}
+
+async function cittaQui(player) {
+  const r = await mostra(player, new MessageFormData().title("Città in rovina").body("La città (64×64, con la hub a sud) si costruisce qui intorno, con te al centro. Cancella quello che c'è in quella zona. Continuare?").button1("Sì, costruisci").button2("No"));
+  if (r.selection !== 0) return;
+  const l = player.location;
+  const origine = { x: Math.floor(l.x) - 32, y: Math.floor(l.y) - 1, z: Math.floor(l.z) - 32 };
+  player.sendMessage("§7Costruisco la città in rovina…");
+  try {
+    await costruisciCitta(origine);
+    player.sendMessage("§aCittà in rovina pronta!");
+    vaiAllaHub(player);
+    aggiornaTabellone();
+  } catch (e) {
+    player.sendMessage(`§cCittà non costruita: ${e?.message ?? e}`);
+  }
+}
+
+// ---------- Avvio ----------
+
+function provaAvvio(subito) {
+  if (partita) return;
+  const presenti = new Set(world.getPlayers().map((p) => p.id));
+  for (const id of coda) if (!presenti.has(id)) coda.delete(id);
+  if (!puoAvviare([...coda], giocatoriHub().map((p) => p.id), Boolean(partita), subito)) return;
+  avvia([...coda].map(giocatore).filter(Boolean));
+}
+
+function scegliMappa() {
+  const mappe = leggiMappe();
+  if (!mappe.length) return undefined;
+  if (config.mappa === "caso") return mappe[Math.floor(Math.random() * mappe.length)];
+  return mappe.find((m) => m.id === config.mappa) ?? mappe[0];
+}
+
+function avvia(players) {
+  const mappa = scegliMappa();
+  if (!mappa) {
+    for (const p of players) p.sendMessage("§cNessuna mappa pronta: la città si sta ancora costruendo, oppure costruitene una con \"Costruisci mappe\".");
+    return;
+  }
+  const mescolati = [...players].sort(() => Math.random() - 0.5);
+  const giocatori = assegnaSquadre(mescolati.map((p) => ({ id: p.id, nome: p.name, kills: 0 })), config.modalita);
+  partita = { stato: STATO.PREPARATION, mappa, modalita: config.modalita, obiettivo: config.obiettivo, durata: config.durata, respawn: config.respawn, giocatori, fine: 0, timer: undefined };
+  coda.clear();
+  const presi = [];
+  for (const g of giocatori) {
+    const p = giocatore(g.id);
+    if (!p) continue;
+    pulisciGiocatore(g.id); // niente attese o protezioni rimaste da una partita precedente
+    sicuro(() => p.setGameMode(GameMode.Adventure));
+    daiKit(p);
+    sicuro(() => (p.nameTag = "")); // in partita i nomi sopra la testa non si vedono (nella hub sì)
+    // Si aspetta nel punto di attesa, se la mappa ce l'ha; altrimenti fermi nel proprio punto di partenza.
+    const punto = mappa.attesa ?? sceltaRinascita(puntiRinascita(mappa, partita.modalita, g.team), presi);
+    presi.push(punto);
+    p.teleport(centro(punto), { dimension: world.getDimension("overworld") });
+    sicuro(() => p.inputPermissions.setPermissionCategory(InputPermissionCategory.Movement, false));
+    const squadra = SQUADRE[g.team] ? `Sei nei ${nomeTeam(g.team)}` : "Tutti contro tutti";
+    p.sendMessage(`§b${MODALITA[partita.modalita].nome} su «${mappa.nome}». ${squadra}§b. Obiettivo: ${partita.obiettivo} eliminazioni.`);
+  }
+  const righe = partita.modalita === "squadre" ? Object.values(SQUADRE).map((s) => [`${s.colore}${s.nome}`, 0]) : giocatori.map((g) => [g.nome, 0]);
+  mostraBarra(`${MODALITA[partita.modalita].breve} · ${partita.obiettivo}`, righe);
+  // Conto vero da 8 secondi: l'8 si vede subito, poi 7, 6… e a 8 secondi dal via si parte.
+  let s = PREPARAZIONE;
+  const ctx = partita;
+  const mostraConto = () => {
+    for (const g of ctx.giocatori) giocatore(g.id)?.onScreenDisplay.setTitle(s > 0 ? `§e${s}` : "§aVia!", { subtitle: s > 0 ? "Preparati" : "", fadeInDuration: 0, stayDuration: 25, fadeOutDuration: 5 });
+  };
+  mostraConto();
+  ctx.timer = system.runInterval(() => {
+    if (partita !== ctx) return system.clearRun(ctx.timer);
+    s--;
+    mostraConto();
+    if (s <= 0) {
+      system.clearRun(ctx.timer);
+      inizia(ctx);
+    }
+  }, 20);
+}
+
+function inizia(ctx) {
+  ctx.stato = STATO.ACTIVE_MATCH;
+  ctx.fine = ctx.durata ? system.currentTick + ctx.durata * 20 : 0;
+  const presi = [];
+  for (const g of ctx.giocatori) {
+    const p = giocatore(g.id);
+    if (!p) continue;
+    if (ctx.mappa.attesa) {
+      const punto = sceltaRinascita(puntiRinascita(ctx.mappa, ctx.modalita, g.team), presi);
+      presi.push(punto);
+      p.teleport(centro(punto));
+    }
+    sicuro(() => p.inputPermissions.setPermissionCategory(InputPermissionCategory.Movement, true));
+    protettiFino.set(g.id, system.currentTick + PROTEZIONE);
+    rinatoAl.set(g.id, system.currentTick);
+    p.sendMessage("§7Per cambiare armi usa il Menù Deathmatch (ultimo posto della barra): subito nei primi secondi dopo la rinascita, altrimenti alla prossima.");
+  }
+  ctx.timer = system.runInterval(() => giro(ctx), 5);
+}
+
+// Ogni quarto di secondo: tempo, barra in basso, muri (chi esce torna dentro).
+function giro(ctx) {
+  if (partita !== ctx || ctx.stato !== STATO.ACTIVE_MATCH) return system.clearRun(ctx.timer);
+  if (ctx.fine && system.currentTick >= ctx.fine) return concludi(ctx, "Tempo scaduto.");
+  const rimasti = ctx.fine ? Math.ceil((ctx.fine - system.currentTick) / 20) : undefined;
+  const p = punteggi(ctx.giocatori, ctx.modalita);
+  for (const g of ctx.giocatori) {
+    const pl = giocatore(g.id);
+    if (!pl) continue;
+    const altra = g.team === "blu" ? "rossi" : "blu";
+    const io = ctx.modalita === "squadre" ? `${nomeTeam(g.team)} ${p.get(g.team)} - ${p.get(altra)} ${nomeTeam(altra)}` : `Tu: ${g.kills}/${ctx.obiettivo}`;
+    const inMano = inventario(pl)?.getItem(pl.selectedSlotIndex)?.typeId?.replace("coop:dm_", "");
+    const a = statoArma(pl, inMano);
+    const arma = a ? (a.ricarica ? "§eRicarica…" : `§f${a.colpi}/${a.capienza}`) : "";
+    pl.onScreenDisplay.setActionBar([rimasti !== undefined ? `§7${tempo(rimasti)}` : "", io, arma].filter(Boolean).join("§r  ·  "));
+    if (inAttesa.has(g.id)) continue;
+    // Fuori dall'area (non dovrebbe succedere, ci sono i muri invisibili): si torna all'ultimo punto dentro.
+    const pos = { x: Math.floor(pl.location.x), y: Math.floor(pl.location.y), z: Math.floor(pl.location.z) };
+    const area = ctx.mappa.area;
+    // Anche sotto l'area è fuori: le buche nel pavimento non sono trappole, si torna dentro. Margine di 2 blocchi:
+    // l'area della città parte da dove si cammina e il cratere della piazza è un blocco più in basso.
+    const fuori = pos.x < area.min.x || pos.x > area.max.x || pos.z < area.min.z || pos.z > area.max.z || pos.y > area.max.y || pos.y < area.min.y - 2;
+    if (!fuori && dentro(area, pos)) ultimoDentro.set(g.id, pl.location);
+    else if (fuori) pl.teleport(ultimoDentro.get(g.id) ?? centro(puntiRinascita(ctx.mappa, ctx.modalita, g.team)[0]));
+  }
+}
+
+// ---------- Eliminazioni e rinascita ----------
+
+world.afterEvents.entityDie.subscribe(({ deadEntity, damageSource }) => {
+  if (deadEntity?.typeId !== "minecraft:player" || !inGioco(deadEntity.id)) return;
+  const ctx = partita;
+  if (ctx.fineCongelata) return; // obiettivo già raggiunto: le eliminazioni dopo non contano più
+  const morto = membro(deadEntity.id);
+  inAttesa.add(morto.id);
+  const k = damageSource?.damagingEntity;
+  const killer = k?.typeId === "minecraft:player" ? membro(k.id) : undefined;
+  if (killer && killer.id !== morto.id && !sonoAlleati(killer.team, morto.team)) {
+    killer.kills++;
+    if (ctx.modalita === "squadre") aggiornaBarra(`${SQUADRE[killer.team].colore}${SQUADRE[killer.team].nome}`, punteggi(ctx.giocatori, "squadre").get(killer.team));
+    else aggiornaBarra(killer.nome, killer.kills);
+    giocatore(killer.id)?.onScreenDisplay.setTitle(" ", { subtitle: `§aHai eliminato ${morto.nome}`, fadeInDuration: 0, stayDuration: 20, fadeOutDuration: 5 });
+    const vincitore = vincitoreCongelato(ctx.giocatori, ctx.modalita, ctx.obiettivo, ctx.vincitoreFinale);
+    if (vincitore && !ctx.fineCongelata) {
+      // Congela subito: da ora niente più eliminazioni, danni o spari, e il vincitore è quello deciso adesso.
+      ctx.fineCongelata = true;
+      ctx.vincitoreFinale = vincitore;
+      system.run(() => concludi(ctx, `${nomeTeam(vincitore)} ha raggiunto ${ctx.obiettivo} eliminazioni.`, vincitore));
+    }
+  }
+});
+
+world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
+  if (initialSpawn) return benvenuto(player);
+  if (!inGioco(player.id)) {
+    // Morto nella hub (colpito col machete): si rinasce nella hub, con machete e menu.
+    if (membro(player.id) || costruttori.has(player.id) || inVetrina.has(player.id)) return;
+    inHub(player);
+    vaiAllaHub(player);
+    return;
+  }
+  const ctx = partita;
+  const g = membro(player.id);
+  sicuro(() => player.inputPermissions.setPermissionCategory(InputPermissionCategory.Movement, false));
+  player.onScreenDisplay.setTitle("§cEliminato", { subtitle: ctx.respawn ? `Rientri tra ${ctx.respawn} secondi` : "", fadeInDuration: 0, stayDuration: Math.max(20, ctx.respawn * 20), fadeOutDuration: 5 });
+  system.runTimeout(() => {
+    if (partita !== ctx || ctx.stato !== STATO.ACTIVE_MATCH || !player.isValid || !inAttesa.has(g.id) || membro(g.id)?.presente === false) return;
+    // Si rinasce nel punto più lontano dal nemico più vicino.
+    const nemici = ctx.giocatori.filter((n) => n.id !== g.id && !sonoAlleati(n.team, g.team)).map((n) => giocatore(n.id)?.location).filter(Boolean);
+    const punto = sceltaRinascita(puntiRinascita(ctx.mappa, ctx.modalita, g.team), nemici);
+    player.teleport(centro(punto), { dimension: world.getDimension("overworld") });
+    daiKit(player);
+    sicuro(() => player.inputPermissions.setPermissionCategory(InputPermissionCategory.Movement, true));
+    inAttesa.delete(g.id);
+    protettiFino.set(g.id, system.currentTick + PROTEZIONE);
+    ultimoDentro.delete(g.id);
+  }, Math.max(1, ctx.respawn * 20));
+});
+
+// ---------- Fine partita ----------
+
+// vincitoreImposto: per obiettivo raggiunto o abbandono il vincitore è già deciso e non si ricalcola dal punteggio.
+function concludi(ctx, motivo, vincitoreImposto) {
+  if (partita !== ctx || ctx.stato === STATO.MATCH_END) return;
+  ctx.stato = STATO.MATCH_END;
+  system.clearRun(ctx.timer);
+  const testa = vincitoreImposto ?? ctx.vincitoreFinale ?? inTesta(ctx.giocatori, ctx.modalita);
+  const risultato = testa === "pareggio" ? "Pareggio" : `Vince ${nomeTeam(testa).replace(/§./g, "")}`;
+  const p = punteggi(ctx.giocatori, ctx.modalita);
+  const tabella =
+    ctx.modalita === "squadre"
+      ? `${nomeTeam("blu")} ${p.get("blu")} - ${p.get("rossi")} ${nomeTeam("rossi")}`
+      : [...ctx.giocatori].sort((a, b) => b.kills - a.kills).map((g, i) => `${i + 1}. ${g.nome}: ${g.kills}`).join("\n");
+  for (const g of ctx.giocatori) {
+    const pl = giocatore(g.id);
+    if (!pl) continue;
+    const vinto = testa === "pareggio" ? "§ePareggio" : g.team === testa ? "§aVittoria!" : "§cSconfitta";
+    pl.onScreenDisplay.setTitle(vinto, { subtitle: motivo, fadeInDuration: 0, stayDuration: 80, fadeOutDuration: 10 });
+    pl.sendMessage(`§l${risultato}§r · ${motivo}\n${tabella}`);
+    sicuro(() => pl.inputPermissions.setPermissionCategory(InputPermissionCategory.Movement, false));
+  }
+  registraPartita(ctx.giocatori.map((g) => ({ player: giocatore(g.id), kills: g.kills, esito: testa === "pareggio" ? "pareggio" : g.team === testa ? "vittoria" : "sconfitta" })));
+  salvaUltimaPartita({ modalita: MODALITA[ctx.modalita].breve, mappa: ctx.mappa.nome, righe: ctx.giocatori.map((g) => ({ nome: g.nome, team: g.team, kills: g.kills })), risultato });
+  system.runTimeout(() => {
+    for (const g of ctx.giocatori) {
+      pulisciGiocatore(g.id);
+      const pl = giocatore(g.id);
+      if (!pl) continue;
+      inHub(pl);
+      vaiAllaHub(pl);
+    }
+    chiudiBarra();
+    partita = undefined;
+    aggiornaTabellone();
+    provaAvvio(false);
+  }, 100);
+}
+
+world.afterEvents.playerLeave.subscribe(({ playerId }) => {
+  coda.delete(playerId);
+  costruttori.delete(playerId);
+  pulisciGiocatore(playerId);
+  const ctx = partita;
+  if (!ctx || !membro(playerId) || ctx.stato === STATO.MATCH_END) return provaAvvio(false);
+  // Chi esce resta in elenco con presente: false: il suo punteggio resta in tabella e nelle statistiche,
+  // e se rientra con lo stesso id torna nella sua squadra (vedi benvenuto).
+  const esito = dopoUscita(ctx.giocatori, playerId, ctx.modalita);
+  ctx.giocatori = esito.giocatori;
+  if (esito.continua) {
+    // La barra laterale resta allineata al punteggio vero, uscite comprese.
+    if (ctx.modalita === "squadre") for (const team of Object.keys(SQUADRE)) aggiornaBarra(`${SQUADRE[team].colore}${SQUADRE[team].nome}`, punteggi(ctx.giocatori, "squadre").get(team));
+    return;
+  }
+  if (ctx.stato === STATO.ACTIVE_MATCH) return concludi(ctx, "Gli avversari sono usciti.", esito.vincitore);
+  system.clearRun(ctx.timer);
+  for (const g of ctx.giocatori) {
+    pulisciGiocatore(g.id);
+    const pl = giocatore(g.id);
+    if (!pl) continue;
+    inHub(pl);
+    vaiAllaHub(pl);
+    pl.sendMessage("§eQualcuno è uscito: partita annullata.");
+  }
+  chiudiBarra();
+  partita = undefined;
+  provaAvvio(false);
+});
+
+// ---------- Regole: danni, blocchi, oggetti ----------
+
+export function puoFerire(attaccante, vittima) {
+  if (vittima?.typeId !== "minecraft:player") return true;
+  const a = membro(attaccante?.id), v = membro(vittima.id);
+  if (!a || !v || partita.stato !== STATO.ACTIVE_MATCH || partita.fineCongelata) return false;
+  if (sonoAlleati(a.team, v.team)) return false;
+  return !((protettiFino.get(v.id) ?? 0) > system.currentTick);
+}
+// In partita si spara solo da vivi in campo: niente colpi mentre si aspetta di rinascere, né a obiettivo raggiunto.
+impostaRegole({
+  puoFerire,
+  puoSparare: (p) => !membro(p.id) || (partita.stato === STATO.ACTIVE_MATCH && !partita.fineCongelata && !inAttesa.has(p.id)),
+});
+
+world.beforeEvents.entityHurt.subscribe((ev) => {
+  const v = ev.hurtEntity;
+  if (v?.typeId !== "minecraft:player") return;
+  // Nella hub solo colpi corpo a corpo tra giocatori della hub, e mai a chi ha il menu aperto;
+  // in partita niente fuoco amico e niente danni subito dopo la rinascita.
+  const a = ev.damageSource?.damagingEntity;
+  if (!membro(v.id)) {
+    const chi = (p) => p?.typeId === "minecraft:player" && { inHub: !membro(p.id), costruisce: costruttori.has(p.id), nelMenu: nelMenu.has(p.id) };
+    if (!colpoNellaHub(ev.damageSource?.cause, chi(a), chi(v))) ev.cancel = true;
+    return;
+  }
+  if (a?.typeId === "minecraft:player") {
+    if (!puoFerire(a, v)) ev.cancel = true;
+  } else if (partita.stato !== STATO.ACTIVE_MATCH || partita.fineCongelata || (protettiFino.get(v.id) ?? 0) > system.currentTick) ev.cancel = true;
+});
+
+world.beforeEvents.playerBreakBlock.subscribe((ev) => {
+  if (membro(ev.player.id)) ev.cancel = true;
+  // A partita in corso l'arena è protetta anche da chi non gioca.
+  else if (partita && dentro(partita.mappa.area, ev.block.location)) ev.cancel = true;
+});
+
+world.afterEvents.itemUse.subscribe(({ source, itemStack }) => {
+  if (itemStack?.typeId !== MENU || source?.typeId !== "minecraft:player") return;
+  if (membro(source.id)) menuEquip(source); // in partita il menù serve a cambiare le armi
+  else menuHub(source);
+});
+
+// Chi passa in Creativa da solo (per esempio con un comando) costruisce: non conta per la coda.
+// A partita in corso no: si torna in Avventura nella hub, per non toccare l'arena mentre gli altri giocano.
+world.afterEvents.playerGameModeChange.subscribe(({ player, toGameMode }) => {
+  if (membro(player.id)) return;
+  if (toGameMode === GameMode.Creative && partita) {
+    costruttori.delete(player.id);
+    coda.delete(player.id);
+    player.sendMessage("§eAspetta la fine della partita per costruire le mappe.");
+    inHub(player);
+    vaiAllaHub(player);
+  } else if (toGameMode === GameMode.Creative) {
+    costruttori.add(player.id);
+    coda.delete(player.id);
+  } else costruttori.delete(player.id);
+});
+
+// ---------- Terzo schermo del tabellone: la prossima partita, o quella in corso ----------
+
+function testoPannello() {
+  if (partita) {
+    const p = punteggi(partita.giocatori, partita.modalita);
+    const stato =
+      partita.modalita === "squadre"
+        ? [`§9${colonne("BLU", p.get("blu"))}`, `§c${colonne("ROSSI", p.get("rossi"))}`]
+        : [...partita.giocatori].sort((a, b) => b.kills - a.kills).slice(0, 4).map((g) => `§f${colonne(g.nome, g.kills)}`);
+    const rimasti = partita.fine ? [`§7Tempo: ${tempo(Math.max(0, Math.ceil((partita.fine - system.currentTick) / 20)))}`] : [];
+    return ["§cPARTITA IN CORSO", `§e${MODALITA[partita.modalita].breve}`, `§7${partita.mappa.nome}`, ...stato, ...rimasti].join("\n");
+  }
+  const inCoda = [...coda].map((id) => giocatore(id)?.name).filter(Boolean);
+  // I nomi in coda vanno a capo da soli (righe da 24 lettere), al massimo fino alla fine dello schermo.
+  const righeCoda = [];
+  for (const nome of inCoda) {
+    const ultima = righeCoda.length - 1;
+    if (ultima >= 0 && righeCoda[ultima].length + 2 + nome.length <= 24) righeCoda[ultima] += `, ${nome}`;
+    else righeCoda.push(nome);
+  }
+  return [
+    "§aPROSSIMA PARTITA",
+    `§e${MODALITA[config.modalita].nome}`,
+    `§fMappa: ${nomeMappa(config.mappa)}`,
+    `§f${config.obiettivo} eliminazioni`,
+    `§f${config.durata ? `Durata: ${config.durata / 60} min` : "Durata: libera"}`,
+    `§7In coda: ${inCoda.length || "nessuno"}`,
+    ...righeCoda.slice(0, 3).map((r) => `§b${r}`),
+  ].join("\n");
+}
+system.runInterval(() => {
+  if (world.getAllPlayers().length) aggiornaCartello(2, testoPannello());
+}, 20);
+
+// ---------- Entrata nel mondo ----------
+
+// Chi era uscito e rientra con lo stesso id durante la partita torna nella sua squadra, con il kit
+// come dopo una rinascita e il punteggio conservato.
+function rientroInPartita(player, g) {
+  const ctx = partita;
+  ctx.giocatori = dopoRientro(ctx.giocatori, player.id);
+  costruttori.delete(player.id);
+  coda.delete(player.id);
+  pulisciGiocatore(player.id);
+  sicuro(() => player.setGameMode(GameMode.Adventure));
+  daiKit(player);
+  sicuro(() => (player.nameTag = ""));
+  const nemici = ctx.giocatori.filter((n) => n.id !== g.id && n.presente !== false && !sonoAlleati(n.team, g.team)).map((n) => giocatore(n.id)?.location).filter(Boolean);
+  const punto = ctx.stato === STATO.PREPARATION && ctx.mappa.attesa ? ctx.mappa.attesa : sceltaRinascita(puntiRinascita(ctx.mappa, ctx.modalita, g.team), nemici);
+  player.teleport(centro(punto), { dimension: world.getDimension("overworld") });
+  sicuro(() => player.inputPermissions.setPermissionCategory(InputPermissionCategory.Movement, ctx.stato === STATO.ACTIVE_MATCH));
+  if (ctx.stato === STATO.ACTIVE_MATCH) protettiFino.set(player.id, system.currentTick + PROTEZIONE);
+  player.sendMessage(`§bSei rientrato nella partita${SQUADRE[g.team] ? `, nei ${nomeTeam(g.team)}` : ""}§b. Il tuo punteggio è conservato: ${g.kills} eliminazioni.`);
+}
+
+function benvenuto(player) {
+  const g = membro(player.id);
+  if (g && partita && partita.stato !== STATO.MATCH_END) {
+    rientroInPartita(player, g);
+    aggiornaTabellone();
+    return;
+  }
+  if (player.getGameMode() === GameMode.Creative && !partita) {
+    costruttori.add(player.id);
+    daiBacchetta(player);
+    daiMenu(player);
+  } else {
+    // Anche chi entra in Creativa mentre c'è una partita va nella hub in Avventura.
+    costruttori.delete(player.id);
+    inHub(player);
+    vaiAllaHub(player);
+  }
+  aggiornaTabellone();
+  player.sendMessage("§bDeathmatch: usa il Menù Deathmatch (ultimo posto della barra) per entrare in coda e scegliere mappa e armi.");
+  if (cittaPronta() || statoCitta()) return;
+  player.sendMessage("§eLa città in rovina si sta costruendo: tra poco sarà pronta.");
+  // Quando è finita, chi è entrato prima va nella hub.
+  let volte = 0;
+  const attesa = system.runInterval(() => {
+    if (!player.isValid || ++volte > 150) return system.clearRun(attesa);
+    if (!cittaPronta()) return;
+    system.clearRun(attesa);
+    if (!membro(player.id) && !costruttori.has(player.id) && posizioneHub()) {
+      vaiAllaHub(player);
+      player.sendMessage("§aCittà in rovina pronta!");
+      aggiornaTabellone();
+    }
+  }, 40);
+}
+
+world.afterEvents.worldLoad.subscribe(() => {
+  caricaConfig();
+  inizializzaStatistiche();
+  for (const [regola, valore] of [["keepInventory", true], ["doImmediateRespawn", true], ["doMobSpawning", false], ["doDayLightCycle", false], ["doWeatherCycle", false]])
+    sicuro(() => (world.gameRules[regola] = valore));
+  sicuro(() => world.setTimeOfDay(6000));
+});

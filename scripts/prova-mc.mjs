@@ -6,6 +6,7 @@
 //            --salva-inizio       salva i due mondi come "punto iniziale" (dopo il primo ingresso, a tutorial costruiti)
 //            --ripristina         riporta i due mondi al punto iniziale (con l'add-on nuovo), dopo una copia di riserva
 //            --pulisci            cancella i mondi di prova "Coop Space ..." vecchi (non quelli tuoi)
+//            --deathmatch         mette in cima alla lista il mondo "Coop Space - deathmatch"
 //            --non-avviare        installa senza aprire Minecraft
 //            --chiudi             chiude Minecraft se è aperto (solo se la persona è già uscita dal mondo)
 //
@@ -14,7 +15,8 @@
 // li mette in cima alla lista e avvia il gioco. Codici: 0 = pronto, 3 = non è stato possibile prepararlo.
 //   "Coop Space - laboratorio" (coopLaboratorio): tutto insieme: Coop Space, Sangue Immortale e i progetti personali
 //      del gruppo (rami personale-* e proposte con l'etichetta "personale"), questi ultimi solo dentro questo mondo;
-//   "Coop Space - le mie mod" (coopMieMod): solo Coop Space (bacchette, scavo, tubi, compattatore), senza i vampiri.
+//   "Coop Space - le mie mod" (coopMieMod): solo Coop Space (bacchette, scavo, tubi, compattatore), senza i vampiri;
+//   "Coop Space - deathmatch" (coopDeathmatch): il mondo dedicato del Deathmatch (città in rovina e mappe vostre restano).
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -73,6 +75,7 @@ const mondi = cartelleMondi[0];
 const MONDI_PROVA = [
   { cartella: "coopLaboratorio", nome: "Coop Space - laboratorio", tutto: true },
   { cartella: "coopMieMod", nome: "Coop Space - le mie mod", tutto: false },
+  { cartella: "coopDeathmatch", nome: "Coop Space - deathmatch", deathmatch: true },
 ];
 const PUNTO_INIZIALE = join(radice, "out", "prova-mc", "punto iniziale");
 const aperto = () => spawnSync("tasklist", ["/FI", `IMAGENAME eq ${PROCESSO}`, "/NH"], { encoding: "utf8" }).stdout.includes(PROCESSO);
@@ -97,7 +100,7 @@ if (args.includes("--salva-inizio")) {
 }
 
 // ---------- 1. i file da installare ----------
-let addon, addonSolo, mondo;
+let addon, addonSolo, mondo, mondoDm;
 if (pr) {
   const cartella = join(radice, "out", "prova-mc");
   mkdirSync(cartella, { recursive: true });
@@ -114,6 +117,12 @@ if (pr) {
   addon = join(cartella, "coop-space.mcaddon");
   addonSolo = join(cartella, "coop-space-solo.mcaddon");
   mondo = join(cartella, "coop-space-mondo-prova.mcworld");
+  // Il mondo del Deathmatch non è indispensabile: se l'anteprima non ce l'ha, si salta quel mondo.
+  const rDm = await fetch(`https://github.com/${REPO}/releases/download/anteprima-pr-${pr}/deathmatch.mcworld`).catch(() => ({ ok: false }));
+  if (rDm.ok) {
+    mondoDm = join(cartella, "deathmatch.mcworld");
+    writeFileSync(mondoDm, Buffer.from(await rDm.arrayBuffer()));
+  } else await rDm.body?.cancel().catch(() => {});
 } else {
   console.log("Creo il pacchetto da addon/ (npm run package)...");
   const r = spawnSync(process.execPath, [join(radice, "scripts", "package.mjs")], { cwd: radice, stdio: "inherit" });
@@ -121,6 +130,7 @@ if (pr) {
   addon = join(radice, "dist", "coop-space.mcaddon");
   addonSolo = join(radice, "dist", "coop-space-solo.mcaddon");
   mondo = join(radice, "dist", "coop-space-mondo-prova.mcworld");
+  mondoDm = join(radice, "dist", "deathmatch.mcworld");
 }
 
 // ---------- 2. chiudere Minecraft (i pack nuovi si leggono solo all'avvio) ----------
@@ -207,6 +217,10 @@ function packDaZip(voci, radiceZip = "") {
 }
 const packMondo = (tipo) => packDaZip(vociMondo.filter((v) => v.nome.startsWith(tipo + "/")).map((v) => ({ nome: v.nome.slice(tipo.length + 1), dati: v.dati })));
 const packTutti = [...packMondo("behavior_packs"), ...packMondo("resource_packs")];
+const vociDm = mondoDm && existsSync(mondoDm) ? leggiZip(readFileSync(mondoDm)) : null;
+const packDm = vociDm
+  ? ["behavior_packs", "resource_packs"].flatMap((tipo) => packDaZip(vociDm.filter((v) => v.nome.startsWith(tipo + "/")).map((v) => ({ nome: v.nome.slice(tipo.length + 1), dati: v.dati }))))
+  : null;
 
 // Progetti personali del gruppo (solo nel laboratorio, mai nell'add-on): i pack che un ramo personale-* o una
 // proposta aperta con l'etichetta "personale" ha in più rispetto ad addon/.
@@ -285,15 +299,15 @@ const adesso = Math.floor(Date.now() / 1000);
 const pronti = [];
 for (const [k, m] of MONDI_PROVA.entries()) {
   const dir = join(mondi, m.cartella);
-  let lista = m.tutto ? [...packTutti, ...personali] : soloCoop;
+  let lista = m.deathmatch ? packDm : m.tutto ? [...packTutti, ...personali] : soloCoop;
   if (!lista) {
-    console.log(`(Salto "${m.nome}": manca coop-space-solo.mcaddon.)`);
+    console.log(`(Salto "${m.nome}": manca ${m.deathmatch ? "deathmatch.mcworld" : "coop-space-solo.mcaddon"}.)`);
     continue;
   }
-  if (!m.tutto) lista = lista.sort((a, b) => (a.tipo === b.tipo ? 0 : a.tipo === "behavior_packs" ? -1 : 1));
+  if (!m.tutto && !m.deathmatch) lista = lista.sort((a, b) => (a.tipo === b.tipo ? 0 : a.tipo === "behavior_packs" ? -1 : 1));
   // Il punto di partenza: nel laboratorio la piazza dei vampiri (0, 0); nelle mie mod sulla strada verso il quartiere
   // Coop Space (x 110): abbastanza vicino a 0, 0 perché il tutorial riconosca il mondo e veda il quartiere.
-  const partenza = m.tutto ? null : { SpawnX: 64, SpawnZ: 2 };
+  const partenza = m.tutto || m.deathmatch ? null : { SpawnX: 64, SpawnZ: 2 };
   // Copia di riserva prima di toccarlo (le ultime 3 per mondo).
   if (existsSync(join(dir, "level.dat"))) {
     const sue = join(copie, m.cartella === "coopLaboratorio" ? "" : m.cartella);
@@ -302,7 +316,8 @@ for (const [k, m] of MONDI_PROVA.entries()) {
     for (const vecchia of readdirSync(sue).filter((d) => /^\d{12}$/.test(d)).sort().slice(0, -3)) rmSync(join(sue, vecchia), { recursive: true, force: true });
     console.log(`Copia di riserva di "${m.nome}": out/prova-mc/copie del laboratorio/${m.cartella === "coopLaboratorio" ? "" : m.cartella + "/"}${ora}`);
   }
-  const giocato = adesso - k * 60; // il laboratorio primo della lista, poi le mie mod
+  // Il laboratorio primo della lista, poi le mie mod, poi il Deathmatch (con --deathmatch va lui in cima).
+  const giocato = m.deathmatch && args.includes("--deathmatch") ? adesso + 60 : adesso - k * 60;
   const punto = join(PUNTO_INIZIALE, m.cartella);
   let nuovo = args.includes("--mondo-nuovo") || !existsSync(join(dir, "level.dat"));
   if (args.includes("--ripristina") && !args.includes("--mondo-nuovo")) {
@@ -319,7 +334,7 @@ for (const [k, m] of MONDI_PROVA.entries()) {
   const pack = vociDeiPack(lista);
   if (nuovo) {
     rmSync(dir, { recursive: true, force: true });
-    const voci = vociMondo.filter((v) => !ePack(v.nome)).map((v) => {
+    const voci = (m.deathmatch ? vociDm : vociMondo).filter((v) => !ePack(v.nome)).map((v) => {
       if (v.nome === "level.dat" || v.nome === "level.dat_old") return { nome: v.nome, dati: sistemaLevelDat(Buffer.from(v.dati), m.nome, giocato, partenza) };
       if (v.nome === "levelname.txt") return { nome: v.nome, dati: Buffer.from(m.nome, "utf8") };
       return v;

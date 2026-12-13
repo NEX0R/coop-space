@@ -1,0 +1,16 @@
+item.coop:dm_menu.name=Menù Deathmatch
+item.coop:dm_bacchetta_mappa.name=Bacchetta della mappa
+entity.coop:dm_tabellone.name=Tabellone del Deathmatch
+entity.coop:dm_riga.name=Riga del tabellone
+## armeria (da Terra Bruciata, scripts/armeria-deathmatch.mjs)
+item.coop:dm_carabina.name=Carabina
+item.coop:dm_fucile_caccia.name=Fucile da caccia
+item.coop:dm_fucile_aurora.name=Fucile Aurora
+item.coop:dm_pistola_revisionata.name=Pistola revisionata
+item.coop:dm_revolver.name=Revolver
+item.coop:dm_machete.name=Machete
+item.coop:dm_militare_elmo.name=Elmo (armatura militare)
+item.coop:dm_militare_corpetto.name=Corpetto (armatura militare)
+item.coop:dm_militare_gambali.name=Gambali (armatura militare)
+item.coop:dm_militare_stivali.name=Stivali (armatura militare)
+## fine armeria

@@ -8,6 +8,7 @@ Se lavori sul PC (Windows) dove c'è Minecraft, **non dare link da scaricare**: 
 
 - `npm run prova-mc -- <N>`: installa l'anteprima della pull request #N (la pubblica la build qualche minuto dopo il push; dopo la fusione non c'è più).
 - `npm run prova-mc`: crea il pacchetto da `addon/` e installa quello (utile prima del push, o dopo la fusione).
+- C'è anche un terzo mondo fisso, **"Coop Space - deathmatch"**, creato dal mondo dedicato del Deathmatch. Le mappe costruite lì restano anche dopo gli aggiornamenti. Con `--deathmatch` va in cima alla lista (es. `npm run prova-mc -- 76 --deathmatch`).
 
 Se Minecraft è aperto lo script **si ferma**: prima chiedi alla persona di uscire dal mondo (Salva ed esci) e chiudere il gioco, poi rilancia (oppure, se ti dice che è già fuori dal mondo, aggiungi `--chiudi`). Mai chiuderlo con la persona dentro: il 27/11 un laboratorio ha perso le zone non ancora salvate. Prima di toccare il laboratorio lo script ne salva una copia in `out/prova-mc/copie del laboratorio` (le ultime 3). Poi sostituisce i pack "Coop Space" installati con quelli nuovi (li riconosce dall'UUID), aggiorna l'add-on nei due mondi fissi (li crea la prima volta), li mette primi nella lista e avvia il gioco. In chat compare "Coop Space <versione> attivo.".
 

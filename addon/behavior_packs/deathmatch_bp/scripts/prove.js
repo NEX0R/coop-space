@@ -1,0 +1,164 @@
+// Prove del Deathmatch dentro il gioco (le preme npm run prova-server con /scriptevent coop:autotest).
+// Partono solo se nel mondo non c'è nessun giocatore: in un mondo vero non toccano niente.
+import { system, world } from "@minecraft/server";
+import { CARATTERI } from "./carattere.js";
+import { aggiornaCartello, costruisciCitta, cittaPronta, conZona, mappaCitta, muri, preparaTabellone, statoCitta } from "./arena.js";
+import { progettoCitta } from "./citta.js";
+import { areaDaAngoli, controllaMappa, facceMuri, mappaVuota } from "./mappe.js";
+import { colpo } from "./armi.js";
+import { colpoNellaHub, dopoRientro, dopoUscita, punteggi, squadreInGioco, vincitoreCongelato } from "./stati.js";
+
+const prove = [];
+const prova = (nome, funzione) => prove.push({ nome: `deathmatch_${nome}`, funzione });
+const uguale = (avuto, atteso, cosa) => {
+  if (JSON.stringify(avuto) !== JSON.stringify(atteso)) throw new Error(`${cosa}: atteso ${JSON.stringify(atteso)}, avuto ${JSON.stringify(avuto)}`);
+};
+const tipo = (dim, p) => dim.getBlock(p)?.typeId?.replace("minecraft:", "");
+
+// La città si costruisce davvero e tutti i blocchi di controllo ci sono (nel server di prova il terreno non è piatto:
+// allora la costruiamo noi, in alto, lontano dal punto di partenza).
+prova("citta", async () => {
+  // Se la sta già costruendo l'avvio del mondo, si aspetta (al massimo 2 minuti).
+  for (let i = 0; i < 120 && !cittaPronta(); i++) {
+    try {
+      await costruisciCitta(statoCitta()?.origine ?? { x: 1000, y: 150, z: 1000 });
+    } catch (e) {
+      if (!/già/.test(String(e?.message))) throw e;
+      await new Promise((ok) => system.runTimeout(ok, 20));
+    }
+  }
+  const m = mappaCitta();
+  if (!m) throw new Error("la città non risulta pronta");
+  const { controlli } = progettoCitta();
+  const o = statoCitta().origine;
+  const tutta = { min: { x: o.x - 1, y: o.y - 4, z: o.z - 1 }, max: { x: o.x + 64, y: o.y + 31, z: o.z + 81 } }; // con la hub
+  return conZona("coop_dm_prova_citta", tutta, async (dim) => {
+    for (const c of controlli) uguale(tipo(dim, { x: o.x + c.pos[0], y: o.y + c.pos[1], z: o.z + c.pos[2] }), c.blocco, `blocco di controllo a ${c.pos}`);
+    const male = [...m.rinascita.blu, ...m.rinascita.rossi, ...m.rinascita.tutti].filter((p) => tipo(dim, p) !== "air" || tipo(dim, { ...p, y: p.y + 1 }) !== "air");
+    uguale(male.length, 0, "punti di rinascita occupati");
+    // Il tabellone 3D della hub: tre pannelli, 9 righe ferme ciascuno, nessun doppione, testo aggiornabile.
+    uguale(preparaTabellone(), 3, "pannelli del tabellone pronti");
+    preparaTabellone();
+    uguale(dim.getEntities({ type: "coop:dm_tabellone" }).length, 3, "pannelli (senza doppioni)");
+    uguale(dim.getEntities({ type: "coop:dm_riga" }).length, 27, "righe (senza doppioni)");
+    aggiornaCartello(0, "§l§ePROVA\n§cCittà 10");
+    await new Promise((ok) => system.runTimeout(ok, 2)); // le proprietà cambiate si leggono dal tick dopo
+    const riga = (k) => dim.getEntities({ type: "coop:dm_riga", tags: [`dm_riga_0_${k}`] })[0];
+    const lettere = (e, n) => Array.from({ length: n }, (_, i) => CARATTERI[e.getProperty(`coop:c${i}`)]).join("");
+    uguale(lettere(riga(0), 10), "     PROVA", "titolo centrato");
+    uguale(riga(0).getProperty("coop:colore"), 1, "titolo giallo");
+    uguale(lettere(riga(1), 9), "CITTA' 10", "riga in stampatello con l'accento");
+    uguale(riga(1).getProperty("coop:colore"), 3, "riga rossa");
+    uguale(tipo(dim, { x: o.x + 27, y: o.y + 1, z: o.z + 67 }), "air", "vecchio cartello tolto");
+    return `${controlli.length} controlli, ${m.rinascita.tutti.length} punti tutti contro tutti, tabellone con 3 schermi e 27 righe`;
+  });
+});
+
+// Mappa fatta da noi: Controlla, poi muri invisibili solo nell'aria, poi Togli muri.
+prova("mappa_vostra", async () => {
+  const da = { x: 700, y: 120, z: 700 }, a = { x: 715, y: 127, z: 715 };
+  const area = areaDaAngoli(da, a);
+  return conZona("coop_dm_prova_mappa", { min: { x: 699, y: 118, z: 699 }, max: { x: 716, y: 128, z: 716 } }, async (dim) => {
+    dim.runCommand("fill 699 118 699 716 128 716 air");
+    dim.runCommand("fill 700 119 700 715 119 715 stone");
+    dim.runCommand("setblock 700 121 705 stone_bricks"); // una costruzione sul lato ovest: il muro non la deve toccare
+    const m = { ...mappaVuota(), nome: "Prova", area, rinascita: { blu: [{ x: 703, y: 120, z: 703 }, { x: 703, y: 120, z: 706 }], rossi: [{ x: 712, y: 120, z: 712 }, { x: 712, y: 120, z: 709 }], tutti: [] } };
+    const t = (x, y, z) => dim.getBlock({ x, y, z })?.typeId;
+    uguale(controllaMappa(m, t).errori.map((e) => e.testo), [], "errori di Controlla su una mappa giusta");
+    m.rinascita.rossi.push({ x: 712, y: 125, z: 712 }); // in aria
+    uguale(controllaMappa(m, t).errori.length, 1, "Controlla trova il punto in aria");
+    await muri(area);
+    uguale(tipo(dim, { x: 700, y: 121, z: 705 }), "stone_bricks", "costruzione sul lato");
+    let barriere = 0, caselle = 0;
+    for (const f of facceMuri(area))
+      for (let x = f.da[0]; x <= f.a[0]; x++) for (let y = f.da[1]; y <= f.a[1]; y++) for (let z = f.da[2]; z <= f.a[2]; z++) {
+        caselle++;
+        if (tipo(dim, { x, y, z }) === "barrier") barriere++;
+      }
+    uguale(barriere, caselle - 1, "barriera su tutte le caselle d'aria dei lati e del soffitto");
+    uguale(tipo(dim, { x: 707, y: 122, z: 707 }), "air", "dentro l'area resta aria");
+    await muri(area, true);
+    let rimaste = 0;
+    for (const f of facceMuri(area))
+      for (let x = f.da[0]; x <= f.a[0]; x++) for (let y = f.da[1]; y <= f.a[1]; y++) for (let z = f.da[2]; z <= f.a[2]; z++) if (tipo(dim, { x, y, z }) === "barrier") rimaste++;
+    uguale(rimaste, 0, "barriere rimaste dopo Togli muri");
+    uguale(tipo(dim, { x: 700, y: 121, z: 705 }), "stone_bricks", "costruzione sul lato dopo Togli muri");
+    dim.runCommand("fill 699 118 699 716 128 716 air");
+    return `${barriere} barriere messe e tolte`;
+  });
+});
+
+// Le armi (copie di Terra Bruciata): la pistola prende il primo bersaglio, il Fucile Aurora ne attraversa tre.
+prova("armi", async () => {
+  return conZona("coop_dm_prova_armi", { min: { x: 760, y: 96, z: 0 }, max: { x: 775, y: 104, z: 15 } }, async (dim) => {
+    dim.runCommand("fill 760 98 0 775 103 15 air");
+    dim.runCommand("fill 760 98 0 775 98 15 stone");
+    const bersagli = [4, 6, 8].map((dz) => dim.spawnEntity("minecraft:armor_stand", { x: 767.5, y: 99, z: 2.5 + dz }));
+    try {
+      await new Promise((ok) => system.runTimeout(ok, 2));
+      const testa = { x: 767.5, y: 100.2, z: 2.5 }, avanti = { x: 0, y: 0, z: 1 };
+      let k = 0;
+      const caso = () => ((k = (k * 7 + 3) % 10) + 0.5) / 10;
+      const pistola = colpo(dim, testa, avanti, "pistola_revisionata", undefined, caso);
+      const aurora = colpo(dim, testa, avanti, "fucile_aurora", undefined, caso);
+      uguale([pistola.length, pistola[0]?.entita.id === bersagli[0].id, pistola[0]?.danno], [1, true, 6], "la pistola prende il primo bersaglio");
+      uguale(aurora.length, 3, "il Fucile Aurora attraversa tre bersagli");
+      return `pistola 1, Aurora ${aurora.length}`;
+    } finally {
+      for (const b of bersagli) if (b.isValid) b.remove();
+      dim.runCommand("fill 760 98 0 775 103 15 air");
+    }
+  });
+});
+
+// Nella hub: colpi corpo a corpo sì, ma non a chi ha il menu aperto, non da o verso chi costruisce, niente altri danni.
+prova("hub_combattimento", async () => {
+  const hub = { inHub: true, costruisce: false, nelMenu: false };
+  uguale(colpoNellaHub("entityAttack", hub, hub), true, "machete tra due giocatori della hub");
+  uguale(colpoNellaHub("entityAttack", hub, { ...hub, nelMenu: true }), false, "chi ha il menu aperto è immortale");
+  uguale(colpoNellaHub("entityAttack", { ...hub, costruisce: true }, hub), false, "chi costruisce non colpisce");
+  uguale(colpoNellaHub("entityAttack", hub, { ...hub, costruisce: true }), false, "chi costruisce non viene colpito");
+  uguale(colpoNellaHub("entityAttack", { ...hub, inHub: false }, hub), false, "chi è in partita non colpisce la hub");
+  uguale(colpoNellaHub("fall", undefined, hub), false, "niente danni da caduta nella hub");
+  uguale(colpoNellaHub("entityAttack", false, hub), false, "un mob non fa male nella hub");
+  return "7 casi";
+});
+
+// Uscite, rientri e obiettivo congelato (logica pura, come colpoNellaHub).
+prova("uscita_obiettivo", async () => {
+  // Blu vince 10-0 ed escono tutti: vincono i Rossi per abbandono, tabella sempre 10-0.
+  let g = [
+    { id: "a", team: "blu", kills: 6, presente: true },
+    { id: "b", team: "blu", kills: 4, presente: true },
+    { id: "c", team: "rossi", kills: 0, presente: true },
+  ];
+  let esito = dopoUscita(g, "a", "squadre");
+  uguale([esito.continua, punteggi(esito.giocatori, "squadre").get("blu")], [true, 10], "un Blu uscito: partita continua, punteggio conservato");
+  esito = dopoUscita(esito.giocatori, "b", "squadre");
+  uguale([esito.continua, esito.vincitore, punteggi(esito.giocatori, "squadre").get("blu")], [false, "rossi", 10], "Blu usciti tutti: vincono i Rossi, tabella 10-0");
+  g = dopoRientro(esito.giocatori, "a");
+  uguale([g[0].presente, g[0].kills, squadreInGioco(g, "squadre")], [true, 6, true], "rientro con lo stesso id: presente, punteggio conservato");
+  // Obiettivo 20: Blu arriva primo (20-19), i Rossi pareggiano subito dopo ma il vincitore è congelato.
+  const punti = [
+    { id: "a", team: "blu", kills: 20 },
+    { id: "c", team: "rossi", kills: 19 },
+  ];
+  const deciso = vincitoreCongelato(punti, "squadre", 20, undefined);
+  punti[1].kills = 20;
+  uguale([deciso, vincitoreCongelato(punti, "squadre", 20, deciso)], ["blu", "blu"], "obiettivo congelato: niente pareggio dopo");
+  return "uscita, rientro e obiettivo congelato";
+});
+
+system.afterEvents.scriptEventReceive.subscribe(async (evento) => {
+  if (evento.id !== "coop:autotest" || world.getAllPlayers().length > 0) return;
+  for (const { nome, funzione } of prove) {
+    if (evento.message && evento.message !== nome) continue;
+    try {
+      const dettaglio = await funzione();
+      console.warn(`COOP-TEST ${nome} OK${dettaglio ? ` (${dettaglio})` : ""}`);
+    } catch (errore) {
+      console.error(`COOP-TEST ${nome} FALLITO: ${errore?.message ?? errore}`);
+    }
+  }
+  console.warn(`COOP-TEST FINE (${prove.length} prove Deathmatch)`);
+});
