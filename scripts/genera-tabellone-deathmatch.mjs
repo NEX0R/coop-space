@@ -169,8 +169,9 @@ const geoRiga = (nome, larga, alta) => ({
       name: `c${i}`,
       pivot: [x, 0, 0],
       cubes: [
-        { origin: [x, 0, 2.7], size: [larga, alta, 0], uv: { south: { uv: [0, 0], uv_size: [6, 8] } } },
-        { origin: [-x - larga, 0, -2.7], size: [larga, alta, 0], uv: { north: { uv: [0, 0], uv_size: [6, 8] } } },
+        // Chi guarda la faccia sud (da +z) ha +x a sinistra: lì la casella 0 sta a x più alto, così si legge da sinistra.
+        { origin: [-x - larga, 0, 2.7], size: [larga, alta, 0], uv: { south: { uv: [0, 0], uv_size: [6, 8] } } },
+        { origin: [x, 0, -2.7], size: [larga, alta, 0], uv: { north: { uv: [0, 0], uv_size: [6, 8] } } },
       ],
     };
   }),
