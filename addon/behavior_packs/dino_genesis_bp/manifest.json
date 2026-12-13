@@ -1,13 +1,13 @@
 {
   "format_version": 2,
   "header": {
-    "name": "Dino Genesis 1.0.17 (comportamento)",
-    "description": "Versione 1.0.17. Dinosauri dal DNA nell'ambra: T-Rex, laboratorio e Isola Genesis",
+    "name": "Dino Genesis 1.0.19 (comportamento)",
+    "description": "Versione 1.0.19. Dinosauri dal DNA nell'ambra: T-Rex, laboratorio e Isola Genesis",
     "uuid": "29abe758-38f6-41fe-afe6-d5ab5db02732",
     "version": [
       1,
       0,
-      17
+      19
     ],
     "min_engine_version": [
       1,
@@ -22,7 +22,7 @@
       "version": [
         1,
         0,
-        17
+        19
       ]
     },
     {
@@ -32,7 +32,7 @@
       "version": [
         1,
         0,
-        17
+        19
       ],
       "entry": "scripts/main.js"
     }
@@ -43,16 +43,16 @@
       "version": [
         1,
         0,
-        17
+        19
       ]
     },
     {
       "module_name": "@minecraft/server",
-      "version": "2.11.0"
+      "version": "2.0.0"
     },
     {
       "module_name": "@minecraft/server-ui",
-      "version": "2.3.0"
+      "version": "2.0.0"
     }
   ]
 }

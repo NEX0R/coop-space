@@ -6,6 +6,7 @@ import './dino.js';
 import './uova.js';
 import './macchine.js';
 import './fucile.js';
+import './armi.js';
 import './collegamenti.js';
 import './recinti.js';
 import './mangiatoia.js';

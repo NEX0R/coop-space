@@ -272,6 +272,15 @@
   "dino_proiettile_pesante": {
    "textures": "textures/items/dino/proiettile_pesante"
   },
+  "dino_pistola": {
+   "textures": "textures/items/dino/pistola"
+  },
+  "dino_m16": {
+   "textures": "textures/items/dino/m16"
+  },
+  "dino_pallottola": {
+   "textures": "textures/items/dino/pallottola"
+  },
   "dino_cavo": {
    "textures": "textures/items/dino/cavo"
   }

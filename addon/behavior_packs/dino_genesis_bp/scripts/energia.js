@@ -1,4 +1,4 @@
-// Dino Genesis - CORRENTE ELETTRICA: generatori a carbone e luci del laboratorio.
+// Dino Genesis - CORRENTE ELETTRICA: generatori a carbone, luci del laboratorio e MACCHINARI (senza corrente si fermano).
 // Un generatore ACCESO e con CARBURANTE alimenta tutte le "Luci del laboratorio" entro RAGGIO blocchi.
 // Se il carbone finisce (o lo spegni) le luci si spengono una dopo l'altra: blackout. Quando torna la corrente
 // si riaccendono a cascata. Il carburante si consuma solo mentre il generatore e' in una zona caricata.
@@ -11,7 +11,9 @@ export const GENERATORE = U.I('generatore'), LUCE = U.I('luce_lab'), CAVO = U.I(
 export const BATTERIA = U.I('batteria'), RECINTO_E = U.I('recinto_elettrico');
 export const CAP_MODULO = 3600;           // un modulo di batteria tiene 1 ora di un generatore
 export const BASE_MAX = 3, ALTEZZA_MAX = 4;
-const CONSUMO = { luce: 0.01, recinto: 0.005 };   // corrente al secondo (un generatore ne produce 1)
+const CONSUMO = { luce: 0.01, recinto: 0.005, riposo: 0.01, lavoro: 0.25 };   // corrente al secondo (un generatore ne produce 1)
+/** i macchinari che funzionano solo con la corrente */
+export const ELETTRICHE = new Set(['estrattore', 'sega_roccia', 'sequenziatore', 'sintetizzatore', 'incubatrice', 'congelatore', 'terminale'].map(U.I));
 export const RAGGIO = 48;                 // blocchi in orizzontale (in verticale 32)
 const MAX = 7200;                         // secondi di carburante al massimo (2 ore)
 export const CARBURANTE = { 'minecraft:coal': 120, 'minecraft:charcoal': 120, 'minecraft:coal_block': 1080 };
@@ -36,7 +38,7 @@ export function registra(block, carburante = 0, acceso = true) {
 // Un cavo si collega ai 6 blocchi accanto se sono cavi, generatori, luci o macchinari Dino Genesis.
 // La corrente passa da un generatore acceso lungo cavi e luci attaccati fra loro, senza limite di distanza.
 const LATI = { n: [0, 0, -1], s: [0, 0, 1], e: [1, 0, 0], w: [-1, 0, 0], u: [0, 1, 0], d: [0, -1, 0] };
-const conduttore = (t) => t === CAVO || t === GENERATORE || t === LUCE || t === BATTERIA || t === RECINTO_E;
+const conduttore = (t) => t === CAVO || t === GENERATORE || t === LUCE || t === BATTERIA || t === RECINTO_E || ELETTRICHE.has(t);
 const vicino = (dim, l, v) => U.prova(() => dim.getBlock({ x: l.x + v[0], y: l.y + v[1], z: l.z + v[2] }));
 
 // ---------------------------------------------------------------- BATTERIE (carica per modulo, salvata nel mondo)
@@ -76,7 +78,7 @@ export function calcolaRete(dt = 2) {
     const dim = U.prova(() => world.getDimension(s0.d)); if (!dim) continue;
     const b0 = U.prova(() => dim.getBlock(s0)); if (!b0) continue;            // zona non caricata
     if (b0.typeId !== GENERATORE && b0.typeId !== BATTERIA) { if (b0.typeId !== BATTERIA) delete bat()[k0]; continue; }
-    const C = { gen: [], bat: [], luci: [], rec: [] };
+    const C = { gen: [], bat: [], luci: [], rec: [], mac: [], lavoro: 0 };
     const metti = (b, k) => {
       const t = b.typeId;
       if (t === GENERATORE) { const g = gen()[k]; if (g) C.gen.push(g); }
@@ -84,6 +86,7 @@ export function calcolaRete(dt = 2) {
       else if (t === LUCE) C.luci.push(k);
       else if (t === RECINTO_E) C.rec.push({ k, b });
       else if (t === CAVO) aggiornaCavo(b);
+      else if (ELETTRICHE.has(t)) { C.mac.push(k); if (U.prova(() => b.permutation.getState('dino:attiva'))) C.lavoro++; }
     };
     visti.add(k0); metti(b0, k0);
     const coda = [s0]; let passi = 0;
@@ -98,7 +101,8 @@ export function calcolaRete(dt = 2) {
     }
     // bilancio della corrente
     const prod = C.gen.filter(inFunzione).length;
-    const cons = C.luci.length * CONSUMO.luce + C.rec.length * CONSUMO.recinto;
+    const cons = C.luci.length * CONSUMO.luce + C.rec.length * CONSUMO.recinto
+      + C.lavoro * CONSUMO.lavoro + (C.mac.length - C.lavoro) * CONSUMO.riposo;
     const cap = C.bat.length * CAP_MODULO;
     let carica = C.bat.reduce((t, x) => t + (bat()[x.k] || 0), 0);
     let acceso;
@@ -108,9 +112,9 @@ export function calcolaRete(dt = 2) {
     for (const x of C.bat) {
       bat()[x.k] = C.bat.length ? carica / C.bat.length : 0;
       if (U.prova(() => x.b.permutation.getState('dino:livello')) !== livello) U.prova(() => x.b.setPermutation(x.b.permutation.withState('dino:livello', livello)));
-      info.set(x.k, { moduli: C.bat.length, carica, cap, prod, cons, acceso, generatori: C.gen.length, luci: C.luci.length, recinti: C.rec.length });
+      info.set(x.k, { moduli: C.bat.length, carica, cap, prod, cons, acceso, generatori: C.gen.length, luci: C.luci.length, recinti: C.rec.length, macchine: C.mac.length, lavoro: C.lavoro });
     }
-    if (acceso) { for (const k of C.luci) acc.add(k); for (const r of C.rec) recAcc.add(r.k); }
+    if (acceso) { for (const k of C.luci) acc.add(k); for (const k of C.mac) acc.add(k); for (const r of C.rec) recAcc.add(r.k); }
     for (const r of C.rec) if (U.prova(() => r.b.permutation.getState('dino:attiva')) !== acceso) U.prova(() => r.b.setPermutation(r.b.permutation.withState('dino:attiva', acceso)));
   }
   // recinzioni rimaste staccate dalla rete: si spengono
@@ -142,7 +146,7 @@ export function pannelloBatteria(p, b) {
     corpo = `Moduli: §e${i.moduli}§r  (${m.x} x ${m.z} di base, alta ${m.y})\n` +
       `Carica: ${barra}§r §e${pc}%§r\n` +
       `Contiene §b${ore(i.carica)}§r di corrente su §b${ore(i.cap)}§r (capienza massima)\n\n` +
-      `Generatori accesi: §e${i.prod}§r  |  Luci: §e${i.luci}§r  |  Recinzioni elettriche: §e${i.recinti}§r\n` +
+      `Generatori accesi: §e${i.prod}§r  |  Luci: §e${i.luci}§r  |  Recinzioni elettriche: §e${i.recinti}§r\nMacchinari: §e${i.macchine}§r (al lavoro: §e${i.lavoro}§r)\n` +
       (bil >= 0 ? `§aSi sta caricando§r (+${bil.toFixed(2)} al secondo)` : `§cSi sta scaricando§r (${bil.toFixed(2)} al secondo)` +
         (bil < 0 && i.carica > 0 ? `: resta corrente per §e${ore(i.carica / -bil)}` : ''));
   }
@@ -158,6 +162,23 @@ export function alimentata(dimId, l) {
     if (Math.max(Math.abs(g.x - l.x), Math.abs(g.z - l.z)) <= RAGGIO && Math.abs(g.y - l.y) <= 32) return true;
   }
   return false;
+}
+
+// ---------------------------------------------------------------- MACCHINARI: corrente presente o blackout
+const senza = new Map();                  // macchina -> tick in cui e' mancata la corrente
+const ATTESA = 60;                        // 3 s: entrando nel mondo la rete dei cavi si calcola dopo un attimo, non e' un blackout
+/** per i lavori gia' avviati: falso solo se la corrente manca da almeno 3 secondi */
+export function correnteStabile(dimId, l) {
+  const k = chiave(dimId, l);
+  if (alimentata(dimId, l)) { senza.delete(k); return true; }
+  if (!senza.has(k)) senza.set(k, system.currentTick);
+  return system.currentTick - senza.get(k) < ATTESA;
+}
+/** per il pannello: controlla subito, anche se il cavo e' stato messo un attimo fa */
+export function haCorrente(b) {
+  if (alimentata(b.dimension.id, b.location)) return true;
+  calcolaRete(0);
+  return alimentata(b.dimension.id, b.location);
 }
 
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -191,7 +212,7 @@ export function pannelloGeneratore(p, b) {
   if (carica(p, b, g)) return;
   const stato = inFunzione(g) ? '§aIN FUNZIONE' : g.on ? '§cFERMO: manca il carbone' : '§7SPENTO';
   const f = new ActionFormData().title(U.olo('GENERATORE A CARBONE'))
-    .body(`Stato: ${stato}§r\nCarburante: §e${mmss(g.f)}§r  (max ${mmss(MAX)})\n\nAlimenta le §bLuci del laboratorio§r entro §e${RAGGIO} blocchi§r, e piu' lontano con i §bcavi elettrici§r.\n` +
+    .body(`Stato: ${stato}§r\nCarburante: §e${mmss(g.f)}§r  (max ${mmss(MAX)})\n\nAlimenta §bmacchinari§r e §bLuci del laboratorio§r entro §e${RAGGIO} blocchi§r, e piu' lontano con i §bcavi elettrici§r.\n` +
           `Toccalo con §fcarbone§r (2 min) o un §fblocco di carbone§r (18 min); accovacciati per metterne una pila intera.`);
   const voci = [];
   voci.push([g.on ? 'Spegni il generatore' : 'Accendi il generatore', () => {

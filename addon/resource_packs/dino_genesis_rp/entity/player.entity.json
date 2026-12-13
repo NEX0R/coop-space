@@ -16,7 +16,8 @@
    "geometry": {
     "default": "geometry.humanoid.custom",
     "cape": "geometry.cape",
-    "dino_mani": "geometry.dino.mani"
+    "dino_mani": "geometry.dino.mani",
+    "dino_mani_p": "geometry.dino.mani_pistola"
    },
    "scripts": {
     "scale": "0.9375",
@@ -28,7 +29,24 @@
      "variable.attack_time": "public",
      "variable.item_use_normalized": "public",
      "variable.dino_rinculo": "public",
-     "variable.dino_fase": "public"
+     "variable.dino_fase": "public",
+     "variable.dino_wrin": "public",
+     "variable.dino_wgira": "public",
+     "variable.dino_wcar": "public",
+     "variable.dino_wcad": "public",
+     "variable.dino_wvia": "public",
+     "variable.dino_wman": "public",
+     "variable.dino_wlev": "public",
+     "variable.dino_wtir": "public",
+     "variable.dino_wporta": "public",
+     "variable.dino_wvista": "public",
+     "variable.dino_wfuoco": "public",
+     "variable.dino_wb0": "public",
+     "variable.dino_wb1": "public",
+     "variable.dino_wb2": "public",
+     "variable.dino_wb3": "public",
+     "variable.dino_wb4": "public",
+     "variable.dino_wric": "public"
     },
     "initialize": [
      "v.is_holding_right = 0.0;",
@@ -46,7 +64,42 @@
      "variable.dino_corsa = 0.0;",
      "variable.dino_mano = 0.0;",
      "variable.dino_gira = 0.0;",
-     "variable.dino_volo = 0.0;"
+     "variable.dino_volo = 0.0;",
+     "variable.dino_warma = 0.0;",
+     "variable.dino_wprima = 0.0;",
+     "variable.dino_wmirato = 0.0;",
+     "variable.dino_watt = 0.0;",
+     "variable.dino_watt0 = 0.0;",
+     "variable.dino_wvuota = 0.0;",
+     "variable.dino_wconta = 0.0;",
+     "variable.dino_wsale = 0.0;",
+     "variable.dino_wspa = 0.0;",
+     "variable.dino_wcambio = 0.0;",
+     "variable.dino_wrin = 0.0;",
+     "variable.dino_wgira = 0.0;",
+     "variable.dino_wcar = 0.0;",
+     "variable.dino_wcad = 0.0;",
+     "variable.dino_wvia = 0.0;",
+     "variable.dino_wman = 0.0;",
+     "variable.dino_wlev = 0.0;",
+     "variable.dino_wtir = 0.0;",
+     "variable.dino_wporta = 0.0;",
+     "variable.dino_wvista = 0.0;",
+     "variable.dino_wfuoco = 0.0;",
+     "variable.dino_wb0 = 0.0;",
+     "variable.dino_wb1 = 0.0;",
+     "variable.dino_wb2 = 0.0;",
+     "variable.dino_wb3 = 0.0;",
+     "variable.dino_wb4 = 0.0;",
+     "variable.dino_wric = 0.0;",
+     "variable.dino_wsp = 10.0;",
+     "variable.dino_wrc = 10.0;",
+     "variable.dino_wts = -10.0;",
+     "variable.dino_wtr = -10.0;",
+     "variable.dino_wt0 = -10.0;",
+     "variable.dino_wt1 = -10.0;",
+     "variable.dino_wt2 = -10.0;",
+     "variable.dino_wt3 = -10.0;"
     ],
     "pre_animation": [
      "v.helmet_layer_visible = !query.has_head_gear;",
@@ -128,14 +181,66 @@
      "variable.dino_corsa = math.hermite_blend(math.clamp((variable.dino_fase-0.65)/0.2,0.0,1.0))-math.hermite_blend(math.clamp((variable.dino_fase-1.15)/0.25,0.0,1.0));",
      "variable.dino_mano = math.hermite_blend(math.clamp((variable.dino_fase-0.3)/0.15,0.0,1.0))-math.hermite_blend(math.clamp((variable.dino_fase-1.6)/0.2,0.0,1.0));",
      "variable.dino_gira = math.hermite_blend(math.clamp((variable.dino_fase-0.2)/0.3,0.0,1.0))-math.hermite_blend(math.clamp((variable.dino_fase-1.6)/0.35,0.0,1.0));",
-     "variable.dino_volo = math.clamp((variable.dino_fase-0.8)/0.5,0.0,1.0);"
+     "variable.dino_volo = math.clamp((variable.dino_fase-0.8)/0.5,0.0,1.0);",
+     "variable.dino_warma = variable.is_paperdoll ? 0.0 : (query.is_item_name_any('slot.weapon.mainhand', 0, 'dino:pistola', 'dino:pistola_mira') ? 1.0 : (query.is_item_name_any('slot.weapon.mainhand', 0, 'dino:m16', 'dino:m16_mira') ? 2.0 : 0.0));",
+     "variable.dino_wmirato = variable.dino_warma && query.is_item_name_any('slot.weapon.mainhand', 0, 'dino:pistola_mira', 'dino:m16_mira');",
+     "variable.dino_watt = variable.dino_warma ? query.cooldown_time_remaining('slot.weapon.mainhand') : 0.0;",
+     "variable.dino_wcambio = variable.dino_warma != variable.dino_wprima;",
+     "variable.dino_watt0 = variable.dino_wcambio ? variable.dino_watt : variable.dino_watt0;",
+     "variable.dino_wvuota = variable.dino_wcambio ? 0.0 : variable.dino_wvuota;",
+     "variable.dino_wvista = variable.dino_wcambio ? 0.0 : variable.dino_wvista;",
+     "variable.dino_wts = variable.dino_wcambio ? -10.0 : variable.dino_wts;",
+     "variable.dino_wtr = variable.dino_wcambio ? -10.0 : variable.dino_wtr;",
+     "variable.dino_wt0 = variable.dino_wcambio ? -10.0 : variable.dino_wt0;",
+     "variable.dino_wt1 = variable.dino_wcambio ? -10.0 : variable.dino_wt1;",
+     "variable.dino_wt2 = variable.dino_wcambio ? -10.0 : variable.dino_wt2;",
+     "variable.dino_wt3 = variable.dino_wcambio ? -10.0 : variable.dino_wt3;",
+     "variable.dino_wprima = variable.dino_warma;",
+     "variable.dino_wsale = variable.dino_warma && variable.dino_watt > variable.dino_watt0 + 0.04;",
+     "variable.dino_wtr = (variable.dino_wsale && variable.dino_watt > 1.0) ? query.life_time : variable.dino_wtr;",
+     "variable.dino_wvuota = (variable.dino_wsale && variable.dino_watt > 0.3 && variable.dino_watt <= 1.0) ? 1.0 : variable.dino_wvuota;",
+     "variable.dino_wspa = variable.dino_wsale && (variable.dino_watt <= 0.3 || (variable.dino_watt > 0.6 && variable.dino_watt <= 1.0));",
+     "variable.dino_wts = variable.dino_wspa ? query.life_time : variable.dino_wts;",
+     "variable.dino_wconta = variable.dino_wspa ? math.mod(variable.dino_wconta + 1.0, 4.0) : variable.dino_wconta;",
+     "variable.dino_wt0 = (variable.dino_wspa && variable.dino_wconta == 0.0) ? query.life_time : variable.dino_wt0;",
+     "variable.dino_wt1 = (variable.dino_wspa && variable.dino_wconta == 1.0) ? query.life_time : variable.dino_wt1;",
+     "variable.dino_wt2 = (variable.dino_wspa && variable.dino_wconta == 2.0) ? query.life_time : variable.dino_wt2;",
+     "variable.dino_wt3 = (variable.dino_wspa && variable.dino_wconta == 3.0) ? query.life_time : variable.dino_wt3;",
+     "variable.dino_watt0 = variable.dino_watt;",
+     "variable.dino_wsp = math.clamp(query.life_time - variable.dino_wts, 0.0, 10.0);",
+     "variable.dino_wrc = math.clamp(query.life_time - variable.dino_wtr, 0.0, 10.0);",
+     "variable.dino_wvuota = (variable.dino_wrc > 0.5 && variable.dino_wrc < 3.2) ? 0.0 : variable.dino_wvuota;",
+     "variable.dino_wb0 = math.clamp((query.life_time - variable.dino_wt0 - 0.03) / 0.4, 0.0, 1.0);",
+     "variable.dino_wb1 = math.clamp((query.life_time - variable.dino_wt1 - 0.03) / 0.4, 0.0, 1.0);",
+     "variable.dino_wb2 = math.clamp((query.life_time - variable.dino_wt2 - 0.03) / 0.4, 0.0, 1.0);",
+     "variable.dino_wb3 = math.clamp((query.life_time - variable.dino_wt3 - 0.03) / 0.4, 0.0, 1.0);",
+     "variable.dino_wrin = (variable.dino_warma == 2.0) ? math.min(math.clamp(variable.dino_wsp/0.03,0.0,1.0),math.clamp(1.0-(variable.dino_wsp-0.03)/0.12,0.0,1.0)) : math.min(math.clamp(variable.dino_wsp/0.03,0.0,1.0),math.clamp(1.0-(variable.dino_wsp-0.03)/0.17,0.0,1.0));",
+     "variable.dino_wgira = (variable.dino_warma == 2.0) ? (math.hermite_blend(math.clamp((variable.dino_wrc-0.0)/0.3,0.0,1.0))-math.hermite_blend(math.clamp((variable.dino_wrc-2.6)/0.35,0.0,1.0))) : (math.hermite_blend(math.clamp((variable.dino_wrc-0.0)/0.25,0.0,1.0))-math.hermite_blend(math.clamp((variable.dino_wrc-2.05)/0.3,0.0,1.0)));",
+     "variable.dino_wcar = (variable.dino_warma == 2.0) ? math.max(math.max((math.clamp(variable.dino_wsp/0.03,0.0,1.0)-math.clamp((variable.dino_wsp-0.05)/0.04,0.0,1.0)),variable.dino_wvuota),(math.hermite_blend(math.clamp((variable.dino_wrc-1.95)/0.25,0.0,1.0))-math.clamp((variable.dino_wrc-2.25)/0.08,0.0,1.0))) : math.max(math.max((math.clamp(variable.dino_wsp/0.03,0.0,1.0)-math.clamp((variable.dino_wsp-0.05)/0.07,0.0,1.0)),variable.dino_wvuota),(math.hermite_blend(math.clamp((variable.dino_wrc-0.12)/0.2,0.0,1.0))-math.clamp((variable.dino_wrc-1.75)/0.07,0.0,1.0)));",
+     "variable.dino_wcad = (variable.dino_warma == 2.0) ? (20.0*math.clamp((variable.dino_wrc-0.45)/0.4,0.0,1.0)*math.clamp((variable.dino_wrc-0.45)/0.4,0.0,1.0)-20.0*math.hermite_blend(math.clamp((variable.dino_wrc-0.95)/0.5,0.0,1.0))) : (16.0*math.clamp((variable.dino_wrc-0.4)/0.35,0.0,1.0)*math.clamp((variable.dino_wrc-0.4)/0.35,0.0,1.0)-16.0*math.hermite_blend(math.clamp((variable.dino_wrc-0.85)/0.45,0.0,1.0)));",
+     "variable.dino_wporta = (variable.dino_warma == 2.0) ? 20.0*(1.0-math.hermite_blend(math.clamp((variable.dino_wrc-0.95)/0.5,0.0,1.0))) : 16.0*(1.0-math.hermite_blend(math.clamp((variable.dino_wrc-0.85)/0.45,0.0,1.0)));",
+     "variable.dino_wvia = (variable.dino_warma == 2.0) ? (math.clamp((variable.dino_wrc-0.83)*1000.0,0.0,1.0)-math.clamp((variable.dino_wrc-0.97)*1000.0,0.0,1.0)) : (math.clamp((variable.dino_wrc-0.73)*1000.0,0.0,1.0)-math.clamp((variable.dino_wrc-0.87)*1000.0,0.0,1.0));",
+     "variable.dino_wman = (variable.dino_warma == 2.0) ? (math.hermite_blend(math.clamp((variable.dino_wrc-0.2)/0.3,0.0,1.0))-math.hermite_blend(math.clamp((variable.dino_wrc-1.5)/0.2,0.0,1.0))) : (math.hermite_blend(math.clamp((variable.dino_wrc-0.15)/0.25,0.0,1.0))-math.hermite_blend(math.clamp((variable.dino_wrc-1.35)/0.15,0.0,1.0)));",
+     "variable.dino_wlev = (variable.dino_warma == 2.0) ? (math.hermite_blend(math.clamp((variable.dino_wrc-1.65)/0.25,0.0,1.0))-math.hermite_blend(math.clamp((variable.dino_wrc-2.3)/0.3,0.0,1.0))) : (math.hermite_blend(math.clamp((variable.dino_wrc-1.4)/0.2,0.0,1.0))-math.hermite_blend(math.clamp((variable.dino_wrc-1.95)/0.2,0.0,1.0)));",
+     "variable.dino_wtir = (variable.dino_warma == 2.0) ? (math.hermite_blend(math.clamp((variable.dino_wrc-1.95)/0.25,0.0,1.0))-math.clamp((variable.dino_wrc-2.25)/0.08,0.0,1.0)) : 0.0;",
+     "variable.dino_wfuoco = (variable.dino_warma == 2.0) ? math.clamp((0.045-variable.dino_wsp)*1000.0,0.0,1.0) : math.clamp((0.045-variable.dino_wsp)*1000.0,0.0,1.0);",
+     "variable.dino_wb4 = (variable.dino_warma == 2.0) ? math.clamp((variable.dino_wrc-2.12)/0.45,0.0,1.0) : math.clamp((variable.dino_wrc-0.3)/0.45,0.0,1.0);",
+     "variable.dino_wric = (variable.dino_warma == 2.0) ? (math.clamp(variable.dino_wrc/0.3,0.0,1.0)-math.clamp((variable.dino_wrc-2.65)/0.3,0.0,1.0)) : (math.clamp(variable.dino_wrc/0.3,0.0,1.0)-math.clamp((variable.dino_wrc-2.05)/0.3,0.0,1.0));",
+     "variable.dino_wvista = math.clamp(variable.dino_wvista + (variable.dino_wmirato ? 1.0 : -1.0) * query.delta_time * 7.0, 0.0, 1.0);"
     ],
     "animate": [
      "root",
      {
       "dino_mani": "variable.is_first_person && variable.dino_fucile"
      },
-     "dino_fucile"
+     "dino_fucile",
+     {
+      "dino_mani_pistola": "variable.is_first_person && variable.dino_warma == 1.0"
+     },
+     {
+      "dino_mani_m16": "variable.is_first_person && variable.dino_warma == 2.0"
+     },
+     "dino_armi"
     ],
     "should_update_effects_offscreen": "1.0"
    },
@@ -215,7 +320,15 @@
     "dino_fucile_passo": "animation.dino.fucile.posa_passo",
     "dino_fucile_rinculo": "animation.dino.fucile.posa_rinculo",
     "dino_fucile": "controller.animation.dino.fucile",
-    "dino_mani": "animation.dino.fucile.mani"
+    "dino_mani": "animation.dino.fucile.mani",
+    "dino_mani_pistola": "animation.dino.pistola.mani",
+    "dino_mani_m16": "animation.dino.m16.mani",
+    "dino_pistola_mira": "animation.dino.pistola.posa_mira",
+    "dino_pistola_riposo": "animation.dino.pistola.posa_riposo",
+    "dino_pistola_corpo": "animation.dino.pistola.posa_corpo",
+    "dino_pistola_colpo": "animation.dino.pistola.posa_colpo",
+    "dino_m16_colpo": "animation.dino.m16.posa_colpo",
+    "dino_armi": "controller.animation.dino.armi"
    },
    "render_controllers": [
     {
@@ -235,6 +348,12 @@
     },
     {
      "controller.render.dino.mani": "variable.is_first_person && variable.dino_fucile && !variable.dino_mirato && !query.is_spectator"
+    },
+    {
+     "controller.render.dino.mani_p": "variable.is_first_person && !query.is_spectator && variable.dino_warma == 1.0"
+    },
+    {
+     "controller.render.dino.mani": "variable.is_first_person && !query.is_spectator && variable.dino_warma == 2.0"
     }
    ],
    "enable_attachables": true

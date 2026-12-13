@@ -105,8 +105,8 @@
     "controller.render.dino.trex"
    ],
    "spawn_egg": {
-    "base_color": "#5a4632",
-    "overlay_color": "#c8a878"
+    "base_color": "#3a3022",
+    "overlay_color": "#c47a36"
    },
    "enable_attachables": false
   }

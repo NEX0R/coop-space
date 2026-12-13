@@ -7,7 +7,7 @@ import { fialaDna, integrita, DONATORI } from './dino.js';
 import { uovoOggetto, embrioneIn, mettiInVasca, raccogli, progressoUovo, genomaDi, donoDi, progressoDi, UOVO_OGG } from './uova.js';
 import { accendi } from './uova.js';
 import { sistemaParco } from './guida.js';
-import { pannelloGeneratore } from './energia.js';
+import { pannelloGeneratore, ELETTRICHE, RAGGIO, haCorrente, correnteStabile } from './energia.js';
 
 const T = (n) => U.I(n);
 let LAVORI = null;
@@ -27,7 +27,7 @@ function avvia(p, block, tipo, secondi, uscite, messaggio) {
   U.barra(p, messaggio ?? `§bLavoro avviato: ${secondi} secondi.`);
 }
 
-function occupata(block) { const j = lavori()[U.chiaveBlocco(block)]; return j ? Math.max(0, Math.ceil((j.fine - U.ora()) / 1000)) : 0; }
+function occupata(block) { const j = lavori()[U.chiaveBlocco(block)]; return !j ? 0 : j.ferma !== undefined ? Math.max(1, Math.ceil(j.ferma / 1000)) : Math.max(0, Math.ceil((j.fine - U.ora()) / 1000)); }
 
 function creaUscita(u) {
   if (u.t === 'fiala') return fialaDna(u.v);
@@ -43,7 +43,24 @@ system.runInterval(() => {
     const b = U.prova(() => dim.getBlock({ x: j.x, y: j.y, z: j.z }));
     if (b === undefined) continue;                                   // non caricata: aspetta
     const c = { x: j.x + 0.5, y: j.y, z: j.z + 0.5 };
-    if (U.ora() < j.fine) {
+    // BLACKOUT: il lavoro si ferma dov'e' (j.ferma = millisecondi che mancano) e riprende quando torna la corrente
+    if (b.typeId === T(j.tipo)) {
+      const si = correnteStabile(j.d, j), p = U.giocatori().find((g) => g.id === j.pid), vicino = p && p.dimension.id === j.d && U.dist(p.location, c) < 24;
+      if (!si) {
+        if (j.ferma === undefined) {
+          j.ferma = Math.max(0, j.fine - U.ora()); cambiato = true;
+          attiva(b, false); U.suono(dim, 'beacon.deactivate', c, 0.8, 1.3);
+          if (vicino) U.barra(p, '§cManca la corrente: la macchina si e\' fermata. Il lavoro riprende quando torna.');
+        }
+        continue;
+      }
+      if (j.ferma !== undefined) {
+        j.fine = U.ora() + j.ferma; delete j.ferma; cambiato = true;
+        attiva(b, true); U.suono(dim, 'beacon.activate', c, 0.8, 1.3);
+        if (vicino) U.barra(p, '§aCorrente tornata: la macchina riprende il lavoro.');
+      }
+    }
+    if (j.ferma !== undefined || U.ora() < j.fine) {
       if (b.typeId !== T(j.tipo)) { delete L[k]; cambiato = true; continue; }
       effetti(dim, j.tipo, c);
       continue;
@@ -80,7 +97,11 @@ function effetti(dim, tipo, c) {
 }
 
 // ---------------------------------------------------------------- pannelli
+let corrente = true;      // la macchina del pannello che si sta aprendo ha corrente? (lo imposta il tocco, qui sotto)
+const SENZA = `§c§lSENZA CORRENTE§r\nLa macchina e' ferma. Accendi un §6Generatore a carbone§r entro §e${RAGGIO} blocchi§r, oppure portale la corrente con i §bcavi elettrici§r.\n\n`;
+/** voci: [testo, azione, true se si puo' fare anche senza corrente] */
 function pannello(p, titolo, corpo, voci) {
+  if (!corrente) { corpo = SENZA + corpo; voci = voci.filter((v) => v[2]); }
   const f = new ActionFormData().title(U.olo(titolo)).body(corpo);
   for (const [t] of voci) f.button(t);
   f.button('Chiudi');
@@ -192,7 +213,7 @@ function incubatrice(p, b) {
     const fase = pr < 0.25 ? 'cellule in divisione' : pr < 0.5 ? 'si formano testa e coda' : pr < 0.8 ? 'si formano zampe e occhi' : 'pronto a nascere';
     pannello(p, '§6Incubatrice a vasca', `Liquido amniotico: §e31,5 °C§r  ossigeno §b98%§r\n\nEmbrione di T-Rex: sviluppo §e${Math.round(pr * 100)}%§r (${fase})\n` +
       (pr < 1 ? `Nasce tra circa §e${Math.max(1, Math.ceil((1 - pr) * progressoTotale(e) / 60000))}§r minuti: la vasca si svuota e il cucciolo esce davanti. Resta vicino: fara' l'imprinting su di te.` : 'Sta nascendo!'),
-      e.hasTag('uovo_demo') ? [] : [['Riprendi l\'embrione (torna un uovo)', () => raccogli(p, e)]]);
+      e.hasTag('uovo_demo') ? [] : [['Riprendi l\'embrione (torna un uovo)', () => raccogli(p, e), true]]);
     return;
   }
   const uova = U.trova(p, UOVO_OGG);
@@ -233,18 +254,24 @@ function congelatore(p, b) {
     const [x] = lista.splice(idx, 1); att[k] = lista; U.salva('dino:crio', att);
     U.dai(p, x.t === 'fiala' ? fialaDna(x.v) : uovoOggetto(x.v, x.pr ?? 0, x.dono));
     U.suono(b.dimension, 'random.fizz', U.centro(b), 0.5, 1.8);
-  }]));
+  }, true]));
   pannello(p, '§bCongelatore criogenico', `Conserva fiale di DNA e uova a §b-196 °C§r: dentro il congelatore l'incubazione si ferma.\n\nContenuto: §e${dentro.length}§r campioni.`, voci);
 }
 
-const PANNELLI = { estrattore, sega_roccia, sequenziatore, sintetizzatore, incubatrice, congelatore, terminale: (p) => sistemaParco(p), generatore: pannelloGeneratore };
+const PANNELLI = { estrattore, sega_roccia, sequenziatore, sintetizzatore, incubatrice, congelatore, terminale: (p) => (corrente ? sistemaParco(p) : pannello(p, 'TERMINALE DEL PARCO', 'Schermo spento. Il §bTablet del parco§r ha la sua batteria e funziona lo stesso.', [])), generatore: pannelloGeneratore };
 
 system.beforeEvents.startup.subscribe((ev) => {
   ev.blockComponentRegistry.registerCustomComponent('dino:macchina', {
     onPlayerInteract: (e) => {
       const p = e.player, b = e.block; if (!p || !b) return;
       const tipo = b.typeId.split(':')[1];
-      system.run(() => { try { PANNELLI[tipo]?.(p, b); } catch (x) { console.warn(`[dino macchina ${tipo}] ${x}`); } });
+      system.run(() => {
+        try {
+          corrente = !ELETTRICHE.has(b.typeId) || haCorrente(b);
+          if (!corrente) U.suono(b.dimension, 'random.click', U.centro(b), 0.7, 0.5);
+          PANNELLI[tipo]?.(p, b);
+        } catch (x) { console.warn(`[dino macchina ${tipo}] ${x}`); }
+      });
     },
     onPlayerBreak: (e) => {
       // se si rompe un congelatore, i campioni conservati escono

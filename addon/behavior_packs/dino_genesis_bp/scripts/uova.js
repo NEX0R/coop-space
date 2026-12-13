@@ -6,6 +6,7 @@
 import { world, system } from '@minecraft/server';
 import * as U from './util.js';
 import { nasci } from './dino.js';
+import { alimentata, correnteStabile } from './energia.js';
 
 export const UOVO = U.I('uovo');
 export const EMBRIONE = U.I('embrione');
@@ -71,6 +72,8 @@ export function mettiInVasca(block, { genoma = 100, progresso = 0, padrone = '',
 }
 
 export function progressoUovo(e) {
+  const fermo = dp(e, 'dino:fermo');                                          // incubatrice senza corrente: sviluppo in pausa
+  if (typeof fermo === 'number') return fermo;
   const inizio = dp(e, 'dino:inizio', 0), durata = dp(e, 'dino:durata', DURATA_TERRA);
   if (!inizio) return 0;
   return Math.max(0, Math.min(1, (U.ora() - inizio) / durata));
@@ -115,7 +118,7 @@ system.runInterval(() => {
       // embrione dimostrativo: parte quando arriva qualcuno
       if (!dp(e, 'dino:inizio', 0)) {
         const vicino = U.giocatori().find((g) => g.dimension.id === dim.id && U.dist(g.location, l) < 12);
-        if (vicino) {
+        if (vicino && (!vasca || alimentata(dim.id, bloccoVasca(e)?.location ?? l))) {
           U.prova(() => { e.setDynamicProperty('dino:inizio', U.ora()); e.setDynamicProperty('dino:padrone', vicino.id); });
           U.msg(vicino, '§6Laboratorio:§r guarda l\'embrione nella vasca dell\'incubatrice: tra 90 secondi nasce! Resta vicino: il cucciolo fara\' l\'imprinting su di te.');
         }
@@ -132,6 +135,7 @@ system.runInterval(() => {
           U.prova(() => e.remove());
           continue;
         }
+        if (!conCorrente(e, b)) continue;
         accendi(b, true);
         const pr = progressoUovo(e);
         U.prova(() => e.setProperty('dino:sviluppo', Math.round(pr * 1000) / 1000));
@@ -154,6 +158,27 @@ system.runInterval(() => {
     }
   }
 }, 20);
+
+/** vasca senza corrente: l'embrione non muore, lo sviluppo resta fermo dov'e' e riprende quando torna la corrente */
+function conCorrente(e, b) {
+  const c = U.centro(b), si = correnteStabile(b.dimension.id, b.location), fermo = dp(e, 'dino:fermo');
+  const avvisa = (t) => { for (const p of U.giocatori()) if (p.dimension.id === b.dimension.id && U.dist(p.location, c) < 24) U.barra(p, t); };
+  if (!si) {
+    if (typeof fermo !== 'number') {
+      U.prova(() => e.setDynamicProperty('dino:fermo', progressoUovo(e)));
+      U.suono(b.dimension, 'beacon.deactivate', c, 0.8, 1.3);
+      avvisa('§cIncubatrice senza corrente: lo sviluppo dell\'embrione e\' in pausa.');
+    }
+    accendi(b, false);
+    return false;
+  }
+  if (typeof fermo === 'number') {
+    U.prova(() => { e.setDynamicProperty('dino:inizio', U.ora() - fermo * dp(e, 'dino:durata', DURATA_INCUBATRICE)); e.setDynamicProperty('dino:fermo', undefined); });
+    U.suono(b.dimension, 'beacon.activate', c, 0.8, 1.3);
+    avvisa('§aCorrente tornata: l\'embrione riprende a crescere.');
+  }
+  return true;
+}
 
 /** uovo a terra: salta la calotta, poi esce il cucciolo dove era l'uovo */
 /** chi e' stato entro 10 blocchi dall'uovo nell'ultimo minuto (oppure nessuno) */

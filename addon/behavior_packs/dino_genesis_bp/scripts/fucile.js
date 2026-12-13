@@ -18,9 +18,9 @@ const mira = new Map();          // id giocatore -> tick d'inizio
 export const DURATA_TORPORE = 2400;        // tick = 2 minuti
 const PORTATA = 96, RICARICA = 40;         // blocchi; tick tra un colpo e l'altro (2 s: il tempo di muovere l'otturatore)
 export const ATTESA = 'dino_fucile';      // categoria di minecraft:cooldown dell'oggetto: la leggono le animazioni (ricarica)
-const FACCE = { Up: [0, 1, 0, 'xz'], Down: [0, -1, 0, 'xz'], North: [0, 0, -1, 'xy'], South: [0, 0, 1, 'xy'], West: [-1, 0, 0, 'yz'], East: [1, 0, 0, 'yz'] };
+export const FACCE = { Up: [0, 1, 0, 'xz'], Down: [0, -1, 0, 'xz'], North: [0, 0, -1, 'xy'], South: [0, 0, 1, 'xy'], West: [-1, 0, 0, 'yz'], East: [1, 0, 0, 'yz'] };
 const TAG = 'dino_torpore';
-const NON_BERSAGLI = new Set(['minecraft:item', 'minecraft:xp_orb', 'minecraft:arrow', 'minecraft:armor_stand', 'minecraft:painting',
+export const NON_BERSAGLI = new Set(['minecraft:item', 'minecraft:xp_orb', 'minecraft:arrow', 'minecraft:armor_stand', 'minecraft:painting',
   'minecraft:leash_knot', 'minecraft:lightning_bolt', 'minecraft:player', U.I('uovo'), U.I('embrione')]);
 const pronto = new Map();
 

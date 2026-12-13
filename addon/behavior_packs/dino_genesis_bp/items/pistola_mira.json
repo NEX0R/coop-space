@@ -1,0 +1,26 @@
+{
+ "format_version": "1.21.40",
+ "minecraft:item": {
+  "description": {
+   "identifier": "dino:pistola_mira",
+   "menu_category": {
+    "category": "none"
+   }
+  },
+  "components": {
+   "minecraft:icon": "dino_pistola",
+   "minecraft:max_stack_size": 1,
+   "minecraft:display_name": {
+    "value": "item.dino:pistola_mira"
+   },
+   "minecraft:use_modifiers": {
+    "use_duration": 3600,
+    "movement_modifier": 0.8
+   },
+   "minecraft:cooldown": {
+    "category": "dino_pistola",
+    "duration": 0.05
+   }
+  }
+ }
+}

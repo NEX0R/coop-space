@@ -96,6 +96,28 @@
    "textures": [
     "Texture.mirino"
    ]
+  },
+  "controller.render.dino.arma": {
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.default"
+   ]
+  },
+  "controller.render.dino.mani_p": {
+   "geometry": "Geometry.dino_mani_p",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.default"
+   ]
   }
  }
 }
