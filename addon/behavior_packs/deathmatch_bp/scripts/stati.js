@@ -129,3 +129,40 @@ export function colpoNellaHub(causa, attaccante, vittima) {
   if (!vittima?.inHub || vittima.costruisce || vittima.nelMenu) return false;
   return causa === "entityAttack" && !!attaccante?.inHub && !attaccante.costruisce;
 }
+
+// ---------- Armi realistiche (di Jowa, realistiche.js) ----------
+// Numeri presi dalla sua mod Dino Genesis. attesa = categoria del cooldown dell'oggetto (la leggono le animazioni);
+// ogni = tick tra un colpo e l'altro; inserito = tick in cui il caricatore pieno entra; suoni = [tick, suono, volume, tono].
+export const REALISTICHE = Object.freeze({
+  precisione: {
+    nome: "Fucile di precisione", attesa: "dm_fucile", otturatore: true, colpi: 1, danno: 20, portata: 96, ogni: 40, fov: 20, scossa: 0.4, raffica: false,
+    sparo: [["firework.blast", 1.5, 0.6], ["random.explode", 0.35, 1.9]],
+    suoni: [[9, "random.click", 0.5, 0.9], [13, "random.door_open", 0.3, 2], [24, "random.door_close", 0.4, 1.9], [30, "random.click", 0.6, 0.7]],
+  },
+  semiauto: {
+    nome: "Pistola semiautomatica", attesa: "dm_pistola", colpi: 12, danno: 8, portata: 48, ogni: 4, fov: 50, scossa: 0.2, raffica: false, ricarica: 48, inserito: 26,
+    sparo: [["firework.blast", 1.2, 1.3], ["random.explode", 0.2, 2]],
+    suoni: [[4, "random.door_open", 0.4, 2], [9, "random.click", 0.7, 1.2], [15, "random.anvil_land", 0.08, 2], [26, "random.click", 0.8, 0.8], [36, "random.door_close", 0.6, 2]],
+  },
+  assalto: {
+    nome: "Fucile d'assalto", attesa: "dm_m16", colpi: 50, danno: 6, portata: 80, ogni: 2, fov: 45, scossa: 0.1, raffica: true, ricarica: 60, inserito: 29,
+    sparo: [["firework.blast", 1, 1], ["random.explode", 0.2, 2]],
+    suoni: [[9, "random.click", 0.7, 1.1], [17, "random.anvil_land", 0.1, 1.7], [29, "random.click", 0.9, 0.7], [40, "random.door_open", 0.5, 1.8], [45, "random.door_close", 0.7, 1.8]],
+  },
+});
+// Durata dell'attesa = codice per le animazioni di Jowa: SPARO (colpo), ULTIMO (colpo che svuota), VUOTA (carrello indietro), oltre 1 s ricarica.
+export const ATTESA = Object.freeze({ SPARO: 3, VUOTA: 11, ULTIMO: 16 });
+export const attesaDopoColpo = (restano) => (restano > 0 ? ATTESA.SPARO : ATTESA.ULTIMO);
+
+export const STILI_ARMI = Object.freeze({ classiche: "Classiche", realistiche: "Realistiche (di Jowa)" });
+export const PRIMARIE_REALISTICHE = Object.freeze({ assalto: "Fucile d'assalto", precisione: "Fucile di precisione" });
+export const SECONDARIE_REALISTICHE = Object.freeze({ semiauto: "Pistola semiautomatica" });
+// Le due armi da fuoco del kit (id senza "coop:dm_"), dallo stile scelto nelle Impostazioni e dall'Equipaggiamento del giocatore.
+// Con le realistiche si usano solo armi di Jowa, per non mischiare gli stili.
+export function armiDelKit(stile, equip, primarie, secondarie) {
+  if (stile === "realistiche") {
+    const p = equip?.primariaR in PRIMARIE_REALISTICHE ? equip.primariaR : "assalto";
+    return [p, "semiauto"];
+  }
+  return [equip?.primaria in primarie ? equip.primaria : Object.keys(primarie)[0], equip?.secondaria in secondarie ? equip.secondaria : Object.keys(secondarie)[0]];
+}

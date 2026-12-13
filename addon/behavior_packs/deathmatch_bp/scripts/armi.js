@@ -17,6 +17,9 @@ let regole = { puoSparare: () => true, puoFerire: () => true };
 export function impostaRegole(nuove) {
   regole = { ...regole, ...nuove };
 }
+// Le stesse regole valgono per le armi realistiche (realistiche.js).
+export const puoSparare = (p) => regole.puoSparare(p);
+export const puoFerire = (p, e) => regole.puoFerire(p, e);
 
 const colpiDi = (player, id) => caricatori.get(player.id)?.[id] ?? CARICATORI[id];
 

@@ -1,0 +1,92 @@
+{
+  "format_version": "1.10.0",
+  "animation_controllers": {
+    "controller.animation.coop_dm.armi": {
+      "initial_state": "libero",
+      "states": {
+        "libero": {
+          "transitions": [
+            {
+              "p_mira": "!(!variable.dm_warma || variable.is_first_person || query.is_swimming || query.is_gliding || query.is_sleeping) && variable.dm_warma == 1.0 && (variable.dm_wmirato || variable.dm_wsp < 1.2)"
+            },
+            {
+              "p_riposo": "!(!variable.dm_warma || variable.is_first_person || query.is_swimming || query.is_gliding || query.is_sleeping) && variable.dm_warma == 1.0"
+            },
+            {
+              "m_mira": "!(!variable.dm_warma || variable.is_first_person || query.is_swimming || query.is_gliding || query.is_sleeping) && variable.dm_warma == 2.0 && (variable.dm_wmirato || variable.dm_wsp < 1.2)"
+            },
+            {
+              "m_riposo": "!(!variable.dm_warma || variable.is_first_person || query.is_swimming || query.is_gliding || query.is_sleeping) && variable.dm_warma == 2.0"
+            }
+          ],
+          "blend_transition": 0.15
+        },
+        "p_riposo": {
+          "animations": [
+            "dm_pistola_riposo",
+            "dm_fucile_passo",
+            "dm_pistola_colpo"
+          ],
+          "transitions": [
+            {
+              "libero": "(!variable.dm_warma || variable.is_first_person || query.is_swimming || query.is_gliding || query.is_sleeping) || variable.dm_warma != 1.0"
+            },
+            {
+              "p_mira": "(variable.dm_wmirato || variable.dm_wsp < 1.2)"
+            }
+          ],
+          "blend_transition": 0.15
+        },
+        "p_mira": {
+          "animations": [
+            "dm_pistola_mira",
+            "dm_pistola_corpo",
+            "dm_pistola_colpo"
+          ],
+          "transitions": [
+            {
+              "libero": "(!variable.dm_warma || variable.is_first_person || query.is_swimming || query.is_gliding || query.is_sleeping) || variable.dm_warma != 1.0"
+            },
+            {
+              "p_riposo": "!(variable.dm_wmirato || variable.dm_wsp < 1.2)"
+            }
+          ],
+          "blend_transition": 0.15
+        },
+        "m_riposo": {
+          "animations": [
+            "dm_fucile_riposo",
+            "dm_fucile_corpo_riposo",
+            "dm_fucile_passo",
+            "dm_m16_colpo"
+          ],
+          "transitions": [
+            {
+              "libero": "(!variable.dm_warma || variable.is_first_person || query.is_swimming || query.is_gliding || query.is_sleeping) || variable.dm_warma != 2.0"
+            },
+            {
+              "m_mira": "(variable.dm_wmirato || variable.dm_wsp < 1.2)"
+            }
+          ],
+          "blend_transition": 0.15
+        },
+        "m_mira": {
+          "animations": [
+            "dm_fucile_mira",
+            "dm_fucile_corpo_mira",
+            "dm_m16_colpo"
+          ],
+          "transitions": [
+            {
+              "libero": "(!variable.dm_warma || variable.is_first_person || query.is_swimming || query.is_gliding || query.is_sleeping) || variable.dm_warma != 2.0"
+            },
+            {
+              "m_riposo": "!(variable.dm_wmirato || variable.dm_wsp < 1.2)"
+            }
+          ],
+          "blend_transition": 0.15
+        }
+      }
+    }
+  }
+}

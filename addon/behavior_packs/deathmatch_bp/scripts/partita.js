@@ -3,10 +3,11 @@
 // nell'Equipaggiamento, Machete, armatura militare. La logica pura sta in stati.js e mappe.js.
 import { world, system, ItemStack, GameMode, InputPermissionCategory, EntityComponentTypes, EquipmentSlot, ItemLockMode } from "@minecraft/server";
 import { ActionFormData, ModalFormData, MessageFormData, FormCancelationReason } from "@minecraft/server-ui";
-import { STATO, MODALITA, SQUADRE, puoAvviare, assegnaSquadre, sonoAlleati, punteggi, inTesta, vincitoreCongelato, dopoUscita, dopoRientro, sceltaRinascita, tempo, colpoNellaHub } from "./stati.js";
+import { STATO, MODALITA, SQUADRE, puoAvviare, assegnaSquadre, sonoAlleati, punteggi, inTesta, vincitoreCongelato, dopoUscita, dopoRientro, sceltaRinascita, tempo, colpoNellaHub, armiDelKit, STILI_ARMI, PRIMARIE_REALISTICHE, SECONDARIE_REALISTICHE } from "./stati.js";
 import { dentro, puntiRinascita } from "./mappe.js";
 import { leggiMappe, leggiMappa, vaiAllaHub, posizioneHub, cittaPronta, costruisciCitta, statoCitta, aggiornaCartello } from "./arena.js";
 import { impostaRegole, ricaricaTutto, statoArma } from "./armi.js";
+import { ricaricaRealistiche, tieneRealistica } from "./realistiche.js";
 import { daiBacchetta, togliBacchetta } from "./editor.js";
 import { colonne, inizializzaStatistiche, mostraBarra, aggiornaBarra, chiudiBarra, registraPartita, salvaUltimaPartita, testoStatistiche, aggiornaTabellone } from "./statistiche.js";
 
@@ -19,7 +20,8 @@ export const PRIMARIE = Object.freeze({ carabina: "Carabina", fucile_caccia: "Fu
 export const SECONDARIE = Object.freeze({ pistola_revisionata: "Pistola revisionata", revolver: "Revolver" });
 const DURATE = [0, 180, 300, 600, 900]; // 0 = senza tempo
 const OBIETTIVI = [5, 10, 15, 20, 30, 50];
-const CONFIG_BASE = Object.freeze({ modalita: "squadre", durata: 300, obiettivo: 20, respawn: 3, mappa: "citta" });
+// armi: "classiche" (quelle di Terra Bruciata) o "realistiche" (quelle di Jowa): mai mischiate nella stessa partita.
+const CONFIG_BASE = Object.freeze({ modalita: "squadre", durata: 300, obiettivo: 20, respawn: 3, mappa: "citta", armi: "classiche" });
 
 let config = { ...CONFIG_BASE };
 let partita; // { stato, mappa, modalita, obiettivo, durata, respawn, giocatori: [{ id, nome, team, kills }], fine, timer }
@@ -83,6 +85,7 @@ function caricaConfig() {
       obiettivo: OBIETTIVI.includes(l.obiettivo) ? l.obiettivo : CONFIG_BASE.obiettivo,
       respawn: Number.isInteger(l.respawn) && l.respawn >= 0 && l.respawn <= 10 ? l.respawn : CONFIG_BASE.respawn,
       mappa: typeof l.mappa === "string" ? l.mappa : CONFIG_BASE.mappa,
+      armi: l.armi in STILI_ARMI ? l.armi : CONFIG_BASE.armi,
     };
   } catch {
     config = { ...CONFIG_BASE };
@@ -93,11 +96,17 @@ const salvaConfig = () => sicuro(() => world.setDynamicProperty(CHIAVE_CONFIG, J
 function equipaggiamento(player) {
   try {
     const e = JSON.parse(String(player.getDynamicProperty(CHIAVE_EQUIP) ?? "{}"));
-    return { primaria: e.primaria in PRIMARIE ? e.primaria : "carabina", secondaria: e.secondaria in SECONDARIE ? e.secondaria : "pistola_revisionata" };
+    return {
+      primaria: e.primaria in PRIMARIE ? e.primaria : "carabina",
+      secondaria: e.secondaria in SECONDARIE ? e.secondaria : "pistola_revisionata",
+      primariaR: e.primariaR in PRIMARIE_REALISTICHE ? e.primariaR : "assalto",
+    };
   } catch {
-    return { primaria: "carabina", secondaria: "pistola_revisionata" };
+    return { primaria: "carabina", secondaria: "pistola_revisionata", primariaR: "assalto" };
   }
 }
+const realistiche = () => config.armi === "realistiche";
+const nomeArma = (id) => ({ ...PRIMARIE, ...SECONDARIE, ...PRIMARIE_REALISTICHE, ...SECONDARIE_REALISTICHE })[id] ?? id;
 
 // ---------- Inventario ----------
 
@@ -116,14 +125,15 @@ function svuota(player) {
 
 export function daiKit(player) {
   svuota(player);
-  const e = equipaggiamento(player), inv = inventario(player);
-  inv?.setItem(0, pezzo(`coop:dm_${e.primaria}`));
-  inv?.setItem(1, pezzo(`coop:dm_${e.secondaria}`));
+  const [prima, seconda] = armiDelKit(config.armi, equipaggiamento(player), PRIMARIE, SECONDARIE), inv = inventario(player);
+  inv?.setItem(0, pezzo(`coop:dm_${prima}`));
+  inv?.setItem(1, pezzo(`coop:dm_${seconda}`));
   inv?.setItem(2, pezzo("coop:dm_machete"));
   const eq = player.getComponent(EntityComponentTypes.Equippable);
   for (const [slot, id] of [[EquipmentSlot.Head, "elmo"], [EquipmentSlot.Chest, "corpetto"], [EquipmentSlot.Legs, "gambali"], [EquipmentSlot.Feet, "stivali"]]) sicuro(() => eq?.setEquipment(slot, pezzo(`coop:dm_militare_${id}`)));
   sicuro(() => (player.selectedSlotIndex = 0));
   ricaricaTutto(player);
+  ricaricaRealistiche(player);
   daiMenu(player); // anche in partita: serve a cambiare le armi
   rinatoAl.set(player.id, system.currentTick);
 }
@@ -172,7 +182,7 @@ async function menuHub(player) {
   if (!cittaPronta() && !statoCitta()) voci.push({ testo: "Costruisci la città in rovina qui", fai: () => cittaQui(player) });
   const corpo = [
     `Modalità: §e${MODALITA[config.modalita].nome}§r`,
-    `Mappa: §e${nomeMappa(config.mappa)}§r`,
+    `Mappa: §e${nomeMappa(config.mappa)}§r · Armi: §e${STILI_ARMI[config.armi]}§r`,
     `Durata: §e${config.durata ? tempo(config.durata) : "senza tempo"}§r · Obiettivo: §e${config.obiettivo} eliminazioni§r`,
     `In coda: §e${coda.size}§r${partita ? " · §6partita in corso§r" : ""}`,
     "",
@@ -187,12 +197,12 @@ async function menuHub(player) {
   if (!r.canceled && r.selection !== undefined) await voci[r.selection].fai();
 }
 
-// Vetrina armi: le 5 armi da fuoco passano in mano una alla volta (5 secondi ciascuna), per guardarle in prima persona.
+// Vetrina armi: le armi da fuoco dello stile scelto passano in mano una alla volta (5 secondi ciascuna), per guardarle in prima persona.
 const inVetrina = new Set();
 function vetrina(player) {
   if (membro(player.id) || inVetrina.has(player.id)) return;
   inVetrina.add(player.id);
-  const passi = Object.entries({ ...PRIMARIE, ...SECONDARIE });
+  const passi = Object.entries(realistiche() ? { ...PRIMARIE_REALISTICHE, ...SECONDARIE_REALISTICHE } : { ...PRIMARIE, ...SECONDARIE });
   let passo = 0;
   player.sendMessage("§bVetrina armi: guarda dritto davanti a te, le armi cambiano ogni 5 secondi.");
   const giro = system.runInterval(() => {
@@ -205,7 +215,7 @@ function vetrina(player) {
     const [id, nome] = passi[passo];
     inventario(player)?.setItem(0, pezzo(`coop:dm_${id}`));
     sicuro(() => (player.selectedSlotIndex = 0));
-    player.onScreenDisplay.setActionBar(`§eVetrina: ${nome}`);
+    if (!realistiche()) player.onScreenDisplay.setActionBar(`§eVetrina: ${nome}`); // le realistiche scrivono da sé il loro nome
     passo++;
   }, 100);
 }
@@ -235,16 +245,29 @@ function cambiaCoda(player) {
 
 async function menuEquip(player) {
   const e = equipaggiamento(player);
-  const prim = Object.keys(PRIMARIE), sec = Object.keys(SECONDARIE);
-  const f = new ModalFormData()
-    .title("Equipaggiamento")
-    .dropdown("Arma principale", Object.values(PRIMARIE), { defaultValueIndex: prim.indexOf(e.primaria) })
-    .dropdown("Arma secondaria", Object.values(SECONDARIE), { defaultValueIndex: sec.indexOf(e.secondaria) });
-  const r = await mostra(player, f);
-  if (r.canceled) return;
-  const nuovo = { primaria: prim[r.formValues[0]], secondaria: sec[r.formValues[1]] };
+  let nuovo;
+  if (realistiche()) {
+    // Armi realistiche di Jowa: si sceglie solo la principale, la secondaria è sempre la Pistola semiautomatica.
+    const prim = Object.keys(PRIMARIE_REALISTICHE);
+    const f = new ModalFormData()
+      .title("Equipaggiamento")
+      .dropdown("Arma principale (realistiche)", Object.values(PRIMARIE_REALISTICHE), { defaultValueIndex: prim.indexOf(e.primariaR) })
+      .label("§7Arma secondaria: Pistola semiautomatica.\nMira: tasto destro, LT o pulsante Mira. Spara: tasto sinistro, RT o pulsante Spara.");
+    const r = await mostra(player, f);
+    if (r.canceled) return;
+    nuovo = { ...e, primariaR: prim[r.formValues[0]] };
+  } else {
+    const prim = Object.keys(PRIMARIE), sec = Object.keys(SECONDARIE);
+    const f = new ModalFormData()
+      .title("Equipaggiamento")
+      .dropdown("Arma principale", Object.values(PRIMARIE), { defaultValueIndex: prim.indexOf(e.primaria) })
+      .dropdown("Arma secondaria", Object.values(SECONDARIE), { defaultValueIndex: sec.indexOf(e.secondaria) });
+    const r = await mostra(player, f);
+    if (r.canceled) return;
+    nuovo = { ...e, primaria: prim[r.formValues[0]], secondaria: sec[r.formValues[1]] };
+  }
   player.setDynamicProperty(CHIAVE_EQUIP, JSON.stringify(nuovo));
-  const armi = `${PRIMARIE[nuovo.primaria]}, ${SECONDARIE[nuovo.secondaria]}, Machete e armatura militare`;
+  const armi = `${armiDelKit(config.armi, nuovo, PRIMARIE, SECONDARIE).map(nomeArma).join(", ")}, Machete e armatura militare`;
   if (!membro(player.id)) return player.sendMessage(`§aEquipaggiamento: ${armi}.`);
   // In preparazione il cambio vale sempre subito (la partita non è ancora cominciata);
   // in partita, come negli sparatutto: subito se sei appena rinato, altrimenti alla prossima rinascita.
@@ -266,13 +289,14 @@ async function menuImpostazioni(player) {
     .dropdown("Modalità", modi.map((m) => MODALITA[m].nome), { defaultValueIndex: modi.indexOf(config.modalita) })
     .dropdown("Durata", DURATE.map((d) => (d ? `${d / 60} minuti` : "Senza tempo")), { defaultValueIndex: DURATE.indexOf(config.durata) })
     .dropdown("Eliminazioni per vincere", OBIETTIVI.map(String), { defaultValueIndex: OBIETTIVI.indexOf(config.obiettivo) })
-    .slider("Secondi prima di rinascere", 0, 10, { valueStep: 1, defaultValue: config.respawn });
+    .slider("Secondi prima di rinascere", 0, 10, { valueStep: 1, defaultValue: config.respawn })
+    .dropdown("Armi", Object.values(STILI_ARMI), { defaultValueIndex: Object.keys(STILI_ARMI).indexOf(config.armi) });
   const r = await mostra(player, f);
   if (r.canceled) return;
-  const [m, mod, dur, ob, resp] = r.formValues;
-  config = { mappa: idMappe[m] ?? "caso", modalita: modi[mod], durata: DURATE[dur], obiettivo: OBIETTIVI[ob], respawn: Number(resp) };
+  const [m, mod, dur, ob, resp, stile] = r.formValues;
+  config = { mappa: idMappe[m] ?? "caso", modalita: modi[mod], durata: DURATE[dur], obiettivo: OBIETTIVI[ob], respawn: Number(resp), armi: Object.keys(STILI_ARMI)[stile] ?? "classiche" };
   salvaConfig();
-  for (const p of giocatoriHub()) p.sendMessage(`§b${player.name} ha scelto: ${MODALITA[config.modalita].nome}, mappa ${nomeMappa(config.mappa)}, ${config.obiettivo} eliminazioni.`);
+  for (const p of giocatoriHub()) p.sendMessage(`§b${player.name} ha scelto: ${MODALITA[config.modalita].nome}, mappa ${nomeMappa(config.mappa)}, ${config.obiettivo} eliminazioni, armi ${STILI_ARMI[config.armi].toLowerCase()}.`);
 }
 
 function entraCostruzione(player) {
@@ -399,6 +423,7 @@ function giro(ctx) {
   if (ctx.fine && system.currentTick >= ctx.fine) return concludi(ctx, "Tempo scaduto.");
   const rimasti = ctx.fine ? Math.ceil((ctx.fine - system.currentTick) / 20) : undefined;
   const p = punteggi(ctx.giocatori, ctx.modalita);
+  if (realistiche() && rimasti !== undefined) aggiornaBarra("§7Secondi rimasti", rimasti); // la barra in basso è delle armi
   for (const g of ctx.giocatori) {
     const pl = giocatore(g.id);
     if (!pl) continue;
@@ -407,7 +432,9 @@ function giro(ctx) {
     const inMano = inventario(pl)?.getItem(pl.selectedSlotIndex)?.typeId?.replace("coop:dm_", "");
     const a = statoArma(pl, inMano);
     const arma = a ? (a.ricarica ? "§eRicarica…" : `§f${a.colpi}/${a.capienza}`) : "";
-    pl.onScreenDisplay.setActionBar([rimasti !== undefined ? `§7${tempo(rimasti)}` : "", io, arma].filter(Boolean).join("§r  ·  "));
+    // Con un'arma realistica in mano la barra la scrive realistiche.js (solo quando cambia, per non perdere i tocchi sui pulsanti):
+    // tempo e punteggio restano nella barra a destra.
+    if (!tieneRealistica(pl)) pl.onScreenDisplay.setActionBar([rimasti !== undefined ? `§7${tempo(rimasti)}` : "", io, arma].filter(Boolean).join("§r  ·  "));
     if (inAttesa.has(g.id)) continue;
     // Fuori dall'area (non dovrebbe succedere, ci sono i muri invisibili): si torna all'ultimo punto dentro.
     const pos = { x: Math.floor(pl.location.x), y: Math.floor(pl.location.y), z: Math.floor(pl.location.z) };

@@ -37,6 +37,15 @@
     },
     "dm_bacchetta_mappa": {
       "textures": "textures/items/dm_bacchetta_mappa"
+    },
+    "coop_dm_precisione": {
+      "textures": "textures/items/dm_realistiche/fucile_dardi"
+    },
+    "coop_dm_semiauto": {
+      "textures": "textures/items/dm_realistiche/pistola"
+    },
+    "coop_dm_assalto": {
+      "textures": "textures/items/dm_realistiche/m16"
     }
   }
 }

@@ -1,0 +1,498 @@
+{
+  "format_version": "1.16.0",
+  "minecraft:geometry": [
+    {
+      "description": {
+        "identifier": "geometry.coop_dm.mani_pistola",
+        "texture_width": 64,
+        "texture_height": 64,
+        "visible_bounds_width": 4,
+        "visible_bounds_height": 4,
+        "visible_bounds_offset": [
+          0,
+          1.5,
+          0
+        ]
+      },
+      "bones": [
+        {
+          "name": "root",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "waist",
+          "parent": "root",
+          "pivot": [
+            0,
+            12,
+            0
+          ]
+        },
+        {
+          "name": "body",
+          "parent": "waist",
+          "pivot": [
+            0,
+            24,
+            0
+          ]
+        },
+        {
+          "name": "rightArm",
+          "parent": "body",
+          "pivot": [
+            -5,
+            22,
+            0
+          ]
+        },
+        {
+          "name": "rightItem",
+          "parent": "rightArm",
+          "pivot": [
+            -6,
+            15,
+            1
+          ]
+        },
+        {
+          "name": "mani_presa",
+          "parent": "rightItem",
+          "pivot": [
+            -6,
+            15,
+            1
+          ]
+        },
+        {
+          "name": "mani_rinculo",
+          "parent": "mani_presa",
+          "pivot": [
+            -6,
+            15,
+            1
+          ]
+        },
+        {
+          "name": "mani_braccio_dx",
+          "parent": "mani_rinculo",
+          "pivot": [
+            -6.2,
+            12.5,
+            3.9
+          ],
+          "rotation": [
+            36.641,
+            -4.619,
+            13.888
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -8,
+                -3,
+                2.1
+              ],
+              "size": [
+                3.6,
+                16,
+                3.6
+              ],
+              "uv": {
+                "west": {
+                  "uv": [
+                    40,
+                    32
+                  ],
+                  "uv_size": [
+                    4,
+                    -12
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    44,
+                    32
+                  ],
+                  "uv_size": [
+                    3,
+                    -12
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    48,
+                    32
+                  ],
+                  "uv_size": [
+                    3,
+                    -12
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    52,
+                    32
+                  ],
+                  "uv_size": [
+                    2,
+                    -12
+                  ]
+                },
+                "up": {
+                  "uv": [
+                    48,
+                    16
+                  ],
+                  "uv_size": [
+                    3,
+                    4
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    44,
+                    16
+                  ],
+                  "uv_size": [
+                    3,
+                    4
+                  ]
+                }
+              }
+            },
+            {
+              "origin": [
+                -8,
+                -3,
+                2.1
+              ],
+              "size": [
+                3.6,
+                16,
+                3.6
+              ],
+              "uv": {
+                "west": {
+                  "uv": [
+                    40,
+                    48
+                  ],
+                  "uv_size": [
+                    4,
+                    -12
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    44,
+                    48
+                  ],
+                  "uv_size": [
+                    3,
+                    -12
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    48,
+                    48
+                  ],
+                  "uv_size": [
+                    3,
+                    -12
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    52,
+                    48
+                  ],
+                  "uv_size": [
+                    2,
+                    -12
+                  ]
+                },
+                "up": {
+                  "uv": [
+                    48,
+                    32
+                  ],
+                  "uv_size": [
+                    3,
+                    4
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    44,
+                    32
+                  ],
+                  "uv_size": [
+                    3,
+                    4
+                  ]
+                }
+              },
+              "inflate": 0.2
+            }
+          ]
+        },
+        {
+          "name": "mani_braccio_sx",
+          "parent": "mani_rinculo",
+          "pivot": [
+            -4.5,
+            11.8,
+            2.6
+          ],
+          "rotation": [
+            23.965,
+            9.671,
+            -43.463
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -6.3,
+                -3.7,
+                0.8
+              ],
+              "size": [
+                3.6,
+                16,
+                3.6
+              ],
+              "uv": {
+                "west": {
+                  "uv": [
+                    32,
+                    64
+                  ],
+                  "uv_size": [
+                    4,
+                    -12
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    36,
+                    64
+                  ],
+                  "uv_size": [
+                    3,
+                    -12
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    40,
+                    64
+                  ],
+                  "uv_size": [
+                    3,
+                    -12
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    44,
+                    64
+                  ],
+                  "uv_size": [
+                    2,
+                    -12
+                  ]
+                },
+                "up": {
+                  "uv": [
+                    40,
+                    48
+                  ],
+                  "uv_size": [
+                    3,
+                    4
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    36,
+                    48
+                  ],
+                  "uv_size": [
+                    3,
+                    4
+                  ]
+                }
+              }
+            },
+            {
+              "origin": [
+                -6.3,
+                -3.7,
+                0.8
+              ],
+              "size": [
+                3.6,
+                16,
+                3.6
+              ],
+              "uv": {
+                "west": {
+                  "uv": [
+                    48,
+                    64
+                  ],
+                  "uv_size": [
+                    4,
+                    -12
+                  ]
+                },
+                "north": {
+                  "uv": [
+                    52,
+                    64
+                  ],
+                  "uv_size": [
+                    3,
+                    -12
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    56,
+                    64
+                  ],
+                  "uv_size": [
+                    3,
+                    -12
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    60,
+                    64
+                  ],
+                  "uv_size": [
+                    2,
+                    -12
+                  ]
+                },
+                "up": {
+                  "uv": [
+                    56,
+                    48
+                  ],
+                  "uv_size": [
+                    3,
+                    4
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    52,
+                    48
+                  ],
+                  "uv_size": [
+                    3,
+                    4
+                  ]
+                }
+              },
+              "inflate": 0.2
+            }
+          ]
+        },
+        {
+          "name": "mani_dita_dx",
+          "parent": "mani_rinculo",
+          "pivot": [
+            -6,
+            15.5,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -7.25,
+                12,
+                0.75
+              ],
+              "size": [
+                2.5,
+                2.5,
+                0.5
+              ],
+              "uv": {
+                "north": {
+                  "uv": [
+                    45,
+                    29
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "south": {
+                  "uv": [
+                    45,
+                    29
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "east": {
+                  "uv": [
+                    45,
+                    29
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "west": {
+                  "uv": [
+                    45,
+                    29
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "up": {
+                  "uv": [
+                    45,
+                    29
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                },
+                "down": {
+                  "uv": [
+                    45,
+                    29
+                  ],
+                  "uv_size": [
+                    1,
+                    2
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

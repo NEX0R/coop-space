@@ -1,0 +1,54 @@
+{
+  "format_version": "1.10.0",
+  "animation_controllers": {
+    "controller.animation.coop_dm.fucile": {
+      "initial_state": "libero",
+      "states": {
+        "libero": {
+          "transitions": [
+            {
+              "mira": "!(!variable.dm_fucile || variable.is_first_person || query.is_swimming || query.is_gliding || query.is_sleeping) && (variable.dm_mirato || variable.dm_fase < 2.2)"
+            },
+            {
+              "riposo": "!(!variable.dm_fucile || variable.is_first_person || query.is_swimming || query.is_gliding || query.is_sleeping)"
+            }
+          ],
+          "blend_transition": 0.15
+        },
+        "riposo": {
+          "animations": [
+            "dm_fucile_riposo",
+            "dm_fucile_corpo_riposo",
+            "dm_fucile_passo",
+            "dm_fucile_rinculo"
+          ],
+          "transitions": [
+            {
+              "libero": "!variable.dm_fucile || variable.is_first_person || query.is_swimming || query.is_gliding || query.is_sleeping"
+            },
+            {
+              "mira": "(variable.dm_mirato || variable.dm_fase < 2.2)"
+            }
+          ],
+          "blend_transition": 0.15
+        },
+        "mira": {
+          "animations": [
+            "dm_fucile_mira",
+            "dm_fucile_corpo_mira",
+            "dm_fucile_rinculo"
+          ],
+          "transitions": [
+            {
+              "libero": "!variable.dm_fucile || variable.is_first_person || query.is_swimming || query.is_gliding || query.is_sleeping"
+            },
+            {
+              "riposo": "!(variable.dm_mirato || variable.dm_fase < 2.2)"
+            }
+          ],
+          "blend_transition": 0.15
+        }
+      }
+    }
+  }
+}

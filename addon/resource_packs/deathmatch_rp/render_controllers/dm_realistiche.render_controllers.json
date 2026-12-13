@@ -1,0 +1,71 @@
+{
+  "format_version": "1.10.0",
+  "render_controllers": {
+    "controller.render.coop_dm.fucile_fp": {
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ]
+    },
+    "controller.render.coop_dm.fucile_tp": {
+      "geometry": "Geometry.tp",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ]
+    },
+    "controller.render.coop_dm.mani": {
+      "geometry": "Geometry.dm_mani",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ]
+    },
+    "controller.render.coop_dm.fucile_mirino": {
+      "geometry": "Geometry.mirino",
+      "materials": [
+        {
+          "*": "Material.mirino"
+        }
+      ],
+      "textures": [
+        "Texture.mirino"
+      ]
+    },
+    "controller.render.coop_dm.arma": {
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ]
+    },
+    "controller.render.coop_dm.mani_p": {
+      "geometry": "Geometry.dm_mani_p",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ]
+    }
+  }
+}

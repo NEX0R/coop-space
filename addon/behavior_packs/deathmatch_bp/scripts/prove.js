@@ -6,7 +6,7 @@ import { aggiornaCartello, costruisciCitta, cittaPronta, conZona, mappaCitta, mu
 import { progettoCitta } from "./citta.js";
 import { areaDaAngoli, controllaMappa, facceMuri, mappaVuota } from "./mappe.js";
 import { colpo } from "./armi.js";
-import { colpoNellaHub, dopoRientro, dopoUscita, punteggi, squadreInGioco, vincitoreCongelato } from "./stati.js";
+import { armiDelKit, attesaDopoColpo, ATTESA, REALISTICHE, colpoNellaHub, dopoRientro, dopoUscita, punteggi, squadreInGioco, vincitoreCongelato } from "./stati.js";
 
 const prove = [];
 const prova = (nome, funzione) => prove.push({ nome: `deathmatch_${nome}`, funzione });
@@ -122,6 +122,19 @@ prova("hub_combattimento", async () => {
   uguale(colpoNellaHub("fall", undefined, hub), false, "niente danni da caduta nella hub");
   uguale(colpoNellaHub("entityAttack", false, hub), false, "un mob non fa male nella hub");
   return "7 casi";
+});
+
+// Armi realistiche di Jowa: kit dello stile giusto (mai mischiato) e codici dell'attesa che leggono le animazioni.
+prova("armi_realistiche", async () => {
+  const P = { carabina: "Carabina", fucile_caccia: "Fucile da caccia" }, S = { pistola_revisionata: "Pistola", revolver: "Revolver" };
+  uguale(armiDelKit("classiche", { primaria: "fucile_caccia", secondaria: "revolver", primariaR: "precisione" }, P, S), ["fucile_caccia", "revolver"], "kit classico");
+  uguale(armiDelKit("realistiche", { primaria: "fucile_caccia", secondaria: "revolver", primariaR: "precisione" }, P, S), ["precisione", "semiauto"], "kit realistico");
+  uguale(armiDelKit("realistiche", {}, P, S), ["assalto", "semiauto"], "kit realistico senza scelta");
+  uguale(armiDelKit("classiche", { primaria: "rotta" }, P, S), ["carabina", "pistola_revisionata"], "scelta rovinata");
+  uguale([attesaDopoColpo(5), attesaDopoColpo(0)], [ATTESA.SPARO, ATTESA.ULTIMO], "codici dell'attesa");
+  // Le categorie dell'attesa devono essere le stesse degli oggetti di Jowa (items/realistiche): le leggono le animazioni.
+  uguale(Object.values(REALISTICHE).map((a) => a.attesa), ["dm_fucile", "dm_pistola", "dm_m16"], "categorie dell'attesa");
+  return "4 kit e i codici delle animazioni";
 });
 
 // Uscite, rientri e obiettivo congelato (logica pura, come colpoNellaHub).
