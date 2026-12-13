@@ -44,13 +44,6 @@ Diviso per add-on. I lavori già iniziati si vedono nel sito, tra le proposte e 
 **Strumenti e sito**
 - [ ] (Facoltativo) Provare Blockbench per modelli 3D e texture. **Chi:** ?
   - In corso con la proposta #69 (Strumenti visivi).
-- [ ] Sito: entità con render controller (progetto del compattatore, vampiro, originale, riga del tabellone): oggi si vedono tutte le parti insieme e il selettore "Aspetto" offre texture che nel gioco non esistono insieme. Interpretare `part_visibility` e le texture scelte da elenco, o almeno un selettore di stato che filtri le ossa. **Chi:** ?
-- [ ] Sito: stati e permutazioni dei blocchi (tubo, altare, sedia, nucleo del compattatore): oggi si vede solo lo stato predefinito e una sola direzione di posa. Aggiungere il selettore di stato nel visore e leggere le permutazioni; nei prototipi applicare la `bone_visibility` dello stato predefinito. **Chi:** ?
-- [ ] Sito: prototipi completi: oggi si vedono i contenuti nuovi e gli oggetti modificati con attachable, ma non blocchi ed entità modificati; le animazioni dei prototipi sono vuote e si leggono al massimo 300 file della proposta. **Chi:** ?
-- [ ] Sito: entità alla scala del gioco (`scripts.scale`: pipistrello 2×, originale 1,12×) e umanoidi con i movimenti del gioco base (`controller.animation.humanoid.*`): oggi posa statica alla misura del modello grezzo. **Chi:** ?
-- [ ] Sito: oggetti senza attachable: nel visore l'icona "a rilievo" non è come l'oggetto nel gioco in nessuna vista (inventario piatto, in mano sprite ruotato). Etichetta onesta con anteprima piatta di default, o inclinazione simile alla mano. **Chi:** ?
-- [ ] Sito: schede delle entità senza ripiego se la miniatura 3D fallisce (texture o geometria del gioco base non scaricata, errore WebGL): la scheda resta vuota e il controllo "modello 3D" risulta a posto lo stesso. Ripiego con texture o segnaposto e controllo falso con avviso. **Chi:** ?
-- [ ] Sito: verificare a occhio i dubbi sulle anteprime: orientamento generale (si vede il davanti o il retro?), materiali (`render_method`, `ambient_occlusion`, `face_dimming`), texture per istanza di materiale con risoluzioni diverse dagli UV, dettagli di geometria (rotazioni, `inflate`, `mirror`, `uv_rotation`) delegati a bridge-model-viewer senza prove. Aggiungere poche foto di riferimento del visore confrontate a ogni cambiamento. **Chi:** ?
 
 ## In corso
 

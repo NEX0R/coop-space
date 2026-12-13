@@ -205,15 +205,8 @@ dialog#finestra::backdrop { background: rgba(0, 0, 0, 0.6); }
 .visore { display: grid; grid-template-columns: 1fr; gap: 12px; }
 @media (min-width: 760px) { .visore { grid-template-columns: 2fr 1fr; } }
 .tela { position: relative; align-self: start; background: var(--tela); border: 2px solid var(--contorno); aspect-ratio: 4 / 3; overflow: hidden; touch-action: none; }
-.tela.prima-persona { aspect-ratio: 16 / 9; } /* prima persona: schermo come nel gioco */
 .tela canvas { width: 100%; height: 100%; display: block; }
-/* Mirino al centro in prima persona, come nel gioco. */
-#mirino { position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; transform: translate(-50%, -50%); pointer-events: none; }
-#mirino::before, #mirino::after { content: ""; position: absolute; background: #fff; box-shadow: 0 0 2px rgba(0, 0, 0, 0.8); }
-#mirino::before { left: 50%; top: 0; width: 2px; height: 100%; transform: translateX(-50%); }
-#mirino::after { top: 50%; left: 0; height: 2px; width: 100%; transform: translateY(-50%); }
-.tela-colonna { align-self: start; min-width: 0; }
-.avviso { margin: 0; padding: 8px 2px 0; font-size: 0.9rem; color: var(--tenue); }
+.avviso { position: absolute; inset: auto 0 0 0; margin: 0; padding: 8px 12px; font-size: 0.9rem; color: var(--tenue); }
 .comandi label { display: block; margin-bottom: 10px; font-size: 0.95rem; }
 .comandi select, .comandi input { display: block; width: 100%; margin: 4px 0 0; padding: 6px; }
 details summary { cursor: pointer; font-weight: 600; margin: 4px 0 8px; }
