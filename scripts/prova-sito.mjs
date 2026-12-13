@@ -62,9 +62,77 @@ await prova("la stessa famiglia non si ripete di fila", () => {
   for (let k = 1; k < 4; k++) assert.notEqual(f[k], f[k - 1], f.join(" "));
 });
 
+// ---------- 1-bis. attachable e copertura, sui dati ----------
+console.log("Attachable e anteprima parziale:");
+const { preparaAttachable, geometriaArmaturaVanilla } = await import(pathToFileURL(path.join(root, "sito", "attachable.js")));
+// Caso fisso: un'arma con attachable come quelle del Deathmatch (ancora solo nella proposta #76).
+const arma = preparaAttachable({
+  descrizione: {
+    identifier: "coop:prova_arma",
+    geometry: { default: "geometry.coop.prova_arma" },
+    textures: { default: "textures/entity/prova_arma" },
+    animations: { prima: "animation.coop.prova.prima_persona", terza: "animation.coop.prova.terza_persona" },
+    scripts: { animate: [{ prima: "context.is_first_person == 1.0" }, { terza: "context.is_first_person == 0.0" }] },
+    render_controllers: ["controller.render.item_default"],
+  },
+  geo: { description: { identifier: "geometry.coop.prova_arma", texture_width: 32, texture_height: 32 }, bones: [{ name: "arma", pivot: [0, 0, 0], cubes: [{ origin: [-1, 0, -8], size: [2, 2, 16], uv: [0, 0] }] }] },
+  texture: "prova_arma.png",
+  animazioni: {
+    prima: { completo: "animation.coop.prova.prima_persona", dati: { loop: true, bones: { arma: { rotation: [91.2, -53.1, 133.9], position: [5.3, 10.6, 2.4] } } } },
+    terza: { completo: "animation.coop.prova.terza_persona", dati: { loop: true, bones: { arma: { rotation: [-20, 180, 0], position: [0, 20, -4] } } } },
+  },
+  renderControllers: [],
+});
+await prova("arma con attachable: viste prima e terza persona", () => assert.deepEqual(Object.keys(arma.viste).sort(), ["prima", "terza"]));
+await prova("prima persona: catena braccio -> animazione dell'attachable", () => {
+  assert.equal(arma.viste.prima.geo.bones[0].name, "__braccio");
+  assert.equal(arma.viste.prima.geo.bones.find((o) => o.name === "arma").parent, "__braccio");
+  assert.deepEqual(arma.viste.prima.animazioni.__braccio.bones.__braccio.rotation, [95, -45, 115]);
+  assert.deepEqual(arma.viste.prima.animazioni.prima.bones.arma.rotation, [91.2, -53.1, 133.9]);
+  assert.deepEqual(arma.viste.terza.animazioni.terza.bones.arma.rotation, [-20, 180, 0]);
+});
+await prova("armatura del gioco base: solo la vista indossato, con le ossa giuste", () => {
+  const campioni = {
+    "geometry.player.armor.base": { texturewidth: 64, textureheight: 32, bones: [
+      { name: "body", pivot: [0, 24, 0], cubes: [{ origin: [-4, 12, -2], size: [8, 12, 4], uv: [16, 16] }] },
+      { name: "head", pivot: [0, 24, 0], parent: "body", cubes: [{ origin: [-4, 24, -4], size: [8, 8, 8], uv: [0, 0] }] },
+      { name: "hat", pivot: [0, 24, 0], parent: "head", neverRender: true, cubes: [{ origin: [-4, 24, -4], size: [8, 8, 8], uv: [32, 0], inflate: 0.5 }] },
+    ] },
+    "geometry.player.armor1:geometry.player.armor.base": { bones: [{ name: "head", inflate: 1 }, { name: "hat", inflate: 1.5, neverRender: false }] },
+    "geometry.player.armor.helmet:geometry.player.armor1": { bones: [{ name: "body", reset: true }] },
+  };
+  const geo = geometriaArmaturaVanilla(campioni, "geometry.humanoid.armor.helmet");
+  assert.deepEqual(geo.bones.filter((o) => (o.cubes || []).length && !o.neverRender).map((o) => o.name), ["head", "hat"]);
+  const elmo = preparaAttachable({
+    descrizione: { identifier: "coop:prova_elmo", geometry: { default: "geometry.humanoid.armor.helmet" }, textures: { default: "textures/models/armor/prova_1" }, render_controllers: ["controller.render.armor"] },
+    geo, texture: "prova_1.png", slotIndossato: "head",
+  });
+  assert.deepEqual(Object.keys(elmo.viste), ["indossato"]);
+});
+
 // ---------- 2. il sito vero, nel browser ----------
 console.log("Il sito nel browser:");
 execFileSync(process.execPath, [path.join(root, "scripts", "sito.mjs")], { cwd: root, stdio: "ignore" });
+const datiSito = JSON.parse(fs.readFileSync(path.join(sito, "dati.json"), "utf8"));
+const contenuto = (id) => datiSito.contenuti.find((x) => x.id === id);
+await prova("geometria vuota (vamp:potere_morso): in mano è invisibile, niente viste 3D", () => {
+  const c = contenuto("vamp:potere_morso");
+  assert.equal(c.attachable.invisibile, true);
+  assert.deepEqual(Object.keys(c.attachable.viste), []);
+});
+await prova("anello diurno: prima persona con la parte giusta, terza con la mano destra", () => {
+  const viste = contenuto("vamp:anello_diurno").attachable.viste;
+  assert.deepEqual(Object.keys(viste).sort(), ["prima", "terza"]);
+  assert.ok(viste.prima.geo.bones.some((o) => o.name === "anello_fp") && !viste.prima.geo.bones.some((o) => o.name === "anello_dx"));
+  assert.ok(viste.terza.geo.bones.some((o) => o.name === "anello_dx") && !viste.terza.geo.bones.some((o) => o.name === "anello_fp"));
+});
+await prova("medaglione: solo indossato (in mano il gioco non lo mostra)", () =>
+  assert.deepEqual(Object.keys(contenuto("vamp:medaglione").attachable.viste), ["indossato"]));
+await prova("anteprima parziale dichiarata: part_visibility, scala, stati", () => {
+  assert.ok(contenuto("coop:progetto_compattatore").parziale.some((n) => n.includes("part_visibility")));
+  assert.ok(contenuto("vamp:pipistrello").parziale.some((n) => n.includes("scripts.scale")));
+  assert.ok(contenuto("coop:tubo").parziale.some((n) => n.includes("stati del blocco")));
+});
 fs.mkdirSync(foto, { recursive: true });
 const tipi = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
 const server = http.createServer((req, res) => {
@@ -97,6 +165,16 @@ async function pagina(opzioni) {
   p.on("pageerror", (e) => problemi.push(e.message));
   // GitHub simulato: nessuna proposta, nessuna release.
   await p.route("https://api.github.com/**", (r) => r.fulfill({ status: r.request().url().includes("/releases/") ? 404 : 200, contentType: "application/json", body: "[]" }));
+  // Le librerie del visore (three, bridge-model-viewer) le scarica Node: così la prova
+  // del visore funziona anche dove il browser automatico non arriva alla CDN.
+  await p.route("https://cdn.jsdelivr.net/**", async (r) => {
+    try {
+      const risposta = await fetch(r.request().url());
+      await r.fulfill({ status: risposta.status, contentType: "text/javascript", body: await risposta.text() });
+    } catch {
+      await r.abort();
+    }
+  });
   await p.goto(indirizzo);
   await p.waitForSelector(".adesivo img", { state: "attached", timeout: 15000 });
   await p.waitForTimeout(800);
@@ -127,6 +205,41 @@ async function pagina(opzioni) {
   await prova("PC: un adesivo apre il visore 3D", async () => {
     await p.locator("#adesivi .adesivo:not(.pack)").first().click();
     await p.waitForSelector("dialog#finestra[open]", { timeout: 5000 });
+    await p.locator("#chiudi").click();
+  });
+  // Viste in mano/indossato nel visore vero: si cerca il contenuto e si apre la scheda.
+  const apriScheda = async (cerca) => {
+    await p.fill("#cerca", cerca);
+    await p.waitForTimeout(300);
+    await p.locator("#contenuti .scheda:visible").first().click();
+    await p.waitForSelector("dialog#finestra[open]", { timeout: 5000 });
+  };
+  const opzioniVista = () => p.evaluate(() => [...document.querySelectorAll("#scelta-vista option")].map((o) => o.textContent));
+  const statoVisore = () => p.evaluate(() => document.getElementById("visore-stato").textContent);
+  await prova("PC: anello diurno con Inventario, prima e terza persona", async () => {
+    await apriScheda("anello_diurno");
+    const opzioni = await opzioniVista();
+    assert.ok(opzioni.includes("Inventario") && opzioni.includes("In mano · prima persona") && opzioni.includes("In mano · terza persona"), opzioni.join(" | "));
+    await p.waitForFunction(() => document.getElementById("visore-stato").textContent.includes("prima persona"), null, { timeout: 15000 });
+    await p.screenshot({ path: path.join(foto, "visore-prima-persona.png") });
+    await p.selectOption("#scelta-vista", "inventario");
+    await p.waitForFunction(() => document.getElementById("visore-stato").textContent.includes("Icona piatta"), null, { timeout: 15000 });
+    await p.locator("#chiudi").click();
+  });
+  await prova("PC: potere con geometria vuota, in mano è invisibile", async () => {
+    await apriScheda("potere_morso");
+    assert.deepEqual(await opzioniVista(), ["Inventario", "In mano"]);
+    await p.selectOption("#scelta-vista", "mano");
+    await p.waitForFunction(() => document.getElementById("visore-stato").textContent.includes("In mano è invisibile"), null, { timeout: 15000 });
+    assert.equal(await p.evaluate(() => document.getElementById("tela").hidden), true);
+    await p.locator("#chiudi").click();
+  });
+  await prova("PC: medaglione indossato, con anteprima parziale in scheda", async () => {
+    await apriScheda("medaglione");
+    assert.deepEqual(await opzioniVista(), ["Inventario", "Indossato"]);
+    await p.waitForFunction(() => document.getElementById("visore-stato").textContent.includes("Indossato"), null, { timeout: 15000 });
+    assert.ok((await p.evaluate(() => document.getElementById("f-dettagli").innerText)).includes("Anteprima parziale"));
+    await p.locator("#chiudi").click();
   });
   await prova("PC: nessun errore nella pagina", () => assert.deepEqual(problemi, []));
   await ctx.close();

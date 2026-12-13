@@ -43,7 +43,8 @@ function luci(scena) {
 }
 
 // Camera puntata sul centro del modello, dal lato in alto a destra davanti (come l'icona di un blocco).
-function inquadra(camera, controls, oggetto, margine = 1.1) {
+let direzioneAttuale = null; // da dove guarda la camera (prima persona: di fronte, come gli occhi)
+function inquadra(camera, controls, oggetto, margine = 1.1, direzione = direzioneAttuale) {
   oggetto.updateMatrixWorld(true);
   const box = new Box3().setFromObject(oggetto);
   if (box.isEmpty()) box.set(new Vector3(-8, 0, -8), new Vector3(8, 16, 8));
@@ -52,7 +53,7 @@ function inquadra(camera, controls, oggetto, margine = 1.1) {
   const fov = (camera.fov * Math.PI) / 180;
   const fovO = 2 * Math.atan(Math.tan(fov / 2) * camera.aspect);
   const distanza = (raggio * margine) / Math.sin(Math.min(fov, fovO) / 2);
-  camera.position.copy(centro).addScaledVector(new Vector3(1, 0.8, 1).normalize(), distanza);
+  camera.position.copy(centro).addScaledVector((direzione || new Vector3(1, 0.8, 1)).clone().normalize(), distanza);
   camera.near = distanza / 100;
   camera.far = distanza * 10;
   camera.lookAt(centro);
@@ -101,6 +102,16 @@ export async function geoOggetto(textureUrl) {
   return geo;
 }
 
+// Icona piatta, come nell'inventario: una lastra sottile con l'icona davanti e dietro.
+export async function geoIconaPiatta(textureUrl) {
+  const img = await immagine(textureUrl);
+  const uv = { north: { uv: [0, 0], uv_size: [img.naturalWidth, img.naturalHeight] }, south: { uv: [0, 0], uv_size: [img.naturalWidth, img.naturalHeight] } };
+  return {
+    description: { identifier: "geometry.coop.icona_piatta", texture_width: img.naturalWidth, texture_height: img.naturalHeight },
+    bones: [{ name: "icona", pivot: [0, 8, 0], cubes: [{ origin: [-8, 0, -0.05], size: [16, 16, 0.1], uv }] }],
+  };
+}
+
 // Cubo pieno con una texture per faccia: le sei facce finiscono in un'unica immagine (atlante).
 const FACCE = ["north", "south", "east", "west", "up", "down"];
 export async function geoBlocco(facce) {
@@ -145,7 +156,11 @@ export async function mostra(canvas, scena) {
     viewer.scene.add(nuovo.getGroup());
   }
   if (mio !== sequenza) return false;
-  viewer.model.getGroup().rotation.set(0, Math.PI, 0);
+  // Prima persona: niente giro di 180° e camera di fronte, così l'arma punta come nel gioco.
+  // Nelle coordinate del visore gli occhi stanno verso +X rispetto al modello composto
+  // con la catena del braccio: verificato sul revolver contro anteprima-prima-persona.py.
+  direzioneAttuale = scena.primaPersona ? new Vector3(1, 0.12, 0) : null;
+  viewer.model.getGroup().rotation.set(0, scena.primaPersona ? 0 : Math.PI, 0);
   viewer.scene.background = coloreSfondo(box);
   Object.assign(viewer.options, dimensioni(box));
   viewer.onResize(); // dimensioni + inquadratura

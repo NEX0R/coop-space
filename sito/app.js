@@ -1,6 +1,7 @@
 // Pagina del team: legge dati.json (creato da scripts/sito.mjs a ogni modifica su main)
 // e chiede a GitHub, in diretta, le pull request aperte e le ultime modifiche.
 import { preparaAdesivi, aggiungiPrototipi } from "./adesivi.js";
+import { geometrieDa, preparaAttachable, geometriaArmaturaVanilla } from "./attachable.js";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 // Markdown minimo e sicuro: `codice`, **grassetto**, [testo](https://...)
@@ -211,19 +212,15 @@ const leggiCrudo = (url) =>
   fetch(url)
     .then((r) => (r.ok ? r.json() : null))
     .catch(() => null);
-
-// Geometrie nei due formati Bedrock -> { identificativo: geometria nel formato nuovo } (come scripts/sito-contenuti.mjs).
-function geometrieDa(j) {
-  const out = {};
-  if (!j) return out;
-  for (const g of j["minecraft:geometry"] || []) if (g?.description?.identifier) out[g.description.identifier] = g;
-  for (const [k, v] of Object.entries(j)) {
-    if (!k.startsWith("geometry.") || !v || typeof v !== "object") continue;
-    const id = k.split(":")[0];
-    out[id] = { description: { identifier: id, texture_width: v.texturewidth, texture_height: v.textureheight }, bones: v.bones || [] };
-  }
-  return out;
-}
+const SAMPLES = "https://raw.githubusercontent.com/Mojang/bedrock-samples/main/resource_pack";
+// Percorsi dei file in main (una lettura, in cache): servono a trovare attachable, geometrie e
+// animazioni che la proposta riusa senza toccarli. I file si leggono dal ramo della proposta;
+// se lì non ci sono (ramo vecchio), si ripiega su main.
+let percorsiMain = null;
+const leggiPercorsiMain = (repo) =>
+  (percorsiMain ??= github(`repos/${repo}/git/trees/main?recursive=1`)
+    .then((r) => (r.tree || []).map((x) => x.path))
+    .catch(() => []));
 
 // Righe "- [ ] ...", "- ..." o "1. ..." sotto il titolo "## Come provarlo", fino al titolo dopo.
 function comeProvarlo(corpo) {
@@ -257,7 +254,13 @@ async function contenutiDellaProposta(repo, p) {
     files.push(...parte);
     if (parte.length < 100) break;
   }
-  const nuovi = files.filter((f) => f.status === "added" && /^addon\/behavior_packs\/[^/]+\/(blocks|items|entities)\/.+\.json$/.test(f.filename));
+  // Contenuti nuovi, più gli oggetti modificati: un'arma cambiata in una proposta deve
+  // mostrare le sue viste in mano anche se l'oggetto esisteva già in main.
+  const nuovi = files.filter(
+    (f) =>
+      (f.status === "added" && /^addon\/behavior_packs\/[^/]+\/(blocks|items|entities)\/.+\.json$/.test(f.filename)) ||
+      (f.status === "modified" && /^addon\/behavior_packs\/[^/]+\/items\/.+\.json$/.test(f.filename)),
+  );
   if (!nuovi.length) return [];
   const lang = (nome) => righeLang(files.find((f) => f.filename.endsWith(`/texts/${nome}.lang`)));
   const it = lang("it_IT");
@@ -266,7 +269,24 @@ async function contenutiDellaProposta(repo, p) {
   const rpToccati = [...new Set(files.map((f) => f.filename.match(/^addon\/resource_packs\/[^/]+/)?.[0]).filter(Boolean))];
   const rpDi = (bpFile) => {
     const gemello = bpFile.replace(/^addon\/behavior_packs\/([^/]+?)(_bp)?\/.*$/, "addon/resource_packs/$1_rp");
-    return rpToccati.includes(gemello) ? gemello : rpToccati[0] || RP_PREDEFINITO;
+    // Se la proposta non tocca nessun resource pack (es. oggetto modificato da solo),
+    // il gemello è comunque quello giusto: sta già in main e si legge dal ramo.
+    return rpToccati.includes(gemello) || !rpToccati.length ? gemello : rpToccati[0] || RP_PREDEFINITO;
+  };
+  // Nomi dai .lang interi del ramo: per un contenuto modificato il nome non sta nella differenza.
+  const langInteri = {};
+  const nomeDaLang = async (rp, file, chiave) => {
+    if (!chiave) return "";
+    langInteri[`${rp}/${file}`] ??= (async () => {
+      const testo = await fetch(crudo(repo, p.head.sha, `${rp}/texts/${file}.lang`)).then((r) => (r.ok ? r.text() : "")).catch(() => "");
+      const mappa = {};
+      for (const riga of testo.split(/\r?\n/)) {
+        const m = riga.match(/^([^#=\s][^=]*)=(.*?)(\t*##.*)?$/);
+        if (m) mappa[m[1].trim()] = m[2].trim();
+      }
+      return mappa;
+    })();
+    return (await langInteri[`${rp}/${file}`])[chiave] || "";
   };
   const perRp = {};
   const daRp = (rp) => {
@@ -282,17 +302,57 @@ async function contenutiDellaProposta(repo, p) {
     };
     return (perRp[rp] = { png, blocks: leggiCrudo(crudo(repo, p.head.sha, `${rp}/blocks.json`)) });
   };
+  // File di un resource pack: prima quelli toccati dalla proposta, poi quelli che stanno già
+  // in main (una proposta può riusare attachable, geometria o animazioni senza toccarli).
+  // I contenuti si leggono dal ramo; se un file lì manca, si ripiega su main.
+  const leggiDalRamo = async (percorso) =>
+    (await leggiCrudo(crudo(repo, p.head.sha, percorso))) ?? (await leggiCrudo(crudo(repo, "main", percorso)));
+  const candidati = async (rp, cartella) => {
+    const dentro = (nome) => nome.startsWith(`${rp}/${cartella}/`) && nome.endsWith(".json");
+    const dallaProposta = files.filter((f) => f.status !== "removed" && dentro(f.filename)).map((f) => f.filename);
+    const daMain = (await leggiPercorsiMain(repo)).filter((nome) => dentro(nome) && !dallaProposta.includes(nome));
+    return [...dallaProposta, ...daMain];
+  };
   // Modelli 3D: gli stessi file .geo.json che usa il gioco, letti dal ramo solo quando si apre il visore.
   const fileGeo = files.filter((f) => f.status !== "removed" && /^addon\/resource_packs\/.+\.geo\.json$/.test(f.filename)).map((f) => f.filename);
   const giaLetti = {};
-  const geometria = async (id) => {
+  const geometria = async (id, rp) => {
+    if (/^geometry\.(humanoid|player)\.armor\./.test(id || ""))
+      return geometriaArmaturaVanilla(await leggiCrudo(`${SAMPLES}/models/entity/player_armor.json`), id);
     const breve = String(id).split(".").pop();
-    const ordine = [...fileGeo].sort((a, b) => Number(b.includes(breve)) - Number(a.includes(breve)));
+    const daMain = rp ? (await candidati(rp, "models")).filter((nome) => nome.endsWith(".geo.json")) : [];
+    const ordine = [...new Set([...fileGeo, ...daMain])].sort((a, b) => Number(b.includes(breve)) - Number(a.includes(breve)));
     for (const nome of ordine) {
-      const g = geometrieDa(await (giaLetti[nome] ??= leggiCrudo(crudo(repo, p.head.sha, nome))))[id];
+      const g = geometrieDa(await (giaLetti[nome] ??= leggiDalRamo(nome)))[id];
       if (g) return g;
     }
-    return null;
+    // Geometria del gioco base (es. quella di un mob di Minecraft).
+    return geometrieDa(await leggiCrudo(`${SAMPLES}/models/entity/${String(id).replace(/^geometry\./, "")}.geo.json`))[id] || null;
+  };
+  // Attachable, animazioni e render controller di un pack, letti una volta sola quando servono.
+  const perPack = {};
+  const datiPack = (rp) => {
+    if (perPack[rp]) return perPack[rp];
+    const attachables = (async () => {
+      const mappa = new Map();
+      for (const nome of await candidati(rp, "attachables")) {
+        const d = (await leggiDalRamo(nome))?.["minecraft:attachable"]?.description;
+        if (d?.identifier && !mappa.has(d.identifier)) mappa.set(d.identifier, d);
+      }
+      return mappa;
+    })();
+    const animazioni = (async () => {
+      const mappa = {};
+      for (const nome of await candidati(rp, "animations")) Object.assign(mappa, (await leggiDalRamo(nome))?.animations || {});
+      return mappa;
+    })();
+    const controllers = (async () => {
+      const mappa = {};
+      for (const nome of await candidati(rp, "render_controllers"))
+        for (const [chiave, rc] of Object.entries((await leggiDalRamo(nome))?.render_controllers || {})) mappa[chiave] = { ...rc, __nome: chiave };
+      return mappa;
+    })();
+    return (perPack[rp] = { attachables, animazioni, controllers });
   };
   const fileEntita = files.filter((f) => f.status !== "removed" && /^addon\/resource_packs\/[^/]+\/entity\/.+\.json$/.test(f.filename)).map((f) => f.filename);
   const clientEntita = async (id) => {
@@ -318,6 +378,50 @@ async function contenutiDellaProposta(repo, p) {
         let icona = comp["minecraft:icon"];
         if (icona && typeof icona === "object") icona = icona.texture || icona.textures?.default;
         texture = await png("item_texture", icona);
+        // In mano o indossato: l'attachable con lo stesso identifier, nel ramo della proposta
+        // o già in main. Le viste sono le stesse della versione stabile (sito/attachable.js).
+        caricaModello = async () => {
+          const rp = rpDi(f.filename);
+          let descrizione = null;
+          let rpAttachable = rp;
+          for (const candidato of [...new Set([rp, ...rpToccati])]) {
+            descrizione = (await datiPack(candidato).attachables).get(id) || null;
+            if (descrizione) { rpAttachable = candidato; break; }
+          }
+          if (!descrizione) return null;
+          const geoId = descrizione.geometry?.default || Object.values(descrizione.geometry || {})[0];
+          const [geo, animPack, controllers] = await Promise.all([
+            geometria(geoId, rpAttachable),
+            datiPack(rpAttachable).animazioni,
+            datiPack(rpAttachable).controllers,
+          ]);
+          const animazioni = {};
+          for (const [breve, completo] of Object.entries(descrizione.animations || {})) {
+            let dati = animPack[completo] || null;
+            if (!dati && String(completo).startsWith("animation."))
+              dati = (await leggiCrudo(`${SAMPLES}/animations/${completo.split(".")[1]}.animation.json`))?.animations?.[completo] || null;
+            animazioni[breve] = { completo, dati };
+          }
+          const percorsoTex = descrizione.textures?.default || Object.values(descrizione.textures || {})[0];
+          let textureAttachable = null;
+          if (percorsoTex) {
+            const file = `${rpAttachable}/${percorsoTex}.png`;
+            const nelRepo = files.some((x) => x.filename === file && x.status !== "removed") || (await leggiPercorsiMain(repo)).includes(file);
+            textureAttachable = nelRepo ? crudo(repo, p.head.sha, file) : `${SAMPLES}/${percorsoTex}.png`;
+          }
+          const slot = { "slot.armor.head": "head", "slot.armor.chest": "chest", "slot.armor.legs": "legs", "slot.armor.feet": "feet" }[comp["minecraft:wearable"]?.slot] || null;
+          const attachable = preparaAttachable({
+            descrizione,
+            geo,
+            texture: textureAttachable,
+            animazioni,
+            renderControllers: [].concat(descrizione.render_controllers || [])
+              .map((n) => controllers[typeof n === "string" ? n : Object.keys(n || {})[0]])
+              .filter(Boolean),
+            slotIndossato: slot,
+          });
+          return { attachable, parziale: attachable.parziale };
+        };
       } else if (tipo === "blocco") {
         chiave = `tile.${id}.name`;
         const mi = comp["minecraft:material_instances"] || {};
@@ -325,7 +429,7 @@ async function contenutiDellaProposta(repo, p) {
         let forma = comp["minecraft:geometry"];
         if (forma && typeof forma === "object") forma = forma.identifier;
         if (forma && !String(forma).startsWith("minecraft:")) caricaModello = async () => {
-          const geo = await geometria(forma);
+          const geo = await geometria(forma, rpDi(f.filename));
           if (!geo) return null;
           const istanze = Object.fromEntries((await Promise.all(Object.entries(mi).map(async ([k, v]) => [k, await png("terrain_texture", mi[v?.texture]?.texture || v?.texture)]))).filter(([, u]) => u));
           return { modello: { geo, animazioni: {} }, istanze: Object.keys(istanze).length > 1 ? istanze : undefined };
@@ -338,7 +442,7 @@ async function contenutiDellaProposta(repo, p) {
           let t = c.d.textures?.default || Object.values(c.d.textures || {})[0];
           const tex = t ? crudo(repo, p.head.sha, `${c.rp}/${t}.png`) : "";
           if (geoId === "geometry.item_sprite") return { sprite: true, texture: tex };
-          const geo = await geometria(geoId);
+          const geo = await geometria(geoId, c.rp);
           return geo && tex ? { texture: tex, genere: "creatura", modello: { geo, animazioni: {}, sempre: [] } } : null;
         };
       }
@@ -346,7 +450,7 @@ async function contenutiDellaProposta(repo, p) {
       const mining = comp["minecraft:destructible_by_mining"];
       const seconds = typeof mining === "number" ? mining : Number(mining?.seconds_to_destroy);
       const suono = blocksRp[id]?.sound || "stone";
-      return { tipo, id, nome: it[chiave] || "", nomeEn: en[chiave] || "", texture, caricaModello,
+      return { tipo, id, nome: it[chiave] || (await nomeDaLang(rpDi(f.filename), "it_IT", chiave)), nomeEn: en[chiave] || (await nomeDaLang(rpDi(f.filename), "en_US", chiave)), texture, caricaModello,
         durezza: tipo === "blocco" && Number.isFinite(seconds) && seconds >= 0 ? seconds : 1.5,
         suono: ["metal", "stone", "wood", "gravel", "sand", "grass"].includes(suono) ? suono : "stone" };
     })
@@ -615,6 +719,33 @@ async function apriVisore() {
 const stato = (testo) => ($("visore-stato").textContent = testo);
 const trova = (id, tipo) => DATI?.contenuti.find((x) => x.id === id && (!tipo || x.tipo === tipo));
 
+// Le viste di un oggetto: inventario (icona piatta), in mano o indossato (attachable),
+// posato, in volo. Senza attachable resta l'icona a rilievo di prima, chiamata col suo nome.
+function visteDi(c) {
+  const voci = [];
+  const att = c.attachable;
+  if (att) {
+    voci.push(["inventario", "Inventario"]);
+    if (att.invisibile) voci.push(["mano", "In mano"]);
+    if (att.viste?.prima) voci.push(["prima", "In mano · prima persona"]);
+    if (att.viste?.terza) voci.push(["terza", "In mano · terza persona"]);
+    if (att.viste?.indossato) voci.push(["indossato", "Indossato"]);
+  }
+  if (c.posato) voci.push(["posato", c.posato.tipo === "entita" ? "Posato (com'è nel mondo)" : c.posato.geoSulBlocco ? "Posato (solo l'oggetto)" : "Posato"]);
+  if (c.posato?.geoSulBlocco) voci.push(["altare", /altare/i.test(c.posato.nomeBlocco || "") ? "Sull'altare" : "Sul blocco"]);
+  if (!att) voci.push(["icona", "Icona (inventario)"]);
+  if (c.inVolo) voci.push(["volo", "In volo (quando lo lanci)"]);
+  return voci;
+}
+function vistaPredefinita(c) {
+  const att = c.attachable;
+  if (att?.viste?.prima) return "prima";
+  if (att?.viste?.indossato) return "indossato";
+  if (att?.viste?.terza) return "terza";
+  if (att) return "inventario";
+  return c.posato ? "posato" : "icona";
+}
+
 // Cosa mostrare nel visore per un contenuto, secondo le scelte (vista, aspetto, animazione).
 async function scenaDi(c, scelte = {}) {
   const v = await apriVisore();
@@ -631,8 +762,22 @@ async function scenaDi(c, scelte = {}) {
   }
   // oggetto
   const p = c.posato;
-  const vista = scelte.vista || (p ? "posato" : "icona");
+  const att = c.attachable;
+  const vista = scelte.vista || vistaPredefinita(c);
   if (vista === "volo" && trova(c.inVolo, "entita")) return scenaDi(trova(c.inVolo, "entita"));
+  if (att?.invisibile && vista === "mano")
+    return { scena: null, messaggio: "In mano è invisibile: nel gioco non si vede niente, l'icona sta solo nell'inventario." };
+  if (att && ["prima", "terza", "indossato"].includes(vista) && att.viste?.[vista]) {
+    const vv = att.viste[vista];
+    const messaggi = {
+      prima: "In mano in prima persona, con la stessa catena del gioco (braccio, rightitem, animazione dell'attachable): l'inclinazione è quella che vedi giocando. Trascina per girarlo.",
+      terza: "In mano in terza persona, come ti vedono gli altri. Trascina per girarlo.",
+      indossato: "Indossato, con il modello dell'attachable. Trascina per girarlo.",
+    };
+    return { scena: { geo: vv.geo, texture: att.texture, animazioni: vv.animazioni || {}, avvia: vv.avvia || [], primaPersona: !!vv.primaPersona }, messaggio: messaggi[vista] };
+  }
+  if (vista === "inventario")
+    return { scena: { geo: await v.geoIconaPiatta(c.texture), texture: c.texture }, messaggio: "Icona piatta, come nell'inventario." };
   if (p && vista === "altare" && p.geoSulBlocco) return { scena: { geo: p.geoSulBlocco, texture: p.texture } };
   if (p && vista === "posato") {
     if (p.tipo === "entita" && trova(p.entita, "entita")) return scenaDi(trova(p.entita, "entita"), scelte);
@@ -655,19 +800,15 @@ async function apriContenuto(c, scelte = {}) {
   const mod = DATI?.mods.find((m) => m.id === c.mod);
   // Scelte possibili per questo contenuto.
   const html = [];
-  if (c.tipo === "oggetto" && (c.posato || c.inVolo)) {
-    const voci = [];
-    if (c.posato) voci.push(["posato", c.posato.tipo === "entita" ? "Posato (com'è nel mondo)" : c.posato.geoSulBlocco ? "Posato (solo l'oggetto)" : "Posato"]);
-    if (c.posato?.geoSulBlocco) voci.push(["altare", /altare/i.test(c.posato.nomeBlocco || "") ? "Sull'altare" : "Sul blocco"]);
-    voci.push(["icona", "Icona (in mano)"]);
-    if (c.inVolo) voci.push(["volo", "In volo (quando lo lanci)"]);
-    html.push(selettore("scelta-vista", "Vista", voci, scelte.vista || voci[0][0]));
+  if (c.tipo === "oggetto") {
+    const voci = visteDi(c);
+    if (voci.length > 1) html.push(selettore("scelta-vista", "Vista", voci, scelte.vista || vistaPredefinita(c)));
   }
   if (c.tipo === "entita" && c.aspetti && Object.keys(c.aspetti).length > 1)
     html.push(selettore("scelta-aspetto", "Aspetto", Object.keys(c.aspetti).map((k) => [k, k.replace(/_/g, " ")]), scelte.aspetto || Object.keys(c.aspetti)[0]));
   const anim = c.tipo === "entita" && c.modello && !c.sprite ? Object.keys(c.modello.animazioni || {}).filter((a) => !(c.modello.sempre || []).includes(a)) : [];
   if (anim.length) html.push(selettore("scelta-animazione", "Animazione", [["", "Nessuna (posa normale)"], ...anim.map((a) => [a, a.replace(/_/g, " ")])], scelte.animazione || ""));
-  const blocco = c.tipo === "blocco" || (c.tipo === "oggetto" && (scelte.vista || "posato") === "posato" && c.posato?.tipo === "blocco" && !c.posato.geo && trova(c.posato.blocco, "blocco"));
+  const blocco = c.tipo === "blocco" || (c.tipo === "oggetto" && (scelte.vista || vistaPredefinita(c)) === "posato" && c.posato?.tipo === "blocco" && !c.posato.geo && trova(c.posato.blocco, "blocco"));
   const bloccoDati = c.tipo === "blocco" ? c : blocco ? trova(c.posato.blocco, "blocco") : null;
   if (bloccoDati) {
     const voci = sceltaAttrezzi(bloccoDati);
@@ -697,6 +838,7 @@ async function apriContenuto(c, scelte = {}) {
   }
   const problemi = (c.controlli || []).filter((k) => !k.ok);
   if (c.controlli?.length) righe.push(["Controlli", problemi.length ? `<span class="problemi">✗ manca: ${esc(problemi.map((k) => k.nome).join(", "))}</span>` : "tutti a posto ✓"]);
+  if (c.parziale?.length) righe.push(["Anteprima parziale", esc(c.parziale.join("; "))]);
   $("f-dettagli").innerHTML = righe.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join("");
   if (bloccoDati) aggiornaTempo(bloccoDati);
 

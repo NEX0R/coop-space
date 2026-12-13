@@ -7,6 +7,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+import { geometrieDa, filtraOssa, preparaAttachable, geometriaArmaturaVanilla } from "../sito/attachable.js";
+
+export { filtraOssa };
 
 const SAMPLES = "https://raw.githubusercontent.com/Mojang/bedrock-samples/main/resource_pack";
 const SUONI_BASE = ["metal", "stone", "wood", "gravel", "sand", "grass"]; // quelli imitati se manca la rete
@@ -59,19 +62,6 @@ async function scarica(root, url, tipo = "json") {
   }
 }
 
-// Geometrie scritte nei due formati Bedrock -> { identificativo: geometria nel formato nuovo }
-function geometrieDa(j) {
-  const out = {};
-  if (!j) return out;
-  for (const g of j["minecraft:geometry"] || []) if (g?.description?.identifier) out[g.description.identifier] = g;
-  for (const [k, v] of Object.entries(j)) {
-    if (!k.startsWith("geometry.") || !v || typeof v !== "object") continue;
-    const id = k.split(":")[0];
-    out[id] = { description: { identifier: id, texture_width: v.texturewidth, texture_height: v.textureheight }, bones: v.bones || [] };
-  }
-  return out;
-}
-
 // ---------- Molang minimo: solo le espressioni di bone_visibility dei blocchi ----------
 // Sostituisce q.block_state('x') con il valore dello stato e calcola il risultato.
 // Accetta solo numeri, true/false e operatori: qualsiasi altra cosa vale "visibile".
@@ -86,22 +76,6 @@ export function visibile(espr, stati) {
   } catch {
     return true;
   }
-}
-
-// Copia della geometria senza le ossa nascoste (e i loro figli); con "solo" tiene solo quelle ossa.
-export function filtraOssa(geo, nascoste, solo) {
-  const ossa = geo.bones || [];
-  const padre = new Map(ossa.map((o) => [o.name, o.parent]));
-  const discendeDa = (nome, insieme) => {
-    for (let n = nome, giri = 0; n && giri < 50; n = padre.get(n), giri++) if (insieme.has(n)) return true;
-    return false;
-  };
-  const via = new Set(nascoste);
-  const tieni = solo ? new Set(solo) : null;
-  const bones = ossa
-    .filter((o) => !discendeDa(o.name, via) && (!tieni || discendeDa(o.name, tieni)))
-    .map((o) => (tieni && tieni.has(o.name) ? { ...o, parent: undefined } : o));
-  return { ...geo, bones };
 }
 
 // ---------- chi ha lavorato su cosa (da git) ----------
@@ -182,6 +156,7 @@ export async function leggiContenuti(root, addon) {
   const tipiSuono = new Set();
   const blocchi = new Map(); // id -> dati grezzi, per gli oggetti che piazzano blocchi
   const entitaPer = new Map();
+  const attachableDaRisolvere = []; // oggetti con attachable: le viste si compongono dopo le geometrie del gioco base
 
   for (const mod of config.mods) {
     const bp = path.join(addon, "behavior_packs", mod.behavior_pack);
@@ -200,7 +175,21 @@ export async function leggiContenuti(root, addon) {
     const fileGeo = {};
     for (const f of elencaJson(path.join(rp, "models"))) for (const [id, g] of Object.entries(geometrieDa(leggiJson(f)))) { geometrie[id] = g; fileGeo[id] = rel(f); }
     const animazioni = {};
-    for (const f of elencaJson(path.join(rp, "animations"))) Object.assign(animazioni, leggiJson(f)?.animations || {});
+    const fileAnim = {};
+    for (const f of elencaJson(path.join(rp, "animations")))
+      for (const [nome, dati] of Object.entries(leggiJson(f)?.animations || {})) { animazioni[nome] = dati; fileAnim[nome] = rel(f); }
+    // Render controller e attachable, anche nelle sottocartelle (es. attachables/armeria/):
+    // gli attachable si abbinano agli oggetti per identifier, non per nome del file.
+    const renderControllers = {};
+    for (const f of elencaJson(path.join(rp, "render_controllers")))
+      for (const [nome, rc] of Object.entries(leggiJson(f)?.render_controllers || {})) renderControllers[nome] = { ...rc, __nome: nome };
+    const attachables = new Map();
+    for (const f of elencaJson(path.join(rp, "attachables"))) {
+      const d = leggiJson(f)?.["minecraft:attachable"]?.description;
+      if (d?.identifier) attachables.set(d.identifier, { descrizione: d, file: rel(f) });
+    }
+    const controllerDi = (nomi) =>
+      [].concat(nomi || []).map((n) => renderControllers[typeof n === "string" ? n : Object.keys(n || {})[0]]).filter(Boolean);
 
     // percorso texture ("textures/blocks/x") -> file nel sito e nel repository
     const texturePng = (r) => {
@@ -271,6 +260,16 @@ export async function leggiContenuti(root, addon) {
       const geo = geoIntera ? filtraOssa(geoIntera, nascoste(statiDefault)) : null;
       const tags = (Array.isArray(comp["minecraft:tags"]) ? comp["minecraft:tags"] : Object.keys(comp).filter((k) => k.startsWith("tag:")).map((k) => k.slice(4)));
       const attrezzi = ["pickaxe", "axe", "shovel", "hoe"].filter((a) => tags.includes(`minecraft:is_${a}_item_destructible`));
+      // Copertura dichiarata ("anteprima parziale"): caratteristiche visive nei pack che il sito non rende.
+      const parziale = [];
+      if (Object.keys(b.description.states || {}).length)
+        parziale.push(`stati del blocco (${Object.keys(b.description.states).join(", ")}): si vede solo lo stato predefinito, gli altri non si possono scegliere`);
+      if ((b.permutations || []).length)
+        parziale.push("permutazioni (per esempio la direzione in cui è posato): non applicate, si vede una sola posa");
+      if (metodo !== "opaque" || Object.values(mi).some((v) => v?.ambient_occlusion === false || v?.face_dimming === false))
+        parziale.push(`materiale ${metodo}: trasparenza e luce sulle facce sono approssimate`);
+      if (forma && !String(forma).startsWith("minecraft:") && !geo)
+        parziale.push(`modello 3D non caricato: geometria ${forma} non trovata nei pack`);
       const voce = {
         ...base,
         tipo: "blocco",
@@ -287,6 +286,7 @@ export async function leggiContenuti(root, addon) {
         attrezzi,
         suono,
         luce: comp["minecraft:light_emission"] || 0,
+        ...(parziale.length ? { parziale } : {}),
         ...crediti([rel(f), ...fileTex, fileGeo[forma]]),
         controlli: [controllo("nome italiano", it[`tile.${id}.name`]), controllo("nome inglese", en[`tile.${id}.name`]), controllo("texture", texture), controllo("forma", forma && (String(forma).startsWith("minecraft:") || geo))],
       };
@@ -316,6 +316,31 @@ export async function leggiContenuti(root, addon) {
       const comportamento = fileBp ? leggiJson(fileBp)?.["minecraft:entity"] : null;
       const proiettile = !!comportamento?.components?.["minecraft:projectile"];
       const invisibile = /vuoto|empty/i.test(geoId || "") || (geo && !(geo.bones || []).some((o) => (o.cubes || []).length));
+      // Copertura dichiarata: quello che il gioco decide e il sito non rende (vedi TASKS.md).
+      const parziale = [];
+      const controllers = controllerDi(d.render_controllers);
+      for (const nome of [].concat(d.render_controllers || [])) {
+        const chiave = typeof nome === "string" ? nome : Object.keys(nome || {})[0];
+        if (chiave && !renderControllers[chiave] && !/^controller\.render\.(default|item_sprite|armor)$/.test(chiave))
+          parziale.push(`render controller ${chiave} non letto: parti nascoste o texture scelte dal gioco potrebbero mancare`);
+      }
+      if (controllers.some((rc) => (rc.part_visibility || []).length))
+        parziale.push("parti mostrate o nascoste dal gioco secondo lo stato (part_visibility): qui si vedono tutte insieme");
+      if (controllers.some((rc) => rc.arrays && Object.keys(rc.arrays).length))
+        parziale.push("geometria o texture scelta dal gioco da un elenco secondo variante e stato: il selettore \"Aspetto\" può mostrare combinazioni che nel gioco non esistono");
+      if (controllers.some((rc) => rc.uv_anim || rc.overlay_color || rc.color))
+        parziale.push("texture o colore cambiati dal gioco secondo lo stato (uv_anim/overlay_color): non resi");
+      if (Object.keys(d.geometry || {}).length > 1)
+        parziale.push("più geometrie: si vede solo quella predefinita, le altre le sceglie il gioco");
+      if (d.scripts?.scale !== undefined && Number(d.scripts.scale) !== 1)
+        parziale.push(`scala nel gioco ${d.scripts.scale}× (scripts.scale): qui è alla misura del modello grezzo`);
+      if (d.scripts?.initialize || d.scripts?.pre_animation)
+        parziale.push("variabili di posa calcolate dal gioco (initialize/pre_animation): non applicate");
+      if (Object.keys(condizioni).length)
+        parziale.push(`animazioni legate a uno stato (${Object.keys(condizioni).join(", ")}): si possono accendere a mano, senza il contesto che le accompagna nel gioco`);
+      const controllerAnim = (d.scripts?.animate || []).filter((a) => typeof a === "string" && String(d.animations?.[a] || "").startsWith("controller."));
+      if (controllerAnim.length)
+        parziale.push(`movimenti del gioco base (${controllerAnim.map((a) => d.animations[a]).join(", ")}): posa statica, nel gioco si muove`);
       const voce = {
         ...base,
         tipo: "entita",
@@ -328,6 +353,7 @@ export async function leggiContenuti(root, addon) {
         sprite,
         invisibile,
         modello: geo || (geoId && !sprite && !invisibile) ? { geo: geo || null, animazioni: anim, sempre, condizioni, geoId, nomi: d.animations || {} } : null,
+        ...(parziale.length ? { parziale } : {}),
         ...crediti([rel(f), fileBp && rel(fileBp), ...Object.values(textures).map((t) => t.repo), fileGeo[geoId]]),
         controlli: [
           controllo("nome italiano", it[`entity.${id}.name`]),
@@ -357,7 +383,13 @@ export async function leggiContenuti(root, addon) {
       // Come si vede quando è posato: blocco che piazza, entità che piazza, o un pezzo di un blocco (mods.json).
       const piazza = comp["minecraft:block_placer"]?.block;
       const evoca = comp["minecraft:entity_placer"]?.entity;
-      contenuti.push({
+      // Come si vede in mano o indossato: l'attachable con lo stesso identifier, ovunque stia
+      // sotto attachables/. Le viste si compongono in fondo, dopo le geometrie del gioco base.
+      const att = attachables.get(id);
+      const parziale = [];
+      if (!att) parziale.push("in mano si vede l'icona a rilievo del sito: nel gioco è uno sprite ruotato, senza modello 3D");
+      if (comp["minecraft:glint"]?.value) parziale.push("il brillio degli oggetti incantati non si vede");
+      const voce = {
         ...base,
         tipo: "oggetto",
         id,
@@ -367,9 +399,36 @@ export async function leggiContenuti(root, addon) {
         posato: piazza ? { blocco: typeof piazza === "string" ? piazza : piazza?.name } : evoca ? { entita: evoca } : config.anteprime?.[id] || null,
         lancia: comp["minecraft:projectile"]?.projectile_entity || null,
         modello: null,
-        ...crediti([rel(f), tex?.repo, fs.existsSync(path.join(rp, "attachables", `${id.split(":")[1]}.json`)) ? rel(path.join(rp, "attachables", `${id.split(":")[1]}.json`)) : null]),
+        ...(parziale.length ? { parziale } : {}),
+        ...crediti([rel(f), tex?.repo, att?.file]),
         controlli: [controllo("nome italiano", nomeIt), controllo("nome inglese", nomeEn), controllo("icona", tex)],
-      });
+      };
+      contenuti.push(voce);
+      if (att) {
+        const d = att.descrizione;
+        const geoId = d.geometry?.default || Object.values(d.geometry || {})[0] || null;
+        const geo = geometrie[geoId] || null;
+        if (!geo && geoId) vanillaGeo.add(geoId);
+        const texAtt = texturePng(d.textures?.default || Object.values(d.textures || {})[0]);
+        const animAtt = {};
+        for (const [breve, completo] of Object.entries(d.animations || {})) {
+          animAtt[breve] = { completo, dati: animazioni[completo] || null };
+          if (!animazioni[completo] && String(completo).startsWith("animation.")) vanillaAnim.add(completo);
+        }
+        const slot = { "slot.armor.head": "head", "slot.armor.chest": "chest", "slot.armor.legs": "legs", "slot.armor.feet": "feet" }[comp["minecraft:wearable"]?.slot] || null;
+        attachableDaRisolvere.push({
+          voce,
+          descrizione: d,
+          geo,
+          geoId,
+          // Texture non nel pack: è del gioco base, il browser la prende dai bedrock-samples.
+          texture: texAtt?.sito || (d.textures?.default ? `${SAMPLES}/${d.textures.default}.png` : null),
+          animazioni: animAtt,
+          renderControllers: controllerDi(d.render_controllers),
+          slotIndossato: slot,
+        });
+        voce.autori = crediti([rel(f), tex?.repo, att.file, fileGeo[geoId], texAtt?.repo, ...Object.values(animAtt).map((a) => fileAnim[a.completo])]).autori;
+      }
     }
 
     mods.push({
@@ -421,6 +480,12 @@ export async function leggiContenuti(root, addon) {
   // ----- modelli e animazioni del gioco base (es. il pipistrello usa quello di Minecraft) -----
   const geoVanilla = {};
   for (const geoId of vanillaGeo) {
+    // Le armature (geometry.humanoid.armor.*) stanno in player_armor.json, formato vecchio.
+    if (/^geometry\.(humanoid|player)\.armor\./.test(geoId)) {
+      const g = geometriaArmaturaVanilla(await scarica(root, `${SAMPLES}/models/entity/player_armor.json`), geoId);
+      if (g) geoVanilla[geoId] = g;
+      continue;
+    }
     const j = await scarica(root, `${SAMPLES}/models/entity/${geoId.replace(/^geometry\./, "")}.geo.json`);
     const g = geometrieDa(j)[geoId];
     if (g) geoVanilla[geoId] = g;
@@ -438,6 +503,7 @@ export async function leggiContenuti(root, addon) {
       c.modello.originale = true; // modello del gioco base
     }
     if (!c.modello.geo) {
+      c.parziale = [...(c.parziale || []), `modello 3D non caricato: geometria ${c.modello.geoId} non trovata nei pack né nel gioco base (o niente rete in costruzione)`];
       c.modello = null;
       continue;
     }
@@ -447,6 +513,15 @@ export async function leggiContenuti(root, addon) {
       if (!c.modello.animazioni[breve] && animVanilla[completo]) c.modello.animazioni[breve] = animVanilla[completo];
     }
     delete c.modello.nomi;
+  }
+
+  // ----- oggetti in mano o indossati: le viste dell'attachable, ora che le geometrie ci sono -----
+  for (const a of attachableDaRisolvere) {
+    for (const anim of Object.values(a.animazioni)) anim.dati ??= animVanilla[anim.completo] || null;
+    const pronto = preparaAttachable({ ...a, geo: a.geo || geoVanilla[a.geoId] || null });
+    a.voce.attachable = pronto;
+    if (pronto.parziale.length) a.voce.parziale = [...new Set([...(a.voce.parziale || []), ...pronto.parziale])];
+    a.voce.controlli.push({ nome: "modello in mano", ok: !!(pronto.invisibile || (pronto.texture && Object.keys(pronto.viste).length)) });
   }
 
   const suoni = await suoniOriginali(root, [...tipiSuono]);
