@@ -4,7 +4,7 @@
     "description": {
       "identifier": "coop:dm_riga",
       "materials": {
-        "default": "entity_alphatest"
+        "default": "conduit_wind"
       },
       "textures": {
         "default": "textures/entity/dm_carattere"

@@ -6,6 +6,7 @@ import { aggiornaCartello, costruisciCitta, cittaPronta, conZona, mappaCitta, mu
 import { progettoCitta } from "./citta.js";
 import { areaDaAngoli, controllaMappa, facceMuri, mappaVuota } from "./mappe.js";
 import { colpo } from "./armi.js";
+import { colpoNellaHub } from "./stati.js";
 
 const prove = [];
 const prova = (nome, funzione) => prove.push({ nome: `deathmatch_${nome}`, funzione });
@@ -108,6 +109,19 @@ prova("armi", async () => {
       dim.runCommand("fill 760 98 0 775 103 15 air");
     }
   });
+});
+
+// Nella hub: colpi corpo a corpo sì, ma non a chi ha il menu aperto, non da o verso chi costruisce, niente altri danni.
+prova("hub_combattimento", async () => {
+  const hub = { inHub: true, costruisce: false, nelMenu: false };
+  uguale(colpoNellaHub("entityAttack", hub, hub), true, "machete tra due giocatori della hub");
+  uguale(colpoNellaHub("entityAttack", hub, { ...hub, nelMenu: true }), false, "chi ha il menu aperto è immortale");
+  uguale(colpoNellaHub("entityAttack", { ...hub, costruisce: true }, hub), false, "chi costruisce non colpisce");
+  uguale(colpoNellaHub("entityAttack", hub, { ...hub, costruisce: true }), false, "chi costruisce non viene colpito");
+  uguale(colpoNellaHub("entityAttack", { ...hub, inHub: false }, hub), false, "chi è in partita non colpisce la hub");
+  uguale(colpoNellaHub("fall", undefined, hub), false, "niente danni da caduta nella hub");
+  uguale(colpoNellaHub("entityAttack", false, hub), false, "un mob non fa male nella hub");
+  return "7 casi";
 });
 
 system.afterEvents.scriptEventReceive.subscribe(async (evento) => {

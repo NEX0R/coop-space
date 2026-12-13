@@ -60,7 +60,7 @@
         "corpo": {
           "rotation": [
             0,
-            "q.time_of_day < 0.35 ? -110 : (q.time_of_day < 0.45 ? -125 : -140)",
+            -45,
             0
           ]
         }

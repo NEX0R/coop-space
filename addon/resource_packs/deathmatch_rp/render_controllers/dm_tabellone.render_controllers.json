@@ -723,7 +723,7 @@
           "*": false
         },
         {
-          "c16": true
+          "c16": "!q.property('coop:grande')"
         }
       ],
       "uv_anim": {
@@ -766,7 +766,7 @@
           "*": false
         },
         {
-          "c17": true
+          "c17": "!q.property('coop:grande')"
         }
       ],
       "uv_anim": {
@@ -809,7 +809,7 @@
           "*": false
         },
         {
-          "c18": true
+          "c18": "!q.property('coop:grande')"
         }
       ],
       "uv_anim": {
@@ -852,7 +852,7 @@
           "*": false
         },
         {
-          "c19": true
+          "c19": "!q.property('coop:grande')"
         }
       ],
       "uv_anim": {
@@ -895,7 +895,7 @@
           "*": false
         },
         {
-          "c20": true
+          "c20": "!q.property('coop:grande')"
         }
       ],
       "uv_anim": {
@@ -938,7 +938,7 @@
           "*": false
         },
         {
-          "c21": true
+          "c21": "!q.property('coop:grande')"
         }
       ],
       "uv_anim": {
@@ -981,7 +981,7 @@
           "*": false
         },
         {
-          "c22": true
+          "c22": "!q.property('coop:grande')"
         }
       ],
       "uv_anim": {
@@ -1024,7 +1024,7 @@
           "*": false
         },
         {
-          "c23": true
+          "c23": "!q.property('coop:grande')"
         }
       ],
       "uv_anim": {

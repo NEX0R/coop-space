@@ -89,3 +89,10 @@ export function dopoSparo(colpi, capienza) {
   const restano = Math.max(0, Math.min(colpi, capienza) - 1);
   return { colpi: restano, ricarica: restano === 0 };
 }
+
+// Nella hub ci si può colpire solo corpo a corpo (machete o pugni), tra giocatori che sono nella hub e non costruiscono.
+// Chi ha il menu aperto è immortale. attaccante e vittima: { inHub, costruisce, nelMenu }; causa: quella di Minecraft.
+export function colpoNellaHub(causa, attaccante, vittima) {
+  if (!vittima?.inHub || vittima.costruisce || vittima.nelMenu) return false;
+  return causa === "entityAttack" && !!attaccante?.inHub && !attaccante.costruisce;
+}

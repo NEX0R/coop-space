@@ -196,7 +196,8 @@ const controlliRighe = Object.fromEntries(
       geometry: "Array.forme[q.property('coop:grande') ? 1 : 0]",
       materials: [{ "*": "Material.default" }],
       textures: ["Texture.default"],
-      part_visibility: [{ "*": false }, { [`c${i}`]: true }],
+      // Il titolo grande ha solo 16 caselle (24 da 2,7 pixel uscirebbero dal pannello): le ultime 8 si nascondono.
+      part_visibility: [{ "*": false }, { [`c${i}`]: i < 16 ? true : "!q.property('coop:grande')" }],
       uv_anim: { offset: [`math.mod(q.property('coop:c${i}'), 8) / 8`, `math.floor(q.property('coop:c${i}') / 8) / 8`], scale: [1, 1] },
       overlay_color: { r: coloreMolang(0), g: coloreMolang(1), b: coloreMolang(2), a: 1 },
     },
@@ -226,12 +227,14 @@ const entitaBp = (id, famiglia, nome, properties) => ({
     },
   },
 });
-const entitaRp = (id, geometria, texture = "textures/entity/dm_tabellone", controlli = ["controller.render.coop.dm_tabellone"]) => ({
+// Le righe usano il materiale di Minecraft "conduit_wind" (entity_alphatest con USE_UV_ANIM): senza quella define
+// uv_anim non sposta la texture e ogni casella mostra la prima lettera ("0").
+const entitaRp = (id, geometria, texture = "textures/entity/dm_tabellone", controlli = ["controller.render.coop.dm_tabellone"], materiale = "entity_alphatest") => ({
   format_version: "1.10.0",
   "minecraft:client_entity": {
     description: {
       identifier: `coop:${id}`,
-      materials: { default: "entity_alphatest" },
+      materials: { default: materiale },
       textures: { default: texture },
       geometry: typeof geometria === "string" ? { default: geometria } : geometria,
       render_controllers: controlli,
@@ -250,7 +253,7 @@ scrivi(join(rp, "models/entity/dm_riga.geo.json"), geoRighe);
 scrivi(join(rp, "entity/dm_tabellone.entity.json"), entitaRp("dm_tabellone", "geometry.coop.dm_tabellone"));
 scrivi(
   join(rp, "entity/dm_riga.entity.json"),
-  entitaRp("dm_riga", { default: "geometry.coop.dm_riga", grande: "geometry.coop.dm_riga_grande" }, "textures/entity/dm_carattere", Array.from({ length: CASELLE }, (_, i) => `controller.render.coop.dm_riga_${i}`)),
+  entitaRp("dm_riga", { default: "geometry.coop.dm_riga", grande: "geometry.coop.dm_riga_grande" }, "textures/entity/dm_carattere", Array.from({ length: CASELLE }, (_, i) => `controller.render.coop.dm_riga_${i}`), "conduit_wind"),
 );
 scrivi(join(rp, "render_controllers/dm_tabellone.render_controllers.json"), controller);
 scrivi(join(bp, "entities/dm_tabellone.json"), entitaBp("dm_tabellone", "coop_dm_tabellone", false));

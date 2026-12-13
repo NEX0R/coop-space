@@ -3,7 +3,7 @@
 // nell'Equipaggiamento, Machete, armatura militare. La logica pura sta in stati.js e mappe.js.
 import { world, system, ItemStack, GameMode, InputPermissionCategory, EntityComponentTypes, EquipmentSlot, ItemLockMode } from "@minecraft/server";
 import { ActionFormData, ModalFormData, MessageFormData, FormCancelationReason } from "@minecraft/server-ui";
-import { STATO, MODALITA, SQUADRE, puoAvviare, assegnaSquadre, sonoAlleati, punteggi, inTesta, obiettivoRaggiunto, squadreInGioco, sceltaRinascita, tempo } from "./stati.js";
+import { STATO, MODALITA, SQUADRE, puoAvviare, assegnaSquadre, sonoAlleati, punteggi, inTesta, obiettivoRaggiunto, squadreInGioco, sceltaRinascita, tempo, colpoNellaHub } from "./stati.js";
 import { dentro, puntiRinascita } from "./mappe.js";
 import { leggiMappe, leggiMappa, vaiAllaHub, posizioneHub, cittaPronta, costruisciCitta, statoCitta, aggiornaCartello } from "./arena.js";
 import { impostaRegole, ricaricaTutto, statoArma } from "./armi.js";
@@ -45,13 +45,21 @@ const inventario = (p) => p.getComponent(EntityComponentTypes.Inventory)?.contai
 const nomeTeam = (team) => (SQUADRE[team] ? `${SQUADRE[team].colore}${SQUADRE[team].nome}§r` : (partita?.giocatori.find((g) => g.team === team)?.nome ?? team));
 const centro = (p) => ({ x: p.x + 0.5, y: p.y, z: p.z + 0.5 });
 
+// Chi ha un menu aperto (nella hub) è immortale: vedi colpoNellaHub.
+const nelMenu = new Set();
 async function mostra(player, modulo) {
-  for (let i = 0; i < 10; i++) {
-    const r = await modulo.show(player);
-    if (r.cancelationReason !== FormCancelationReason.UserBusy) return r;
-    await new Promise((ok) => system.runTimeout(ok, 10));
+  const id = player.id;
+  nelMenu.add(id);
+  try {
+    for (let i = 0; i < 10; i++) {
+      const r = await modulo.show(player);
+      if (r.cancelationReason !== FormCancelationReason.UserBusy) return r;
+      await new Promise((ok) => system.runTimeout(ok, 10));
+    }
+    return { canceled: true };
+  } finally {
+    nelMenu.delete(id);
   }
-  return { canceled: true };
 }
 
 // ---------- Impostazioni e Equipaggiamento ----------
@@ -122,6 +130,7 @@ function daiMenu(player) {
 
 function inHub(player) {
   svuota(player);
+  inventario(player)?.setItem(0, pezzo("coop:dm_machete")); // nella hub ci si sfida corpo a corpo
   sicuro(() => player.setGameMode(GameMode.Adventure));
   sicuro(() => player.inputPermissions.setPermissionCategory(InputPermissionCategory.Movement, true));
   sicuro(() => (player.nameTag = player.name));
@@ -149,7 +158,7 @@ async function menuHub(player) {
     { testo: "Classifica", fai: () => mostra(player, new ActionFormData().title("Classifica").body(testoStatistiche()).button("Chiudi")) },
   );
   if (!costruisce) voci.push({ testo: "Costruisci mappe", fai: () => entraCostruzione(player) });
-  if (!costruisce) voci.push({ testo: "Vetrina armi\n§8i fucili in mano, prova 1, 2 e 3", fai: () => vetrina(player) });
+  if (!costruisce) voci.push({ testo: "Vetrina armi\n§8le armi da fuoco in mano, a giro", fai: () => vetrina(player) });
   if (!cittaPronta() && !statoCitta()) voci.push({ testo: "Costruisci la città in rovina qui", fai: () => cittaQui(player) });
   const corpo = [
     `Modalità: §e${MODALITA[config.modalita].nome}§r`,
@@ -168,31 +177,25 @@ async function menuHub(player) {
   if (!r.canceled && r.selection !== undefined) await voci[r.selection].fai();
 }
 
-// Vetrina armi: i 3 fucili passano in mano uno alla volta, per guardarli in prima persona. Ogni fucile compare tre
-// volte, "prova 1", "2" e "3" (ore 1000, 4000, 6000): l'animazione in prima persona sceglie l'angolo dall'ora del mondo,
-// così una sola vetrina mostra le tre versioni. Alla fine l'ora torna com'era.
+// Vetrina armi: le 5 armi da fuoco passano in mano una alla volta (5 secondi ciascuna), per guardarle in prima persona.
 const inVetrina = new Set();
-const ORE_PROVA = [1000, 4000, 6000];
 function vetrina(player) {
   if (membro(player.id) || inVetrina.has(player.id)) return;
   inVetrina.add(player.id);
-  const passi = Object.entries(PRIMARIE).flatMap(([id, nome]) => ORE_PROVA.map((ora, n) => [id, nome, n + 1, ora]));
-  const oraPrima = world.getTimeOfDay();
+  const passi = Object.entries({ ...PRIMARIE, ...SECONDARIE });
   let passo = 0;
-  player.sendMessage("§bVetrina armi: guarda dritto davanti a te, ogni fucile compare tre volte (prova 1, 2 e 3), una foto per ciascuna.");
+  player.sendMessage("§bVetrina armi: guarda dritto davanti a te, le armi cambiano ogni 5 secondi.");
   const giro = system.runInterval(() => {
     if (!player.isValid || membro(player.id) || passo >= passi.length) {
       system.clearRun(giro);
       inVetrina.delete(player.id);
-      sicuro(() => world.setTimeOfDay(oraPrima));
       if (player.isValid && !membro(player.id)) inHub(player);
       return;
     }
-    const [id, nome, prova, ora] = passi[passo];
-    sicuro(() => world.setTimeOfDay(ora));
+    const [id, nome] = passi[passo];
     inventario(player)?.setItem(0, pezzo(`coop:dm_${id}`));
     sicuro(() => (player.selectedSlotIndex = 0));
-    player.onScreenDisplay.setActionBar(`§eVetrina: ${nome} - prova ${prova}`);
+    player.onScreenDisplay.setActionBar(`§eVetrina: ${nome}`);
     passo++;
   }, 100);
 }
@@ -416,7 +419,13 @@ world.afterEvents.entityDie.subscribe(({ deadEntity, damageSource }) => {
 
 world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
   if (initialSpawn) return benvenuto(player);
-  if (!inGioco(player.id)) return;
+  if (!inGioco(player.id)) {
+    // Morto nella hub (colpito col machete): si rinasce nella hub, con machete e menu.
+    if (membro(player.id) || costruttori.has(player.id) || inVetrina.has(player.id)) return;
+    inHub(player);
+    vaiAllaHub(player);
+    return;
+  }
   const ctx = partita;
   const g = membro(player.id);
   sicuro(() => player.inputPermissions.setPermissionCategory(InputPermissionCategory.Movement, false));
@@ -509,12 +518,14 @@ impostaRegole({ puoFerire, puoSparare: (p) => !membro(p.id) || partita.stato ===
 world.beforeEvents.entityHurt.subscribe((ev) => {
   const v = ev.hurtEntity;
   if (v?.typeId !== "minecraft:player") return;
-  // Nella hub nessuno si fa male; in partita niente fuoco amico e niente danni subito dopo la rinascita.
+  // Nella hub solo colpi corpo a corpo tra giocatori della hub, e mai a chi ha il menu aperto;
+  // in partita niente fuoco amico e niente danni subito dopo la rinascita.
+  const a = ev.damageSource?.damagingEntity;
   if (!membro(v.id)) {
-    ev.cancel = true;
+    const chi = (p) => p?.typeId === "minecraft:player" && { inHub: !membro(p.id), costruisce: costruttori.has(p.id), nelMenu: nelMenu.has(p.id) };
+    if (!colpoNellaHub(ev.damageSource?.cause, chi(a), chi(v))) ev.cancel = true;
     return;
   }
-  const a = ev.damageSource?.damagingEntity;
   if (a?.typeId === "minecraft:player") {
     if (!puoFerire(a, v)) ev.cancel = true;
   } else if (partita.stato !== STATO.ACTIVE_MATCH || (protettiFino.get(v.id) ?? 0) > system.currentTick) ev.cancel = true;
