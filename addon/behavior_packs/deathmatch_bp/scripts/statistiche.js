@@ -21,6 +21,9 @@ function obiettivo(id, nome = NOMI[id] ?? id) {
 
 export function inizializzaStatistiche() {
   for (const id of Object.keys(NOMI)) obiettivo(id);
+  // Al caricamento del mondo non c'è nessuna partita in corso: via la barra laterale rimasta
+  // da una partita interrotta chiudendo il mondo a metà.
+  chiudiBarra();
 }
 
 // La barra a destra durante la partita: a squadre "Blu" e "Rossi", a tutti contro tutti un nome per giocatore.

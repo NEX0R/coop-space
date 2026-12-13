@@ -3,7 +3,7 @@
 // nell'Equipaggiamento, Machete, armatura militare. La logica pura sta in stati.js e mappe.js.
 import { world, system, ItemStack, GameMode, InputPermissionCategory, EntityComponentTypes, EquipmentSlot, ItemLockMode } from "@minecraft/server";
 import { ActionFormData, ModalFormData, MessageFormData, FormCancelationReason } from "@minecraft/server-ui";
-import { STATO, MODALITA, SQUADRE, puoAvviare, assegnaSquadre, sonoAlleati, punteggi, inTesta, obiettivoRaggiunto, squadreInGioco, sceltaRinascita, tempo, colpoNellaHub } from "./stati.js";
+import { STATO, MODALITA, SQUADRE, puoAvviare, assegnaSquadre, sonoAlleati, punteggi, inTesta, vincitoreCongelato, dopoUscita, dopoRientro, sceltaRinascita, tempo, colpoNellaHub } from "./stati.js";
 import { dentro, puntiRinascita } from "./mappe.js";
 import { leggiMappe, leggiMappa, vaiAllaHub, posizioneHub, cittaPronta, costruisciCitta, statoCitta, aggiornaCartello } from "./arena.js";
 import { impostaRegole, ricaricaTutto, statoArma } from "./armi.js";
@@ -33,7 +33,17 @@ const SECONDI_CAMBIO_SUBITO = 6;
 
 const giocatore = (id) => world.getEntity(id);
 const membro = (id) => partita?.giocatori.find((g) => g.id === id);
-const inGioco = (id) => partita?.stato === STATO.ACTIVE_MATCH && Boolean(membro(id));
+const inGioco = (id) => partita?.stato === STATO.ACTIVE_MATCH && membro(id)?.presente !== false && Boolean(membro(id));
+
+// Toglie ogni segno per-giocatore: chi esce o finisce una partita non deve portarsi dietro attese e protezioni.
+function pulisciGiocatore(id) {
+  inAttesa.delete(id);
+  protettiFino.delete(id);
+  ultimoDentro.delete(id);
+  rinatoAl.delete(id);
+  nelMenu.delete(id);
+  inVetrina.delete(id);
+}
 const sicuro = (f) => {
   try {
     return f();
@@ -236,9 +246,10 @@ async function menuEquip(player) {
   player.setDynamicProperty(CHIAVE_EQUIP, JSON.stringify(nuovo));
   const armi = `${PRIMARIE[nuovo.primaria]}, ${SECONDARIE[nuovo.secondaria]}, Machete e armatura militare`;
   if (!membro(player.id)) return player.sendMessage(`§aEquipaggiamento: ${armi}.`);
-  // In partita, come negli sparatutto: subito se sei appena rinato, altrimenti alla prossima rinascita.
+  // In preparazione il cambio vale sempre subito (la partita non è ancora cominciata);
+  // in partita, come negli sparatutto: subito se sei appena rinato, altrimenti alla prossima rinascita.
   const appena = system.currentTick - (rinatoAl.get(player.id) ?? -9999) <= SECONDI_CAMBIO_SUBITO * 20;
-  if (appena && !inAttesa.has(player.id)) {
+  if ((partita.stato === STATO.PREPARATION || appena) && !inAttesa.has(player.id)) {
     daiKit(player);
     player.sendMessage(`§aArmi cambiate: ${armi}.`);
   } else player.sendMessage(`§eNuove armi alla prossima rinascita: ${armi}.`);
@@ -265,6 +276,8 @@ async function menuImpostazioni(player) {
 }
 
 function entraCostruzione(player) {
+  // A partita in corso niente Creativa: chi costruisce potrebbe toccare l'arena mentre gli altri giocano.
+  if (partita || membro(player.id)) return player.sendMessage("§eAspetta la fine della partita per costruire le mappe.");
   coda.delete(player.id);
   costruttori.add(player.id);
   sicuro(() => player.setGameMode(GameMode.Creative));
@@ -328,6 +341,7 @@ function avvia(players) {
   for (const g of giocatori) {
     const p = giocatore(g.id);
     if (!p) continue;
+    pulisciGiocatore(g.id); // niente attese o protezioni rimaste da una partita precedente
     sicuro(() => p.setGameMode(GameMode.Adventure));
     daiKit(p);
     sicuro(() => (p.nameTag = "")); // in partita i nomi sopra la testa non si vedono (nella hub sì)
@@ -341,12 +355,18 @@ function avvia(players) {
   }
   const righe = partita.modalita === "squadre" ? Object.values(SQUADRE).map((s) => [`${s.colore}${s.nome}`, 0]) : giocatori.map((g) => [g.nome, 0]);
   mostraBarra(`${MODALITA[partita.modalita].breve} · ${partita.obiettivo}`, righe);
+  // Conto vero da 8 secondi: l'8 si vede subito, poi 7, 6… e a 8 secondi dal via si parte.
   let s = PREPARAZIONE;
   const ctx = partita;
+  const mostraConto = () => {
+    for (const g of ctx.giocatori) giocatore(g.id)?.onScreenDisplay.setTitle(s > 0 ? `§e${s}` : "§aVia!", { subtitle: s > 0 ? "Preparati" : "", fadeInDuration: 0, stayDuration: 25, fadeOutDuration: 5 });
+  };
+  mostraConto();
   ctx.timer = system.runInterval(() => {
     if (partita !== ctx) return system.clearRun(ctx.timer);
-    for (const g of ctx.giocatori) giocatore(g.id)?.onScreenDisplay.setTitle(s > 0 ? `§e${s}` : "§aVia!", { subtitle: s > 0 ? "Preparati" : "", fadeInDuration: 0, stayDuration: 25, fadeOutDuration: 5 });
-    if (s-- <= 0) {
+    s--;
+    mostraConto();
+    if (s <= 0) {
       system.clearRun(ctx.timer);
       inizia(ctx);
     }
@@ -392,7 +412,8 @@ function giro(ctx) {
     // Fuori dall'area (non dovrebbe succedere, ci sono i muri invisibili): si torna all'ultimo punto dentro.
     const pos = { x: Math.floor(pl.location.x), y: Math.floor(pl.location.y), z: Math.floor(pl.location.z) };
     const area = ctx.mappa.area;
-    const fuori = pos.x < area.min.x || pos.x > area.max.x || pos.z < area.min.z || pos.z > area.max.z || pos.y > area.max.y || pos.y < area.min.y - 8;
+    // Anche sotto l'area è fuori: le buche nel pavimento non sono trappole, si torna dentro.
+    const fuori = pos.x < area.min.x || pos.x > area.max.x || pos.z < area.min.z || pos.z > area.max.z || pos.y > area.max.y || pos.y < area.min.y;
     if (!fuori && dentro(area, pos)) ultimoDentro.set(g.id, pl.location);
     else if (fuori) pl.teleport(ultimoDentro.get(g.id) ?? centro(puntiRinascita(ctx.mappa, ctx.modalita, g.team)[0]));
   }
@@ -403,6 +424,7 @@ function giro(ctx) {
 world.afterEvents.entityDie.subscribe(({ deadEntity, damageSource }) => {
   if (deadEntity?.typeId !== "minecraft:player" || !inGioco(deadEntity.id)) return;
   const ctx = partita;
+  if (ctx.fineCongelata) return; // obiettivo già raggiunto: le eliminazioni dopo non contano più
   const morto = membro(deadEntity.id);
   inAttesa.add(morto.id);
   const k = damageSource?.damagingEntity;
@@ -412,8 +434,13 @@ world.afterEvents.entityDie.subscribe(({ deadEntity, damageSource }) => {
     if (ctx.modalita === "squadre") aggiornaBarra(`${SQUADRE[killer.team].colore}${SQUADRE[killer.team].nome}`, punteggi(ctx.giocatori, "squadre").get(killer.team));
     else aggiornaBarra(killer.nome, killer.kills);
     giocatore(killer.id)?.onScreenDisplay.setTitle(" ", { subtitle: `§aHai eliminato ${morto.nome}`, fadeInDuration: 0, stayDuration: 20, fadeOutDuration: 5 });
-    const vincitore = obiettivoRaggiunto(ctx.giocatori, ctx.modalita, ctx.obiettivo);
-    if (vincitore) system.run(() => concludi(ctx, `${nomeTeam(vincitore)} ha raggiunto ${ctx.obiettivo} eliminazioni.`));
+    const vincitore = vincitoreCongelato(ctx.giocatori, ctx.modalita, ctx.obiettivo, ctx.vincitoreFinale);
+    if (vincitore && !ctx.fineCongelata) {
+      // Congela subito: da ora niente più eliminazioni, danni o spari, e il vincitore è quello deciso adesso.
+      ctx.fineCongelata = true;
+      ctx.vincitoreFinale = vincitore;
+      system.run(() => concludi(ctx, `${nomeTeam(vincitore)} ha raggiunto ${ctx.obiettivo} eliminazioni.`, vincitore));
+    }
   }
 });
 
@@ -431,7 +458,7 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
   sicuro(() => player.inputPermissions.setPermissionCategory(InputPermissionCategory.Movement, false));
   player.onScreenDisplay.setTitle("§cEliminato", { subtitle: ctx.respawn ? `Rientri tra ${ctx.respawn} secondi` : "", fadeInDuration: 0, stayDuration: Math.max(20, ctx.respawn * 20), fadeOutDuration: 5 });
   system.runTimeout(() => {
-    if (partita !== ctx || ctx.stato !== STATO.ACTIVE_MATCH || !player.isValid) return;
+    if (partita !== ctx || ctx.stato !== STATO.ACTIVE_MATCH || !player.isValid || !inAttesa.has(g.id) || membro(g.id)?.presente === false) return;
     // Si rinasce nel punto più lontano dal nemico più vicino.
     const nemici = ctx.giocatori.filter((n) => n.id !== g.id && !sonoAlleati(n.team, g.team)).map((n) => giocatore(n.id)?.location).filter(Boolean);
     const punto = sceltaRinascita(puntiRinascita(ctx.mappa, ctx.modalita, g.team), nemici);
@@ -446,11 +473,12 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
 
 // ---------- Fine partita ----------
 
-function concludi(ctx, motivo) {
+// vincitoreImposto: per obiettivo raggiunto o abbandono il vincitore è già deciso e non si ricalcola dal punteggio.
+function concludi(ctx, motivo, vincitoreImposto) {
   if (partita !== ctx || ctx.stato === STATO.MATCH_END) return;
   ctx.stato = STATO.MATCH_END;
   system.clearRun(ctx.timer);
-  const testa = inTesta(ctx.giocatori, ctx.modalita);
+  const testa = vincitoreImposto ?? ctx.vincitoreFinale ?? inTesta(ctx.giocatori, ctx.modalita);
   const risultato = testa === "pareggio" ? "Pareggio" : `Vince ${nomeTeam(testa).replace(/§./g, "")}`;
   const p = punteggi(ctx.giocatori, ctx.modalita);
   const tabella =
@@ -469,9 +497,7 @@ function concludi(ctx, motivo) {
   salvaUltimaPartita({ modalita: MODALITA[ctx.modalita].breve, mappa: ctx.mappa.nome, righe: ctx.giocatori.map((g) => ({ nome: g.nome, team: g.team, kills: g.kills })), risultato });
   system.runTimeout(() => {
     for (const g of ctx.giocatori) {
-      protettiFino.delete(g.id);
-      inAttesa.delete(g.id);
-      ultimoDentro.delete(g.id);
+      pulisciGiocatore(g.id);
       const pl = giocatore(g.id);
       if (!pl) continue;
       inHub(pl);
@@ -487,13 +513,22 @@ function concludi(ctx, motivo) {
 world.afterEvents.playerLeave.subscribe(({ playerId }) => {
   coda.delete(playerId);
   costruttori.delete(playerId);
+  pulisciGiocatore(playerId);
   const ctx = partita;
   if (!ctx || !membro(playerId) || ctx.stato === STATO.MATCH_END) return provaAvvio(false);
-  ctx.giocatori = ctx.giocatori.filter((g) => g.id !== playerId);
-  if (squadreInGioco(ctx.giocatori, ctx.modalita)) return;
-  if (ctx.stato === STATO.ACTIVE_MATCH) return concludi(ctx, "Gli avversari sono usciti.");
+  // Chi esce resta in elenco con presente: false: il suo punteggio resta in tabella e nelle statistiche,
+  // e se rientra con lo stesso id torna nella sua squadra (vedi benvenuto).
+  const esito = dopoUscita(ctx.giocatori, playerId, ctx.modalita);
+  ctx.giocatori = esito.giocatori;
+  if (esito.continua) {
+    // La barra laterale resta allineata al punteggio vero, uscite comprese.
+    if (ctx.modalita === "squadre") for (const team of Object.keys(SQUADRE)) aggiornaBarra(`${SQUADRE[team].colore}${SQUADRE[team].nome}`, punteggi(ctx.giocatori, "squadre").get(team));
+    return;
+  }
+  if (ctx.stato === STATO.ACTIVE_MATCH) return concludi(ctx, "Gli avversari sono usciti.", esito.vincitore);
   system.clearRun(ctx.timer);
   for (const g of ctx.giocatori) {
+    pulisciGiocatore(g.id);
     const pl = giocatore(g.id);
     if (!pl) continue;
     inHub(pl);
@@ -502,6 +537,7 @@ world.afterEvents.playerLeave.subscribe(({ playerId }) => {
   }
   chiudiBarra();
   partita = undefined;
+  provaAvvio(false);
 });
 
 // ---------- Regole: danni, blocchi, oggetti ----------
@@ -509,11 +545,15 @@ world.afterEvents.playerLeave.subscribe(({ playerId }) => {
 export function puoFerire(attaccante, vittima) {
   if (vittima?.typeId !== "minecraft:player") return true;
   const a = membro(attaccante?.id), v = membro(vittima.id);
-  if (!a || !v || partita.stato !== STATO.ACTIVE_MATCH) return false;
+  if (!a || !v || partita.stato !== STATO.ACTIVE_MATCH || partita.fineCongelata) return false;
   if (sonoAlleati(a.team, v.team)) return false;
   return !((protettiFino.get(v.id) ?? 0) > system.currentTick);
 }
-impostaRegole({ puoFerire, puoSparare: (p) => !membro(p.id) || partita.stato === STATO.ACTIVE_MATCH });
+// In partita si spara solo da vivi in campo: niente colpi mentre si aspetta di rinascere, né a obiettivo raggiunto.
+impostaRegole({
+  puoFerire,
+  puoSparare: (p) => !membro(p.id) || (partita.stato === STATO.ACTIVE_MATCH && !partita.fineCongelata && !inAttesa.has(p.id)),
+});
 
 world.beforeEvents.entityHurt.subscribe((ev) => {
   const v = ev.hurtEntity;
@@ -528,11 +568,13 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
   }
   if (a?.typeId === "minecraft:player") {
     if (!puoFerire(a, v)) ev.cancel = true;
-  } else if (partita.stato !== STATO.ACTIVE_MATCH || (protettiFino.get(v.id) ?? 0) > system.currentTick) ev.cancel = true;
+  } else if (partita.stato !== STATO.ACTIVE_MATCH || partita.fineCongelata || (protettiFino.get(v.id) ?? 0) > system.currentTick) ev.cancel = true;
 });
 
 world.beforeEvents.playerBreakBlock.subscribe((ev) => {
   if (membro(ev.player.id)) ev.cancel = true;
+  // A partita in corso l'arena è protetta anche da chi non gioca.
+  else if (partita && dentro(partita.mappa.area, ev.block.location)) ev.cancel = true;
 });
 
 world.afterEvents.itemUse.subscribe(({ source, itemStack }) => {
@@ -542,9 +584,16 @@ world.afterEvents.itemUse.subscribe(({ source, itemStack }) => {
 });
 
 // Chi passa in Creativa da solo (per esempio con un comando) costruisce: non conta per la coda.
+// A partita in corso no: si torna in Avventura nella hub, per non toccare l'arena mentre gli altri giocano.
 world.afterEvents.playerGameModeChange.subscribe(({ player, toGameMode }) => {
   if (membro(player.id)) return;
-  if (toGameMode === GameMode.Creative) {
+  if (toGameMode === GameMode.Creative && partita) {
+    costruttori.delete(player.id);
+    coda.delete(player.id);
+    player.sendMessage("§eAspetta la fine della partita per costruire le mappe.");
+    inHub(player);
+    vaiAllaHub(player);
+  } else if (toGameMode === GameMode.Creative) {
     costruttori.add(player.id);
     coda.delete(player.id);
   } else costruttori.delete(player.id);
@@ -586,12 +635,39 @@ system.runInterval(() => {
 
 // ---------- Entrata nel mondo ----------
 
+// Chi era uscito e rientra con lo stesso id durante la partita torna nella sua squadra, con il kit
+// come dopo una rinascita e il punteggio conservato.
+function rientroInPartita(player, g) {
+  const ctx = partita;
+  ctx.giocatori = dopoRientro(ctx.giocatori, player.id);
+  costruttori.delete(player.id);
+  coda.delete(player.id);
+  pulisciGiocatore(player.id);
+  sicuro(() => player.setGameMode(GameMode.Adventure));
+  daiKit(player);
+  sicuro(() => (player.nameTag = ""));
+  const nemici = ctx.giocatori.filter((n) => n.id !== g.id && n.presente !== false && !sonoAlleati(n.team, g.team)).map((n) => giocatore(n.id)?.location).filter(Boolean);
+  const punto = ctx.stato === STATO.PREPARATION && ctx.mappa.attesa ? ctx.mappa.attesa : sceltaRinascita(puntiRinascita(ctx.mappa, ctx.modalita, g.team), nemici);
+  player.teleport(centro(punto), { dimension: world.getDimension("overworld") });
+  sicuro(() => player.inputPermissions.setPermissionCategory(InputPermissionCategory.Movement, ctx.stato === STATO.ACTIVE_MATCH));
+  if (ctx.stato === STATO.ACTIVE_MATCH) protettiFino.set(player.id, system.currentTick + PROTEZIONE);
+  player.sendMessage(`§bSei rientrato nella partita${SQUADRE[g.team] ? `, nei ${nomeTeam(g.team)}` : ""}§b. Il tuo punteggio è conservato: ${g.kills} eliminazioni.`);
+}
+
 function benvenuto(player) {
-  if (player.getGameMode() === GameMode.Creative) {
+  const g = membro(player.id);
+  if (g && partita && partita.stato !== STATO.MATCH_END) {
+    rientroInPartita(player, g);
+    aggiornaTabellone();
+    return;
+  }
+  if (player.getGameMode() === GameMode.Creative && !partita) {
     costruttori.add(player.id);
     daiBacchetta(player);
     daiMenu(player);
   } else {
+    // Anche chi entra in Creativa mentre c'è una partita va nella hub in Avventura.
+    costruttori.delete(player.id);
     inHub(player);
     vaiAllaHub(player);
   }

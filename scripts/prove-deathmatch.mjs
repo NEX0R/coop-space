@@ -1,7 +1,7 @@
 // Prove del Deathmatch fuori dal gioco (le lancia npm run verify): logica della partita, città in rovina simulata
 // blocco per blocco, mappe fatte da voi (controllo, muri invisibili, punti di rinascita).
 import assert from "node:assert/strict";
-import { assegnaSquadre, puoAvviare, sonoAlleati, punteggi, inTesta, obiettivoRaggiunto, squadreInGioco, sceltaRinascita, tempo, dopoSparo, STATO } from "../addon/behavior_packs/deathmatch_bp/scripts/stati.js";
+import { assegnaSquadre, puoAvviare, sonoAlleati, punteggi, inTesta, obiettivoRaggiunto, vincitoreCongelato, squadreInGioco, vincitorePerAbbandono, dopoUscita, dopoRientro, sceltaRinascita, tempo, dopoSparo, STATO } from "../addon/behavior_packs/deathmatch_bp/scripts/stati.js";
 import { progettoCitta, LATO } from "../addon/behavior_packs/deathmatch_bp/scripts/citta.js";
 import { areaDaAngoli, cambiaPunto, controllaMappa, dentro, facceMuri, mappaVuota, misure, normalizzaMappa, nuovoId, passabile, problemaArea, puntiRinascita, spezza, BLOCCHI_PER_RIEMPIMENTO } from "../addon/behavior_packs/deathmatch_bp/scripts/mappe.js";
 
@@ -46,6 +46,55 @@ const controlli = [
   }],
   ["la partita continua solo con avversari", () =>
     squadreInGioco([{ team: "blu" }, { team: "rossi" }]) && !squadreInGioco([{ team: "blu" }, { team: "blu" }]) && squadreInGioco([{ team: "solo_a" }, { team: "solo_b" }], "tutti") && !squadreInGioco([{ team: "solo_a" }], "tutti")],
+  ["uscita: punteggio conservato, chi resta vince per abbandono, rientro in squadra", () => {
+    // Blu vince 10-0, poi tutti i Blu escono: restano solo Rossi, che vincono per abbandono
+    // ma la tabella resta 10-0 (niente vittoria ricalcolata dal punteggio dei rimasti).
+    let g = [
+      { id: "a", team: "blu", kills: 6, presente: true },
+      { id: "b", team: "blu", kills: 4, presente: true },
+      { id: "c", team: "rossi", kills: 0, presente: true },
+    ];
+    let esito = dopoUscita(g, "a", "squadre");
+    assert.equal(esito.continua, true, "con un Blu presente la partita continua");
+    assert.equal(punteggi(esito.giocatori, "squadre").get("blu"), 10, "le eliminazioni di chi esce restano nel punteggio");
+    esito = dopoUscita(esito.giocatori, "b", "squadre");
+    assert.equal(esito.continua, false);
+    assert.equal(esito.vincitore, "rossi", "vince chi resta, deciso esplicitamente");
+    assert.equal(punteggi(esito.giocatori, "squadre").get("blu"), 10, "tabella vera anche a fine per abbandono");
+    // Rientro con lo stesso id: torna presente nella sua squadra, punteggio conservato.
+    g = dopoRientro(esito.giocatori, "a");
+    assert.equal(g.find((x) => x.id === "a").presente, true);
+    assert.equal(g.find((x) => x.id === "a").kills, 6);
+    assert.equal(squadreInGioco(g, "squadre"), true);
+    // Tutti contro tutti: esce il primo in classifica, resta uno solo e vince lui per abbandono.
+    const tu = dopoUscita(
+      [
+        { id: "a", team: "solo_a", kills: 9, presente: true },
+        { id: "b", team: "solo_b", kills: 1, presente: true },
+      ],
+      "a",
+      "tutti",
+    );
+    assert.equal(tu.continua, false);
+    assert.equal(tu.vincitore, "solo_b");
+    assert.equal(punteggi(tu.giocatori, "tutti").get("solo_a"), 9, "punteggio di chi è uscito conservato anche a tutti contro tutti");
+    assert.equal(vincitorePerAbbandono([{ team: "blu", presente: false }, { team: "rossi", presente: false }], "squadre"), undefined, "se non resta nessuno non vince nessuno");
+    return true;
+  }],
+  ["obiettivo congelato: le eliminazioni dopo non cambiano il vincitore", () => {
+    // Obiettivo 20, punteggio 19-19: un Blu elimina un Rosso (20-19) e il vincitore si congela;
+    // un Rosso elimina subito dopo (20-20) ma il vincitore resta Blu, niente pareggio.
+    const g = [
+      { id: "a", team: "blu", kills: 20 },
+      { id: "b", team: "rossi", kills: 19 },
+    ];
+    const deciso = vincitoreCongelato(g, "squadre", 20, undefined);
+    assert.equal(deciso, "blu");
+    g[1].kills = 21;
+    assert.equal(vincitoreCongelato(g, "squadre", 20, deciso), "blu", "il vincitore deciso non cambia");
+    assert.equal(vincitoreCongelato([{ team: "blu", kills: 3 }, { team: "rossi", kills: 3 }], "squadre", 20, undefined), undefined, "sotto obiettivo nessun vincitore");
+    return true;
+  }],
   ["rinascita lontano dai nemici", () => {
     const punti = [{ x: 0, y: 0, z: 0 }, { x: 50, y: 0, z: 0 }];
     return sceltaRinascita(punti, [{ x: 5, y: 0, z: 0 }]) === punti[1] && sceltaRinascita(punti, []) === punti[0] && sceltaRinascita([], []) === undefined;

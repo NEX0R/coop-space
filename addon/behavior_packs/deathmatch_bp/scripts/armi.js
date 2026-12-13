@@ -99,7 +99,9 @@ export function spara(player, id) {
   const dim = player.dimension, totale = new Map();
   // La raffica (carabina): un colpo ogni TICK_RAFFICA; il danno di tutta la raffica arriva con l'ultimo colpo.
   const uno = (n) => {
-    if (!player.isValid) return;
+    // Ogni colpo ricontrolla se può ancora sparare: se nel frattempo è stato eliminato (o la partita è
+    // finita per obiettivo) la raffica si ferma e il danno accumulato non viene applicato dalla hub.
+    if (!player.isValid || !regole.puoSparare(player)) return;
     const colpi = colpiDi(player, id);
     if (colpi > 0) {
       const dopo = dopoSparo(colpi, CARICATORI[id]);

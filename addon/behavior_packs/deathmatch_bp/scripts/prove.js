@@ -6,7 +6,7 @@ import { aggiornaCartello, costruisciCitta, cittaPronta, conZona, mappaCitta, mu
 import { progettoCitta } from "./citta.js";
 import { areaDaAngoli, controllaMappa, facceMuri, mappaVuota } from "./mappe.js";
 import { colpo } from "./armi.js";
-import { colpoNellaHub } from "./stati.js";
+import { colpoNellaHub, dopoRientro, dopoUscita, punteggi, squadreInGioco, vincitoreCongelato } from "./stati.js";
 
 const prove = [];
 const prova = (nome, funzione) => prove.push({ nome: `deathmatch_${nome}`, funzione });
@@ -122,6 +122,31 @@ prova("hub_combattimento", async () => {
   uguale(colpoNellaHub("fall", undefined, hub), false, "niente danni da caduta nella hub");
   uguale(colpoNellaHub("entityAttack", false, hub), false, "un mob non fa male nella hub");
   return "7 casi";
+});
+
+// Uscite, rientri e obiettivo congelato (logica pura, come colpoNellaHub).
+prova("uscita_obiettivo", async () => {
+  // Blu vince 10-0 ed escono tutti: vincono i Rossi per abbandono, tabella sempre 10-0.
+  let g = [
+    { id: "a", team: "blu", kills: 6, presente: true },
+    { id: "b", team: "blu", kills: 4, presente: true },
+    { id: "c", team: "rossi", kills: 0, presente: true },
+  ];
+  let esito = dopoUscita(g, "a", "squadre");
+  uguale([esito.continua, punteggi(esito.giocatori, "squadre").get("blu")], [true, 10], "un Blu uscito: partita continua, punteggio conservato");
+  esito = dopoUscita(esito.giocatori, "b", "squadre");
+  uguale([esito.continua, esito.vincitore, punteggi(esito.giocatori, "squadre").get("blu")], [false, "rossi", 10], "Blu usciti tutti: vincono i Rossi, tabella 10-0");
+  g = dopoRientro(esito.giocatori, "a");
+  uguale([g[0].presente, g[0].kills, squadreInGioco(g, "squadre")], [true, 6, true], "rientro con lo stesso id: presente, punteggio conservato");
+  // Obiettivo 20: Blu arriva primo (20-19), i Rossi pareggiano subito dopo ma il vincitore è congelato.
+  const punti = [
+    { id: "a", team: "blu", kills: 20 },
+    { id: "c", team: "rossi", kills: 19 },
+  ];
+  const deciso = vincitoreCongelato(punti, "squadre", 20, undefined);
+  punti[1].kills = 20;
+  uguale([deciso, vincitoreCongelato(punti, "squadre", 20, deciso)], ["blu", "blu"], "obiettivo congelato: niente pareggio dopo");
+  return "uscita, rientro e obiettivo congelato";
 });
 
 system.afterEvents.scriptEventReceive.subscribe(async (evento) => {
