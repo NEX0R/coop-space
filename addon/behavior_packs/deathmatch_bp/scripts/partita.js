@@ -412,8 +412,9 @@ function giro(ctx) {
     // Fuori dall'area (non dovrebbe succedere, ci sono i muri invisibili): si torna all'ultimo punto dentro.
     const pos = { x: Math.floor(pl.location.x), y: Math.floor(pl.location.y), z: Math.floor(pl.location.z) };
     const area = ctx.mappa.area;
-    // Anche sotto l'area è fuori: le buche nel pavimento non sono trappole, si torna dentro.
-    const fuori = pos.x < area.min.x || pos.x > area.max.x || pos.z < area.min.z || pos.z > area.max.z || pos.y > area.max.y || pos.y < area.min.y;
+    // Anche sotto l'area è fuori: le buche nel pavimento non sono trappole, si torna dentro. Margine di 2 blocchi:
+    // l'area della città parte da dove si cammina e il cratere della piazza è un blocco più in basso.
+    const fuori = pos.x < area.min.x || pos.x > area.max.x || pos.z < area.min.z || pos.z > area.max.z || pos.y > area.max.y || pos.y < area.min.y - 2;
     if (!fuori && dentro(area, pos)) ultimoDentro.set(g.id, pl.location);
     else if (fuori) pl.teleport(ultimoDentro.get(g.id) ?? centro(puntiRinascita(ctx.mappa, ctx.modalita, g.team)[0]));
   }
