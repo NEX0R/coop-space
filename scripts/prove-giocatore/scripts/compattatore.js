@@ -51,9 +51,13 @@ prova("compattatore_libretto_e_montaggio", async ({ dim }) => {
     await aspettaFinche(() => p.getProperty("coop:mancanti_a") === 0 && p.getProperty("coop:mancanti_b") === 0, 60);
     if (p.getProperty("coop:mancanti_a") !== 0 || p.getProperty("coop:mancanti_b") !== 0) throw new Error("a macchina completa il progetto mostra ancora blocchi mancanti");
     // a mani vuote (slot 1) tocco il Nucleo: la macchina si monta
+    // un'altra mod può aver regalato un oggetto all'ingresso (il Manuale di Dino Genesis finisce proprio qui): la casella va svuotata
+    const tasche = giocatore.getComponent("minecraft:inventory").container;
+    const regalo = tasche.getItem(1)?.typeId ?? "niente";
+    tasche.setItem(1, undefined);
     await tocca(giocatore, 1);
     await aspettaFinche(() => macchina(dim).length === 1, 60);
-    if (macchina(dim).length !== 1) throw new Error("toccando il Nucleo a mani vuote la macchina non si è montata");
+    if (macchina(dim).length !== 1) throw new Error(`toccando il Nucleo a mani vuote la macchina non si è montata (nella casella c'era: ${regalo})`);
     const ferro = dim.getBlock(cella(CELLE[3]))?.typeId;
     if (ferro !== "coop:compattatore_parte") throw new Error(`il ferro doveva diventare una parte, è ${ferro}`);
     if (dim.getBlock(cella(CELLE[0]))?.typeId !== "minecraft:barrel") throw new Error("il barile d'ingresso doveva restare un barile");
@@ -80,7 +84,7 @@ prova("compattatore_libretto_e_montaggio", async ({ dim }) => {
     let raccolti = 0;
     for (let s = 0; s < (inv?.size ?? 0); s++) if (inv.getItem(s)?.typeId === "minecraft:iron_block") raccolti += inv.getItem(s).amount;
     if (caduti + raccolti < 1) throw new Error("il blocco di ferro rotto non è caduto (né a terra né raccolto)");
-    return "progetto con i 22 blocchi mancanti, poi vuoto; montata a mani vuote; smontata col piccone";
+    return `progetto con i 22 blocchi mancanti, poi vuoto; montata a mani vuote (tolto dalla casella: ${regalo}); smontata col piccone`;
   } finally {
     giocatore.remove();
     for (const e of [...progetto(dim), ...macchina(dim)]) e.remove();
