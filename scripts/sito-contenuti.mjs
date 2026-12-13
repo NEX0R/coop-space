@@ -257,6 +257,14 @@ export async function leggiContenuti(root, addon) {
         }
       }
       const texture = facce.north || facce.up || Object.values(facce)[0] || null;
+      // Texture per istanza di materiale ("*", "sopra"...): i modelli 3D le usano faccia per faccia, come il gioco.
+      const istanze = {};
+      for (const [k, v] of Object.entries(mi)) {
+        let nome = v?.texture;
+        if (typeof nome === "string" && mi[nome]?.texture) nome = mi[nome].texture;
+        const tex = texturePng(daAtlante(terrain, nome));
+        if (tex) istanze[k] = tex.sito;
+      }
       const statiDefault = Object.fromEntries(Object.entries(b.description.states || {}).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v?.values?.min ?? 0]));
       const geoIntera = forma && !String(forma).startsWith("minecraft:") ? geometrie[forma] || null : null;
       const nascoste = (stati) => Object.entries(visibilita).filter(([, e]) => !visibile(e, stati)).map(([o]) => o);
@@ -274,6 +282,7 @@ export async function leggiContenuti(root, addon) {
         trasparente: metodo !== "opaque",
         forma: forma || null,
         modello: geo ? { geo, animazioni: {} } : null,
+        istanze: geo && Object.keys(istanze).length > 1 ? istanze : undefined,
         durezza: Number.isFinite(durezza) && durezza >= 0 ? durezza : 0,
         attrezzi,
         suono,

@@ -4,38 +4,46 @@ Prendi un compito scrivendo il tuo soprannome accanto (mai il nome vero: il prog
 
 ## Preamboli (prima di creare contenuti)
 
-Si fanno in ordine. Le istruzioni passo per passo sono in `README.md`, sezione "Inizia qui".
+Fatti: basta che almeno una persona oltre a Nexor abbia fatto ogni passo. Chi arriva dopo li rifà con il proprio assistente durante l'accoglienza (`guide/accoglienza.md`).
 
 **A. Accesso**
 - [x] Jowa ha accettato l'invito (15/11, accesso in scrittura)
-- [ ] ReverendoLupo, Lepsy e Voltex mandano a Nexor il nome utente GitHub (o usano "Chiedi l'accesso" nel sito) e accettano l'invito
+- [x] Gli altri del gruppo mandano a Nexor il nome utente GitHub (o usano "Chiedi l'accesso" nel sito) e accettano l'invito
+  - Fatto da Jowa. ReverendoLupo invitato il 12/12; Lepsy e Voltex quando iniziano.
 - [x] Nexor installa sul proprio account GitHub l'app "ChatGPT Codex Connector" per `coop-space` (serve a chi usa Codex)
   - Installata il 15/11 solo su `coop-space`.
 
 **B. Assistenti collegati**
-- [ ] Ognuno fa l'accoglienza con il proprio assistente ("Inizia qui" nel README: scrive "Ciao, sono <soprannome>, sono nuovo"). **Chi:** Jowa, ReverendoLupo, Lepsy, Voltex
-  - Jowa fa già add-on: durante l'accoglienza il suo assistente confronta il suo modo di lavorare con il nostro (messaggio #17).
-  - Lepsy usa Codex da Ubuntu sul telefono (strada D): è la prima prova di questa strada.
+- [x] Ognuno fa l'accoglienza con il proprio assistente ("Inizia qui" nel README: scrive "Ciao, sono <soprannome>, sono nuovo")
+  - Fatta da Jowa (proposta #68, fusa). ReverendoLupo, Lepsy e Voltex la fanno quando iniziano.
 
 **C. Prova nel gioco**
-- [x] Provare `coop-space.mcaddon` sul telefono: importarlo, attivarlo in un mondo, piazzare il "Blocco di prova Coop" e controllare che compaia il messaggio in chat. **Chi:** almeno uno, meglio tutti
-  - Funziona sul telefono di Nexor (16/11, con la versione automatica) e sul suo PC. Agli altri conviene rifarla una volta, durante l'accoglienza. Se compare "Pacchetto doppio rilevato": eliminare il vecchio pacchetto da Impostazioni → Generale → Archiviazione e scaricare di nuovo "Ultima versione".
+- [x] Provare `coop-space.mcaddon` sul telefono: importarlo, attivarlo in un mondo, piazzare il "Blocco di prova Coop" e controllare che compaia il messaggio in chat
+  - Funziona sul telefono di Nexor (16/11) e sul suo PC. Agli altri conviene rifarla una volta, durante l'accoglienza.
 
 **D. Decisioni di gruppo**
-- [ ] Chi si occupa di cosa (logica e script, oggetti e mob, grafica e texture)
-- [ ] Il primo add-on vero: tema e 3-5 contenuti da creare
+- [x] Chi si occupa di cosa: per ora ognuno un po' di tutto, senza ruoli fissi
+- [x] Il primo add-on vero: superato, di add-on ne abbiamo già fatti diversi (Coop Space, Sangue Immortale, Eclissi Viola, Terra Bruciata, i progetti di Jowa)
 - [x] Chi approva le pull request degli altri
-  - Deciso il 16/11: chiunque del gruppo, dopo aver provato l'anteprima. Nessuna approvazione obbligatoria: se qualcosa va storto si torna indietro con "Revert" (vedi `guide/approvare-e-tornare-indietro.md`).
+  - Deciso il 16/11: chiunque del gruppo, dopo aver provato l'anteprima. Se qualcosa va storto si torna indietro con "Revert" (vedi `guide/approvare-e-tornare-indietro.md`).
 
 ## Da fare
 
-- [ ] Rocca del Drago che non si salva su disco: nel gioco c'è, ma i suoi blocchi mancano nel file del mondo (oggi si ricostruisce da sola a ogni ingresso). Capire perché. **Chi:** ?
+Diviso per add-on. I lavori già iniziati si vedono nel sito, tra le proposte e i prototipi.
+
+**Coop Space**
 - [ ] Tubi, parte 2: filtri per ogni lato (solo questi oggetti / tutto tranne questi). **Chi:** Nexor
 - [ ] Tubi, parte 3: moduli potenzianti (velocità, più oggetti alla volta, invio a tutte le entrate insieme). **Chi:** Nexor
 - [ ] Tubi colorati con le tinture: si collegano solo ai tubi dello stesso colore. **Chi:** Nexor
 - [ ] Priorità delle entrate: le casse con il numero più alto si riempiono per prime. **Chi:** Nexor
 - [ ] Tubi con collisione sottile: oggi si sbatte contro tutto il cubo (le scatole su misura richiedono un esperimento: aspettare che diventino stabili). **Chi:** ?
-- [ ] (Facoltativo) Provare Blockbench per modelli 3D e texture, quando faremo il primo mob. **Chi:** ?
+
+**Sangue Immortale**
+- [ ] Rocca del Drago che non si salva su disco: nel gioco c'è, ma i suoi blocchi mancano nel file del mondo (oggi si ricostruisce da sola a ogni ingresso). Capire perché. **Chi:** ?
+
+**Strumenti e sito**
+- [ ] (Facoltativo) Provare Blockbench per modelli 3D e texture. **Chi:** ?
+  - In corso con la proposta #69 (Strumenti visivi).
 
 ## In corso
 
@@ -44,6 +52,8 @@ Si fanno in ordine. Le istruzioni passo per passo sono in `README.md`, sezione "
 
 - [x] Deathmatch rifatto: sparatutto stile Call of Duty a squadre (Blu contro Rossi) o tutti contro tutti. Mappa "Città in rovina" 64×64 costruita dal codice (palazzi crollati, piazza con cratere, strade con auto bruciate, muri e soffitto invisibili) e mappe costruite da voi in Creativa con la Bacchetta della mappa (area da X a Y con muri invisibili, punti di rinascita Blu/Rossi/Tutti, punto di attesa, Controlla e Salva). Kit uguale per tutti: arma principale e secondaria a scelta (copie delle armi di Terra Bruciata), Machete, armatura militare; caricatori con ricarica da sola, rinascita lontano dai nemici. Armi da cambiare anche in partita (subito nei primi secondi dopo la rinascita, altrimenti alla successiva), nomi sopra la testa nascosti in partita, modalità a squadre o tutti contro tutti scelta dal menu principale, tabellone 3D con tre schermi (ultima partita, classifica, prossima partita) al posto dei cartelli, armi da fuoco dritte in prima persona. **Chi:** Nexor
 
+- [x] Sito: i prototipi si aprono nel visore con il loro modello 3D vero (gli stessi file `.geo.json` del gioco, letti dal ramo della proposta), anche le creature; i blocchi con più texture (es. il coperchio del barile di petrolio) le mostrano faccia per faccia, anche nella versione stabile. Prima i blocchi dei prototipi comparivano come cubi. **Chi:** Nexor
+- [x] Compiti divisi per add-on (Coop Space, Sangue Immortale, Strumenti e sito) e preamboli chiusi: basta che una persona oltre a Nexor li abbia fatti (Jowa). **Chi:** Nexor
 - [x] Tutorial: subito a sud della stazione 6 (x 110, z 20) un compattatore già montato e in funzione. Dietro la ventola, in un recinto di vetro con il tetto di ardesia (niente sole: non bruciano), una gabbia fa comparire ogni 6 secondi uno zombie, uno scheletro o un ragno a turno (al massimo 3, solo con un giocatore vicino); la ventola li risucchia e bottino e Boccette magiche finiscono nel barile destro (nel sinistro 64 carboni e 64 boccette vuote). Solo le gabbie del tutorial lo fanno. Nei mondi dove il quartiere c'era già si aggiunge da sola. **Chi:** Nexor
 - [x] Rocca del Drago che non sparisce più: nel laboratorio di Nexor risultava costruita ma i blocchi non erano mai stati salvati (Minecraft chiuso prima del salvataggio) e il tutorial non ripartiva. Ora a ogni ingresso nel mondo, e con `/scriptevent vamp:rocca`, si controlla la colonna centrale di ogni Rocca: se è tutta aria la Rocca si rifà uguale, senza raddoppiare il Signore e le guardie. La prova da giocatore del tutorial controlla la Rocca e la sua ricostruzione. **Chi:** Nexor
 - [x] Due mondi di prova sul PC con `npm run prova-mc`: "Coop Space - le mie mod" (solo Coop Space, senza vampiri) e "Coop Space - laboratorio" (tutto: Coop Space, Sangue Immortale e i progetti personali del gruppo, come Katana e Golem Operai, solo in questo mondo). Punto iniziale: `npm run prova-mc -- --salva-inizio` lo salva dopo il primo ingresso, `--ripristina` riporta i due mondi lì. **Chi:** Nexor
