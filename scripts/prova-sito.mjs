@@ -91,6 +91,42 @@ await prova("prima persona: posa cotta nelle coordinate degli occhi, un osso per
   assert.ok(arma.viste.prima.animazioni.__prima_arma_0.bones.__prima_arma_0.rotation.every(Number.isFinite));
   assert.deepEqual(arma.viste.terza.animazioni.terza.bones.arma.rotation, [-20, 180, 0]);
 });
+// Rotazioni che la prima persona cotta non sa rendere esatte: devono essere dichiarate in
+// "anteprima parziale", non mostrate sbagliate in silenzio (revisione di Claude Code, PR #82).
+const armaCon = (geo) =>
+  preparaAttachable({
+    descrizione: {
+      identifier: "coop:prova_arma",
+      geometry: { default: "geometry.coop.prova_arma" },
+      textures: { default: "textures/entity/prova_arma" },
+      animations: { prima: "animation.coop.prova.prima_persona" },
+      scripts: { animate: [{ prima: "context.is_first_person == 1.0" }] },
+      render_controllers: ["controller.render.item_default"],
+    },
+    geo,
+    texture: "prova_arma.png",
+    animazioni: {
+      prima: { completo: "animation.coop.prova.prima_persona", dati: { loop: true, bones: { arma: { rotation: [91.2, -53.1, 133.9], position: [5.3, 10.6, 2.4] } } } },
+    },
+    renderControllers: [],
+  });
+const geoArma = (osso) => ({
+  description: { identifier: "geometry.coop.prova_arma", texture_width: 32, texture_height: 32 },
+  bones: [{ name: "arma", pivot: [0, 0, 0], cubes: [{ origin: [-1, 0, -8], size: [2, 2, 16], uv: [0, 0] }], ...osso }],
+});
+await prova("prima persona con cubo ruotato: dichiarato in anteprima parziale", () => {
+  const a = armaCon(geoArma({ cubes: [{ origin: [-1, 0, -8], size: [2, 2, 16], uv: [0, 0], pivot: [0, 1, 0], rotation: [0, 45, 0] }] }));
+  assert.ok(a.parziale.some((n) => n.includes("cubi ruotati")), a.parziale.join("; "));
+});
+await prova("prima persona con osso ruotato nel modello e nell'animazione: dichiarato", () => {
+  const a = armaCon(geoArma({ rotation: [0, 10, 0] }));
+  assert.ok(a.parziale.some((n) => n.includes("sia nel modello sia nell'animazione")), a.parziale.join("; "));
+});
+await prova("prima persona senza rotazioni nel modello: nessun avviso di rotazione", () => {
+  assert.ok(!arma.parziale.some((n) => n.includes("cubi ruotati") || n.includes("sia nel modello")), arma.parziale.join("; "));
+  const zero = armaCon(geoArma({ rotation: [0, 0, 0], cubes: [{ origin: [-1, 0, -8], size: [2, 2, 16], uv: [0, 0], rotation: [0, 0, 0] }] }));
+  assert.ok(!zero.parziale.some((n) => n.includes("cubi ruotati") || n.includes("sia nel modello")), zero.parziale.join("; "));
+});
 // Riferimento fisso: scripts/anteprima-prima-persona.py (ramo deathmatch-1v1).
 // Punta della canna [0,3,17] vicino al mirino (centro), impugnatura [0,3,-7] in basso a
 // destra; con i valori storti di 778edc4 (osso "corpo" ruotato) la punta deve stare lontana
@@ -153,6 +189,10 @@ await prova("anello diurno: prima persona con la parte giusta, terza con la mano
 });
 await prova("medaglione: solo indossato (in mano il gioco non lo mostra)", () =>
   assert.deepEqual(Object.keys(contenuto("vamp:medaglione").attachable.viste), ["indossato"]));
+await prova("geometrie attachable attuali: nessuna segnalata per cubi/ossa ruotati", () => {
+  const segnalati = datiSito.contenuti.filter((x) => (x.parziale || []).some((n) => n.includes("cubi ruotati") || n.includes("sia nel modello")));
+  assert.deepEqual(segnalati.map((x) => x.id), []);
+});
 await prova("anteprima parziale dichiarata: part_visibility, scala, stati", () => {
   assert.ok(contenuto("coop:progetto_compattatore").parziale.some((n) => n.includes("part_visibility")));
   assert.ok(contenuto("vamp:pipistrello").parziale.some((n) => n.includes("scripts.scale")));
@@ -251,14 +291,18 @@ async function pagina(opzioni) {
     // sbagliata (arma di profilo) e questa prova deve fallire.
     const prima = await p.evaluate(() => {
       const box = document.getElementById("tela-box").getBoundingClientRect();
+      const didascalia = document.getElementById("visore-stato").getBoundingClientRect();
       return {
         camera: window.__visore.camera.position.toArray(),
         fov: window.__visore.camera.fov,
         trascinamento: window.__visore.controls.enabled,
         mirino: !document.getElementById("mirino").hidden,
         rapporto: box.width / box.height,
+        // La didascalia sta sotto il riquadro: dentro copriva l'arma in basso a destra.
+        didascaliaSotto: didascalia.top >= box.bottom - 1 && didascalia.height > 0,
       };
     });
+    assert.equal(prima.didascaliaSotto, true, JSON.stringify(prima));
     assert.ok(prima.camera.every((v, i) => Math.abs(v - [0, 24, 0][i]) < 1e-9), JSON.stringify(prima));
     assert.equal(prima.fov, 70);
     assert.equal(prima.trascinamento, false);

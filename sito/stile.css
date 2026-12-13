@@ -212,7 +212,8 @@ dialog#finestra::backdrop { background: rgba(0, 0, 0, 0.6); }
 #mirino::before, #mirino::after { content: ""; position: absolute; background: #fff; box-shadow: 0 0 2px rgba(0, 0, 0, 0.8); }
 #mirino::before { left: 50%; top: 0; width: 2px; height: 100%; transform: translateX(-50%); }
 #mirino::after { top: 50%; left: 0; height: 2px; width: 100%; transform: translateY(-50%); }
-.avviso { position: absolute; inset: auto 0 0 0; margin: 0; padding: 8px 12px; font-size: 0.9rem; color: var(--tenue); }
+.tela-colonna { align-self: start; min-width: 0; }
+.avviso { margin: 0; padding: 8px 2px 0; font-size: 0.9rem; color: var(--tenue); }
 .comandi label { display: block; margin-bottom: 10px; font-size: 0.95rem; }
 .comandi select, .comandi input { display: block; width: 100%; margin: 4px 0 0; padding: 6px; }
 details summary { cursor: pointer; font-weight: 600; margin: 4px 0 8px; }

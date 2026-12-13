@@ -176,16 +176,22 @@ const vettoreStatico = (v) => (Array.isArray(v) && v.length === 3 && v.every((n)
 
 // Cuoce la posa di prima persona: ogni cubo diventa un osso sintetico già nelle coordinate
 // degli occhi, con la sua animazione ferma. animazioni = { breve: dati } già scelte per
-// questa vista. Restituisce { geo, animazioni, avvia, nonStatica }.
+// questa vista. Restituisce { geo, animazioni, avvia, nonStatica, avvisi }.
+// Avvisi (da dichiarare in "anteprima parziale", non da nascondere): la rotazione propria
+// dei cubi qui non è applicata, e un osso con rotazione sia nel modello sia nell'animazione
+// viene composto come matrici mentre Bedrock somma gli angoli. Oggi nessuna geometria
+// attachable del progetto ha cubi/ossa ruotati, ma un'arma futura così verrebbe mostrata
+// sbagliata senza avvisi se non lo dicessimo.
 function cuociPrimaPersona(geo, animazioni) {
   // Valori di animazione per osso (somma se più animazioni toccano lo stesso osso).
   const perOsso = new Map();
   let nonStatica = false;
   for (const dati of Object.values(animazioni)) {
     for (const [nome, valori] of Object.entries(dati?.bones || {})) {
-      const voce = perOsso.get(nome) || { rotation: [0, 0, 0], position: [0, 0, 0] };
+      const voce = perOsso.get(nome) || { rotation: [0, 0, 0], position: [0, 0, 0], ruotaInAnimazione: false };
       for (const chiave of ["rotation", "position"]) {
         if (valori?.[chiave] === undefined) continue;
+        if (chiave === "rotation") voce.ruotaInAnimazione = true;
         const v = vettoreStatico(valori[chiave]);
         if (!v) nonStatica = true;
         else voce[chiave] = voce[chiave].map((n, i) => n + v[i]);
@@ -194,6 +200,15 @@ function cuociPrimaPersona(geo, animazioni) {
       perOsso.set(nome, voce);
     }
   }
+  const ruota = (v) => {
+    const s = vettoreStatico(v);
+    return s ? s.some((n) => n !== 0) : v !== undefined;
+  };
+  const avvisi = [];
+  if ((geo.bones || []).some((o) => !o.neverRender && (o.cubes || []).some((cubo) => ruota(cubo.rotation))))
+    avvisi.push("in prima persona ci sono cubi ruotati nel modello: la loro rotazione non è applicata, la posa potrebbe non essere esatta come nel gioco");
+  if ((geo.bones || []).some((o) => ruota(o.rotation) && perOsso.get(o.name)?.ruotaInAnimazione))
+    avvisi.push("in prima persona un osso ha rotazione sia nel modello sia nell'animazione: qui le due rotazioni sono composte in modo approssimato, la posa potrebbe non essere esatta come nel gioco");
   const ossa = new Map((geo.bones || []).map((o) => [o.name, o]));
   const trasformazioni = new Map();
   const trasformazioneDi = (osso, giri = 0) => {
@@ -241,6 +256,7 @@ function cuociPrimaPersona(geo, animazioni) {
     animazioni: animCotte,
     avvia: Object.keys(animCotte),
     nonStatica,
+    avvisi,
   };
 }
 
@@ -388,6 +404,7 @@ export function preparaAttachable({ descrizione: d, geo, texture, animazioni = {
     }
     if (vista === "prima") {
       const cotta = cuociPrimaPersona(g, anim);
+      parziale.push(...cotta.avvisi);
       if (cotta.nonStatica)
         parziale.push("in prima persona l'animazione non è ferma (valori nel tempo o Molang): si vede una posa ferma approssimata, camera negli occhi");
       viste[vista] = { geo: cotta.geo, animazioni: cotta.animazioni, avvia: cotta.avvia, primaPersona: true };
