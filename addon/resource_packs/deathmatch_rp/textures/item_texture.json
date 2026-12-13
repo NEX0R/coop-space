@@ -46,6 +46,9 @@
     },
     "coop_dm_assalto": {
       "textures": "textures/items/dm_realistiche/m16"
+    },
+    "coop_dm_coltello": {
+      "textures": "textures/items/dm_realistiche/coltello"
     }
   }
 }

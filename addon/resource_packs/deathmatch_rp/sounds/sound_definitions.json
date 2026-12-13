@@ -55,6 +55,39 @@
           "volume": 1
         }
       ]
+    },
+    "coop_dm.lama.colpo1": {
+      "category": "player",
+      "min_distance": 4,
+      "max_distance": 16,
+      "sounds": [
+        {
+          "name": "sounds/dm_realistiche/lama1",
+          "load_on_low_memory": true
+        }
+      ]
+    },
+    "coop_dm.lama.colpo2": {
+      "category": "player",
+      "min_distance": 4,
+      "max_distance": 16,
+      "sounds": [
+        {
+          "name": "sounds/dm_realistiche/lama2",
+          "load_on_low_memory": true
+        }
+      ]
+    },
+    "coop_dm.lama.colpo3": {
+      "category": "player",
+      "min_distance": 4,
+      "max_distance": 16,
+      "sounds": [
+        {
+          "name": "sounds/dm_realistiche/lama3",
+          "load_on_low_memory": true
+        }
+      ]
     }
   }
 }

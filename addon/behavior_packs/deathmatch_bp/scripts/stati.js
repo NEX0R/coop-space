@@ -157,6 +157,8 @@ export const attesaDopoColpo = (restano) => (restano > 0 ? ATTESA.SPARO : ATTESA
 export const STILI_ARMI = Object.freeze({ classiche: "Classiche", realistiche: "Realistiche (di Jowa)" });
 export const PRIMARIE_REALISTICHE = Object.freeze({ assalto: "Fucile d'assalto", precisione: "Fucile di precisione" });
 export const SECONDARIE_REALISTICHE = Object.freeze({ semiauto: "Pistola semiautomatica" });
+// L'arma corpo a corpo (kit e hub): con le realistiche il Coltello da combattimento di Jowa, altrimenti il Machete.
+export const armaBianca = (stile) => (stile === "realistiche" ? "coltello" : "machete");
 // Le due armi da fuoco del kit (id senza "coop:dm_"), dallo stile scelto nelle Impostazioni e dall'Equipaggiamento del giocatore.
 // Con le realistiche si usano solo armi di Jowa, per non mischiare gli stili.
 export function armiDelKit(stile, equip, primarie, secondarie) {

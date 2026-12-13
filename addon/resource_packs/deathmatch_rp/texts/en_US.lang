@@ -11,6 +11,7 @@ item.coop:dm_revolver.name=Revolver
 item.coop:dm_precisione.name=Precision Rifle
 item.coop:dm_semiauto.name=Semi-automatic Pistol
 item.coop:dm_assalto.name=Assault Rifle
+item.coop:dm_coltello.name=Combat Knife
 item.coop:dm_machete.name=Machete
 item.coop:dm_militare_elmo.name=Military Armor Helmet
 item.coop:dm_militare_corpetto.name=Military Armor Chestplate

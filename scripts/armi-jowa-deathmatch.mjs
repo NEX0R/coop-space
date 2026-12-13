@@ -1,14 +1,18 @@
-// Porta nel Deathmatch le armi realistiche di Jowa (Dino Genesis): Fucile di precisione, Pistola semiautomatica, Fucile d'assalto.
+// Porta nel Deathmatch le armi realistiche di Jowa (Dino Genesis): Fucile di precisione, Pistola semiautomatica, Fucile d'assalto
+// e il Coltello da combattimento (con la sua combo di 3 colpi).
 // Legge i file dal ramo del suo progetto personale e li scrive nei pack del Deathmatch cambiando i nomi
 // (dino:fucile_dardi -> coop:dm_precisione, geometry.dino.* -> geometry.coop_dm.*, variable.dino_* -> variable.dm_*),
 // così le due mod possono stare nello stesso mondo. La logica (script) NON si copia: è in deathmatch_bp/scripts/realistiche.js.
-// Uso: node scripts/armi-jowa-deathmatch.mjs [ramo]   (predefinito: origin/personale-jowa-dino-genesis; prima: git fetch origin)
+// Uso: node scripts/armi-jowa-deathmatch.mjs [versione armi da fuoco] [versione lame]   (prima: git fetch origin)
+// Le due versioni sono fissate: le armi da fuoco dalla 1.0.19 (provate nel Deathmatch); il coltello dalla 1.0.20, dove Jowa
+// ha cambiato anche le armi da fuoco, ma sono "rotte e in correzione" (Nexor, 13/12): di quella versione si prendono solo le lame.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { deflateSync, crc32 } from "node:zlib";
 import { dirname, join } from "node:path";
 
-const RAMO = process.argv[2] ?? "origin/personale-jowa-dino-genesis";
+const RAMO = process.argv[2] ?? "6572f53"; // Dino Genesis 1.0.19: armi da fuoco
+const RAMO_LAME = process.argv[3] ?? "cc823d0"; // Dino Genesis 1.0.20: coltello (solo le parti delle lame)
 const DA_RP = "addon/resource_packs/dino_genesis_rp/";
 const DA_BP = "addon/behavior_packs/dino_genesis_bp/";
 const RP = "addon/resource_packs/deathmatch_rp/";
@@ -24,8 +28,8 @@ const ARMI = [
   ["m16", "assalto"],
 ];
 
-const leggi = (p) => execFileSync("git", ["show", `${RAMO}:${p}`], { maxBuffer: 1 << 26 });
-const testo = (p) => leggi(p).toString("utf8");
+const leggi = (p, ramo = RAMO) => execFileSync("git", ["show", `${ramo}:${p}`], { maxBuffer: 1 << 26 });
+const testo = (p, ramo = RAMO) => leggi(p, ramo).toString("utf8");
 function scrivi(p, dati) {
   mkdirSync(dirname(p), { recursive: true });
   writeFileSync(p, dati);
@@ -34,6 +38,10 @@ function scrivi(p, dati) {
 function rinomina(s) {
   for (const [da, a] of ARMI) s = s.replaceAll(`dino:${da}"`, `coop:dm_${a}"`).replaceAll(`dino:${da}'`, `coop:dm_${a}'`);
   s = s
+    .replaceAll("dino:coltello", "coop:dm_coltello")
+    .replaceAll("dino:pugnale", "coop:dm_pugnale_jowa") // nella lista delle lame del giocatore: oggetto che nel Deathmatch non c'è
+    .replace(/"dino\.lama\./g, '"coop_dm.lama.')
+    .replaceAll("sounds/dino/", "sounds/dm_realistiche/")
     .replaceAll("textures/entity/dino/", "textures/entity/dm_realistiche/")
     .replaceAll("textures/items/dino/", "textures/items/dm_realistiche/")
     .replaceAll("textures/ui/dino/", "textures/ui/dm_realistiche/")
@@ -80,11 +88,40 @@ for (const nome of ["variable.dm_mirato", "variable.dm_wmirato"]) {
   pre[i] = pre[i].replace(/&& (query\.is_item_name_any\([^)]*\));$/, "&& ($1 || variable.dm_uso > 0.15);");
   if (!pre[i].includes("dm_uso")) throw new Error(`${nome} ha cambiato forma: ${pre[i]}`);
 }
+// Coltello (dalla versione delle lame): solo le sue parti del giocatore, cioè variabili dm_p*, animazioni "pugnale",
+// mani del pugnale e suoni della lama. Le righe delle armi da fuoco di quella versione NON si prendono.
+const lame = JSON.parse(rinomina(testo(`${DA_RP}entity/player.entity.json`, RAMO_LAME)))["minecraft:client_entity"].description;
+const diLama = (x) => /dm_p[a-z0-9]|pugnale|attack_body_rot_y = variable\.dm_parma/.test(typeof x === "string" ? x : JSON.stringify(x));
+desc.scripts.initialize.push(...lame.scripts.initialize.filter((r) => /^variable\.dm_p/.test(r)));
+pre.push(...lame.scripts.pre_animation.filter(diLama));
+desc.scripts.animate.push(...lame.scripts.animate.filter(diLama));
+for (const [k, v] of Object.entries(lame.scripts.variables)) if (/^variable\.dm_p/.test(k)) desc.scripts.variables[k] = v;
+for (const [k, v] of Object.entries(lame.animations)) if (/pugnale/.test(k)) desc.animations[k] = v;
+desc.geometry.dm_mani_pugnale = lame.geometry.dm_mani_pugnale;
+desc.render_controllers.push(...lame.render_controllers.filter((r) => /mani_pugnale/.test(JSON.stringify(r))));
+desc.sound_effects = { ...desc.sound_effects, ...lame.sound_effects };
+if (!pre.some((r) => r.startsWith("variable.dm_parma")) || !desc.geometry.dm_mani_pugnale) throw new Error("il coltello di Jowa ha cambiato forma");
 scrivi(`${RP}entity/player.entity.json`, JSON.stringify(giocatore, null, 2) + "\n");
+
+// Coltello: oggetto in mano, modelli, animazioni, mani, suoni.
+scrivi(`${RP}attachables/realistiche/dm_coltello.json`, json(rinomina(testo(`${DA_RP}attachables/coltello.json`, RAMO_LAME))));
+for (const m of ["coltello", "dino_mani_pugnale"])
+  scrivi(`${RP}models/entity/realistiche/${m.replace("dino_", "dm_")}.geo.json`, json(rinomina(testo(`${DA_RP}models/entity/${m}.geo.json`, RAMO_LAME))));
+scrivi(`${RP}animations/dm_realistiche_pugnali.animation.json`, json(rinomina(testo(`${DA_RP}animations/pugnali.animation.json`, RAMO_LAME))));
+scrivi(`${RP}animation_controllers/dm_realistiche_pugnali.ac.json`, json(rinomina(testo(`${DA_RP}animation_controllers/pugnali.ac.json`, RAMO_LAME))));
+scrivi(`${RP}textures/entity/dm_realistiche/coltello.png`, leggi(`${DA_RP}textures/entity/dino/coltello.png`, RAMO_LAME));
+scrivi(`${RP}textures/items/dm_realistiche/coltello.png`, leggi(`${DA_RP}textures/items/dino/coltello.png`, RAMO_LAME));
+const tuttiJowa = JSON.parse(testo(`${DA_RP}sounds/sound_definitions.json`, RAMO_LAME)).sound_definitions;
+const suoniJowa = JSON.parse(rinomina(JSON.stringify(Object.fromEntries(Object.entries(tuttiJowa).filter(([k]) => k.startsWith("dino.lama."))))));
+const suoni = JSON.parse(readFileSync(`${RP}sounds/sound_definitions.json`, "utf8"));
+for (const k of Object.keys(suoniJowa)) if (k.startsWith("coop_dm.lama.")) suoni.sound_definitions[k] = suoniJowa[k];
+scrivi(`${RP}sounds/sound_definitions.json`, JSON.stringify(suoni, null, 2) + "\n");
+for (const n of [1, 2, 3]) scrivi(`${RP}sounds/dm_realistiche/lama${n}.ogg`, leggi(`${DA_RP}sounds/dino/lama${n}.ogg`, RAMO_LAME));
 
 // Render controller: solo quelli delle armi e delle mani (gli altri sono dei dinosauri).
 const rc = JSON.parse(testo(`${DA_RP}render_controllers/dino.render_controllers.json`));
 rc.render_controllers = Object.fromEntries(Object.entries(rc.render_controllers).filter(([k]) => /fucile|mani|arma|mirino/.test(k)));
+rc.render_controllers["controller.render.dino.mani_pugnale"] = JSON.parse(testo(`${DA_RP}render_controllers/dino.render_controllers.json`, RAMO_LAME)).render_controllers["controller.render.dino.mani_pugnale"];
 scrivi(`${RP}render_controllers/dm_realistiche.render_controllers.json`, json(rinomina(JSON.stringify(rc))));
 
 // Pulsanti sullo schermo (telefono): Mira, Spara, Ricarica. Tolti quelli del T-Rex in sella.
@@ -152,4 +189,13 @@ for (const [da, a] of ARMI) {
   it.format_version = "1.26.60";
   scrivi(`${BP}items/realistiche/dm_${a}.json`, JSON.stringify(it, null, 2) + "\n");
 }
-console.log(`Armi di Jowa copiate da ${RAMO}.`);
+{
+  const it = JSON.parse(rinomina(testo(`${DA_BP}items/coltello.json`, RAMO_LAME)));
+  const c = it["minecraft:item"].components;
+  c["minecraft:icon"] = "coop_dm_coltello";
+  c["minecraft:display_name"] = { value: "item.coop:dm_coltello.name" };
+  c["minecraft:tags"] = { tags: [...(c["minecraft:tags"]?.tags ?? []), "coop:dm_realistica"] };
+  it.format_version = "1.26.60";
+  scrivi(`${BP}items/realistiche/dm_coltello.json`, JSON.stringify(it, null, 2) + "\n");
+}
+console.log(`Armi di Jowa copiate: armi da fuoco da ${RAMO}, coltello da ${RAMO_LAME}.`);

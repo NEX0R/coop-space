@@ -11,6 +11,7 @@ item.coop:dm_revolver.name=Revolver
 item.coop:dm_precisione.name=Fucile di precisione
 item.coop:dm_semiauto.name=Pistola semiautomatica
 item.coop:dm_assalto.name=Fucile d'assalto
+item.coop:dm_coltello.name=Coltello da combattimento
 item.coop:dm_machete.name=Machete
 item.coop:dm_militare_elmo.name=Elmo (armatura militare)
 item.coop:dm_militare_corpetto.name=Corpetto (armatura militare)

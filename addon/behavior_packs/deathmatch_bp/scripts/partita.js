@@ -3,7 +3,7 @@
 // nell'Equipaggiamento, Machete, armatura militare. La logica pura sta in stati.js e mappe.js.
 import { world, system, ItemStack, GameMode, InputPermissionCategory, EntityComponentTypes, EquipmentSlot, ItemLockMode } from "@minecraft/server";
 import { ActionFormData, ModalFormData, MessageFormData, FormCancelationReason } from "@minecraft/server-ui";
-import { STATO, MODALITA, SQUADRE, puoAvviare, assegnaSquadre, sonoAlleati, punteggi, inTesta, vincitoreCongelato, dopoUscita, dopoRientro, sceltaRinascita, tempo, colpoNellaHub, armiDelKit, STILI_ARMI, STILI_VITA, PRIMARIE_REALISTICHE, SECONDARIE_REALISTICHE } from "./stati.js";
+import { STATO, MODALITA, SQUADRE, puoAvviare, assegnaSquadre, sonoAlleati, punteggi, inTesta, vincitoreCongelato, dopoUscita, dopoRientro, sceltaRinascita, tempo, colpoNellaHub, armiDelKit, armaBianca, STILI_ARMI, STILI_VITA, PRIMARIE_REALISTICHE, SECONDARIE_REALISTICHE } from "./stati.js";
 import { barra, impostaVita } from "./hud.js";
 import { dentro, puntiRinascita } from "./mappe.js";
 import { leggiMappe, leggiMappa, vaiAllaHub, posizioneHub, cittaPronta, costruisciCitta, statoCitta, aggiornaCartello } from "./arena.js";
@@ -132,7 +132,7 @@ export function daiKit(player) {
   const [prima, seconda] = armiDelKit(config.armi, equipaggiamento(player), PRIMARIE, SECONDARIE), inv = inventario(player);
   inv?.setItem(0, pezzo(`coop:dm_${prima}`));
   inv?.setItem(1, pezzo(`coop:dm_${seconda}`));
-  inv?.setItem(2, pezzo("coop:dm_machete"));
+  inv?.setItem(2, pezzo(`coop:dm_${armaBianca(config.armi)}`));
   const eq = player.getComponent(EntityComponentTypes.Equippable);
   for (const [slot, id] of [[EquipmentSlot.Head, "elmo"], [EquipmentSlot.Chest, "corpetto"], [EquipmentSlot.Legs, "gambali"], [EquipmentSlot.Feet, "stivali"]]) sicuro(() => eq?.setEquipment(slot, pezzo(`coop:dm_militare_${id}`)));
   sicuro(() => (player.selectedSlotIndex = 0));
@@ -155,7 +155,7 @@ function daiMenu(player) {
 
 function inHub(player) {
   svuota(player);
-  inventario(player)?.setItem(0, pezzo("coop:dm_machete")); // nella hub ci si sfida corpo a corpo
+  inventario(player)?.setItem(0, pezzo(`coop:dm_${armaBianca(config.armi)}`)); // nella hub ci si sfida corpo a corpo (Machete o Coltello)
   sicuro(() => player.setGameMode(GameMode.Adventure));
   sicuro(() => player.inputPermissions.setPermissionCategory(InputPermissionCategory.Movement, true));
   sicuro(() => (player.nameTag = player.name));
@@ -207,7 +207,7 @@ const inVetrina = new Set();
 function vetrina(player) {
   if (membro(player.id) || inVetrina.has(player.id)) return;
   inVetrina.add(player.id);
-  const passi = Object.entries(realistiche() ? { ...PRIMARIE_REALISTICHE, ...SECONDARIE_REALISTICHE } : { ...PRIMARIE, ...SECONDARIE });
+  const passi = Object.entries(realistiche() ? { ...PRIMARIE_REALISTICHE, ...SECONDARIE_REALISTICHE, coltello: "Coltello da combattimento" } : { ...PRIMARIE, ...SECONDARIE });
   let passo = 0;
   player.sendMessage("§bVetrina armi: guarda dritto davanti a te, le armi cambiano ogni 5 secondi.");
   const giro = system.runInterval(() => {
@@ -257,7 +257,7 @@ async function menuEquip(player) {
     const f = new ModalFormData()
       .title("Equipaggiamento")
       .dropdown("Arma principale (realistiche)", Object.values(PRIMARIE_REALISTICHE), { defaultValueIndex: prim.indexOf(e.primariaR) })
-      .label("§7Arma secondaria: Pistola semiautomatica.\nMira: tasto destro, LT o pulsante Mira. Spara: tasto sinistro, RT o pulsante Spara.");
+      .label("§7Arma secondaria: Pistola semiautomatica. Corpo a corpo: Coltello da combattimento (3 colpi di fila: il terzo è più forte).\nMira: tasto destro, LT o pulsante Mira. Spara: tasto sinistro, RT o pulsante Spara.");
     const r = await mostra(player, f);
     if (r.canceled) return;
     nuovo = { ...e, primariaR: prim[r.formValues[0]] };
@@ -272,7 +272,7 @@ async function menuEquip(player) {
     nuovo = { ...e, primaria: prim[r.formValues[0]], secondaria: sec[r.formValues[1]] };
   }
   player.setDynamicProperty(CHIAVE_EQUIP, JSON.stringify(nuovo));
-  const armi = `${armiDelKit(config.armi, nuovo, PRIMARIE, SECONDARIE).map(nomeArma).join(", ")}, Machete e armatura militare`;
+  const armi = `${armiDelKit(config.armi, nuovo, PRIMARIE, SECONDARIE).map(nomeArma).join(", ")}, ${realistiche() ? "Coltello da combattimento" : "Machete"} e armatura militare`;
   if (!membro(player.id)) return player.sendMessage(`§aEquipaggiamento: ${armi}.`);
   // In preparazione il cambio vale sempre subito (la partita non è ancora cominciata);
   // in partita, come negli sparatutto: subito se sei appena rinato, altrimenti alla prossima rinascita.
@@ -305,6 +305,7 @@ async function menuImpostazioni(player) {
     armi: Object.keys(STILI_ARMI)[stile] ?? "classiche", vita: Object.keys(STILI_VITA)[vita] ?? "cuori",
   };
   impostaVita(config.vita);
+  for (const p of giocatoriHub()) if (!inVetrina.has(p.id)) inHub(p); // arma corpo a corpo dello stile scelto, subito
   salvaConfig();
   for (const p of giocatoriHub()) p.sendMessage(`§b${player.name} ha scelto: ${MODALITA[config.modalita].nome}, mappa ${nomeMappa(config.mappa)}, ${config.obiettivo} eliminazioni, armi ${STILI_ARMI[config.armi].toLowerCase()}.`);
 }

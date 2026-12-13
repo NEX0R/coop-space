@@ -17,7 +17,8 @@
         "default": "geometry.humanoid.custom",
         "cape": "geometry.cape",
         "dm_mani": "geometry.coop_dm.mani",
-        "dm_mani_p": "geometry.coop_dm.mani_pistola"
+        "dm_mani_p": "geometry.coop_dm.mani_pistola",
+        "dm_mani_pugnale": "geometry.coop_dm.mani_pugnale"
       },
       "scripts": {
         "scale": "0.9375",
@@ -47,7 +48,15 @@
           "variable.dm_wb3": "public",
           "variable.dm_wb4": "public",
           "variable.dm_wric": "public",
-          "variable.dm_mirato": "public"
+          "variable.dm_mirato": "public",
+          "variable.dm_ppx": "public",
+          "variable.dm_ppy": "public",
+          "variable.dm_ppz": "public",
+          "variable.dm_pal": "public",
+          "variable.dm_pgi": "public",
+          "variable.dm_pro": "public",
+          "variable.dm_ppo": "public",
+          "variable.dm_pla": "public"
         },
         "initialize": [
           "v.is_holding_right = 0.0;",
@@ -101,7 +110,60 @@
           "variable.dm_wt1 = -10.0;",
           "variable.dm_wt2 = -10.0;",
           "variable.dm_wt3 = -10.0;",
-          "variable.dm_uso = 0.0;"
+          "variable.dm_uso = 0.0;",
+          "variable.dm_parma = 0.0;",
+          "variable.dm_pprima = 0.0;",
+          "variable.dm_patt = 0.0;",
+          "variable.dm_pini = 0.0;",
+          "variable.dm_psu = 0.0;",
+          "variable.dm_pk1 = 0.0;",
+          "variable.dm_pk2 = 0.0;",
+          "variable.dm_pk3 = 0.0;",
+          "variable.dm_pc1 = 0.0;",
+          "variable.dm_pc2 = 0.0;",
+          "variable.dm_pc3 = 0.0;",
+          "variable.dm_ppx = 0.0;",
+          "variable.dm_ppy = 0.0;",
+          "variable.dm_ppz = 0.0;",
+          "variable.dm_pal = 0.0;",
+          "variable.dm_pgi = 0.0;",
+          "variable.dm_pro = 0.0;",
+          "variable.dm_pba = 0.0;",
+          "variable.dm_pbb = 0.0;",
+          "variable.dm_plx = 0.0;",
+          "variable.dm_ply = 0.0;",
+          "variable.dm_plz = 0.0;",
+          "variable.dm_pda = 0.0;",
+          "variable.dm_pdd = 0.0;",
+          "variable.dm_psa = 0.0;",
+          "variable.dm_psd = 0.0;",
+          "variable.dm_pwa = 0.0;",
+          "variable.dm_pbo = 0.0;",
+          "variable.dm_ppo = 0.0;",
+          "variable.dm_pla = 0.0;",
+          "variable.dm_pspx = 0.0;",
+          "variable.dm_pspy = 0.0;",
+          "variable.dm_pspz = 0.0;",
+          "variable.dm_psal = 0.0;",
+          "variable.dm_psgi = 0.0;",
+          "variable.dm_psro = 0.0;",
+          "variable.dm_psba = 0.0;",
+          "variable.dm_psbb = 0.0;",
+          "variable.dm_pslx = 0.0;",
+          "variable.dm_psly = 0.0;",
+          "variable.dm_pslz = 0.0;",
+          "variable.dm_psda = 0.0;",
+          "variable.dm_psdd = 0.0;",
+          "variable.dm_pssa = 0.0;",
+          "variable.dm_pssd = 0.0;",
+          "variable.dm_pswa = 0.0;",
+          "variable.dm_psbo = 0.0;",
+          "variable.dm_pspo = 0.0;",
+          "variable.dm_psla = 0.0;",
+          "variable.dm_pn = 3.0;",
+          "variable.dm_pt0 = -10.0;",
+          "variable.dm_pte = -10.0;",
+          "variable.dm_pt = 10.0;"
         ],
         "pre_animation": [
           "variable.attack_time = query.is_item_name_any('slot.weapon.mainhand', 0, 'coop:dm_precisione', 'coop:dm_precisione_mira', 'coop:dm_semiauto_mira', 'coop:dm_semiauto', 'coop:dm_assalto_mira', 'coop:dm_assalto') ? 0.0 : variable.attack_time;",
@@ -230,7 +292,63 @@
           "variable.dm_wfuoco = (variable.dm_warma == 2.0) ? math.clamp((0.045-variable.dm_wsp)*1000.0,0.0,1.0) : math.clamp((0.045-variable.dm_wsp)*1000.0,0.0,1.0);",
           "variable.dm_wb4 = (variable.dm_warma == 2.0) ? math.clamp((variable.dm_wrc-2.12)/0.45,0.0,1.0) : math.clamp((variable.dm_wrc-0.3)/0.45,0.0,1.0);",
           "variable.dm_wric = (variable.dm_warma == 2.0) ? (math.clamp(variable.dm_wrc/0.3,0.0,1.0)-math.clamp((variable.dm_wrc-2.65)/0.3,0.0,1.0)) : (math.clamp(variable.dm_wrc/0.3,0.0,1.0)-math.clamp((variable.dm_wrc-2.05)/0.3,0.0,1.0));",
-          "variable.dm_wvista = math.clamp(variable.dm_wvista + (variable.dm_wmirato ? 1.0 : -1.0) * query.delta_time * 7.0, 0.0, 1.0);"
+          "variable.dm_wvista = math.clamp(variable.dm_wvista + (variable.dm_wmirato ? 1.0 : -1.0) * query.delta_time * 7.0, 0.0, 1.0);",
+          "variable.dm_fucile = variable.is_paperdoll ? 0.0 : query.is_item_name_any('slot.weapon.mainhand', 0, 'coop:dm_precisione', 'coop:dm_precisione_mira');",
+          "variable.dm_mirato = variable.dm_fucile && query.is_item_name_any('slot.weapon.mainhand', 0, 'coop:dm_precisione_mira');",
+          "variable.dm_parma = variable.is_paperdoll ? 0.0 : query.is_item_name_any('slot.weapon.mainhand', 0, 'coop:dm_coltello', 'coop:dm_pugnale_jowa');",
+          "variable.dm_pte = (variable.dm_parma && !variable.dm_pprima) ? query.life_time : variable.dm_pte;",
+          "variable.dm_pprima = variable.dm_parma;",
+          "variable.dm_psu = 1.0 - math.hermite_blend(math.clamp((query.life_time - variable.dm_pte) / 0.25, 0.0, 1.0));",
+          "variable.dm_pini = (variable.dm_parma && variable.attack_time > 0.0 && (variable.dm_patt <= 0.0 || variable.attack_time < variable.dm_patt - 0.05)) ? 1.0 : 0.0;",
+          "variable.dm_patt = variable.attack_time;",
+          "variable.dm_pn = variable.dm_pini ? ((query.life_time - variable.dm_pt0 > 1.2 || variable.dm_pn >= 3.0) ? 1.0 : variable.dm_pn + 1.0) : variable.dm_pn;",
+          "variable.dm_pspx = variable.dm_pini ? variable.dm_ppx : variable.dm_pspx;",
+          "variable.dm_pspy = variable.dm_pini ? variable.dm_ppy : variable.dm_pspy;",
+          "variable.dm_pspz = variable.dm_pini ? variable.dm_ppz : variable.dm_pspz;",
+          "variable.dm_psal = variable.dm_pini ? variable.dm_pal : variable.dm_psal;",
+          "variable.dm_psgi = variable.dm_pini ? variable.dm_pgi : variable.dm_psgi;",
+          "variable.dm_psro = variable.dm_pini ? variable.dm_pro : variable.dm_psro;",
+          "variable.dm_psba = variable.dm_pini ? variable.dm_pba : variable.dm_psba;",
+          "variable.dm_psbb = variable.dm_pini ? variable.dm_pbb : variable.dm_psbb;",
+          "variable.dm_pslx = variable.dm_pini ? variable.dm_plx : variable.dm_pslx;",
+          "variable.dm_psly = variable.dm_pini ? variable.dm_ply : variable.dm_psly;",
+          "variable.dm_pslz = variable.dm_pini ? variable.dm_plz : variable.dm_pslz;",
+          "variable.dm_psda = variable.dm_pini ? variable.dm_pda : variable.dm_psda;",
+          "variable.dm_psdd = variable.dm_pini ? variable.dm_pdd : variable.dm_psdd;",
+          "variable.dm_pssa = variable.dm_pini ? variable.dm_psa : variable.dm_pssa;",
+          "variable.dm_pssd = variable.dm_pini ? variable.dm_psd : variable.dm_pssd;",
+          "variable.dm_pswa = variable.dm_pini ? variable.dm_pwa : variable.dm_pswa;",
+          "variable.dm_psbo = variable.dm_pini ? variable.dm_pbo : variable.dm_psbo;",
+          "variable.dm_pspo = variable.dm_pini ? variable.dm_ppo : variable.dm_pspo;",
+          "variable.dm_psla = variable.dm_pini ? variable.dm_pla : variable.dm_psla;",
+          "variable.dm_pt0 = variable.dm_pini ? query.life_time : variable.dm_pt0;",
+          "variable.dm_pt = variable.dm_parma ? math.clamp(query.life_time - variable.dm_pt0, 0.0, 10.0) : 10.0;",
+          "variable.dm_pk1 = variable.dm_pn == 1.0 ? 1.0 : 0.0;",
+          "variable.dm_pk2 = variable.dm_pn == 2.0 ? 1.0 : 0.0;",
+          "variable.dm_pk3 = variable.dm_pn == 3.0 ? 1.0 : 0.0;",
+          "variable.dm_pc1 = math.hermite_blend(math.clamp(variable.dm_pt/0.07,0.0,1.0));",
+          "variable.dm_pc2 = math.sin(math.clamp((variable.dm_pt-0.07)/0.13,0.0,1.0)*90.0);",
+          "variable.dm_pc3 = math.hermite_blend(math.clamp((variable.dm_pt-0.50)/0.26,0.0,1.0));",
+          "variable.dm_ppx = variable.dm_parma ? (variable.dm_pspx*(1.0-variable.dm_pc1)+(variable.dm_pk1*-2.857+variable.dm_pk2*9.464+variable.dm_pk3*-0.714)*(variable.dm_pc1-variable.dm_pc2)+(variable.dm_pk1*8.572+variable.dm_pk2*-0.714+variable.dm_pk3*2.679)*(variable.dm_pc2-variable.dm_pc3)) : 0.0;",
+          "variable.dm_ppy = variable.dm_parma ? (variable.dm_pspy*(1.0-variable.dm_pc1)+(variable.dm_pk1*2.857+variable.dm_pk2*2.321+variable.dm_pk3*0.536)*(variable.dm_pc1-variable.dm_pc2)+(variable.dm_pk1*0.357+variable.dm_pk2*0.0+variable.dm_pk3*1.964)*(variable.dm_pc2-variable.dm_pc3)) : 0.0;",
+          "variable.dm_ppz = variable.dm_parma ? (variable.dm_pspz*(1.0-variable.dm_pc1)+(variable.dm_pk1*0.446+variable.dm_pk2*0.0+variable.dm_pk3*2.232)*(variable.dm_pc1-variable.dm_pc2)+(variable.dm_pk1*-0.447+variable.dm_pk2*-0.447+variable.dm_pk3*-4.911)*(variable.dm_pc2-variable.dm_pc3)-10.0*variable.dm_pc2*(1.0-variable.dm_pc2)*(1.0-variable.dm_pk3)) : 0.0;",
+          "variable.dm_pal = variable.dm_parma ? (variable.dm_psal*(1.0-variable.dm_pc1)+(variable.dm_pk1*-23.81+variable.dm_pk2*-0.73+variable.dm_pk3*20.58)*(variable.dm_pc1-variable.dm_pc2)+(variable.dm_pk1*21.78+variable.dm_pk2*15.83+variable.dm_pk3*19.46)*(variable.dm_pc2-variable.dm_pc3)) : 0.0;",
+          "variable.dm_pgi = variable.dm_parma ? (variable.dm_psgi*(1.0-variable.dm_pc1)+(variable.dm_pk1*42.02+variable.dm_pk2*-16.12+variable.dm_pk3*16.24)*(variable.dm_pc1-variable.dm_pc2)+(variable.dm_pk1*-22.51+variable.dm_pk2*104.48+variable.dm_pk3*16.24)*(variable.dm_pc2-variable.dm_pc3)) : 0.0;",
+          "variable.dm_pro = variable.dm_parma ? (variable.dm_psro*(1.0-variable.dm_pc1)+(variable.dm_pk1*-15.92+variable.dm_pk2*166.85+variable.dm_pk3*13.79)*(variable.dm_pc1-variable.dm_pc2)+(variable.dm_pk1*2.83+variable.dm_pk2*83.02+variable.dm_pk3*11.43)*(variable.dm_pc2-variable.dm_pc3)) : 0.0;",
+          "variable.dm_pba = variable.dm_parma ? (variable.dm_psba*(1.0-variable.dm_pc1)+(variable.dm_pk1*-0.08+variable.dm_pk2*-0.07+variable.dm_pk3*3.72)*(variable.dm_pc1-variable.dm_pc2)+(variable.dm_pk1*-0.16+variable.dm_pk2*0.12+variable.dm_pk3*3.59)*(variable.dm_pc2-variable.dm_pc3)) : 0.0;",
+          "variable.dm_pbb = variable.dm_parma ? (variable.dm_psbb*(1.0-variable.dm_pc1)+(variable.dm_pk1*3.37+variable.dm_pk2*11.31+variable.dm_pk3*-3.5)*(variable.dm_pc1-variable.dm_pc2)+(variable.dm_pk1*6.59+variable.dm_pk2*-7.12+variable.dm_pk3*0.0)*(variable.dm_pc2-variable.dm_pc3)) : 0.0;",
+          "variable.dm_plx = variable.dm_parma ? (variable.dm_pslx*(1.0-variable.dm_pc1)+(variable.dm_pk1*0.536+variable.dm_pk2*3.125+variable.dm_pk3*-0.536)*(variable.dm_pc1-variable.dm_pc2)+(variable.dm_pk1*3.125+variable.dm_pk2*0.536+variable.dm_pk3*3.125)*(variable.dm_pc2-variable.dm_pc3)) : 0.0;",
+          "variable.dm_ply = variable.dm_parma ? (variable.dm_psly*(1.0-variable.dm_pc1)+(variable.dm_pk1*-0.358+variable.dm_pk2*-2.947+variable.dm_pk3*0.714)*(variable.dm_pc1-variable.dm_pc2)+(variable.dm_pk1*-2.947+variable.dm_pk2*-0.358+variable.dm_pk3*-2.054)*(variable.dm_pc2-variable.dm_pc3)) : 0.0;",
+          "variable.dm_plz = variable.dm_parma ? (variable.dm_pslz*(1.0-variable.dm_pc1)+(variable.dm_pk1*0.446+variable.dm_pk2*2.678+variable.dm_pk3*-0.893)*(variable.dm_pc1-variable.dm_pc2)+(variable.dm_pk1*2.678+variable.dm_pk2*0.446+variable.dm_pk3*2.678)*(variable.dm_pc2-variable.dm_pc3)) : 0.0;",
+          "variable.dm_pda = variable.dm_parma ? (variable.dm_psda*(1.0-variable.dm_pc1)+(variable.dm_pk1*38+variable.dm_pk2*18+variable.dm_pk3*-28)*(variable.dm_pc1-variable.dm_pc2)+(variable.dm_pk1*-2+variable.dm_pk2*-4+variable.dm_pk3*28)*(variable.dm_pc2-variable.dm_pc3)) : 0.0;",
+          "variable.dm_pdd = variable.dm_parma ? (variable.dm_psdd*(1.0-variable.dm_pc1)+(variable.dm_pk1*-44+variable.dm_pk2*10+variable.dm_pk3*-2)*(variable.dm_pc1-variable.dm_pc2)+(variable.dm_pk1*6+variable.dm_pk2*-34+variable.dm_pk3*-50)*(variable.dm_pc2-variable.dm_pc3)) : 0.0;",
+          "variable.dm_psa = variable.dm_parma ? (variable.dm_pssa*(1.0-variable.dm_pc1)+(variable.dm_pk1*-22+variable.dm_pk2*-48+variable.dm_pk3*2)*(variable.dm_pc1-variable.dm_pc2)+(variable.dm_pk1*-48+variable.dm_pk2*-20+variable.dm_pk3*-42)*(variable.dm_pc2-variable.dm_pc3)) : 0.0;",
+          "variable.dm_psd = variable.dm_parma ? (variable.dm_pssd*(1.0-variable.dm_pc1)+(variable.dm_pk1*16+variable.dm_pk2*28+variable.dm_pk3*32)*(variable.dm_pc1-variable.dm_pc2)+(variable.dm_pk1*28+variable.dm_pk2*10+variable.dm_pk3*30)*(variable.dm_pc2-variable.dm_pc3)) : 0.0;",
+          "variable.dm_pwa = variable.dm_parma ? (variable.dm_pswa*(1.0-variable.dm_pc1)+(variable.dm_pk1*-7+variable.dm_pk2*-2+variable.dm_pk3*-8)*(variable.dm_pc1-variable.dm_pc2)+(variable.dm_pk1*6+variable.dm_pk2*4+variable.dm_pk3*9)*(variable.dm_pc2-variable.dm_pc3)) : 0.0;",
+          "variable.dm_pbo = variable.dm_parma ? (variable.dm_psbo*(1.0-variable.dm_pc1)+(variable.dm_pk1*16+variable.dm_pk2*-48+variable.dm_pk3*24)*(variable.dm_pc1-variable.dm_pc2)+(variable.dm_pk1*-46+variable.dm_pk2*16+variable.dm_pk3*-50)*(variable.dm_pc2-variable.dm_pc3)) : 0.0;",
+          "variable.dm_ppo = variable.dm_parma ? (variable.dm_pspo*(1.0-variable.dm_pc1)+(variable.dm_pk1*-16+variable.dm_pk2*4+variable.dm_pk3*-12)*(variable.dm_pc1-variable.dm_pc2)+(variable.dm_pk1*26+variable.dm_pk2*14+variable.dm_pk3*50)*(variable.dm_pc2-variable.dm_pc3)) : 0.0;",
+          "variable.dm_pla = variable.dm_parma ? (variable.dm_psla*(1.0-variable.dm_pc1)+(variable.dm_pk1*-35+variable.dm_pk2*35+variable.dm_pk3*0)*(variable.dm_pc1-variable.dm_pc2)+(variable.dm_pk1*-35+variable.dm_pk2*35+variable.dm_pk3*0)*(variable.dm_pc2-variable.dm_pc3)) : 0.0;",
+          "variable.attack_body_rot_y = variable.dm_parma ? 0.0 : variable.attack_body_rot_y;"
         ],
         "animate": [
           "root",
@@ -244,7 +362,15 @@
           {
             "dm_mani_m16": "variable.is_first_person && variable.dm_warma == 2.0"
           },
-          "dm_armi"
+          "dm_armi",
+          {
+            "dm_pugnale_ferma": "variable.is_first_person && variable.dm_parma"
+          },
+          {
+            "dm_pugnale_mani": "variable.is_first_person && variable.dm_parma"
+          },
+          "dm_pugnale",
+          "dm_pugnale_suoni"
         ],
         "should_update_effects_offscreen": "1.0"
       },
@@ -332,7 +458,16 @@
         "dm_pistola_corpo": "animation.coop_dm.pistola.posa_corpo",
         "dm_pistola_colpo": "animation.coop_dm.pistola.posa_colpo",
         "dm_m16_colpo": "animation.coop_dm.m16.posa_colpo",
-        "dm_armi": "controller.animation.coop_dm.armi"
+        "dm_armi": "controller.animation.coop_dm.armi",
+        "dm_pugnale_ferma": "animation.coop_dm.pugnale.ferma",
+        "dm_pugnale_mani": "animation.coop_dm.pugnale.mani",
+        "dm_pugnale_braccia": "animation.coop_dm.pugnale.braccia",
+        "dm_pugnale_corpo": "animation.coop_dm.pugnale.corpo",
+        "dm_pugnale_suono1": "animation.coop_dm.pugnale.suono1",
+        "dm_pugnale_suono2": "animation.coop_dm.pugnale.suono2",
+        "dm_pugnale_suono3": "animation.coop_dm.pugnale.suono3",
+        "dm_pugnale": "controller.animation.coop_dm.pugnale",
+        "dm_pugnale_suoni": "controller.animation.coop_dm.pugnale_suoni"
       },
       "render_controllers": [
         {
@@ -358,9 +493,17 @@
         },
         {
           "controller.render.coop_dm.mani": "variable.is_first_person && !query.is_spectator && variable.dm_warma == 2.0"
+        },
+        {
+          "controller.render.coop_dm.mani_pugnale": "variable.is_first_person && !query.is_spectator && variable.dm_parma"
         }
       ],
-      "enable_attachables": true
+      "enable_attachables": true,
+      "sound_effects": {
+        "dm_lama1": "coop_dm.lama.colpo1",
+        "dm_lama2": "coop_dm.lama.colpo2",
+        "dm_lama3": "coop_dm.lama.colpo3"
+      }
     }
   }
 }

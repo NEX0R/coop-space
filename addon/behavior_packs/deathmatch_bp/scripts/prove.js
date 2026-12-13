@@ -6,7 +6,7 @@ import { aggiornaCartello, costruisciCitta, cittaPronta, conZona, mappaCitta, mu
 import { progettoCitta } from "./citta.js";
 import { areaDaAngoli, controllaMappa, facceMuri, mappaVuota } from "./mappe.js";
 import { colpo } from "./armi.js";
-import { armiDelKit, attesaDopoColpo, puntiVita, codiceVita, ATTESA, REALISTICHE, colpoNellaHub, dopoRientro, dopoUscita, punteggi, squadreInGioco, vincitoreCongelato } from "./stati.js";
+import { armiDelKit, armaBianca, attesaDopoColpo, puntiVita, codiceVita, ATTESA, REALISTICHE, colpoNellaHub, dopoRientro, dopoUscita, punteggi, squadreInGioco, vincitoreCongelato } from "./stati.js";
 
 const prove = [];
 const prova = (nome, funzione) => prove.push({ nome: `deathmatch_${nome}`, funzione });
@@ -131,6 +131,7 @@ prova("armi_realistiche", async () => {
   uguale(armiDelKit("realistiche", { primaria: "fucile_caccia", secondaria: "revolver", primariaR: "precisione" }, P, S), ["precisione", "semiauto"], "kit realistico");
   uguale(armiDelKit("realistiche", {}, P, S), ["assalto", "semiauto"], "kit realistico senza scelta");
   uguale(armiDelKit("classiche", { primaria: "rotta" }, P, S), ["carabina", "pistola_revisionata"], "scelta rovinata");
+  uguale([armaBianca("realistiche"), armaBianca("classiche")], ["coltello", "machete"], "arma corpo a corpo dello stile");
   uguale([attesaDopoColpo(5), attesaDopoColpo(0)], [ATTESA.SPARO, ATTESA.ULTIMO], "codici dell'attesa");
   // Le categorie dell'attesa devono essere le stesse degli oggetti di Jowa (items/realistiche): le leggono le animazioni.
   uguale(Object.values(REALISTICHE).map((a) => a.attesa), ["dm_fucile", "dm_pistola", "dm_m16"], "categorie dell'attesa");

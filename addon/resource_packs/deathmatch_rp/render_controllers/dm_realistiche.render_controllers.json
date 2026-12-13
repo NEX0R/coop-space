@@ -66,6 +66,17 @@
       "textures": [
         "Texture.default"
       ]
+    },
+    "controller.render.coop_dm.mani_pugnale": {
+      "geometry": "Geometry.dm_mani_pugnale",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ]
     }
   }
 }
