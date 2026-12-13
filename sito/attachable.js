@@ -105,21 +105,143 @@ function ossaNascoste(renderControllers, scripts, contesto) {
 }
 
 // ---------- prima persona ----------
-// La stessa catena di scripts/anteprima-prima-persona.py (ramo deathmatch-1v1), verificata
-// sul braccio vuoto di Minecraft: braccio destro della prima persona (osso rightArm, perno
-// [-5,22,0], rotazione [95,-45,115], posizione [13.5,-10,12]) -> rightitem -> animazione
-// dell'attachable. Qui il braccio è un osso padre con un'animazione sintetica e le ossa
-// dell'attachable ci stanno sotto con la loro animazione: così l'inclinazione dell'arma
-// è quella del gioco, non una posa inventata dal visore.
+// Riferimento fisso: scripts/anteprima-prima-persona.py (ramo deathmatch-1v1), verificato
+// sul braccio vuoto di Minecraft e sulle foto nel gioco. Coordinate di quello script:
+// occhi in [0,24,0], sguardo verso +z, FOV verticale 70°, schermo 16:9; la catena è
+// braccio destro della prima persona (osso rightArm, perno [-5,22,0], rotazione
+// [95,-45,115], posizione [13.5,-10,12]) -> animazione dell'attachable, con le convenzioni
+// dello script (rotazioni Z, poi Y, poi X; Y con segno invertito; posizione X invertita).
+// La posa si "cuoce" in queste coordinate (un osso sintetico per cubo): il visore mette la
+// camera fissa negli occhi, senza inquadrare il modello e senza trascinamento. Inquadrare
+// il modello (camera che si allontana fino a farlo stare tutto) mostra l'arma di profilo,
+// che è proprio la vista sbagliata da non mostrare.
 export const BRACCIO_PRIMA_PERSONA = { pivot: [-5, 22, 0], rotation: [95, -45, 115], position: [13.5, -10, 12] };
+export const OCCHI_PRIMA_PERSONA = [0, 24, 0];
+export const FOV_PRIMA_PERSONA = 70;
 
-function componiPrimaPersona(geo) {
-  const nomi = new Set((geo.bones || []).map((o) => o.name));
-  const bones = [
-    { name: "__braccio", pivot: BRACCIO_PRIMA_PERSONA.pivot },
-    ...(geo.bones || []).map((o) => (o.parent && nomi.has(o.parent) ? o : { ...o, parent: "__braccio" })),
+const rad = (gradi) => (gradi * Math.PI) / 180;
+// Rotazione Bedrock come nello script: Rx(x) · Ry(-y) · Rz(z).
+function rotazioneBedrock([x, y, z]) {
+  const [cx, sx, cy, sy, cz, sz] = [Math.cos(rad(x)), Math.sin(rad(x)), Math.cos(rad(-y)), Math.sin(rad(-y)), Math.cos(rad(z)), Math.sin(rad(z))];
+  return [
+    [cy * cz, -cy * sz, sy],
+    [cx * sz + sx * sy * cz, cx * cz - sx * sy * sz, -sx * cy],
+    [sx * sz - cx * sy * cz, sx * cz + cx * sy * sz, cx * cy],
   ];
-  return { ...geo, bones };
+}
+const perMatrice = (A, B) => A.map((riga) => B[0].map((_, j) => riga.reduce((s, v, k) => s + v * B[k][j], 0)));
+const perVettore = (A, v) => A.map((riga) => riga.reduce((s, x, k) => s + x * v[k], 0));
+// Trasformazione di un osso: p -> R·(p - perno) + perno + [-posX, posY, posZ].
+function trasformazioneOsso({ pivot = [0, 0, 0], rotation = [0, 0, 0], position = [0, 0, 0] }) {
+  const R = rotazioneBedrock(rotation);
+  const Rp = perVettore(R, pivot);
+  return { R, t: [pivot[0] - Rp[0] - position[0], pivot[1] - Rp[1] + position[1], pivot[2] - Rp[2] + position[2]] };
+}
+const componi = (A, B) => ({ R: perMatrice(A.R, B.R), t: perVettore(A.R, B.t).map((v, i) => v + A.t[i]) });
+const applica = (T, p) => perVettore(T.R, p).map((v, i) => v + T.t[i]);
+
+// Punto del modello (coordinate del file .geo.json) portato nelle coordinate degli occhi:
+// catena = ossa dalla radice alla foglia, ognuna { pivot, rotation, position }.
+export function posaPrimaPersona(punto, catena = []) {
+  let T = trasformazioneOsso(BRACCIO_PRIMA_PERSONA);
+  for (const osso of catena) T = componi(T, trasformazioneOsso(osso));
+  return applica(T, punto);
+}
+
+// Proiezione sullo schermo 16:9 (x e y tra 0 e 1, origine in alto a sinistra), come lo
+// script: x = 1/2 - vx/(2·vz·tan(FOV/2)·16/9), y = 1/2 - vy/(2·vz·tan(FOV/2)).
+// Dietro gli occhi (vz <= 0) restituisce null.
+export function schermoPrimaPersona(puntoPosato) {
+  const [vx, vy, vz] = puntoPosato.map((v, i) => v - OCCHI_PRIMA_PERSONA[i]);
+  if (vz <= 0.5) return null;
+  const tan = Math.tan(rad(FOV_PRIMA_PERSONA / 2));
+  return { x: 0.5 - vx / (2 * vz * tan * (16 / 9)), y: 0.5 - vy / (2 * vz * tan) };
+}
+
+// Angoli per il visore (bridge-model-viewer): un osso con perno [0,0,0], cubo centrato
+// sull'origine e animazione { rotation: [-ex,-ey,ez], position: [-Cx,Cy,Cz] } viene reso
+// con centro in C e assi ruotati da Rx(ex)·Ry(ey)·Rz(ez) nelle coordinate degli occhi.
+// (Il visore specchia la x dei modelli Bedrock: la posizione X invertita e i segni degli
+// angoli compensano esattamente quello specchio, verificato con la prova nel browser.)
+function angoliVisore(R) {
+  const ey = Math.asin(Math.max(-1, Math.min(1, R[0][2])));
+  const cy = Math.cos(ey);
+  const ex = Math.abs(cy) > 1e-6 ? Math.atan2(-R[1][2], R[2][2]) : Math.atan2(R[2][1], R[1][1]);
+  const ez = Math.abs(cy) > 1e-6 ? Math.atan2(-R[0][1], R[0][0]) : 0;
+  const gradi = (a) => (a * 180) / Math.PI;
+  return [-gradi(ex), -gradi(ey), gradi(ez)];
+}
+
+const vettoreStatico = (v) => (Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === "number" && Number.isFinite(n)) ? v : null);
+
+// Cuoce la posa di prima persona: ogni cubo diventa un osso sintetico già nelle coordinate
+// degli occhi, con la sua animazione ferma. animazioni = { breve: dati } già scelte per
+// questa vista. Restituisce { geo, animazioni, avvia, nonStatica }.
+function cuociPrimaPersona(geo, animazioni) {
+  // Valori di animazione per osso (somma se più animazioni toccano lo stesso osso).
+  const perOsso = new Map();
+  let nonStatica = false;
+  for (const dati of Object.values(animazioni)) {
+    for (const [nome, valori] of Object.entries(dati?.bones || {})) {
+      const voce = perOsso.get(nome) || { rotation: [0, 0, 0], position: [0, 0, 0] };
+      for (const chiave of ["rotation", "position"]) {
+        if (valori?.[chiave] === undefined) continue;
+        const v = vettoreStatico(valori[chiave]);
+        if (!v) nonStatica = true;
+        else voce[chiave] = voce[chiave].map((n, i) => n + v[i]);
+      }
+      if (valori?.scale !== undefined && JSON.stringify(valori.scale) !== "[1,1,1]") nonStatica = true;
+      perOsso.set(nome, voce);
+    }
+  }
+  const ossa = new Map((geo.bones || []).map((o) => [o.name, o]));
+  const trasformazioni = new Map();
+  const trasformazioneDi = (osso, giri = 0) => {
+    if (trasformazioni.has(osso.name)) return trasformazioni.get(osso.name);
+    const anim = perOsso.get(osso.name) || { rotation: [0, 0, 0], position: [0, 0, 0] };
+    let T = trasformazioneOsso({ pivot: osso.pivot || [0, 0, 0], rotation: anim.rotation, position: anim.position });
+    const rotGeo = vettoreStatico(osso.rotation);
+    if (rotGeo) T = componi(T, trasformazioneOsso({ pivot: osso.pivot || [0, 0, 0], rotation: rotGeo }));
+    const padre = osso.parent && ossa.has(osso.parent) && giri < 50 ? trasformazioneDi(ossa.get(osso.parent), giri + 1) : trasformazioneOsso(BRACCIO_PRIMA_PERSONA);
+    const totale = componi(padre, T);
+    trasformazioni.set(osso.name, totale);
+    return totale;
+  };
+  const bones = [];
+  const animCotte = {};
+  for (const osso of geo.bones || []) {
+    if (osso.neverRender) continue;
+    const T = trasformazioneDi(osso);
+    for (const cubo of osso.cubes || []) {
+      const gonfia = typeof cubo.inflate === "number" ? cubo.inflate : 0;
+      const size = (cubo.size || [0, 0, 0]).map((n) => n + 2 * gonfia);
+      const centro = (cubo.origin || [0, 0, 0]).map((n, i) => n + (cubo.size || [0, 0, 0])[i] / 2);
+      const C = applica(T, centro);
+      const nome = `__prima_${osso.name}_${bones.length}`;
+      // Facce est/ovest scambiate: il visore specchia la x, così ogni texture resta
+      // sul lato del modello a cui appartiene.
+      let uv = cubo.uv;
+      if (uv && typeof uv === "object" && !Array.isArray(uv) && (uv.east || uv.west)) {
+        const { east, west, ...resto } = uv;
+        uv = { ...resto, ...(west ? { east: west } : {}), ...(east ? { west: east } : {}) };
+      }
+      bones.push({
+        name: nome,
+        pivot: [0, 0, 0],
+        cubes: [{ origin: size.map((n) => -n / 2), size, ...(uv !== undefined ? { uv } : {}), ...(cubo.mirror ? { mirror: true } : {}) }],
+      });
+      animCotte[nome] = {
+        loop: true,
+        bones: { [nome]: { rotation: angoliVisore(T.R), position: [-C[0], C[1], C[2]] } },
+      };
+    }
+  }
+  return {
+    geo: { ...geo, bones },
+    animazioni: animCotte,
+    avvia: Object.keys(animCotte),
+    nonStatica,
+  };
 }
 
 // ---------- armature del gioco base ----------
@@ -265,13 +387,15 @@ export function preparaAttachable({ descrizione: d, geo, texture, animazioni = {
       }
     }
     if (vista === "prima") {
-      g = componiPrimaPersona(g);
-      anim.__braccio = { loop: true, bones: { __braccio: { rotation: BRACCIO_PRIMA_PERSONA.rotation, position: BRACCIO_PRIMA_PERSONA.position } } };
-      avvia.unshift("__braccio");
+      const cotta = cuociPrimaPersona(g, anim);
+      if (cotta.nonStatica)
+        parziale.push("in prima persona l'animazione non è ferma (valori nel tempo o Molang): si vede una posa ferma approssimata, camera negli occhi");
+      viste[vista] = { geo: cotta.geo, animazioni: cotta.animazioni, avvia: cotta.avvia, primaPersona: true };
+      continue;
     }
-    viste[vista] = { geo: g, animazioni: anim, avvia, ...(vista === "prima" ? { primaPersona: true } : {}) };
+    viste[vista] = { geo: g, animazioni: anim, avvia };
   }
-  if (viste.prima) parziale.push("in prima persona il braccio del giocatore non è disegnato: si vede solo l'oggetto, nella posa del gioco");
+  if (viste.prima) parziale.push("in prima persona il braccio del giocatore non è disegnato: si vede solo l'oggetto, dagli occhi del giocatore con il mirino al centro");
   if (visibilitaSconosciuta)
     parziale.push("quali parti si vedono dipende da uno stato del gioco (part_visibility): qui potrebbero vedersene di più");
   if (!Object.keys(viste).length && texture) {

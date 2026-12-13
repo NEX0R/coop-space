@@ -642,6 +642,8 @@ function mostraContenuti(dati) {
     const b = e.target.closest("[data-indice]");
     if (b) apriContenuto(contenuti[Number(b.dataset.indice)]);
   };
+  $("contenuti").addEventListener("pointerover", precaricaVisore);
+  $("contenuti").addEventListener("focusin", precaricaVisore);
   applicaFiltri();
   preparaMiniature();
 }
@@ -712,9 +714,23 @@ function preparaMiniature() {
 }
 
 let visore = null;
+let visoreInCaricamento = null;
 async function apriVisore() {
-  if (!visore) visore = await import("./visore.js");
-  return visore;
+  if (visore) return visore;
+  // Le librerie 3D arrivano da una CDN: alla prima apertura possono metterci un po'.
+  // Chi chiama mostra "Caricamento… (librerie 3D)"; qui un tetto di tempo, così un
+  // caricamento appeso diventa un errore chiaro invece di un'attesa infinita.
+  visoreInCaricamento ??= import("./visore.js").then((v) => (visore = v));
+  return Promise.race([
+    visoreInCaricamento,
+    new Promise((_, ko) => setTimeout(() => ko(new Error("le librerie 3D non arrivano (rete lenta?): riprova")), 30000)),
+  ]);
+}
+// Precarica il visore quando il puntatore (o il fuoco da tastiera) arriva su una scheda:
+// così la prima apertura non aspetta le librerie 3D.
+function precaricaVisore() {
+  if (visore || visoreInCaricamento) return;
+  apriVisore().catch(() => { visoreInCaricamento = null; });
 }
 const stato = (testo) => ($("visore-stato").textContent = testo);
 const trova = (id, tipo) => DATI?.contenuti.find((x) => x.id === id && (!tipo || x.tipo === tipo));
@@ -770,7 +786,7 @@ async function scenaDi(c, scelte = {}) {
   if (att && ["prima", "terza", "indossato"].includes(vista) && att.viste?.[vista]) {
     const vv = att.viste[vista];
     const messaggi = {
-      prima: "In mano in prima persona, con la stessa catena del gioco (braccio, rightitem, animazione dell'attachable): l'inclinazione è quella che vedi giocando. Trascina per girarlo.",
+      prima: "In mano in prima persona: camera fissa negli occhi del giocatore, mirino al centro, schermo 16:9 come nel gioco. Il braccio non è disegnato.",
       terza: "In mano in terza persona, come ti vedono gli altri. Trascina per girarlo.",
       indossato: "Indossato, con il modello dell'attachable. Trascina per girarlo.",
     };
@@ -842,18 +858,22 @@ async function apriContenuto(c, scelte = {}) {
   $("f-dettagli").innerHTML = righe.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join("");
   if (bloccoDati) aggiornaTempo(bloccoDati);
 
-  stato("Caricamento…");
+  stato(visore ? "Caricamento… (modello)" : "Caricamento… (librerie 3D, prima apertura)");
   try {
     const { scena, messaggio } = await scenaDi(c, scelte);
     if (aperto !== mio) return;
     const v = await apriVisore();
+    if (aperto !== mio) return;
     if (!scena) {
       $("tela").hidden = true;
+      $("mirino").hidden = true;
+      $("tela-box").classList.remove("prima-persona");
       stato(messaggio);
       return;
     }
     $("tela").hidden = false;
     v.impostaAttrezzo(mio.scelte.velocita || 1);
+    scena.onStato = (testo) => { if (aperto === mio) stato(testo); };
     if (!(await v.mostra($("tela"), scena)) || aperto !== mio) return;
     stato(messaggio || (scena.tipo === "blocco" ? "Tieni premuto sul blocco per romperlo. Trascina fuori dal blocco per girarlo." : "Trascina per girarlo, due dita o rotella per lo zoom."));
   } catch (e) {

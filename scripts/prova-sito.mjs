@@ -64,7 +64,7 @@ await prova("la stessa famiglia non si ripete di fila", () => {
 
 // ---------- 1-bis. attachable e copertura, sui dati ----------
 console.log("Attachable e anteprima parziale:");
-const { preparaAttachable, geometriaArmaturaVanilla } = await import(pathToFileURL(path.join(root, "sito", "attachable.js")));
+const { preparaAttachable, geometriaArmaturaVanilla, posaPrimaPersona, schermoPrimaPersona } = await import(pathToFileURL(path.join(root, "sito", "attachable.js")));
 // Caso fisso: un'arma con attachable come quelle del Deathmatch (ancora solo nella proposta #76).
 const arma = preparaAttachable({
   descrizione: {
@@ -84,13 +84,38 @@ const arma = preparaAttachable({
   renderControllers: [],
 });
 await prova("arma con attachable: viste prima e terza persona", () => assert.deepEqual(Object.keys(arma.viste).sort(), ["prima", "terza"]));
-await prova("prima persona: catena braccio -> animazione dell'attachable", () => {
-  assert.equal(arma.viste.prima.geo.bones[0].name, "__braccio");
-  assert.equal(arma.viste.prima.geo.bones.find((o) => o.name === "arma").parent, "__braccio");
-  assert.deepEqual(arma.viste.prima.animazioni.__braccio.bones.__braccio.rotation, [95, -45, 115]);
-  assert.deepEqual(arma.viste.prima.animazioni.prima.bones.arma.rotation, [91.2, -53.1, 133.9]);
+await prova("prima persona: posa cotta nelle coordinate degli occhi, un osso per cubo", () => {
+  assert.equal(arma.viste.prima.primaPersona, true);
+  assert.deepEqual(arma.viste.prima.geo.bones.map((o) => o.name), ["__prima_arma_0"]);
+  assert.deepEqual(arma.viste.prima.avvia, ["__prima_arma_0"]);
+  assert.ok(arma.viste.prima.animazioni.__prima_arma_0.bones.__prima_arma_0.rotation.every(Number.isFinite));
   assert.deepEqual(arma.viste.terza.animazioni.terza.bones.arma.rotation, [-20, 180, 0]);
 });
+// Riferimento fisso: scripts/anteprima-prima-persona.py (ramo deathmatch-1v1).
+// Punta della canna [0,3,17] vicino al mirino (centro), impugnatura [0,3,-7] in basso a
+// destra; con i valori storti di 778edc4 (osso "corpo" ruotato) la punta deve stare lontana
+// dal centro: se questa prova passa anche con i valori storti, non sta controllando niente.
+const ARMI_PRIMA_PERSONA = [
+  ["Revolver", [91.2, -53.1, 133.9], [5.3, 10.6, 2.4], [0, -90, 0]],
+  ["Carabina", [94.6, -53.8, 131.0], [7.7, 10.1, 4.8], [0, -45, 0]],
+];
+for (const [nome, rotation, position, corpoStorto] of ARMI_PRIMA_PERSONA) {
+  await prova(`prima persona ${nome}: punta vicino al mirino, impugnatura in basso a destra`, () => {
+    const catena = [{ pivot: [0, 0, 0], rotation, position }];
+    const punta = schermoPrimaPersona(posaPrimaPersona([0, 3, 17], catena));
+    const impugnatura = schermoPrimaPersona(posaPrimaPersona([0, 3, -7], catena));
+    assert.ok(punta.x > 0.53 && punta.x < 0.62 && punta.y > 0.52 && punta.y < 0.6, `punta ${JSON.stringify(punta)}`);
+    assert.ok(impugnatura.x > 0.8 && impugnatura.y > 0.75, `impugnatura ${JSON.stringify(impugnatura)}`);
+  });
+  await prova(`prima persona ${nome} storta (778edc4): la punta NON è vicino al mirino`, () => {
+    const catena = [
+      { pivot: [0, 0, 0], rotation, position },
+      { pivot: [0, 0, 0], rotation: corpoStorto },
+    ];
+    const punta = schermoPrimaPersona(posaPrimaPersona([0, 3, 17], catena));
+    assert.ok(punta.x < 0.45, `punta storta ${JSON.stringify(punta)}: la prova non distingue dritto da storto`);
+  });
+}
 await prova("armatura del gioco base: solo la vista indossato, con le ossa giuste", () => {
   const campioni = {
     "geometry.player.armor.base": { texturewidth: 64, textureheight: 32, bones: [
@@ -123,7 +148,7 @@ await prova("geometria vuota (vamp:potere_morso): in mano è invisibile, niente 
 await prova("anello diurno: prima persona con la parte giusta, terza con la mano destra", () => {
   const viste = contenuto("vamp:anello_diurno").attachable.viste;
   assert.deepEqual(Object.keys(viste).sort(), ["prima", "terza"]);
-  assert.ok(viste.prima.geo.bones.some((o) => o.name === "anello_fp") && !viste.prima.geo.bones.some((o) => o.name === "anello_dx"));
+  assert.ok(viste.prima.geo.bones.some((o) => o.name.startsWith("__prima_anello_fp_")) && !viste.prima.geo.bones.some((o) => o.name.includes("anello_dx")));
   assert.ok(viste.terza.geo.bones.some((o) => o.name === "anello_dx") && !viste.terza.geo.bones.some((o) => o.name === "anello_fp"));
 });
 await prova("medaglione: solo indossato (in mano il gioco non lo mostra)", () =>
@@ -221,9 +246,47 @@ async function pagina(opzioni) {
     const opzioni = await opzioniVista();
     assert.ok(opzioni.includes("Inventario") && opzioni.includes("In mano · prima persona") && opzioni.includes("In mano · terza persona"), opzioni.join(" | "));
     await p.waitForFunction(() => document.getElementById("visore-stato").textContent.includes("prima persona"), null, { timeout: 15000 });
+    // Prima persona: camera fissa negli occhi [0,24,0], FOV 70°, schermo 16:9, mirino
+    // al centro, niente trascinamento. Se la camera inquadra il modello, è la vista
+    // sbagliata (arma di profilo) e questa prova deve fallire.
+    const prima = await p.evaluate(() => {
+      const box = document.getElementById("tela-box").getBoundingClientRect();
+      return {
+        camera: window.__visore.camera.position.toArray(),
+        fov: window.__visore.camera.fov,
+        trascinamento: window.__visore.controls.enabled,
+        mirino: !document.getElementById("mirino").hidden,
+        rapporto: box.width / box.height,
+      };
+    });
+    assert.ok(prima.camera.every((v, i) => Math.abs(v - [0, 24, 0][i]) < 1e-9), JSON.stringify(prima));
+    assert.equal(prima.fov, 70);
+    assert.equal(prima.trascinamento, false);
+    assert.equal(prima.mirino, true);
+    assert.ok(Math.abs(prima.rapporto - 16 / 9) < 0.02, `rapporto schermo ${prima.rapporto}`);
     await p.screenshot({ path: path.join(foto, "visore-prima-persona.png") });
     await p.selectOption("#scelta-vista", "inventario");
     await p.waitForFunction(() => document.getElementById("visore-stato").textContent.includes("Icona piatta"), null, { timeout: 15000 });
+    assert.equal(await p.evaluate(() => document.getElementById("mirino").hidden), true);
+    assert.equal(await p.evaluate(() => window.__visore.controls.enabled), true);
+    // Cambi vista rapidi di fila (come alla prima apertura, mentre carica): alla fine
+    // deve vincere l'ultima vista scelta, senza restare su "Caricamento…".
+    await p.selectOption("#scelta-vista", "prima");
+    await p.selectOption("#scelta-vista", "terza");
+    await p.selectOption("#scelta-vista", "prima");
+    // Non basta lo stato: durante i cambi rapidi può essere quello di una vista intermedia.
+    // Deve risultare insieme vista scelta, mirino e camera finale negli occhi.
+    await p.waitForFunction(
+      () =>
+        document.getElementById("scelta-vista").value === "prima" &&
+        document.getElementById("visore-stato").textContent.includes("prima persona") &&
+        !document.getElementById("mirino").hidden &&
+        window.__visore.camera.position.toArray().every((v, i) => Math.abs(v - [0, 24, 0][i]) < 1e-9),
+      null,
+      { timeout: 15000 },
+    );
+    assert.equal(await p.evaluate(() => document.getElementById("mirino").hidden), false);
+    assert.ok((await p.evaluate(() => window.__visore.camera.position.toArray())).every((v, i) => Math.abs(v - [0, 24, 0][i]) < 1e-9));
     await p.locator("#chiudi").click();
   });
   await prova("PC: potere con geometria vuota, in mano è invisibile", async () => {

@@ -15,6 +15,7 @@ const CREPE_URL = (n) => `https://raw.githubusercontent.com/Mojang/bedrock-sampl
 let viewer = null;
 let viewerPronto = null;
 let sequenza = 0;
+let primaPersonaAttuale = false; // camera fissa negli occhi: niente inquadratura, niente trascinamento
 let audioAttivo = true;
 let pulizia = []; // funzioni da chiamare quando si cambia modello
 const cacheOggetti = new Map();
@@ -43,8 +44,7 @@ function luci(scena) {
 }
 
 // Camera puntata sul centro del modello, dal lato in alto a destra davanti (come l'icona di un blocco).
-let direzioneAttuale = null; // da dove guarda la camera (prima persona: di fronte, come gli occhi)
-function inquadra(camera, controls, oggetto, margine = 1.1, direzione = direzioneAttuale) {
+function inquadra(camera, controls, oggetto, margine = 1.1, direzione = null) {
   oggetto.updateMatrixWorld(true);
   const box = new Box3().setFromObject(oggetto);
   if (box.isEmpty()) box.set(new Vector3(-8, 0, -8), new Vector3(8, 16, 8));
@@ -61,6 +61,25 @@ function inquadra(camera, controls, oggetto, margine = 1.1, direzione = direzion
   if (controls) {
     controls.target.copy(centro);
     controls.update();
+  }
+}
+
+// Prima persona: camera fissa negli occhi del giocatore, come nel gioco e come
+// scripts/anteprima-prima-persona.py: occhi [0,24,0], sguardo verso +z, FOV verticale 70°
+// (lo schermo del visore diventa 16:9). Niente inquadratura automatica sul modello e
+// niente trascinamento: inquadrare l'arma la mostra di profilo, che è la vista sbagliata.
+function cameraNegliOcchi() {
+  if (!viewer) return;
+  const camera = viewer.camera;
+  camera.fov = 70;
+  camera.position.set(0, 24, 0);
+  camera.near = 0.5;
+  camera.far = 300;
+  camera.lookAt(0, 24, 1);
+  camera.updateProjectionMatrix();
+  if (viewer.controls) {
+    viewer.controls.target.set(0, 24, 1);
+    viewer.controls.enabled = false;
   }
 }
 
@@ -131,23 +150,45 @@ export async function geoBlocco(facce) {
 }
 
 // ---------- visore principale ----------
-// scena: { geo, texture, tipo, animazioni, avvia: [id], durezza, velocita, suoni: {rompi, colpo}, materiale, particelle: url }
+// scena: { geo, texture, tipo, primaPersona, animazioni, avvia: [id], durezza, velocita,
+//          suoni: {rompi, colpo}, materiale, particelle: url, onStato: (testo) => {} }
+const conTimeout = (promessa, ms, messaggio) =>
+  Promise.race([promessa, new Promise((_, ko) => setTimeout(() => ko(new Error(messaggio)), ms))]);
+
 export async function mostra(canvas, scena) {
   const mio = ++sequenza;
   for (const f of pulizia.splice(0)) f();
   const box = canvas.parentElement;
+  const mirino = box.querySelector("#mirino");
+  if (mirino) mirino.hidden = true;
+  primaPersonaAttuale = !!scena.primaPersona;
+  box.classList.toggle("prima-persona", primaPersonaAttuale); // schermo 16:9 in prima persona
+  // Prima apertura: si dice cosa sta caricando, invece di un "Caricamento…" muto.
+  // La texture si precarica con un tetto di tempo: se non arriva, errore chiaro
+  // invece di restare appesi per sempre.
+  if (typeof scena.texture === "string" && scena.texture && !/\.tga($|\?)/i.test(scena.texture)) {
+    scena.onStato?.("Caricamento… (texture del modello)");
+    try {
+      await conTimeout(immagine(scena.texture), 15000, "la texture del modello non arriva (rete lenta o file mancante): riprova");
+    } catch (e) {
+      if (mio !== sequenza) return false;
+      throw e;
+    }
+    if (mio !== sequenza) return false;
+  }
+  scena.onStato?.(viewer ? "Caricamento… (modello 3D)" : "Caricamento… (visore 3D, prima apertura)");
   if (!viewer) {
     viewer = new StandaloneModelViewer(canvas, scena.geo, scena.texture, { ...dimensioni(box), antialias: true });
-    viewer.camera.fov = 40;
     luci(viewer.scene);
-    viewer.positionCamera = () => inquadra(viewer.camera, viewer.controls, viewer.model.getGroup());
+    viewer.positionCamera = () =>
+      primaPersonaAttuale ? cameraNegliOcchi() : inquadra(viewer.camera, viewer.controls, viewer.model.getGroup());
     viewerPronto = viewer.loadedModel;
-    await viewerPronto;
+    await conTimeout(viewerPronto, 30000, "il visore 3D non si è avviato (rete lenta?): riprova");
     new ResizeObserver(() => { Object.assign(viewer.options, dimensioni(box)); viewer.onResize(); }).observe(box);
   } else {
     await viewerPronto;
     const nuovo = new Model(scena.geo, scena.texture);
-    await nuovo.create();
+    await conTimeout(nuovo.create(), 30000, "il modello 3D non si è caricato (rete lenta?): riprova");
     if (mio !== sequenza) { liberaModello(nuovo); return false; }
     const vecchio = viewer.model;
     viewer.scene.remove(vecchio.getGroup());
@@ -156,17 +197,22 @@ export async function mostra(canvas, scena) {
     viewer.scene.add(nuovo.getGroup());
   }
   if (mio !== sequenza) return false;
-  // Prima persona: niente giro di 180° e camera di fronte, così l'arma punta come nel gioco.
-  // Nelle coordinate del visore gli occhi stanno verso +X rispetto al modello composto
-  // con la catena del braccio: verificato sul revolver contro anteprima-prima-persona.py.
-  direzioneAttuale = scena.primaPersona ? new Vector3(1, 0.12, 0) : null;
-  viewer.model.getGroup().rotation.set(0, scena.primaPersona ? 0 : Math.PI, 0);
+  // Prima persona: posa già cotta nelle coordinate degli occhi (sito/attachable.js),
+  // niente giro di 180° e camera fissa negli occhi. Altre viste: modello girato di
+  // fronte e inquadrato, trascinabile.
+  viewer.model.getGroup().rotation.set(0, primaPersonaAttuale ? 0 : Math.PI, 0);
+  if (!primaPersonaAttuale) {
+    viewer.camera.fov = 40;
+    if (viewer.controls) viewer.controls.enabled = true;
+  }
   viewer.scene.background = coloreSfondo(box);
   Object.assign(viewer.options, dimensioni(box));
-  viewer.onResize(); // dimensioni + inquadratura
+  viewer.onResize(); // dimensioni + camera (fissa negli occhi o inquadratura)
   for (const [id, dati] of Object.entries(scena.animazioni || {})) viewer.model.animator.addAnimation(id, dati);
   if (scena.avvia?.length) animazioni(scena.avvia);
+  else if (primaPersonaAttuale) cameraNegliOcchi();
   if (scena.tipo === "blocco") preparaRottura(box, scena);
+  if (mirino) mirino.hidden = !primaPersonaAttuale;
   viewer.requestRendering();
   window.__visore = viewer;
   return true;
@@ -189,7 +235,9 @@ export function animazioni(ids = []) {
   }
   for (const id of ids) if (animator.animations.has(id)) animator.play(id);
   if (model.shouldTick) model.tick();
-  inquadra(viewer.camera, viewer.controls, model.getGroup());
+  // In prima persona la camera resta fissa negli occhi anche dopo le animazioni.
+  if (primaPersonaAttuale) cameraNegliOcchi();
+  else inquadra(viewer.camera, viewer.controls, model.getGroup());
   viewer.requestRendering();
 }
 
