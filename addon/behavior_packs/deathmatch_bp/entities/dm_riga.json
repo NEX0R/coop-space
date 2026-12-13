@@ -1,0 +1,276 @@
+{
+  "format_version": "1.21.0",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "coop:dm_riga",
+      "is_spawnable": false,
+      "is_summonable": true,
+      "properties": {
+        "coop:c0": {
+          "type": "int",
+          "range": [
+            0,
+            63
+          ],
+          "default": 10,
+          "client_sync": true
+        },
+        "coop:c1": {
+          "type": "int",
+          "range": [
+            0,
+            63
+          ],
+          "default": 10,
+          "client_sync": true
+        },
+        "coop:c2": {
+          "type": "int",
+          "range": [
+            0,
+            63
+          ],
+          "default": 10,
+          "client_sync": true
+        },
+        "coop:c3": {
+          "type": "int",
+          "range": [
+            0,
+            63
+          ],
+          "default": 10,
+          "client_sync": true
+        },
+        "coop:c4": {
+          "type": "int",
+          "range": [
+            0,
+            63
+          ],
+          "default": 10,
+          "client_sync": true
+        },
+        "coop:c5": {
+          "type": "int",
+          "range": [
+            0,
+            63
+          ],
+          "default": 10,
+          "client_sync": true
+        },
+        "coop:c6": {
+          "type": "int",
+          "range": [
+            0,
+            63
+          ],
+          "default": 10,
+          "client_sync": true
+        },
+        "coop:c7": {
+          "type": "int",
+          "range": [
+            0,
+            63
+          ],
+          "default": 10,
+          "client_sync": true
+        },
+        "coop:c8": {
+          "type": "int",
+          "range": [
+            0,
+            63
+          ],
+          "default": 10,
+          "client_sync": true
+        },
+        "coop:c9": {
+          "type": "int",
+          "range": [
+            0,
+            63
+          ],
+          "default": 10,
+          "client_sync": true
+        },
+        "coop:c10": {
+          "type": "int",
+          "range": [
+            0,
+            63
+          ],
+          "default": 10,
+          "client_sync": true
+        },
+        "coop:c11": {
+          "type": "int",
+          "range": [
+            0,
+            63
+          ],
+          "default": 10,
+          "client_sync": true
+        },
+        "coop:c12": {
+          "type": "int",
+          "range": [
+            0,
+            63
+          ],
+          "default": 10,
+          "client_sync": true
+        },
+        "coop:c13": {
+          "type": "int",
+          "range": [
+            0,
+            63
+          ],
+          "default": 10,
+          "client_sync": true
+        },
+        "coop:c14": {
+          "type": "int",
+          "range": [
+            0,
+            63
+          ],
+          "default": 10,
+          "client_sync": true
+        },
+        "coop:c15": {
+          "type": "int",
+          "range": [
+            0,
+            63
+          ],
+          "default": 10,
+          "client_sync": true
+        },
+        "coop:c16": {
+          "type": "int",
+          "range": [
+            0,
+            63
+          ],
+          "default": 10,
+          "client_sync": true
+        },
+        "coop:c17": {
+          "type": "int",
+          "range": [
+            0,
+            63
+          ],
+          "default": 10,
+          "client_sync": true
+        },
+        "coop:c18": {
+          "type": "int",
+          "range": [
+            0,
+            63
+          ],
+          "default": 10,
+          "client_sync": true
+        },
+        "coop:c19": {
+          "type": "int",
+          "range": [
+            0,
+            63
+          ],
+          "default": 10,
+          "client_sync": true
+        },
+        "coop:c20": {
+          "type": "int",
+          "range": [
+            0,
+            63
+          ],
+          "default": 10,
+          "client_sync": true
+        },
+        "coop:c21": {
+          "type": "int",
+          "range": [
+            0,
+            63
+          ],
+          "default": 10,
+          "client_sync": true
+        },
+        "coop:c22": {
+          "type": "int",
+          "range": [
+            0,
+            63
+          ],
+          "default": 10,
+          "client_sync": true
+        },
+        "coop:c23": {
+          "type": "int",
+          "range": [
+            0,
+            63
+          ],
+          "default": 10,
+          "client_sync": true
+        },
+        "coop:colore": {
+          "type": "int",
+          "range": [
+            0,
+            7
+          ],
+          "default": 0,
+          "client_sync": true
+        },
+        "coop:grande": {
+          "type": "bool",
+          "default": false,
+          "client_sync": true
+        }
+      }
+    },
+    "components": {
+      "minecraft:collision_box": {
+        "width": 0.1,
+        "height": 0.1
+      },
+      "minecraft:physics": {
+        "has_gravity": false,
+        "has_collision": false
+      },
+      "minecraft:pushable": {
+        "is_pushable": false,
+        "is_pushable_by_piston": false
+      },
+      "minecraft:damage_sensor": {
+        "triggers": {
+          "deals_damage": "no"
+        }
+      },
+      "minecraft:knockback_resistance": {
+        "value": 1
+      },
+      "minecraft:fire_immune": {},
+      "minecraft:persistent": {},
+      "minecraft:health": {
+        "value": 20,
+        "max": 20
+      },
+      "minecraft:type_family": {
+        "family": [
+          "inanimate",
+          "coop_dm_tabellone"
+        ]
+      }
+    }
+  }
+}

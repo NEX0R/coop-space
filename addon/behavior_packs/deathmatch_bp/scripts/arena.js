@@ -1,6 +1,7 @@
 // Dove si gioca: la città in rovina (costruita dal codice) e le mappe costruite da voi, salvate nel mondo.
 // Qui ci sono solo le cose che toccano il mondo; i calcoli stanno in citta.js e mappe.js.
 import { world, system, BlockVolume } from "@minecraft/server";
+import { CARATTERI, CASELLE } from "./carattere.js";
 import { progettoCitta, VERSIONE_CITTA, LATO } from "./citta.js";
 import { ID_CITTA, MAX_MAPPE, facceMuri, normalizzaMappa, spezza } from "./mappe.js";
 
@@ -170,12 +171,39 @@ export function vaiAllaHub(player) {
 }
 
 // ---------- Il tabellone della hub ----------
-// Tre pannelli 3D (entità coop:dm_tabellone) con davanti una scritta (coop:dm_scritta): il testo è il nome della
-// scritta, sempre girato verso chi guarda e leggibile da lontano. Al posto dei cartelli di prima, che si tolgono.
+// Tre pannelli 3D (entità coop:dm_tabellone). Il testo è disegnato FERMO sullo schermo, davanti e dietro: ogni pannello
+// ha 9 righe (coop:dm_riga), la prima più grande per il titolo. Ogni riga ha 24 caselle e ogni casella mostra una lettera
+// del carattere a pixel (scripts/carattere.js), scelta con le proprietà coop:c0...coop:c23. Al posto dei cartelli di prima.
 const VECCHI_CARTELLI = [[27, 1, 67], [29, 1, 67], [31, 1, 67], [33, 1, 67], [35, 1, 67]];
+const RIGHE = 9;
 const testi = [];
-const ALTEZZA_SCRITTA = 1.15; // la scritta cresce verso l'alto: parte dal fondo dello schermo
-const DAVANTI = 0.45; // verso la hub (sud)
+// Altezza (in pixel del modello del pannello, 16 = un blocco) del fondo di ogni riga: titolo grande, poi 8 righe.
+const fondoRiga = (k) => (k === 0 ? 49.4 : 46.4 - (k - 1) * 3.2);
+const COLORE_CODICE = { f: 0, e: 1, b: 2, c: 3, 9: 4, a: 5, 7: 6, 8: 6, 6: 7 };
+const SPAZIO = CARATTERI.indexOf(" ");
+const INTERROGATIVO = CARATTERI.indexOf("?");
+
+// Da una riga con i codici colore di Minecraft (§e...) a colore e lettere del carattere a pixel (solo stampatello).
+export function rigaPerTabellone(testo, grande) {
+  const codice = /§([0-9a-f])/i.exec(testo ?? "")?.[1]?.toLowerCase(); // il primo colore (non grassetto o simili)
+  const colore = COLORE_CODICE[codice] ?? 0;
+  const max = grande ? 16 : CASELLE;
+  let pulito = (testo ?? "")
+    .replace(/§[0-9a-fk-or]/gi, "")
+    .normalize("NFD")
+    .replace(/([AEIOUaeiou])[\u0300-\u036f]/g, "$1'")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase()
+    .slice(0, max);
+  if (grande) pulito = " ".repeat(Math.floor((max - pulito.length) / 2)) + pulito;
+  const lettere = Array.from({ length: CASELLE }, (_, i) => {
+    const ch = pulito[i];
+    if (ch === undefined) return SPAZIO;
+    const n = CARATTERI.indexOf(ch);
+    return n < 0 ? INTERROGATIVO : n;
+  });
+  return { colore, lettere };
+}
 
 function trova(tipo, tag) {
   try {
@@ -185,7 +213,33 @@ function trova(tipo, tag) {
   }
 }
 
-// Mette pannelli e scritte che mancano (solo dove la zona è caricata) e toglie i doppioni. Dà quanti pannelli ci sono.
+// Scrive su una riga solo le proprietà cambiate (ogni cambio va mandato ai telefoni).
+function scriviRiga(e, testo, grande) {
+  const { colore, lettere } = rigaPerTabellone(testo, grande);
+  const imposta = (nome, valore) => {
+    if (e.getProperty(nome) !== valore) e.setProperty(nome, valore);
+  };
+  imposta("coop:grande", grande);
+  imposta("coop:colore", colore);
+  lettere.forEach((n, i) => imposta(`coop:c${i}`, n));
+}
+
+function scriviPannello(i) {
+  const righe = (testi[i] ?? "").split("\n");
+  for (let k = 0; k < RIGHE; k++) {
+    const e = trova("coop:dm_riga", `dm_riga_${i}_${k}`)[0];
+    if (e) sicuroRiga(() => scriviRiga(e, righe[k] ?? "", k === 0));
+  }
+}
+function sicuroRiga(fai) {
+  try {
+    fai();
+  } catch {
+    // riga appena tolta o zona scaricata
+  }
+}
+
+// Mette pannelli e righe che mancano (solo dove la zona è caricata) e toglie i doppioni. Dà quanti pannelli ci sono.
 export function preparaTabellone() {
   const s = statoCitta();
   if (s?.versione !== VERSIONE_CITTA) return 0;
@@ -205,30 +259,29 @@ export function preparaTabellone() {
     } catch {
       return;
     }
-    for (const [tipo, tag, dove] of [
-      ["coop:dm_tabellone", `dm_pannello_${i}`, w],
-      ["coop:dm_scritta", `dm_scritta_${i}`, { x: w.x, y: w.y + ALTEZZA_SCRITTA, z: w.z + DAVANTI }],
-    ]) {
+    // Le scritte galleggianti di prima (coop:dm_scritta) non esistono più: Minecraft le toglie da solo.
+    const pezzi = [["coop:dm_tabellone", `dm_pannello_${i}`, w]];
+    for (let k = 0; k < RIGHE; k++) pezzi.push(["coop:dm_riga", `dm_riga_${i}_${k}`, { x: w.x, y: w.y + fondoRiga(k) / 16, z: w.z }]);
+    let nuove = false;
+    for (const [tipo, tag, dove] of pezzi) {
       const presenti = trova(tipo, tag);
       for (const doppio of presenti.slice(1)) doppio.remove();
-      let e = presenti[0];
+      const e = presenti[0];
       if (!e) {
-        e = d.spawnEntity(tipo, dove);
-        e.addTag(tag);
-      } else if (Math.abs(e.location.x - dove.x) + Math.abs(e.location.y - dove.y) + Math.abs(e.location.z - dove.z) > 0.05) e.teleport(dove);
-      if (tipo === "coop:dm_scritta" && testi[i] !== undefined && e.nameTag !== testi[i]) e.nameTag = testi[i];
+        d.spawnEntity(tipo, dove).addTag(tag);
+        nuove = true;
+      } else if (Math.abs(e.location.x - dove.x) + Math.abs(e.location.y - dove.y) + Math.abs(e.location.z - dove.z) > 0.02) e.teleport(dove);
     }
+    if (nuove) scriviPannello(i);
     pronti++;
   });
   return pronti;
 }
 
 export function aggiornaCartello(indice, testo) {
+  if (testi[indice] === testo) return;
   testi[indice] = testo;
-  const e = trova("coop:dm_scritta", `dm_scritta_${indice}`)[0];
-  if (e) {
-    if (e.nameTag !== testo) e.nameTag = testo;
-  }
+  if (trova("coop:dm_riga", `dm_riga_${indice}_0`).length) scriviPannello(indice);
   else preparaTabellone();
 }
 

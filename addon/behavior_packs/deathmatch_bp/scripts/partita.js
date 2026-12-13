@@ -8,7 +8,7 @@ import { dentro, puntiRinascita } from "./mappe.js";
 import { leggiMappe, leggiMappa, vaiAllaHub, posizioneHub, cittaPronta, costruisciCitta, statoCitta, aggiornaCartello } from "./arena.js";
 import { impostaRegole, ricaricaTutto, statoArma } from "./armi.js";
 import { daiBacchetta, togliBacchetta } from "./editor.js";
-import { inizializzaStatistiche, mostraBarra, aggiornaBarra, chiudiBarra, registraPartita, salvaUltimaPartita, testoStatistiche, aggiornaTabellone } from "./statistiche.js";
+import { colonne, inizializzaStatistiche, mostraBarra, aggiornaBarra, chiudiBarra, registraPartita, salvaUltimaPartita, testoStatistiche, aggiornaTabellone } from "./statistiche.js";
 
 const MENU = "coop:dm_menu";
 const CHIAVE_CONFIG = "coop:dm_config";
@@ -149,7 +149,7 @@ async function menuHub(player) {
     { testo: "Classifica", fai: () => mostra(player, new ActionFormData().title("Classifica").body(testoStatistiche()).button("Chiudi")) },
   );
   if (!costruisce) voci.push({ testo: "Costruisci mappe", fai: () => entraCostruzione(player) });
-  if (!costruisce) voci.push({ testo: "Vetrina armi\n§8le armi da fuoco in mano, a giro", fai: () => vetrina(player) });
+  if (!costruisce) voci.push({ testo: "Vetrina armi\n§8i fucili in mano, prova 1, 2 e 3", fai: () => vetrina(player) });
   if (!cittaPronta() && !statoCitta()) voci.push({ testo: "Costruisci la città in rovina qui", fai: () => cittaQui(player) });
   const corpo = [
     `Modalità: §e${MODALITA[config.modalita].nome}§r`,
@@ -168,29 +168,33 @@ async function menuHub(player) {
   if (!r.canceled && r.selection !== undefined) await voci[r.selection].fai();
 }
 
-// Vetrina armi: le 5 armi da fuoco passano in mano una alla volta (4 secondi ciascuna, 3 giri), per guardarle
-// in prima persona e per le foto di controllo (scripts/foto-minecraft.ps1). Solo nella hub, fuori dalle partite.
+// Vetrina armi: i 3 fucili passano in mano uno alla volta, per guardarli in prima persona. Ogni fucile compare tre
+// volte, "prova 1", "2" e "3" (ore 1000, 4000, 6000): l'animazione in prima persona sceglie l'angolo dall'ora del mondo,
+// così una sola vetrina mostra le tre versioni. Alla fine l'ora torna com'era.
 const inVetrina = new Set();
+const ORE_PROVA = [1000, 4000, 6000];
 function vetrina(player) {
   if (membro(player.id) || inVetrina.has(player.id)) return;
   inVetrina.add(player.id);
-  const armi = [...Object.entries(PRIMARIE), ...Object.entries(SECONDARIE)];
+  const passi = Object.entries(PRIMARIE).flatMap(([id, nome]) => ORE_PROVA.map((ora, n) => [id, nome, n + 1, ora]));
+  const oraPrima = world.getTimeOfDay();
   let passo = 0;
-  player.sendMessage("§bVetrina armi: guarda dritto davanti a te, le armi cambiano ogni 4 secondi.");
+  player.sendMessage("§bVetrina armi: guarda dritto davanti a te, ogni fucile compare tre volte (prova 1, 2 e 3), una foto per ciascuna.");
   const giro = system.runInterval(() => {
-    if (!player.isValid || membro(player.id) || passo >= armi.length * 3) {
+    if (!player.isValid || membro(player.id) || passo >= passi.length) {
       system.clearRun(giro);
       inVetrina.delete(player.id);
+      sicuro(() => world.setTimeOfDay(oraPrima));
       if (player.isValid && !membro(player.id)) inHub(player);
       return;
     }
-    const [id, nome] = armi[passo % armi.length];
-    const inv = inventario(player);
-    inv?.setItem(0, pezzo(`coop:dm_${id}`));
+    const [id, nome, prova, ora] = passi[passo];
+    sicuro(() => world.setTimeOfDay(ora));
+    inventario(player)?.setItem(0, pezzo(`coop:dm_${id}`));
     sicuro(() => (player.selectedSlotIndex = 0));
-    player.onScreenDisplay.setActionBar(`§eVetrina: ${nome}`);
+    player.onScreenDisplay.setActionBar(`§eVetrina: ${nome} - prova ${prova}`);
     passo++;
-  }, 80);
+  }, 100);
 }
 
 function cambiaModalita(player, modalita) {
@@ -542,18 +546,27 @@ function testoPannello() {
     const p = punteggi(partita.giocatori, partita.modalita);
     const stato =
       partita.modalita === "squadre"
-        ? `§9Blu ${p.get("blu")}§r  -  §c${p.get("rossi")} Rossi`
-        : [...partita.giocatori].sort((a, b) => b.kills - a.kills).slice(0, 4).map((g) => `${g.nome}  §e${g.kills}`).join("§r\n");
-    const rimasti = partita.fine ? `\n§7${tempo(Math.max(0, Math.ceil((partita.fine - system.currentTick) / 20)))}` : "";
-    return `§l§cPARTITA IN CORSO§r\n§7${MODALITA[partita.modalita].breve} · ${partita.mappa.nome}§r\n${stato}§r${rimasti}`;
+        ? [`§9${colonne("BLU", p.get("blu"))}`, `§c${colonne("ROSSI", p.get("rossi"))}`]
+        : [...partita.giocatori].sort((a, b) => b.kills - a.kills).slice(0, 4).map((g) => `§f${colonne(g.nome, g.kills)}`);
+    const rimasti = partita.fine ? [`§7Tempo: ${tempo(Math.max(0, Math.ceil((partita.fine - system.currentTick) / 20)))}`] : [];
+    return ["§cPARTITA IN CORSO", `§e${MODALITA[partita.modalita].breve}`, `§7${partita.mappa.nome}`, ...stato, ...rimasti].join("\n");
   }
   const inCoda = [...coda].map((id) => giocatore(id)?.name).filter(Boolean);
+  // I nomi in coda vanno a capo da soli (righe da 24 lettere), al massimo fino alla fine dello schermo.
+  const righeCoda = [];
+  for (const nome of inCoda) {
+    const ultima = righeCoda.length - 1;
+    if (ultima >= 0 && righeCoda[ultima].length + 2 + nome.length <= 24) righeCoda[ultima] += `, ${nome}`;
+    else righeCoda.push(nome);
+  }
   return [
-    "§l§aPROSSIMA PARTITA§r",
+    "§aPROSSIMA PARTITA",
     `§e${MODALITA[config.modalita].nome}`,
     `§fMappa: ${nomeMappa(config.mappa)}`,
-    `§f${config.obiettivo} eliminazioni${config.durata ? ` · ${config.durata / 60} min` : ""}`,
-    `§7In coda: ${inCoda.length ? inCoda.join(", ") : "nessuno"}`,
+    `§f${config.obiettivo} eliminazioni`,
+    `§f${config.durata ? `Durata: ${config.durata / 60} min` : "Durata: libera"}`,
+    `§7In coda: ${inCoda.length || "nessuno"}`,
+    ...righeCoda.slice(0, 3).map((r) => `§b${r}`),
   ].join("\n");
 }
 system.runInterval(() => {

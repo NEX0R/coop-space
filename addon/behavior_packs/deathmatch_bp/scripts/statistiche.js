@@ -130,26 +130,33 @@ export function testoStatistiche() {
   ].join("\n\n");
 }
 
-const breve = (nome, max = 14) => {
-  const n = String(nome ?? "Giocatore");
-  return n.length > max ? `${n.slice(0, max - 1)}…` : n;
+// I primi due schermi del tabellone della hub (il terzo, "prossima partita", lo scrive partita.js).
+// Il tabellone ha righe di 24 lettere fisse, una per colore: nome a sinistra, numeri allineati a destra.
+export const colonne = (sinistra, ...numeri) => {
+  const destra = numeri.map((n, i) => String(n).padStart(i === 0 ? 4 : 6)).join("");
+  return String(sinistra).slice(0, 24 - destra.length).padEnd(24 - destra.length) + destra;
 };
 
-// I primi due schermi del tabellone della hub (il terzo, "prossima partita", lo scrive partita.js).
 export function aggiornaTabellone() {
   const u = leggiUltimaPartita();
   const righe = u ? [...u.righe].sort((a, b) => b.kills - a.kills).slice(0, 5) : [];
   aggiornaCartello(
     0,
     u
-      ? `§l§eULTIMA PARTITA§r\n§7${u.mappa ?? ""} · ${u.modalita ?? ""}§r\n${righe.map((r) => `${r.team === "blu" ? "§9" : r.team === "rossi" ? "§c" : "§f"}${breve(r.nome)}§r  §e${r.kills}§r`).join("\n")}\n§l${u.risultato}`
-      : "§l§eULTIMA PARTITA§r\n\n§7Ancora nessuna partita.\nEntra in coda dal\nMenù Deathmatch!",
+      ? [
+          "§eULTIMA PARTITA",
+          `§7${u.mappa ?? ""}`,
+          `§7${u.modalita ?? ""}`,
+          ...righe.map((r) => `${r.team === "blu" ? "§9" : r.team === "rossi" ? "§c" : "§f"}${colonne(r.nome, r.kills)}`),
+          `§e${u.risultato}`,
+        ].join("\n")
+      : "§eULTIMA PARTITA\n\n§7Ancora nessuna partita.\n§fEntra in coda dal\n§fMenu Deathmatch!",
   );
   const c = classifica().slice(0, 6);
   aggiornaCartello(
     1,
     c.length
-      ? `§l§bCLASSIFICA§r\n§7vittorie · eliminazioni§r\n${c.map((r, i) => `${i === 0 ? "§6" : i === 1 ? "§7" : i === 2 ? "§c" : "§f"}${i + 1}. ${breve(r.nome)}§r  §a${r.vittorie}§r · §e${r.uccisioni}`).join("\n")}`
-      : "§l§bCLASSIFICA§r\n\n§7Ancora vuota.",
+      ? ["§bCLASSIFICA", `§7${colonne("GIOCATORE", "VITT", "ELIM")}`, ...c.map((r, i) => `${["§6", "§f", "§c"][i] ?? "§f"}${colonne(`${i + 1}. ${r.nome}`, r.vittorie, r.uccisioni)}`)].join("\n")
+      : "§bCLASSIFICA\n\n§7Ancora vuota.",
   );
 }

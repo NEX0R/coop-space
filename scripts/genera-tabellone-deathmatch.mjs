@@ -1,5 +1,8 @@
 // Crea il tabellone 3D della hub del Deathmatch (al posto dei cartelli, che non si leggevano):
-// modello, texture, entità (comportamento e grafica) del pannello e della scritta che ci galleggia davanti.
+// modello, texture, entità (comportamento e grafica) del pannello e delle righe di testo disegnate sullo schermo.
+// Le scritte sono FERME sullo schermo (non girano verso chi guarda): ogni riga è un'entità coop:dm_riga con 24
+// caselle; ogni casella mostra una lettera di un carattere a pixel disegnato qui sotto (stampatello 5x7), scelta da
+// una proprietà dell'entità (coop:c0 ... coop:c23) che lo script imposta. Colore e grandezza della riga: coop:colore, coop:grande.
 // Uso: node scripts/genera-tabellone-deathmatch.mjs   (i file creati vanno nel repository: non serve rilanciarlo)
 import { deflateSync } from "node:zlib";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -30,15 +33,15 @@ function pezzoPng(tipo, dati) {
   c.writeUInt32BE(crc32(Buffer.concat([nome, dati])));
   return Buffer.concat([l, nome, dati, c]);
 }
-function png(lato, colore) {
+function png(lato, colore, alto = lato) {
   const righe = [];
-  for (let y = 0; y < lato; y++) {
+  for (let y = 0; y < alto; y++) {
     righe.push(0);
     for (let x = 0; x < lato; x++) righe.push(...colore(x, y));
   }
   const h = Buffer.alloc(13);
   h.writeUInt32BE(lato, 0);
-  h.writeUInt32BE(lato, 4);
+  h.writeUInt32BE(alto, 4);
   h[8] = 8;
   h[9] = 6;
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), pezzoPng("IHDR", h), pezzoPng("IDAT", deflateSync(Buffer.from(righe))), pezzoPng("IEND", Buffer.alloc(0))]);
@@ -88,16 +91,127 @@ const geo = {
     },
   ],
 };
-// La scritta non ha forma: si vede solo il suo nome (il testo), sempre girato verso chi guarda.
-const geoScritta = {
+// ---------- carattere a pixel: stampatello 5x7, caselle 6x8 (una colonna e una riga vuote fanno da spazio) ----------
+// L'ordine (quello di Object.keys: prima le cifre) è quello usato dallo script (scripts/carattere.js: CARATTERI): la lettera n sta nella colonna n%8, riga n/8.
+const LETTERE = {
+  " ": [],
+  A: [".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
+  B: ["####.", "#...#", "#...#", "####.", "#...#", "#...#", "####."],
+  C: [".###.", "#...#", "#....", "#....", "#....", "#...#", ".###."],
+  D: ["####.", "#...#", "#...#", "#...#", "#...#", "#...#", "####."],
+  E: ["#####", "#....", "#....", "####.", "#....", "#....", "#####"],
+  F: ["#####", "#....", "#....", "####.", "#....", "#....", "#...."],
+  G: [".###.", "#...#", "#....", "#.###", "#...#", "#...#", ".####"],
+  H: ["#...#", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
+  I: [".###.", "..#..", "..#..", "..#..", "..#..", "..#..", ".###."],
+  J: ["..###", "...#.", "...#.", "...#.", "...#.", "#..#.", ".##.."],
+  K: ["#...#", "#..#.", "#.#..", "##...", "#.#..", "#..#.", "#...#"],
+  L: ["#....", "#....", "#....", "#....", "#....", "#....", "#####"],
+  M: ["#...#", "##.##", "#.#.#", "#.#.#", "#...#", "#...#", "#...#"],
+  N: ["#...#", "#...#", "##..#", "#.#.#", "#..##", "#...#", "#...#"],
+  O: [".###.", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."],
+  P: ["####.", "#...#", "#...#", "####.", "#....", "#....", "#...."],
+  Q: [".###.", "#...#", "#...#", "#...#", "#.#.#", "#..#.", ".##.#"],
+  R: ["####.", "#...#", "#...#", "####.", "#.#..", "#..#.", "#...#"],
+  S: [".####", "#....", "#....", ".###.", "....#", "....#", "####."],
+  T: ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."],
+  U: ["#...#", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."],
+  V: ["#...#", "#...#", "#...#", "#...#", "#...#", ".#.#.", "..#.."],
+  W: ["#...#", "#...#", "#...#", "#.#.#", "#.#.#", "#.#.#", ".#.#."],
+  X: ["#...#", "#...#", ".#.#.", "..#..", ".#.#.", "#...#", "#...#"],
+  Y: ["#...#", "#...#", ".#.#.", "..#..", "..#..", "..#..", "..#.."],
+  Z: ["#####", "....#", "...#.", "..#..", ".#...", "#....", "#####"],
+  0: [".###.", "#...#", "#..##", "#.#.#", "##..#", "#...#", ".###."],
+  1: ["..#..", ".##..", "..#..", "..#..", "..#..", "..#..", ".###."],
+  2: [".###.", "#...#", "....#", "...#.", "..#..", ".#...", "#####"],
+  3: ["#####", "...#.", "..#..", "...#.", "....#", "#...#", ".###."],
+  4: ["...#.", "..##.", ".#.#.", "#..#.", "#####", "...#.", "...#."],
+  5: ["#####", "#....", "####.", "....#", "....#", "#...#", ".###."],
+  6: ["..##.", ".#...", "#....", "####.", "#...#", "#...#", ".###."],
+  7: ["#####", "....#", "...#.", "..#..", ".#...", ".#...", ".#..."],
+  8: [".###.", "#...#", "#...#", ".###.", "#...#", "#...#", ".###."],
+  9: [".###.", "#...#", "#...#", ".####", "....#", "...#.", ".##.."],
+  ".": [".....", ".....", ".....", ".....", ".....", ".##..", ".##.."],
+  ",": [".....", ".....", ".....", ".....", ".##..", "..#..", ".#..."],
+  ":": [".....", ".##..", ".##..", ".....", ".##..", ".##..", "....."],
+  "-": [".....", ".....", ".....", "#####", ".....", ".....", "....."],
+  "'": ["..#..", "..#..", ".#...", ".....", ".....", ".....", "....."],
+  "!": ["..#..", "..#..", "..#..", "..#..", "..#..", ".....", "..#.."],
+  "?": [".###.", "#...#", "....#", "...#.", "..#..", ".....", "..#.."],
+  "(": ["...#.", "..#..", ".#...", ".#...", ".#...", "..#..", "...#."],
+  ")": [".#...", "..#..", "...#.", "...#.", "...#.", "..#..", ".#..."],
+  "/": ["....#", "....#", "...#.", "..#..", ".#...", "#....", "#...."],
+  "+": [".....", "..#..", "..#..", "#####", "..#..", "..#..", "....."],
+  _: [".....", ".....", ".....", ".....", ".....", ".....", "#####"],
+  "#": [".#.#.", ".#.#.", "#####", ".#.#.", "#####", ".#.#.", ".#.#."],
+  "%": ["##..#", "##..#", "...#.", "..#..", ".#...", "#..##", "#..##"],
+  "=": [".....", ".....", "#####", ".....", "#####", ".....", "....."],
+  ">": [".#...", "..#..", "...#.", "....#", "...#.", "..#..", ".#..."],
+  "<": ["...#.", "..#..", ".#...", "#....", ".#...", "..#..", "...#."],
+  "*": [".....", "..#..", "#.#.#", ".###.", "#.#.#", "..#..", "....."],
+  "·": [".....", ".....", ".....", ".##..", ".##..", ".....", "....."],
+};
+export const CARATTERI = Object.keys(LETTERE).join("");
+const GLIFI = Object.values(LETTERE);
+const font = png(48, (x, y) => {
+  const n = Math.floor(y / 8) * 8 + Math.floor(x / 6);
+  const riga = GLIFI[n]?.[y % 8];
+  return riga?.[x % 6] === "#" ? [255, 255, 255, 255] : [0, 0, 0, 0];
+}, 64);
+
+// ---------- riga di testo: 24 caselle 1,8 x 2,4 pixel (grande: 16 caselle 2,7 x 3,6), davanti e dietro lo schermo ----------
+export const CASELLE = 24;
+const geoRiga = (nome, larga, alta) => ({
+  identifier: `geometry.coop.dm_riga${nome}`,
+  bones: Array.from({ length: CASELLE }, (_, i) => {
+    const x = -21.6 + i * larga;
+    return {
+      name: `c${i}`,
+      pivot: [x, 0, 0],
+      cubes: [
+        { origin: [x, 0, 2.7], size: [larga, alta, 0], uv: { south: { uv: [0, 0], uv_size: [6, 8] } } },
+        { origin: [-x - larga, 0, -2.7], size: [larga, alta, 0], uv: { north: { uv: [0, 0], uv_size: [6, 8] } } },
+      ],
+    };
+  }),
+});
+const geoRighe = {
   format_version: "1.16.0",
-  "minecraft:geometry": [{ description: { identifier: "geometry.coop.dm_scritta", texture_width: 32, texture_height: 32 }, bones: [{ name: "vuoto", pivot: [0, 0, 0] }] }],
+  "minecraft:geometry": [
+    ["", 1.8, 2.4],
+    ["_grande", 2.7, 3.6],
+  ].map(([nome, larga, alta]) => {
+    const g = geoRiga(nome, larga, alta);
+    return { description: { identifier: g.identifier, texture_width: 48, texture_height: 64, visible_bounds_width: 4, visible_bounds_height: 1.5, visible_bounds_offset: [0, 0.2, 0] }, bones: g.bones };
+  }),
+};
+// Colori (coop:colore): 0 bianco, 1 giallo, 2 azzurro, 3 rosso, 4 blu, 5 verde, 6 grigio, 7 oro.
+export const COLORI = [[1, 1, 1], [1, 1, 0.33], [0.33, 1, 1], [1, 0.33, 0.33], [0.4, 0.55, 1], [0.33, 1, 0.33], [0.6, 0.6, 0.6], [1, 0.67, 0]];
+const coloreMolang = (k) => COLORI.reduceRight((resto, c, n) => (n === 0 ? `${resto}` : `(q.property('coop:colore') == ${n}) ? ${c[k]} : (${resto})`), String(COLORI[0][k]));
+const controlliRighe = Object.fromEntries(
+  Array.from({ length: CASELLE }, (_, i) => [
+    `controller.render.coop.dm_riga_${i}`,
+    {
+      arrays: { geometries: { "Array.forme": ["Geometry.default", "Geometry.grande"] } },
+      geometry: "Array.forme[q.property('coop:grande') ? 1 : 0]",
+      materials: [{ "*": "Material.default" }],
+      textures: ["Texture.default"],
+      part_visibility: [{ "*": false }, { [`c${i}`]: true }],
+      uv_anim: { offset: [`math.mod(q.property('coop:c${i}'), 8) / 8`, `math.floor(q.property('coop:c${i}') / 8) / 8`], scale: [1, 1] },
+      overlay_color: { r: coloreMolang(0), g: coloreMolang(1), b: coloreMolang(2), a: 1 },
+    },
+  ]),
+);
+const proprietaRiga = {
+  ...Object.fromEntries(Array.from({ length: CASELLE }, (_, i) => [`coop:c${i}`, { type: "int", range: [0, 63], default: CARATTERI.indexOf(" "), client_sync: true }])),
+  "coop:colore": { type: "int", range: [0, 7], default: 0, client_sync: true },
+  "coop:grande": { type: "bool", default: false, client_sync: true },
 };
 
-const entitaBp = (id, famiglia, nome) => ({
+const entitaBp = (id, famiglia, nome, properties) => ({
   format_version: "1.21.0",
   "minecraft:entity": {
-    description: { identifier: `coop:${id}`, is_spawnable: false, is_summonable: true },
+    description: { identifier: `coop:${id}`, is_spawnable: false, is_summonable: true, ...(properties ? { properties } : {}) },
     components: {
       "minecraft:collision_box": { width: 0.1, height: 0.1 },
       "minecraft:physics": { has_gravity: false, has_collision: false },
@@ -112,28 +226,33 @@ const entitaBp = (id, famiglia, nome) => ({
     },
   },
 });
-const entitaRp = (id, geometria) => ({
+const entitaRp = (id, geometria, texture = "textures/entity/dm_tabellone", controlli = ["controller.render.coop.dm_tabellone"]) => ({
   format_version: "1.10.0",
   "minecraft:client_entity": {
     description: {
       identifier: `coop:${id}`,
       materials: { default: "entity_alphatest" },
-      textures: { default: "textures/entity/dm_tabellone" },
-      geometry: { default: geometria },
-      render_controllers: ["controller.render.coop.dm_tabellone"],
+      textures: { default: texture },
+      geometry: typeof geometria === "string" ? { default: geometria } : geometria,
+      render_controllers: controlli,
     },
   },
 });
 const controller = {
   format_version: "1.10.0",
-  render_controllers: { "controller.render.coop.dm_tabellone": { geometry: "Geometry.default", materials: [{ "*": "Material.default" }], textures: ["Texture.default"] } },
+  render_controllers: { "controller.render.coop.dm_tabellone": { geometry: "Geometry.default", materials: [{ "*": "Material.default" }], textures: ["Texture.default"] }, ...controlliRighe },
 };
 
 scrivi(join(rp, "textures/entity/dm_tabellone.png"), texture);
 scrivi(join(rp, "models/entity/dm_tabellone.geo.json"), geo);
-scrivi(join(rp, "models/entity/dm_scritta.geo.json"), geoScritta);
+scrivi(join(rp, "textures/entity/dm_carattere.png"), font);
+scrivi(join(rp, "models/entity/dm_riga.geo.json"), geoRighe);
 scrivi(join(rp, "entity/dm_tabellone.entity.json"), entitaRp("dm_tabellone", "geometry.coop.dm_tabellone"));
-scrivi(join(rp, "entity/dm_scritta.entity.json"), entitaRp("dm_scritta", "geometry.coop.dm_scritta"));
+scrivi(
+  join(rp, "entity/dm_riga.entity.json"),
+  entitaRp("dm_riga", { default: "geometry.coop.dm_riga", grande: "geometry.coop.dm_riga_grande" }, "textures/entity/dm_carattere", Array.from({ length: CASELLE }, (_, i) => `controller.render.coop.dm_riga_${i}`)),
+);
 scrivi(join(rp, "render_controllers/dm_tabellone.render_controllers.json"), controller);
 scrivi(join(bp, "entities/dm_tabellone.json"), entitaBp("dm_tabellone", "coop_dm_tabellone", false));
-scrivi(join(bp, "entities/dm_scritta.json"), entitaBp("dm_scritta", "coop_dm_tabellone", true));
+scrivi(join(bp, "entities/dm_riga.json"), entitaBp("dm_riga", "coop_dm_tabellone", false, proprietaRiga));
+scrivi(join(bp, "scripts/carattere.js"), `// Creato da scripts/genera-tabellone-deathmatch.mjs: non modificare a mano.\n// Le lettere del carattere a pixel del tabellone, nell'ordine delle caselle della texture dm_carattere.\nexport const CARATTERI = ${JSON.stringify(CARATTERI)};\nexport const CASELLE = ${CASELLE};\n`);

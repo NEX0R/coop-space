@@ -1,7 +1,7 @@
 item.coop:dm_menu.name=Menù Deathmatch
 item.coop:dm_bacchetta_mappa.name=Bacchetta della mappa
 entity.coop:dm_tabellone.name=Tabellone del Deathmatch
-entity.coop:dm_scritta.name=Scritta del tabellone
+entity.coop:dm_riga.name=Riga del tabellone
 ## armeria (da Terra Bruciata, scripts/armeria-deathmatch.mjs)
 item.coop:dm_carabina.name=Carabina
 item.coop:dm_fucile_caccia.name=Fucile da caccia

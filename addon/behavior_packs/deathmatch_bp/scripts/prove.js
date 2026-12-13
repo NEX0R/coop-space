@@ -1,6 +1,7 @@
 // Prove del Deathmatch dentro il gioco (le preme npm run prova-server con /scriptevent coop:autotest).
 // Partono solo se nel mondo non c'è nessun giocatore: in un mondo vero non toccano niente.
 import { system, world } from "@minecraft/server";
+import { CARATTERI } from "./carattere.js";
 import { aggiornaCartello, costruisciCitta, cittaPronta, conZona, mappaCitta, muri, preparaTabellone, statoCitta } from "./arena.js";
 import { progettoCitta } from "./citta.js";
 import { areaDaAngoli, controllaMappa, facceMuri, mappaVuota } from "./mappe.js";
@@ -34,15 +35,21 @@ prova("citta", async () => {
     for (const c of controlli) uguale(tipo(dim, { x: o.x + c.pos[0], y: o.y + c.pos[1], z: o.z + c.pos[2] }), c.blocco, `blocco di controllo a ${c.pos}`);
     const male = [...m.rinascita.blu, ...m.rinascita.rossi, ...m.rinascita.tutti].filter((p) => tipo(dim, p) !== "air" || tipo(dim, { ...p, y: p.y + 1 }) !== "air");
     uguale(male.length, 0, "punti di rinascita occupati");
-    // Il tabellone 3D della hub: tre pannelli con la loro scritta, nessun doppione, testo aggiornabile.
+    // Il tabellone 3D della hub: tre pannelli, 9 righe ferme ciascuno, nessun doppione, testo aggiornabile.
     uguale(preparaTabellone(), 3, "pannelli del tabellone pronti");
     preparaTabellone();
     uguale(dim.getEntities({ type: "coop:dm_tabellone" }).length, 3, "pannelli (senza doppioni)");
-    uguale(dim.getEntities({ type: "coop:dm_scritta" }).length, 3, "scritte (senza doppioni)");
-    aggiornaCartello(0, "PROVA\nriga 2");
-    uguale(dim.getEntities({ type: "coop:dm_scritta", tags: ["dm_scritta_0"] })[0]?.nameTag, "PROVA\nriga 2", "testo della scritta");
+    uguale(dim.getEntities({ type: "coop:dm_riga" }).length, 27, "righe (senza doppioni)");
+    aggiornaCartello(0, "§l§ePROVA\n§cCittà 10");
+    await new Promise((ok) => system.runTimeout(ok, 2)); // le proprietà cambiate si leggono dal tick dopo
+    const riga = (k) => dim.getEntities({ type: "coop:dm_riga", tags: [`dm_riga_0_${k}`] })[0];
+    const lettere = (e, n) => Array.from({ length: n }, (_, i) => CARATTERI[e.getProperty(`coop:c${i}`)]).join("");
+    uguale(lettere(riga(0), 10), "     PROVA", "titolo centrato");
+    uguale(riga(0).getProperty("coop:colore"), 1, "titolo giallo");
+    uguale(lettere(riga(1), 9), "CITTA' 10", "riga in stampatello con l'accento");
+    uguale(riga(1).getProperty("coop:colore"), 3, "riga rossa");
     uguale(tipo(dim, { x: o.x + 27, y: o.y + 1, z: o.z + 67 }), "air", "vecchio cartello tolto");
-    return `${controlli.length} controlli, ${m.rinascita.tutti.length} punti tutti contro tutti, tabellone con 3 schermi`;
+    return `${controlli.length} controlli, ${m.rinascita.tutti.length} punti tutti contro tutti, tabellone con 3 schermi e 27 righe`;
   });
 });
 
