@@ -281,6 +281,12 @@
   "dino_pallottola": {
    "textures": "textures/items/dino/pallottola"
   },
+  "dino_coltello": {
+   "textures": "textures/items/dino/coltello"
+  },
+  "dino_pugnale": {
+   "textures": "textures/items/dino/pugnale"
+  },
   "dino_cavo": {
    "textures": "textures/items/dino/cavo"
   }

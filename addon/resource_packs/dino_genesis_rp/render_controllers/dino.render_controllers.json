@@ -118,6 +118,39 @@
    "textures": [
     "Texture.default"
    ]
+  },
+  "controller.render.dino.copia_pistola": {
+   "geometry": "Geometry.dino_copia_pistola",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.dino_pistola"
+   ]
+  },
+  "controller.render.dino.copia_m16": {
+   "geometry": "Geometry.dino_copia_m16",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.dino_m16"
+   ]
+  },
+  "controller.render.dino.mani_pugnale": {
+   "geometry": "Geometry.dino_mani_pugnale",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.default"
+   ]
   }
  }
 }

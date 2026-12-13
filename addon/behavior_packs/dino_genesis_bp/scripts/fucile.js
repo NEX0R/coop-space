@@ -104,17 +104,11 @@ export function chiudiMirino(p) {
 // ---------------------------------------------------------------- pulsanti MIRA e SPARA
 // Un tocco su un pulsante seleziona per un attimo una casella VUOTA della barra (Bedrock non offre altro modo di avvisare lo script).
 const COD = '§h§u', SOLO = COD + '§p', pugno = new Map();                    // pugno: id giocatore -> { casella del fucile, caselle legate ai pulsanti }
-/** due caselle vuote da destra (mai l'ultima: il comando touch non ci arriva); se mancano, quelle piene. Solo queste due: tutte le altre si scelgono come sempre */
-function caselle(p, slot) {
-  const inv = U.inventario(p), da = U.inSella.has(p.id) ? 4 : 0, tutte = [7, 6, 5, 4, 3, 2, 1, 0].filter((i) => i !== slot && i >= da);
-  const vuote = tutte.filter((i) => !U.prova(() => inv.getItem(i), true));
-  return [...vuote, ...tutte.filter((i) => !vuote.includes(i))].slice(0, 2);
-}
 const ultimoMira = new Map();                                // un tocco puo' arrivare due volte (dito giu' e dito su): la mira cambia una volta sola
 /** codici per l'interfaccia: pulsanti, caselle, mira attiva, ricarica */
 function codici(p, f) {
   const carica = (pronto.get(p.id) ?? 0) > system.currentTick || !munizione(p);
-  return `${COD}§m§${f.mira}${COD}§s§${f.spara}${inMira(p) ? COD + '§a' : ''}${carica ? COD + '§c' : ''}§r`;
+  return `${f.mira === undefined ? '' : `${COD}§m§${f.mira}`}${f.spara === undefined ? '' : `${COD}§s§${f.spara}`}${inMira(p) ? COD + '§a' : ''}${carica ? COD + '§c' : ''}§r`;
 }
 /** scambia il fucile della casella con la versione mirata o normale, tenendo il nome */
 function blocca(p, slot, si) {
@@ -202,7 +196,7 @@ system.runInterval(() => {
     if (f && U.inSella.has(p.id) && scelto < 4 && f.slot > 3) continue;             // e' un'abilita' del T-Rex: la selezione torna subito
     // pulsante premuto: la selezione e' passata alla sua casella -> torna al fucile ed esegue
     const tasto = !f || scelto === f.slot ? undefined : scelto === f.mira ? 'mira' : scelto === f.spara ? 'spara' : undefined;
-    if (tasto) {
+    if (tasto && U.casellaVuota(U.inventario(p), scelto)) {
       const id = U.prova(() => U.inventario(p).getItem(f.slot))?.typeId;
       if (eFucile(id)) {
         if (tasto === 'mira') {
@@ -219,7 +213,9 @@ system.runInterval(() => {
     const pronta = inMano === FUCILE_MIRA;
     if (!pronta) chiudiMirino(p); else if (!inMira(p)) apriMirino(p);
     if (eFucile(inMano)) {
-      const [m, s] = caselle(p, scelto), n = { slot: scelto, mira: m, spara: s }, c = codici(p, n), u = U.scritta.get(p.id);
+      const [m, s] = U.caselleVuote(p, scelto, 2), n = { slot: scelto, mira: m, spara: s }, c = codici(p, n);
+      if (f?.slot !== scelto && s === undefined && !U.inSella.has(p.id)) U.barra(p, U.avvisoCaselle(m === undefined ? ['Mira', 'Spara'] : ['Spara']));      // appena preso in mano
+      const u = U.scritta.get(p.id);
       pugno.set(p.id, n);
       const nuovo = U.tasti.get(p.id) !== c; U.tasti.set(p.id, c);
       // si riscrive solo se cambia qualcosa, o ogni 30 s (riscrivere di continuo farebbe perdere dei tocchi); i messaggi recenti restano leggibili

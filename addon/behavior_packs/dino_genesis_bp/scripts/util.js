@@ -17,6 +17,14 @@ export const RIPETI = 600;
 /** da chiamare quando il gioco puo' aver ricreato lo schermo (nascita, cambio dimensione): al prossimo giro i pulsanti si riscrivono */
 export const ridisegna = (p) => { const u = scritta.get(p?.id); if (u) u.t = -9999; };
 export function barra(p, t) { scritta.set(p.id, { t: system.currentTick, testo: t }); try { p.onScreenDisplay.setActionBar(t + (tastiSella.get(p.id) ?? '') + (tasti.get(p.id) ?? '')); } catch {} }
+/** caselle da legare ai pulsanti delle armi: SOLO vuote, da destra (mai l'ultima: il comando touch non ci arriva). Mai una casella con un oggetto:
+ *  sceglierla sembrerebbe un tocco sul pulsante e la selezione tornerebbe all'arma. Se non bastano, gli ultimi pulsanti non compaiono. */
+export function caselleVuote(p, slot, quante) {
+  const inv = inventario(p), da = inSella.has(p.id) ? 4 : 0;
+  return [7, 6, 5, 4, 3, 2, 1, 0].filter((i) => i !== slot && i >= da && casellaVuota(inv, i)).slice(0, quante);
+}
+export const casellaVuota = (inv, i) => !prova(() => inv.getItem(i), true);
+export const avvisoCaselle = (nomi) => `§eBarra piena: svuota ${nomi.length} ${nomi.length > 1 ? 'caselle' : 'casella'} per ${nomi.join(' e ')}`;
 export const centro = (b) => ({ x: b.location.x + 0.5, y: b.location.y, z: b.location.z + 0.5 });
 export const chiaveBlocco = (b) => `${b.dimension.id}|${b.location.x}|${b.location.y}|${b.location.z}`;
 export const creativa = (p) => prova(() => p.getGameMode() === GameMode.Creative, false);

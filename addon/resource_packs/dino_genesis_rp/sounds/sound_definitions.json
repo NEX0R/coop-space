@@ -143,6 +143,39 @@
      "load_on_low_memory": true
     }
    ]
+  },
+  "dino.lama.colpo1": {
+   "category": "player",
+   "min_distance": 4.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/dino/lama1",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "dino.lama.colpo2": {
+   "category": "player",
+   "min_distance": 4.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/dino/lama2",
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "dino.lama.colpo3": {
+   "category": "player",
+   "min_distance": 4.0,
+   "max_distance": 16.0,
+   "sounds": [
+    {
+     "name": "sounds/dino/lama3",
+     "load_on_low_memory": true
+    }
+   ]
   }
  }
 }
