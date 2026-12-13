@@ -1,0 +1,25 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Coop Space - base del mondo vuoto",
+    "description": "Solo nel mondo vuoto di prova-mc: base 20x20 di bedrock, attrezzi in mano, salvataggio dal vuoto. Mai in addon/.",
+    "uuid": "a2099ebc-3df2-400f-a6e0-dfeb59c88d46",
+    "version": [1, 0, 0],
+    "min_engine_version": [1, 26, 60]
+  },
+  "modules": [
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "4611a16e-f457-438a-9f63-a6c93e4be57f",
+      "entry": "scripts/main.js",
+      "version": [1, 0, 0]
+    }
+  ],
+  "dependencies": [
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.11.0"
+    }
+  ]
+}
