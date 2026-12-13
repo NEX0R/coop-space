@@ -7,14 +7,18 @@ import * as U from './util.js';
 import { TREX } from './dino.js';
 
 export const FUCILE = U.I('fucile_dardi'), DARDO = U.I('dardo_stordente'), PROIETTILE = U.I('proiettile_pesante');
+export const FUCILE_MIRA = U.I('fucile_mira');                 // lo stesso fucile con la mira bloccata (le animazioni e la lente guardano il nome dell'oggetto)
+const eFucile = (id) => id === FUCILE || id === FUCILE_MIRA;
 export const DANNO_PROIETTILE = 20;
-// MIRINO: basta accovacciarsi col fucile in mano = zoom con la croce; tocchi = spari; ti rialzi = si chiude. Il segnale per la grafica del mirino (RP/ui/hud_screen.json)
-// e' un titolo fatto solo di codici colore: sullo schermo non si legge niente, ma l'interfaccia lo riconosce e mostra la lente.
-export const SEGNALE_MIRINO = '§d§i§n§o';
+// PULSANTI sullo schermo, sopra quello del salto (RP/ui/hud_screen.json, fatto da build/tasti.py): MIRA = lo premi una volta e resta mirato, anche in
+//   piedi; lo ripremi e si chiude. SPARA = un colpo. Restano li' finche' hai il fucile in mano. Anche toccare lo schermo spara. Accovacciarsi NON mira piu'.
+// La lente (croce, anello, buio intorno) e' nel modello del fucile: RP/attachables/fucile_dardi.json. Qui c'e' solo lo zoom.
 const ZOOM_FOV = 20;
 const mira = new Map();          // id giocatore -> tick d'inizio
 export const DURATA_TORPORE = 2400;        // tick = 2 minuti
-const PORTATA = 96, RICARICA = 30;         // blocchi; tick tra un colpo e l'altro (1,5 s, come il cooldown dell'oggetto)
+const PORTATA = 96, RICARICA = 40;         // blocchi; tick tra un colpo e l'altro (2 s: il tempo di muovere l'otturatore)
+export const ATTESA = 'dino_fucile';      // categoria di minecraft:cooldown dell'oggetto: la leggono le animazioni (ricarica)
+const FACCE = { Up: [0, 1, 0, 'xz'], Down: [0, -1, 0, 'xz'], North: [0, 0, -1, 'xy'], South: [0, 0, 1, 'xy'], West: [-1, 0, 0, 'yz'], East: [1, 0, 0, 'yz'] };
 const TAG = 'dino_torpore';
 const NON_BERSAGLI = new Set(['minecraft:item', 'minecraft:xp_orb', 'minecraft:arrow', 'minecraft:armor_stand', 'minecraft:painting',
   'minecraft:leash_knot', 'minecraft:lightning_bolt', 'minecraft:player', U.I('uovo'), U.I('embrione')]);
@@ -90,47 +94,44 @@ export function apriMirino(p) {
   if (mira.has(p.id)) return;
   mira.set(p.id, system.currentTick);
   U.prova(() => p.runCommand(`camera @s fov_set ${ZOOM_FOV} 0.15 linear`));
-  mostraMirino(p);
   U.suono(p.dimension, 'item.spyglass.use', p.location, 0.8, 1);
 }
 export function chiudiMirino(p) {
   if (!mira.delete(p.id)) return;
   U.prova(() => p.runCommand('camera @s fov_clear 0.15 linear'));
-  U.prova(() => p.onScreenDisplay.clearTitle());
-  U.prova(() => p.onScreenDisplay.setTitle('§r', { fadeInDuration: 0, stayDuration: 1, fadeOutDuration: 0 }));   // toglie subito la lente
   U.suono(p.dimension, 'item.spyglass.stop_using', p.location, 0.8, 1);
 }
-function mostraMirino(p) {
-  U.prova(() => p.onScreenDisplay.setTitle(SEGNALE_MIRINO, { fadeInDuration: 0, stayDuration: 10, fadeOutDuration: 0 }));
+// ---------------------------------------------------------------- pulsanti MIRA e SPARA
+// Un tocco su un pulsante seleziona per un attimo una casella VUOTA della barra (Bedrock non offre altro modo di avvisare lo script).
+const COD = '§h§u', SOLO = COD + '§p', pugno = new Map();                    // pugno: id giocatore -> { casella del fucile, caselle legate ai pulsanti }
+/** due caselle vuote e possibilmente distanti (cosi' un tocco che arriva alla casella accanto si riconosce lo stesso); senza vuote, le ultime */
+function caselle(p, slot) {
+  const inv = U.inventario(p), da = U.inSella.has(p.id) ? 4 : 0, tutte = [8, 7, 6, 5, 4, 3, 2, 1, 0].filter((i) => i !== slot && i >= da);
+  const vuote = tutte.filter((i) => !U.prova(() => inv.getItem(i), true)), m = vuote[0] ?? tutte[0];
+  const s = [3, 2, 1].map((d) => vuote.find((i) => Math.abs(i - m) >= d)).find((i) => i !== undefined) ?? tutte.find((i) => i !== m);
+  return [m, s];
 }
-
-// ---------------------------------------------------------------- posa a due mani (la vedono tutti in 3a persona)
-// riposo = arma bassa davanti al petto; mira = calcio alla spalla, quando sei accovacciato o hai appena sparato.
-const pose = new Map();           // id giocatore -> posa attiva
-const sparato = new Map();        // id giocatore -> tick dell'ultimo colpo
-const DOPO_SPARO = 30;
-export const posaAttiva = (p) => pose.get(p.id);
-function anima(p, nome) {
-  U.prova(() => p.playAnimation(`animation.dino.fucile.posa_${nome}`, { controller: 'dino_fucile_braccia', blendOutTime: 0.15 }));
-  U.prova(() => p.playAnimation(`animation.dino.fucile.posa_${nome === 'fine' ? 'fine' : 'corpo_' + nome}`, { controller: 'dino_fucile_corpo', blendOutTime: 0.15 }));
+/** quale pulsante corrisponde alla casella selezionata: quella giusta, o la vicina se e' vuota (sul touch il gioco puo' contare anche la casella "...") */
+function premuto(p, f, i) {
+  if (i === f.slot) return undefined;
+  if (i === f.mira || i === f.spara) return i === f.mira ? 'mira' : 'spara';
+  if (U.prova(() => U.inventario(p).getItem(i), true)) return undefined;
+  const a = Math.abs(i - f.mira), b = Math.abs(i - f.spara);
+  return Math.min(a, b) > 1 ? undefined : a < b ? 'mira' : 'spara';
 }
-function aggiornaPosa(p, ripeti) {
-  const mano = U.prova(() => p.getComponent('minecraft:equippable').getEquipment('Mainhand'));
-  const t = system.currentTick;
-  const voluta = mano?.typeId !== FUCILE ? undefined
-    : (p.isSneaking || mira.has(p.id) || t - (sparato.get(p.id) ?? -999) < DOPO_SPARO) ? 'mira' : 'riposo';
-  if (voluta === pose.get(p.id) && !(ripeti && voluta)) return;
-  if (voluta) pose.set(p.id, voluta); else pose.delete(p.id);
-  anima(p, voluta ?? 'fine');
+/** codici per l'interfaccia: pulsanti, caselle, mira attiva, ricarica */
+function codici(p, f) {
+  const carica = (pronto.get(p.id) ?? 0) > system.currentTick || !munizione(p);
+  return `${COD}§m§${f.mira}${COD}§s§${f.spara}${inMira(p) ? COD + '§a' : ''}${carica ? COD + '§c' : ''}§r`;
 }
-system.runInterval(() => {
-  const g = U.giocatori();
-  // con piu' giocatori la posa si ripete ogni 5 s: chi arriva dopo deve vederla anche lui
-  const ripeti = g.length > 1 && system.currentTick % 100 < 2;
-  for (const p of g) aggiornaPosa(p, ripeti);
-}, 2);
-world.afterEvents.playerSpawn.subscribe(({ player }) => pose.delete(player.id));      // rinato o rientrato: la posa riparte
-
+/** scambia il fucile della casella con la versione mirata o normale, tenendo il nome */
+function blocca(p, slot, si) {
+  const inv = U.inventario(p), it = U.prova(() => inv.getItem(slot));
+  if (!eFucile(it?.typeId) || it.typeId === (si ? FUCILE_MIRA : FUCILE)) return;
+  const n = U.oggetto(si ? FUCILE_MIRA : FUCILE); if (!n) return;
+  if (it.nameTag) n.nameTag = it.nameTag;
+  U.prova(() => inv.setItem(slot, n));
+}
 /** sparo: vero se il colpo e' partito */
 export function spara(p) {
   const t = system.currentTick;
@@ -143,19 +144,23 @@ export function spara(p) {
     return false;
   }
   pronto.set(p.id, t + RICARICA);
-  sparato.set(p.id, t); aggiornaPosa(p);                 // porta il fucile alla spalla
+  U.prova(() => p.startItemCooldown(ATTESA, RICARICA));
   const dim = p.dimension, o = p.getHeadLocation(), d = p.getViewDirection();
   // il primo bersaglio vivente lungo lo sguardo, ma solo se e' prima del primo blocco solido
-  let distBlocco = PORTATA;
+  let distBlocco = PORTATA, foro;
   const bh = U.prova(() => p.getBlockFromViewDirection({ maxDistance: PORTATA, includeLiquidBlocks: false, includePassableBlocks: false }));
   if (bh?.block) {
     const b = bh.block.location, f = bh.faceLocation ?? { x: 0.5, y: 0.5, z: 0.5 };
     distBlocco = Math.hypot(b.x + f.x - o.x, b.y + f.y - o.y, b.z + f.z - o.z);
+    // punto colpito, 1 cm fuori dalla faccia (cosi' il segno non si confonde col blocco)
+    const n = FACCE[bh.face];
+    if (n) foro = { id: `dino:foro_${n[3]}`, dove: { x: b.x + f.x + n[0] * 0.015, y: b.y + f.y + n[1] * 0.015, z: b.z + f.z + n[2] * 0.015 } };
   }
-  const colpi = U.prova(() => p.getEntitiesFromViewDirection({ maxDistance: PORTATA }), []) ?? [];
-  const hit = colpi.find((h) => h.entity?.isValid && h.entity.id !== p.id && !NON_BERSAGLI.has(h.entity.typeId) && h.distance <= distBlocco);
-  const fine = hit ? hit.distance : distBlocco;
+  const colpi = (U.prova(() => p.getEntitiesFromViewDirection({ maxDistance: PORTATA }), []) ?? []).filter((h) => h.entity?.isValid && h.entity.id !== p.id && !NON_BERSAGLI.has(h.entity.typeId) && h.distance <= distBlocco).sort((a, b) => a.distance - b.distance);
   const pesante = mun === PROIETTILE;
+  // il proiettile pesante attraversa tutti i mob in fila fino al primo blocco; il dardo si ferma sul primo
+  const presi = pesante ? colpi : colpi.slice(0, 1);
+  const fine = presi.length && !pesante ? presi[0].distance : distBlocco;
   // suono e contraccolpo (piu' forte col proiettile)
   if (pesante) {
     U.suono(dim, 'firework.blast', p.location, 1.5, 0.6);
@@ -165,39 +170,72 @@ export function spara(p) {
     U.suono(dim, 'random.bow', p.location, 0.6, 1.8);
   }
   U.prova(() => p.runCommand(`camerashake add @s ${pesante ? 0.5 : 0.25} 0.12 rotational`));
-  system.runTimeout(() => U.suono(dim, 'random.door_close', p.location, 0.35, 1.9), 12);   // otturatore che ricarica
+  // ricarica, a tempo con l'animazione: leva su, indietro, avanti, leva giu'
+  for (const [k, s, vol, tono] of [[9, 'random.click', 0.5, 0.9], [13, 'random.door_open', 0.3, 2], [24, 'random.door_close', 0.4, 1.9], [30, 'random.click', 0.6, 0.7]])
+    system.runTimeout(() => U.prova(() => U.suono(dim, s, p.location, vol, tono)), k);
   // scia: il dardo vola a ~16 blocchi per tick
   for (let s = 1.2; s < fine; s += 1.1) {
     const q = { x: o.x + d.x * s, y: o.y + d.y * s - 0.08, z: o.z + d.z * s };
     system.runTimeout(() => U.fx(dim, 'dino:scia', q), Math.floor(s / 16));
   }
-  if (hit) system.runTimeout(() => {
-    if (!hit.entity.isValid) return;
-    if (pesante) {
-      U.prova(() => hit.entity.applyDamage(DANNO_PROIETTILE, { cause: 'entityAttack', damagingEntity: p }));
-      U.fx(dim, 'minecraft:critical_hit_emitter', hit.entity.location);
-      U.barra(p, `§cColpito: §f${nomeBersaglio(hit.entity)}§c (-${DANNO_PROIETTILE / 2} cuori)`);
-    } else addormenta(hit.entity, p);
-  }, Math.floor(fine / 16));
-  else if (bh?.block) system.runTimeout(() => U.suono(dim, 'random.click', bh.block.location, 0.7, 2), Math.floor(fine / 16));
+  for (const h of presi) system.runTimeout(() => {
+    if (!h.entity.isValid) return;
+    if (!pesante) { addormenta(h.entity, p); return; }
+    const nome = nomeBersaglio(h.entity), dove = h.entity.location;
+    U.prova(() => h.entity.applyDamage(DANNO_PROIETTILE, { cause: 'entityAttack', damagingEntity: p }));
+    U.fx(dim, 'minecraft:critical_hit_emitter', dove);
+    if (h === presi.at(-1)) U.barra(p, presi.length > 1 ? `§cColpiti §f${presi.length}§c in fila (-${DANNO_PROIETTILE / 2} cuori ciascuno)` : `§cColpito: §f${nome}§c (-${DANNO_PROIETTILE / 2} cuori)`);
+  }, Math.floor(h.distance / 16));
+  if ((pesante || !presi.length) && bh?.block) {
+    const posto = { ...bh.block.location };
+    system.runTimeout(() => {
+      U.suono(dim, 'random.click', posto, 0.7, 2);
+      if (foro) U.fx(dim, foro.id, foro.dove);                       // segno nero: 5 secondi, poi sparisce da solo
+    }, Math.floor(fine / 16));
+  }
   return true;
 }
 
 // tocco = sparo, in piedi o dal mirino
 world.afterEvents.itemUse.subscribe(({ source: p, itemStack }) => {
-  if (p?.typeId !== 'minecraft:player' || itemStack?.typeId !== FUCILE) return;
+  if (p?.typeId !== 'minecraft:player' || !eFucile(itemStack?.typeId)) return;
   spara(p);
 });
-// accovacciato col fucile in mano = mirino aperto; ti rialzi o cambi oggetto = si chiude
+// mira accesa col pulsante = mirino aperto; ripremendo, o se cambi oggetto, si chiude
 system.runInterval(() => {
   const g = U.giocatori();
   for (const id of [...mira.keys()]) if (!g.some((p) => p.id === id)) mira.delete(id);
   for (const p of g) {
-    const pronta = p.isSneaking && U.prova(() => p.getComponent('minecraft:equippable').getEquipment('Mainhand'))?.typeId === FUCILE;
-    if (!pronta) { chiudiMirino(p); continue; }
-    if (!inMira(p)) apriMirino(p); else if (system.currentTick % 6 < 2) mostraMirino(p);
+    const t = system.currentTick, scelto = p.selectedSlotIndex, f = pugno.get(p.id);
+    if (f && U.inSella.has(p.id) && scelto < 4 && f.slot > 3) continue;             // e' un'abilita' del T-Rex: la selezione torna subito
+    // pulsante premuto: la selezione e' passata alla sua casella -> torna al fucile ed esegue
+    const tasto = f && premuto(p, f, scelto);
+    if (tasto) {
+      const id = U.prova(() => U.inventario(p).getItem(f.slot))?.typeId;
+      if (eFucile(id)) {
+        if (tasto === 'mira') blocca(p, f.slot, id === FUCILE);
+        U.prova(() => { p.selectedSlotIndex = f.slot; });
+        if (tasto === 'spara') spara(p);
+        continue;                                             // al prossimo giro il fucile e' di nuovo in mano: la lente non si chiude
+      }
+    }
+    const inMano = U.prova(() => p.getComponent('minecraft:equippable').getEquipment('Mainhand'))?.typeId;
+    if (t % 10 === 0) for (let i = 0; i < 36; i++) if (i !== scelto) blocca(p, i, false);         // un fucile mirato spostato altrove torna normale
+    const pronta = inMano === FUCILE_MIRA;
+    if (!pronta) chiudiMirino(p); else if (!inMira(p)) apriMirino(p);
+    if (eFucile(inMano)) {
+      const [m, s] = caselle(p, scelto), n = { slot: scelto, mira: m, spara: s }, c = codici(p, n), u = U.scritta.get(p.id);
+      pugno.set(p.id, n);
+      const nuovo = U.tasti.get(p.id) !== c; U.tasti.set(p.id, c);
+      // si riscrive solo se cambia qualcosa, o ogni 2,5 s (riscrivere di continuo farebbe perdere dei tocchi); i messaggi recenti restano leggibili
+      if (!U.inSella.has(p.id) && (nuovo || t - (u?.t ?? -99) >= 50)) {
+        const messaggio = u && u.testo !== SOLO && t - (u.da ?? u.t) < 40;
+        U.barra(p, messaggio ? u.testo : SOLO);
+        if (messaggio) U.scritta.get(p.id).da = u.da ?? u.t;
+      }
+    } else if (f) { pugno.delete(p.id); blocca(p, f.slot, false); U.tasti.delete(p.id); if (!U.inSella.has(p.id)) U.barra(p, SOLO); }
   }
-}, 2);
+}, 1);
 
 // chi dorme: Zzz, resta sdraiato; alla scadenza si sveglia (anche dopo aver riaperto il mondo)
 system.runInterval(() => {
@@ -214,4 +252,4 @@ system.runInterval(() => {
   }
 }, 40);
 
-world.afterEvents.playerLeave.subscribe(({ playerId }) => { pronto.delete(playerId); mira.delete(playerId); pose.delete(playerId); sparato.delete(playerId); });
+world.afterEvents.playerLeave.subscribe(({ playerId }) => { pronto.delete(playerId); mira.delete(playerId); U.tasti.delete(playerId); U.scritta.delete(playerId); U.inSella.delete(playerId); pugno.delete(playerId); });

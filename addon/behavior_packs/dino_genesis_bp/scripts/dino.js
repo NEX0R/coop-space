@@ -5,7 +5,7 @@ import * as U from './util.js';
 
 export const TREX = U.I('trex');
 export const TEMPO_CRESCITA = 3600;          // secondi di gioco (mondo caricato) da appena nato ad adulto completo
-const BONUS_CIBO = 0.025;                   // ogni pezzo di carne fa crescere del 2,5%
+export const BONUS_CIBO = 0.025;                   // ogni pezzo di carne fa crescere del 2,5%
 export const SOGLIE = [0.15, 0.3, 0.5, 0.7, 0.9];   // bande della mole (collisione, vita, danno, velocita')
 export const CARNI = new Set(['beef', 'porkchop', 'mutton', 'chicken', 'cooked_beef', 'cooked_porkchop', 'cooked_mutton', 'cooked_chicken', 'rabbit', 'cod', 'salmon'].map((n) => `minecraft:${n}`));
 export const ESPOSIZIONE = 'dino_esposizione';
@@ -37,6 +37,19 @@ export function impostaCrescita(e, c) {
   if (p && prima < 0.99 && c >= 0.99) U.msg(p, `§6${nomeDino(e)}§r e' completamente cresciuto: ora puoi mettergli la §eSella da T-Rex§r.`);
 }
 
+// ---------------------------------------------------------------- fame: sazieta' 0..100, scende a zero in 20 minuti
+// Da 50 in su il T-Rex e' SAZIO: se e' selvatico non caccia e non sfonda i blocchi. Ogni morso alla mangiatoia vale 50.
+const DIGIUNO = 1200;                        // secondi da 100 a 0
+export const SAZIO = 50;
+export const sazieta = (e) => { const v = U.prova(() => e.getDynamicProperty('dino:sazieta')); return typeof v === 'number' ? v : 40; };
+export const sazio = (e) => sazieta(e) >= SAZIO;
+export function impostaSazieta(e, v) {
+  v = Math.max(0, Math.min(100, v));
+  U.prova(() => e.setDynamicProperty('dino:sazieta', v));
+  const si = v >= SAZIO;
+  if (U.prova(() => e.getProperty('dino:sazio')) !== si) U.prova(() => e.setProperty('dino:sazio', si));
+}
+
 export function padrone(e) {
   const id = padroneId(e); if (!id) return undefined;
   return U.giocatori().find((p) => p.id === id);
@@ -44,6 +57,7 @@ export function padrone(e) {
 
 // ---------------------------------------------------------------- ruggito (proprieta' dino:azione = 1 per 3,2 s)
 const ultimoRuggito = new Map();
+export const ruggitoPronto = (e) => U.ora() - (ultimoRuggito.get(e.id) ?? 0) >= 4000;
 export function ruggisci(e) {
   if (!e?.isValid) return;
   const t = U.ora();
@@ -156,6 +170,7 @@ system.runInterval(() => {
       const c = crescita(e);
       if (!e.hasTag(ESPOSIZIONE) && c < 1) impostaCrescita(e, c + PERIODO / 20 / TEMPO_CRESCITA);
       else aggiornaBanda(e);
+      impostaSazieta(e, sazieta(e) - (PERIODO / 20) * (100 / DIGIUNO));
       const seduto = U.prova(() => e.getProperty('dino:seduto'), false);
       // ruggiti e versi spontanei
       if (!seduto && Math.random() < (c >= 0.35 ? 1 / 45 : 1 / 30)) {
@@ -185,7 +200,8 @@ system.runInterval(() => {
       const vel = Math.hypot(v.x, v.z) * 20;                 // blocchi al secondo
       if (vel < 0.4) { passi.set(e.id, 0); continue; }
       const s = 0.16 + 0.84 * c;
-      const meta = 1.75 * s * (1 + 0.45 * Math.min(1, Math.max(0, (vel / Math.sqrt(s) - 5.5) / 3)));   // mezzo passo (come l'animazione)
+      const corsa = Math.min(1, Math.max(0, (vel / Math.sqrt(s) - 4.5) / 2.5));
+      const meta = ((18 + 13 * corsa) / (0.62 - 0.14 * corsa)) * (1 + 0.16 * Math.sin(Math.PI * c)) / 16 * s;   // mezzo passo (come trex_anim.py)
       const fatto = (passi.get(e.id) ?? 0) + vel * 0.25;
       if (fatto >= meta) {
         passi.set(e.id, fatto - meta);
@@ -235,7 +251,7 @@ export function menuComandi(p, e) {
   const sellato = U.prova(() => e.hasComponent('minecraft:is_saddled'), false);
   const f = new ActionFormData().title(U.olo(nomeDino(e)))
     .body(`§lEta':§r ${stadio(c)}  (crescita §e${Math.round(c * 100)}%§r)\n§lSalute:§r ${Math.ceil(vita?.currentValue ?? 0)} / ${vita?.effectiveMax ?? '?'}\n` +
-          `§lOrdine:§r ${{ segui: 'ti segue', fermo: 'resta sdraiato qui', libero: 'gira libero' }[cmd] ?? cmd}\n` +
+          `§lFame:§r sazio al ${Math.round(sazieta(e))}%\n§lOrdine:§r ${{ segui: 'ti segue', fermo: 'resta sdraiato qui', libero: 'gira libero' }[cmd] ?? cmd}\n` +
           (c < 1 ? `\nCresce da solo col tempo; ogni pezzo di §ecarne§r lo fa crescere del 2,5%.` : '') +
           (c >= 0.99 ? (sellato ? `\nHa la sella: avvicinati a mano vuota e premi §eCavalca§r.` : `\nE' adulto: dagli la §eSella da T-Rex§r per cavalcarlo.`) : ''));
   const azioni = [];
@@ -258,7 +274,13 @@ function rinomina(p, e) {
     }).catch(() => {});
 }
 
-// ---------------------------------------------------------------- interazioni con il T-Rex e con le rane
+// animali che danno il DNA per riempire i buchi del genoma: il primo (sniffer, creatura preistorica) e' il principale, gli altri di riserva
+export const DONATORI = {
+  'minecraft:sniffer': { dna: U.I('dna_sniffer'), nome: 'sniffer' },
+  'minecraft:frog': { dna: U.I('dna_rana'), nome: 'rana' },
+  'minecraft:turtle': { dna: U.I('dna_tartaruga'), nome: 'tartaruga' },
+};
+// ---------------------------------------------------------------- interazioni con il T-Rex (le altre creature: dna.js)
 const prelievi = new Map();
 world.beforeEvents.playerInteractWithEntity.subscribe((ev) => {
   const { player: p, target: e, itemStack: it } = ev;
@@ -273,19 +295,6 @@ world.beforeEvents.playerInteractWithEntity.subscribe((ev) => {
     if (p.isSneaking) { ev.cancel = true; system.run(() => menuComandi(p, e)); }
     return;
   }
-  if (e.typeId === 'minecraft:frog' && it?.typeId === U.I('siringa')) {
-    ev.cancel = true;
-    system.run(() => {
-      const t = U.ora();
-      if (t - (prelievi.get(e.id) ?? 0) < 60000) { U.barra(p, '§eQuesta rana ha gia\' dato il suo DNA: riprova tra un minuto.'); return; }
-      prelievi.set(e.id, t);
-      U.consumaInMano(p);
-      U.dai(p, U.oggetto(U.I('dna_rana')));
-      U.suono(p.dimension, 'random.pop', e.location, 0.8, 1.6);
-      U.fx(p.dimension, 'minecraft:villager_happy', { x: e.location.x, y: e.location.y + 0.4, z: e.location.z });
-      U.barra(p, '§aHai preso un campione di §2DNA di rana§a: serve a completare il DNA mancante.');
-    });
-  }
 });
 
 function nutri(p, e) {
@@ -293,15 +302,16 @@ function nutri(p, e) {
   const c = crescita(e);
   const vita = U.prova(() => e.getComponent('minecraft:health'));
   const ferito = vita && vita.currentValue < vita.effectiveMax;
-  if (c >= 1 && !ferito) { U.barra(p, `§e${nomeDino(e)} e' sazio.`); return; }
+  if (c >= 1 && !ferito && sazieta(e) >= 99) { U.barra(p, `§e${nomeDino(e)} e' sazio.`); return; }
   U.consumaInMano(p);
   if (ferito) U.prova(() => vita.setCurrentValue(Math.min(vita.effectiveMax, vita.currentValue + 6 + 10 * c)));
   if (c < 1 && !e.hasTag(ESPOSIZIONE)) impostaCrescita(e, c + BONUS_CIBO);
+  impostaSazieta(e, sazieta(e) + 25);
   const l = e.location, h = 0.6 + 4 * c;
   U.suono(e.dimension, 'random.eat', l, 1, 1.3 - 0.6 * c);
   U.suono(e.dimension, 'dino.trex.morso', l, 0.5 + c, 1.6 - 0.6 * c);
   for (let i = 0; i < 3; i++) U.fx(e.dimension, 'minecraft:heart_particle', { x: l.x + (Math.random() - 0.5), y: l.y + h, z: l.z + (Math.random() - 0.5) });
-  U.barra(p, `§6${nomeDino(e)}§r: crescita §e${Math.round(crescita(e) * 100)}%§r`);
+  U.barra(p, `§6${nomeDino(e)}§r: crescita §e${Math.round(crescita(e) * 100)}%§r, sazio al §e${Math.round(sazieta(e))}%§r`);
 }
 
 function preleva(p, e) {
@@ -312,7 +322,7 @@ function preleva(p, e) {
   const f = fialaDna(100);
   U.dai(p, f);
   U.suono(p.dimension, 'random.pop', e.location, 1, 0.8);
-  U.barra(p, '§aDNA di T-Rex completo al §e100%§a: puoi clonarlo nel Sintetizzatore senza DNA di rana.');
+  U.barra(p, '§aDNA di T-Rex completo al §e100%§a: puoi clonarlo nel Sintetizzatore senza altri DNA.');
 }
 
 function sella(p, e) {
@@ -322,7 +332,7 @@ function sella(p, e) {
   U.consumaInMano(p);
   U.prova(() => e.triggerEvent('dino:sella'));
   U.suono(e.dimension, 'armor.equip_leather', e.location, 1, 0.7);
-  U.barra(p, '§aSella messa! Avvicinati a mano vuota e premi §eCavalca§a. Accovacciati per scendere.');
+  U.barra(p, '§aSella messa! Avvicinati a mano vuota e premi §eCavalca§a. In sella le caselle 1-4 in basso sono le sue abilita\'. Accovacciati per scendere.');
 }
 
 /** fiala di DNA di T-Rex con la sua integrita' (percentuale) */
@@ -330,7 +340,7 @@ export function fialaDna(perc) {
   const f = U.oggetto(U.I('fiala_dna'));
   perc = Math.max(1, Math.min(100, Math.round(perc)));
   U.prova(() => f.setDynamicProperty('dino:integrita', perc));
-  U.prova(() => f.setLore([`§7Integrita' del genoma: ${perc >= 100 ? '§a' : perc >= 50 ? '§e' : '§c'}${perc}%`, perc >= 100 ? '§aCompleto' : perc >= 50 ? '§7Si completa con DNA di rana' : '§7Unisci altre fiale (sequenziatore)']));
+  U.prova(() => f.setLore([`§7Integrita' del genoma: ${perc >= 100 ? '§a' : perc >= 50 ? '§e' : '§c'}${perc}%`, perc >= 100 ? '§aCompleto' : perc >= 50 ? '§7Si completa con DNA di sniffer' : '§7Unisci altre fiale (sequenziatore)']));
   return f;
 }
 export const integrita = (it) => U.prova(() => it.getDynamicProperty('dino:integrita'), 0) ?? 0;

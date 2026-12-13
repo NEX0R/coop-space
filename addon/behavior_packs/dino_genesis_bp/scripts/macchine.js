@@ -3,8 +3,8 @@
 import { world, system } from '@minecraft/server';
 import { ActionFormData } from '@minecraft/server-ui';
 import * as U from './util.js';
-import { fialaDna, integrita } from './dino.js';
-import { uovoOggetto, embrioneIn, mettiInVasca, raccogli, progressoUovo, genomaDi, progressoDi, UOVO_OGG } from './uova.js';
+import { fialaDna, integrita, DONATORI } from './dino.js';
+import { uovoOggetto, embrioneIn, mettiInVasca, raccogli, progressoUovo, genomaDi, donoDi, progressoDi, UOVO_OGG } from './uova.js';
 import { accendi } from './uova.js';
 import { sistemaParco } from './guida.js';
 import { pannelloGeneratore } from './energia.js';
@@ -31,7 +31,7 @@ function occupata(block) { const j = lavori()[U.chiaveBlocco(block)]; return j ?
 
 function creaUscita(u) {
   if (u.t === 'fiala') return fialaDna(u.v);
-  if (u.t === 'uovo') return uovoOggetto(u.v, 0);
+  if (u.t === 'uovo') return uovoOggetto(u.v, 0, u.dono);
   return U.oggetto(u.t, u.n ?? 1);
 }
 
@@ -164,23 +164,25 @@ function sintetizzatore(p, b) {
   const s = occupata(b);
   if (s) { pannello(p, '§aSintetizzatore di embrioni', `Sta creando l'embrione: ancora §e${s} s§r.`, []); return; }
   const fiale = U.trova(p, T('fiala_dna')).map((x) => ({ ...x, v: integrita(x.item) })).sort((a, c) => c.v - a.v);
-  const rane = U.conta(p, T('dna_rana')), uova = U.conta(p, 'minecraft:egg');
+  const doni = Object.values(DONATORI).map((d) => ({ ...d, n: U.conta(p, d.dna) })), uova = U.conta(p, 'minecraft:egg');
   const voci = [];
   for (const x of fiale.filter((y) => y.v >= 50).slice(0, 6)) {
-    voci.push([`Embrione da fiala ${x.v}%${x.v < 100 ? ' + DNA di rana' : ''}`, () => {
+    // fiala al 100%: nessun dono; altrimenti un pulsante per ogni DNA che hai (prima lo sniffer, poi le riserve: rana, tartaruga)
+    const scelte = x.v >= 100 ? [null] : doni.some((d) => d.n) ? doni.filter((d) => d.n) : [undefined];
+    for (const dono of scelte) voci.push([`Embrione da fiala ${x.v}%${dono === null ? '' : ` + DNA di ${dono ? dono.nome : 'sniffer'}`}`, () => {
       const it = U.inventario(p)?.getItem(x.slot);
       if (it?.typeId !== T('fiala_dna') || integrita(it) !== x.v) return;
-      if (x.v < 100 && rane < 1) { U.barra(p, '§cServe 1 DNA di rana per riempire i buchi del genoma (usa la siringa su una rana).'); return; }
-      if (uova < 1) { U.barra(p, '§cServe 1 uovo (di gallina) come cellula ospite.'); return; }
+      if (dono === undefined || (dono && U.conta(p, dono.dna) < 1)) { U.barra(p, '§cServe 1 DNA di sniffer per riempire i buchi del genoma (usa la siringa su uno sniffer).'); return; }
+      if (U.conta(p, 'minecraft:egg') < 1) { U.barra(p, '§cServe 1 uovo (di gallina) come cellula ospite.'); return; }
       U.togliSlot(p, x.slot);
-      if (x.v < 100) U.togli(p, T('dna_rana'), 1);
+      if (dono) U.togli(p, dono.dna, 1);
       U.togli(p, 'minecraft:egg', 1);
-      avvia(p, b, 'sintetizzatore', 8, [{ t: 'uovo', v: x.v }], '§aIl braccio-pipetta inietta il DNA nella cellula: l\'embrione prende forma…');
+      avvia(p, b, 'sintetizzatore', 8, [{ t: 'uovo', v: x.v, dono: dono?.nome }], '§aIl braccio-pipetta inietta il DNA nella cellula: l\'embrione prende forma…');
     }]);
   }
   pannello(p, '§aSintetizzatore di embrioni',
-    `Crea un §eUovo di T-Rex§r da una fiala di DNA.\n\nServono:\n• una fiala di DNA dal §e50%§r in su\n• §2DNA di rana§r se la fiala non e' al 100% (riempie i buchi)\n• 1 §fuovo§r di gallina (cellula ospite)\n\n` +
-    `Hai: fiale ${fiale.map((x) => x.v + '%').join(', ') || 'nessuna'}, DNA di rana ${rane}, uova ${uova}.\n\n§7Fusioni tra dinosauri: in arrivo in una prossima versione.`, voci);
+    `Crea un §eUovo di T-Rex§r da una fiala di DNA.\n\nServono:\n• una fiala di DNA dal §e50%§r in su\n• §2DNA di sniffer§r se la fiala non e' al 100% (riempie i buchi; di riserva: rana o tartaruga)\n• 1 §fuovo§r di gallina (cellula ospite)\n\n` +
+    `Hai: fiale ${fiale.map((x) => x.v + '%').join(', ') || 'nessuna'}, ${doni.map((d) => `DNA di ${d.nome} ${d.n}`).join(', ')}, uova ${uova}.\n\n§7Fusioni tra dinosauri: in arrivo in una prossima versione.`, voci);
 }
 
 function incubatrice(p, b) {
@@ -197,7 +199,7 @@ function incubatrice(p, b) {
   const voci = uova.slice(0, 5).map((x) => [`Metti l'uovo (genoma ${genomaDi(x.item)}%, sviluppo ${Math.round(progressoDi(x.item) * 100)}%)`, () => {
     const it = U.inventario(p)?.getItem(x.slot);
     if (it?.typeId !== UOVO_OGG || embrioneIn(b)) return;
-    if (!mettiInVasca(b, { genoma: genomaDi(it), progresso: progressoDi(it), padrone: p.id })) return;
+    if (!mettiInVasca(b, { genoma: genomaDi(it), dono: donoDi(it), progresso: progressoDi(it), padrone: p.id })) return;
     U.togliSlot(p, x.slot);
     U.suono(b.dimension, 'bucket.fill_water', U.centro(b), 1, 0.8);
     U.barra(p, '§6La vasca si riempie: l\'embrione e\' nel liquido amniotico. Guardalo crescere (circa 4 minuti).');
@@ -215,7 +217,7 @@ function congelatore(p, b) {
   const voci = [];
   if (fiale.length || uova.length) voci.push([`Deposita tutto (${fiale.length} fiale, ${uova.length} uova)`, () => {
     const tutti = [...fiale.map((x) => ({ slot: x.slot, r: { t: 'fiala', v: integrita(x.item) } })),
-                   ...uova.map((x) => ({ slot: x.slot, r: { t: 'uovo', v: genomaDi(x.item), pr: progressoDi(x.item) } }))].sort((a, c) => c.slot - a.slot);
+                   ...uova.map((x) => ({ slot: x.slot, r: { t: 'uovo', v: genomaDi(x.item), pr: progressoDi(x.item), dono: donoDi(x.item) } }))].sort((a, c) => c.slot - a.slot);
     for (const x of tutti) {
       const c = U.inventario(p); if (!U.prova(() => c.getItem(x.slot))) continue;
       c.setItem(x.slot, undefined); dentro.push(x.r);
@@ -229,7 +231,7 @@ function congelatore(p, b) {
     const att = U.leggi('dino:crio', {}); const lista = att[k] ?? [];
     const idx = lista.findIndex((x) => x.t === r.t && x.v === r.v); if (idx < 0) return;
     const [x] = lista.splice(idx, 1); att[k] = lista; U.salva('dino:crio', att);
-    U.dai(p, x.t === 'fiala' ? fialaDna(x.v) : uovoOggetto(x.v, x.pr ?? 0));
+    U.dai(p, x.t === 'fiala' ? fialaDna(x.v) : uovoOggetto(x.v, x.pr ?? 0, x.dono));
     U.suono(b.dimension, 'random.fizz', U.centro(b), 0.5, 1.8);
   }]));
   pannello(p, '§bCongelatore criogenico', `Conserva fiale di DNA e uova a §b-196 °C§r: dentro il congelatore l'incubazione si ferma.\n\nContenuto: §e${dentro.length}§r campioni.`, voci);
@@ -250,7 +252,7 @@ system.beforeEvents.startup.subscribe((ev) => {
       const crio = U.leggi('dino:crio', {});
       if (!crio[k]?.length) return;
       const c = { x: e.block.location.x + 0.5, y: e.block.location.y + 0.5, z: e.block.location.z + 0.5 };
-      for (const r of crio[k]) U.prova(() => e.dimension.spawnItem(r.t === 'fiala' ? fialaDna(r.v) : uovoOggetto(r.v, r.pr ?? 0), c));
+      for (const r of crio[k]) U.prova(() => e.dimension.spawnItem(r.t === 'fiala' ? fialaDna(r.v) : uovoOggetto(r.v, r.pr ?? 0, r.dono), c));
       delete crio[k]; U.salva('dino:crio', crio);
     },
   });

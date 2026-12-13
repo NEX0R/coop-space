@@ -7,8 +7,8 @@
     "presa": {
      "position": [
       0.0,
-      -2.053,
-      -4.803
+      -1.891,
+      -4.807
      ],
      "rotation": [
       90.0,
@@ -24,9 +24,9 @@
    "bones": {
     "presa": {
      "position": [
-      -3.424,
-      5.179,
-      -5.598
+      -5.763,
+      2.983,
+      -7.338
      ],
      "rotation": [
       64.948,
@@ -37,32 +37,126 @@
     }
    }
   },
+  "animation.dino.fucile.ricarica_fp": {
+   "loop": true,
+   "bones": {
+    "otturatore": {
+     "rotation": [
+      0,
+      0,
+      "45.0*variable.leva"
+     ],
+     "position": [
+      0,
+      0,
+      "3.5*variable.corsa"
+     ]
+    },
+    "bossolo": {
+     "scale": "(variable.volo > 0.0 && variable.volo < 1.0 ? 1.0 : 0.0)",
+     "rotation": [
+      "variable.volo*200.0",
+      "variable.volo*420.0",
+      0
+     ],
+     "position": [
+      "-9.0*variable.volo",
+      "7.0*variable.volo-13.0*variable.volo*variable.volo",
+      "2.0*variable.volo"
+     ]
+    },
+    "braccio_dx": {
+     "rotation": [
+      "30.0*variable.mano",
+      "0.0*variable.mano",
+      "-20.0*variable.mano"
+     ],
+     "position": [
+      "-3.800*variable.mano+1.055*variable.leva",
+      "2.850*variable.mano+2.048*variable.leva",
+      "-0.150*variable.mano+3.5*variable.corsa"
+     ]
+    },
+    "dita_dx": {
+     "scale": "1.0-math.clamp(variable.mano*4.0,0.0,1.0)"
+    },
+    "rinculo": {
+     "rotation": [
+      "-7.0*variable.rinculo+0.0*variable.gira-2.5*variable.corsa",
+      "70.0*variable.gira",
+      "10.0*variable.gira"
+     ],
+     "position": [
+      "8.0*variable.gira",
+      "0.5*variable.rinculo+1.0*variable.gira",
+      "3.0*variable.rinculo-10.0*variable.gira+0.8*variable.corsa"
+     ]
+    },
+    "mirino": {
+     "position": [
+      "0.5*variable.gira",
+      "0.8*variable.rinculo-0.9*variable.gira-0.5*variable.corsa",
+      0
+     ]
+    }
+   }
+  },
+  "animation.dino.fucile.ricarica_tp": {
+   "loop": true,
+   "bones": {
+    "otturatore": {
+     "rotation": [
+      0,
+      0,
+      "45.0*variable.leva"
+     ],
+     "position": [
+      0,
+      0,
+      "3.5*variable.corsa"
+     ]
+    },
+    "bossolo": {
+     "scale": "(variable.volo > 0.0 && variable.volo < 1.0 ? 1.0 : 0.0)",
+     "rotation": [
+      "variable.volo*200.0",
+      "variable.volo*420.0",
+      0
+     ],
+     "position": [
+      "-9.0*variable.volo",
+      "7.0*variable.volo-13.0*variable.volo*variable.volo",
+      "2.0*variable.volo"
+     ]
+    }
+   }
+  },
   "animation.dino.fucile.posa_mira": {
    "loop": true,
    "override_previous_animation": true,
    "bones": {
     "rightarm": {
      "rotation": [
-      "variable.is_first_person ? (95.0) : ((100.0)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)-90.0)",
-      "variable.is_first_person ? (-45.0) : ((0.0)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)-43.52)",
-      "variable.is_first_person ? (115.0) : ((0.0)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)+0.0)"
+      "(100.0)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)-90.0",
+      "(0.0)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)-43.48",
+      "(0.0)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)+0.0"
      ],
      "position": [
-      "variable.is_first_person ? (13.5) : (-0.988-query.is_sneaking*math.clamp(query.target_y_rotation,0.0,45.0)*0.04)",
-      "variable.is_first_person ? (-10.0) : (0.0)",
-      "variable.is_first_person ? (12.0) : (-0.68)"
+      "-0.163-query.is_sneaking*math.clamp(query.target_y_rotation,0.0,45.0)*0.04",
+      0.0,
+      -0.783
      ]
     },
     "leftarm": {
      "rotation": [
-      "variable.is_first_person ? (0.0) : ((((-15.14)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)+20.34)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)+117.9)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)-106.24)",
-      "variable.is_first_person ? (0.0) : ((((6.37)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)+30.66)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)+0.49)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)+11.91)",
-      "variable.is_first_person ? (0.0) : ((((25.9)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)+3.46)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)+27.37)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)-3.65)"
+      "(((-25.44)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)+8.4)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)+123.81)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)-96.65",
+      "(((5.12)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)+29.09)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)+0.25)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)+12.6",
+      "(((24.64)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)+2.74)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)+28.9)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)-1.58"
      ],
      "position": [
-      "variable.is_first_person ? (0.0) : ((((-1.6)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)-2.15)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)+1.16)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)-0.21-query.is_sneaking*math.clamp(query.target_y_rotation,0.0,45.0)*0.04)",
-      "variable.is_first_person ? (0.0) : ((((5.31)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)+2.43)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)-5.53)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)-1.12)",
-      "variable.is_first_person ? (0.0) : ((((-2.98)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)+0.91)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)+1.58)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)-1.33)"
+      "(((-0.89)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)-1.24)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)+0.48)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)-0.02-query.is_sneaking*math.clamp(query.target_y_rotation,0.0,45.0)*0.04",
+      "(((2.08)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)+1.34)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)-2.27)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)-0.62",
+      "(((-2.56)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)-0.9)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)+1.12)*((math.clamp(query.target_x_rotation,-70.0,70.0)-query.is_sneaking*28.0)*0.01)-0.16"
      ]
     }
    }
@@ -73,26 +167,26 @@
    "bones": {
     "rightarm": {
      "rotation": [
-      "variable.is_first_person ? (95.0) : (-50.788+math.sin(query.life_time*90.0)*0.7)",
-      "variable.is_first_person ? (-45.0) : (-39.445)",
-      "variable.is_first_person ? (115.0) : (-11.989)"
+      "-47.403+math.sin(query.life_time*90.0)*0.7",
+      -17.427,
+      -18.317
      ],
      "position": [
-      "variable.is_first_person ? (13.5) : (-0.755)",
-      "variable.is_first_person ? (-10.0) : (-0.45)",
-      "variable.is_first_person ? (12.0) : (-0.82)"
+      -0.205,
+      0.144,
+      -0.245
      ]
     },
     "leftarm": {
      "rotation": [
-      "variable.is_first_person ? (0.0) : (-59.613+math.sin(query.life_time*90.0)*0.7)",
-      "variable.is_first_person ? (0.0) : (13.443)",
-      "variable.is_first_person ? (0.0) : (6.693)"
+      "-55.729+math.sin(query.life_time*90.0)*0.7",
+      27.981,
+      11.992
      ],
      "position": [
-      "variable.is_first_person ? (0.0) : (-0.162)",
-      "variable.is_first_person ? (0.0) : (-0.815)",
-      "variable.is_first_person ? (0.0) : (-0.862)"
+      -0.344,
+      -0.928,
+      -0.651
      ]
     }
    }
@@ -103,8 +197,15 @@
     "body": {
      "rotation": [
       0,
-      "variable.is_first_person ? (0.0) : (43.52+math.clamp(query.target_y_rotation,-45.0,45.0))",
+      "43.48+math.clamp(query.target_y_rotation,-45.0,45.0)",
       0
+     ]
+    },
+    "head": {
+     "rotation": [
+      0,
+      0,
+      -8
      ]
     }
    }
@@ -115,18 +216,58 @@
     "body": {
      "rotation": [
       0,
-      "variable.is_first_person ? (0.0) : (24.23)",
+      -5.99,
       0
      ]
     }
    }
   },
-  "animation.dino.fucile.posa_fine": {
-   "animation_length": 0.05,
+  "animation.dino.fucile.posa_passo": {
+   "loop": true,
    "bones": {
-    "rightitem": {
+    "waist": {
      "rotation": [
+      "8.0*math.clamp(query.modified_move_speed*1.5,0.0,1.0)",
+      "math.sin(query.modified_distance_moved*38.17)*2.5*math.clamp(query.modified_move_speed*1.5,0.0,1.0)",
+      0
+     ]
+    },
+    "rightarm": {
+     "rotation": [
+      "math.cos(query.modified_distance_moved*76.34)*1.5*math.clamp(query.modified_move_speed*1.5,0.0,1.0)",
       0,
+      0
+     ]
+    },
+    "leftarm": {
+     "rotation": [
+      "math.cos(query.modified_distance_moved*76.34)*1.5*math.clamp(query.modified_move_speed*1.5,0.0,1.0)",
+      0,
+      0
+     ]
+    }
+   }
+  },
+  "animation.dino.fucile.posa_rinculo": {
+   "loop": true,
+   "bones": {
+    "waist": {
+     "rotation": [
+      "-6.0*variable.dino_rinculo+5.0*math.sin(math.clamp((variable.dino_fase-0.4)/1.3,0.0,1.0)*180.0)",
+      0,
+      0
+     ]
+    },
+    "rightarm": {
+     "rotation": [
+      "-5.0*variable.dino_rinculo",
+      0,
+      0
+     ]
+    },
+    "leftarm": {
+     "rotation": [
+      "-5.0*variable.dino_rinculo",
       0,
       0
      ]

@@ -74,6 +74,17 @@
    "textures": [
     "Texture.default"
    ]
+  },
+  "controller.render.dino.fucile_mirino": {
+   "geometry": "Geometry.mirino",
+   "materials": [
+    {
+     "*": "Material.mirino"
+    }
+   ],
+   "textures": [
+    "Texture.mirino"
+   ]
   }
  }
 }

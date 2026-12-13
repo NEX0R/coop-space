@@ -9,7 +9,9 @@ export const ora = () => Date.now();
 export function suono(dim, id, loc, vol = 1, pitch = 1) { try { dim.playSound(id, loc, { volume: vol, pitch }); } catch {} }
 export function fx(dim, id, loc) { try { dim.spawnParticle(id, loc); } catch {} }
 export function msg(p, t) { try { p.sendMessage(t); } catch {} }
-export function barra(p, t) { try { p.onScreenDisplay.setActionBar(t); } catch {} }
+/** scritta sopra la barra; in coda i codici invisibili dei pulsanti del fucile (fucile.js), cosi' un messaggio non li fa sparire */
+export const tasti = new Map(), scritta = new Map(), inSella = new Set();      // per id giocatore: codici; ultima scritta {t, testo}; chi ha la barra del T-Rex
+export function barra(p, t) { scritta.set(p.id, { t: system.currentTick, testo: t }); try { p.onScreenDisplay.setActionBar(t + (tasti.get(p.id) ?? '')); } catch {} }
 export const centro = (b) => ({ x: b.location.x + 0.5, y: b.location.y, z: b.location.z + 0.5 });
 export const chiaveBlocco = (b) => `${b.dimension.id}|${b.location.x}|${b.location.y}|${b.location.z}`;
 export const creativa = (p) => prova(() => p.getGameMode() === GameMode.Creative, false);

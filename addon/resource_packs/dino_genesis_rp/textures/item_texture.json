@@ -23,8 +23,224 @@
   "dino_campione_fossile": {
    "textures": "textures/items/dino/campione_fossile"
   },
+  "dino_dna_allay": {
+   "textures": "textures/items/dino/dna_allay"
+  },
+  "dino_dna_armadillo": {
+   "textures": "textures/items/dino/dna_armadillo"
+  },
+  "dino_dna_axolotl": {
+   "textures": "textures/items/dino/dna_axolotl"
+  },
+  "dino_dna_pipistrello": {
+   "textures": "textures/items/dino/dna_pipistrello"
+  },
+  "dino_dna_ape": {
+   "textures": "textures/items/dino/dna_ape"
+  },
+  "dino_dna_cammello": {
+   "textures": "textures/items/dino/dna_cammello"
+  },
+  "dino_dna_gatto": {
+   "textures": "textures/items/dino/dna_gatto"
+  },
+  "dino_dna_gallina": {
+   "textures": "textures/items/dino/dna_gallina"
+  },
+  "dino_dna_mucca": {
+   "textures": "textures/items/dino/dna_mucca"
+  },
+  "dino_dna_muccafungo": {
+   "textures": "textures/items/dino/dna_muccafungo"
+  },
+  "dino_dna_delfino": {
+   "textures": "textures/items/dino/dna_delfino"
+  },
+  "dino_dna_asino": {
+   "textures": "textures/items/dino/dna_asino"
+  },
+  "dino_dna_mulo": {
+   "textures": "textures/items/dino/dna_mulo"
+  },
+  "dino_dna_cavallo": {
+   "textures": "textures/items/dino/dna_cavallo"
+  },
+  "dino_dna_volpe": {
+   "textures": "textures/items/dino/dna_volpe"
+  },
   "dino_dna_rana": {
    "textures": "textures/items/dino/dna_rana"
+  },
+  "dino_dna_girino": {
+   "textures": "textures/items/dino/dna_girino"
+  },
+  "dino_dna_capra": {
+   "textures": "textures/items/dino/dna_capra"
+  },
+  "dino_dna_lama": {
+   "textures": "textures/items/dino/dna_lama"
+  },
+  "dino_dna_lama_mercante": {
+   "textures": "textures/items/dino/dna_lama_mercante"
+  },
+  "dino_dna_ocelot": {
+   "textures": "textures/items/dino/dna_ocelot"
+  },
+  "dino_dna_panda": {
+   "textures": "textures/items/dino/dna_panda"
+  },
+  "dino_dna_pappagallo": {
+   "textures": "textures/items/dino/dna_pappagallo"
+  },
+  "dino_dna_maiale": {
+   "textures": "textures/items/dino/dna_maiale"
+  },
+  "dino_dna_orso_polare": {
+   "textures": "textures/items/dino/dna_orso_polare"
+  },
+  "dino_dna_coniglio": {
+   "textures": "textures/items/dino/dna_coniglio"
+  },
+  "dino_dna_pecora": {
+   "textures": "textures/items/dino/dna_pecora"
+  },
+  "dino_dna_sniffer": {
+   "textures": "textures/items/dino/dna_sniffer"
+  },
+  "dino_dna_strider": {
+   "textures": "textures/items/dino/dna_strider"
+  },
+  "dino_dna_tartaruga": {
+   "textures": "textures/items/dino/dna_tartaruga"
+  },
+  "dino_dna_lupo": {
+   "textures": "textures/items/dino/dna_lupo"
+  },
+  "dino_dna_merluzzo": {
+   "textures": "textures/items/dino/dna_merluzzo"
+  },
+  "dino_dna_salmone": {
+   "textures": "textures/items/dino/dna_salmone"
+  },
+  "dino_dna_pesce_palla": {
+   "textures": "textures/items/dino/dna_pesce_palla"
+  },
+  "dino_dna_pesce_tropicale": {
+   "textures": "textures/items/dino/dna_pesce_tropicale"
+  },
+  "dino_dna_calamaro": {
+   "textures": "textures/items/dino/dna_calamaro"
+  },
+  "dino_dna_calamaro_luminoso": {
+   "textures": "textures/items/dino/dna_calamaro_luminoso"
+  },
+  "dino_dna_nautilus": {
+   "textures": "textures/items/dino/dna_nautilus"
+  },
+  "dino_dna_guardiano": {
+   "textures": "textures/items/dino/dna_guardiano"
+  },
+  "dino_dna_guardiano_anziano": {
+   "textures": "textures/items/dino/dna_guardiano_anziano"
+  },
+  "dino_dna_creeper": {
+   "textures": "textures/items/dino/dna_creeper"
+  },
+  "dino_dna_ragno": {
+   "textures": "textures/items/dino/dna_ragno"
+  },
+  "dino_dna_ragno_caverne": {
+   "textures": "textures/items/dino/dna_ragno_caverne"
+  },
+  "dino_dna_enderman": {
+   "textures": "textures/items/dino/dna_enderman"
+  },
+  "dino_dna_endermite": {
+   "textures": "textures/items/dino/dna_endermite"
+  },
+  "dino_dna_pesciolino_argento": {
+   "textures": "textures/items/dino/dna_pesciolino_argento"
+  },
+  "dino_dna_slime": {
+   "textures": "textures/items/dino/dna_slime"
+  },
+  "dino_dna_cubo_magma": {
+   "textures": "textures/items/dino/dna_cubo_magma"
+  },
+  "dino_dna_blaze": {
+   "textures": "textures/items/dino/dna_blaze"
+  },
+  "dino_dna_breeze": {
+   "textures": "textures/items/dino/dna_breeze"
+  },
+  "dino_dna_ghast": {
+   "textures": "textures/items/dino/dna_ghast"
+  },
+  "dino_dna_ghast_felice": {
+   "textures": "textures/items/dino/dna_ghast_felice"
+  },
+  "dino_dna_hoglin": {
+   "textures": "textures/items/dino/dna_hoglin"
+  },
+  "dino_dna_piglin": {
+   "textures": "textures/items/dino/dna_piglin"
+  },
+  "dino_dna_piglin_bruto": {
+   "textures": "textures/items/dino/dna_piglin_bruto"
+  },
+  "dino_dna_shulker": {
+   "textures": "textures/items/dino/dna_shulker"
+  },
+  "dino_dna_warden": {
+   "textures": "textures/items/dino/dna_warden"
+  },
+  "dino_dna_creaking": {
+   "textures": "textures/items/dino/dna_creaking"
+  },
+  "dino_dna_strega": {
+   "textures": "textures/items/dino/dna_strega"
+  },
+  "dino_dna_phantom": {
+   "textures": "textures/items/dino/dna_phantom"
+  },
+  "dino_dna_vex": {
+   "textures": "textures/items/dino/dna_vex"
+  },
+  "dino_dna_devastatore": {
+   "textures": "textures/items/dino/dna_devastatore"
+  },
+  "dino_dna_drago_end": {
+   "textures": "textures/items/dino/dna_drago_end"
+  },
+  "dino_dna_abitante": {
+   "textures": "textures/items/dino/dna_abitante"
+  },
+  "dino_dna_mercante": {
+   "textures": "textures/items/dino/dna_mercante"
+  },
+  "dino_dna_predone": {
+   "textures": "textures/items/dino/dna_predone"
+  },
+  "dino_dna_vendicatore": {
+   "textures": "textures/items/dino/dna_vendicatore"
+  },
+  "dino_dna_evocatore": {
+   "textures": "textures/items/dino/dna_evocatore"
+  },
+  "dino_dna_umano": {
+   "textures": "textures/items/dino/dna_umano"
+  },
+  "dino_dna_golem_ferro": {
+   "textures": "textures/items/dino/dna_golem_ferro"
+  },
+  "dino_dna_golem_neve": {
+   "textures": "textures/items/dino/dna_golem_neve"
+  },
+  "dino_dna_golem_rame": {
+   "textures": "textures/items/dino/dna_golem_rame"
+  },
+  "dino_dna_creatura": {
+   "textures": "textures/items/dino/dna_creatura"
   },
   "dino_fiala_dna": {
    "textures": "textures/items/dino/fiala_dna"

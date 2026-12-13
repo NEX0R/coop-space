@@ -10,10 +10,38 @@
        "ruggito": "q.property('dino:azione') == 1"
       },
       {
-       "morso": "q.is_delayed_attacking"
+       "mangia": "q.property('dino:azione') == 2"
+      },
+      {
+       "testata": "q.property('dino:azione') == 4"
+      },
+      {
+       "morso": "q.is_delayed_attacking || q.property('dino:azione') == 3"
       }
      ],
      "blend_transition": 0.3
+    },
+    "mangia": {
+     "animations": [
+      "mangia"
+     ],
+     "transitions": [
+      {
+       "base": "q.all_animations_finished"
+      }
+     ],
+     "blend_transition": 0.2
+    },
+    "testata": {
+     "animations": [
+      "testata"
+     ],
+     "transitions": [
+      {
+       "base": "q.all_animations_finished"
+      }
+     ],
+     "blend_transition": 0.08
     },
     "ruggito": {
      "animations": [

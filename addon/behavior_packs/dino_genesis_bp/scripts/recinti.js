@@ -1,47 +1,25 @@
 // Dino Genesis - RECINZIONI
-//  - i pali delle recinzioni (titanio ed elettrica) si collegano da soli fra loro e ai blocchi di titanio
+//  - i pali delle recinzioni si collegano da soli fra loro e ai blocchi pieni (vedi collegamenti.js)
 //  - la recinzione elettrica ACCESA (stato dino:attiva, lo imposta la rete di energia.js) da' la scossa a chi la tocca
 //    e respinge il T-Rex; SPENTA, il T-Rex la sfonda come un blocco qualsiasi
-//  - il T-Rex adulto SELVATICO, quando c'e' qualcuno vicino, sfonda tutti i blocchi davanti a se' TRANNE il titanio
+//  - il T-Rex SELVATICO, giovane o adulto, quando ha fame e c'e' qualcuno vicino sfonda tutti i blocchi davanti a se' TRANNE il titanio
 import { world, system } from '@minecraft/server';
 import * as U from './util.js';
-import { TREX, crescita, padroneId } from './dino.js';
+import { TREX, crescita, padroneId, sazio } from './dino.js';
+import { cupola } from './isola.js';
+import { RECINTO_T, RECINTO_E, BLOCCO_T, aggiornaIntorno } from './collegamenti.js';
 
-export const RECINTO_T = U.I('recinto_titanio'), RECINTO_E = U.I('recinto_elettrico'), BLOCCO_T = U.I('blocco_titanio');
-const RECINTI = [RECINTO_T, RECINTO_E];
-const LATI = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] };
+
 // blocchi che il T-Rex NON puo' sfondare
-export const INDISTRUTTIBILI = new Set([BLOCCO_T, RECINTO_T, 'minecraft:bedrock', 'minecraft:barrier', 'minecraft:command_block',
+export const INDISTRUTTIBILI = new Set([BLOCCO_T, RECINTO_T, U.I('mangiatoia'), 'minecraft:bedrock', 'minecraft:barrier', 'minecraft:command_block',
   'minecraft:chain_command_block', 'minecraft:repeating_command_block', 'minecraft:structure_block', 'minecraft:jigsaw',
   'minecraft:end_portal_frame', 'minecraft:end_portal', 'minecraft:end_gateway', 'minecraft:portal', 'minecraft:reinforced_deepslate',
   'minecraft:light_block', 'minecraft:allow', 'minecraft:deny', 'minecraft:border_block']);
-const VUOTI = (t) => !t || t === 'minecraft:air' || t.includes('water') || t.includes('lava') || t === 'minecraft:light_block';
-export const SOGLIA_SFONDA = 0.7;              // da questa crescita in su il T-Rex sfonda i blocchi
+const VUOTI = (t) => !t || t === 'minecraft:air' || t.includes('water') || t.includes('lava') || t.startsWith('minecraft:light_block');
+export const SOGLIA_SFONDA = 0.35;             // da questa crescita in su (giovane e adulto) il T-Rex sfonda i blocchi
 const MAX_BLOCCHI = 8;                         // al massimo per T-Rex ogni mezzo secondo
 
 const blocco = (dim, l) => U.prova(() => dim.getBlock(l));
-const collega = (t) => RECINTI.includes(t) || t === BLOCCO_T;
-
-/** imposta i lati del palo verso i vicini collegabili */
-export function aggiornaRecinto(b) {
-  if (!RECINTI.includes(b?.typeId)) return;
-  let perm = b.permutation, cambia = false;
-  for (const [k, [dx, dz]] of Object.entries(LATI)) {
-    const si = collega(blocco(b.dimension, { x: b.location.x + dx, y: b.location.y, z: b.location.z + dz })?.typeId);
-    if (U.prova(() => perm.getState(`dino:c_${k}`)) !== si) { perm = perm.withState(`dino:c_${k}`, si); cambia = true; }
-  }
-  if (cambia) U.prova(() => b.setPermutation(perm));
-}
-function aggiornaAttorno(dim, l) {
-  for (const [dx, dz] of Object.values(LATI)) aggiornaRecinto(blocco(dim, { x: l.x + dx, y: l.y, z: l.z + dz }));
-}
-
-world.afterEvents.playerPlaceBlock.subscribe(({ block }) => {
-  if (collega(block?.typeId)) { aggiornaRecinto(block); aggiornaAttorno(block.dimension, block.location); }
-});
-world.afterEvents.playerBreakBlock.subscribe(({ block, brokenBlockPermutation: p }) => {
-  if (collega(p?.type?.id)) aggiornaAttorno(block.dimension, block.location);
-});
 
 const acceso = (b) => b?.typeId === RECINTO_E && !!U.prova(() => b.permutation.getState('dino:attiva'));
 
@@ -77,21 +55,45 @@ export function scossa(e, b) {
   return true;
 }
 
-/** il T-Rex adulto selvatico ha una preda vicina? */
+/** il T-Rex selvatico e affamato ha qualcuno vicino? (anche in creativa: si arrabbia lo stesso; mai in spettatore) */
 function inCaccia(e) {
-  if (padroneId(e)) return false;
+  if (padroneId(e) || sazio(e)) return false;
+  if (U.prova(() => e.getDynamicProperty('dino:cerca')) || U.prova(() => e.getProperty('dino:azione')) === 2) return false;   // sta andando a mangiare: non rompe niente
   if (e.hasTag('dino_torpore') || U.prova(() => e.getProperty('dino:seduto'), false)) return false;
   return U.giocatori().some((p) => p.dimension.id === e.dimension.id && U.dist(p.location, e.location) < 24 &&
-    !['creative', 'spectator', 'Creative', 'Spectator'].includes(String(U.prova(() => p.getGameMode(), ''))));
+    !['spectator', 'Spectator'].includes(String(U.prova(() => p.getGameMode(), ''))));
 }
 
-/** sfonda i blocchi davanti al T-Rex (non il titanio); la recinzione elettrica accesa invece lo respinge */
-export function sfonda(e) {
+/** i blocchi che cedono alla terza botta (pietra, metalli...); gli altri (legno, terra, vetro, foglie...) alla seconda */
+const DURI = /stone|deepslate|brick|concrete(?!_powder)|iron|gold|diamond|netherite|copper|obsidian|ore|quartz|basalt|granite|diorite|andesite|tuff|prismarine|terracotta|batteria|generatore|roccia/;
+
+const mezzo = (q) => ({ x: q.x + 0.5, y: q.y + 0.5, z: q.z + 0.5 });
+/** botta di sfondamento comandata da chi lo cavalca: 'colpi' ricorda le botte prese da ogni blocco. Ritorna true se ha colpito qualcosa */
+export function botta(e, colpi) {
+  const t = system.currentTick, presi = [];
+  const n = sfonda(e, (q, tipo) => {
+    const k = `${q.x}|${q.y}|${q.z}|${tipo}`, v = (colpi.get(k) ?? 0) + 1;
+    presi.push(q); colpi.set(k, v);
+    return v >= (DURI.test(tipo) ? 3 : 2);
+  }, 30);
+  if (!presi.length) return n > 0;
+  U.prova(() => { if (e.getProperty('dino:azione') === 0) { e.setProperty('dino:azione', 4); system.runTimeout(() => U.prova(() => { if (e.getProperty('dino:azione') === 4) e.setProperty('dino:azione', 0); }), 8); } });
+  const m = mezzo(presi[Math.floor(presi.length / 2)]);
+  U.suono(e.dimension, 'dig.stone', m, 2, 0.5);
+  for (const q of presi.filter((_, i) => i % 3 === t % 3).slice(0, 8)) U.fx(e.dimension, 'dino:fumo', mezzo(q));
+  U.prova(() => e.dimension.runCommand(`camerashake add @a[x=${m.x},y=${m.y},z=${m.z},r=12] 0.12 0.2 positional`));
+  return true;
+}
+
+/** sfonda i blocchi davanti al T-Rex (non il titanio); la recinzione elettrica accesa invece lo respinge.
+ *  cede(q, tipo): se c'e', decide se il blocco si rompe adesso (sfondamento a botte) */
+export function sfonda(e, cede, massimo = MAX_BLOCCHI) {
   const { larg, alt } = misure(e), dim = e.dimension, l = e.location;
   const v = U.prova(() => e.getViewDirection(), { x: 0, z: 1 });
   const h = Math.hypot(v.x, v.z) || 1, fx = v.x / h, fz = v.z / h;
   const avanti = larg / 2 + 0.8;
-  const fatti = new Set(); let n = 0;
+  const fatti = new Set(), rotti = []; let n = 0;
+  const fine = () => { for (const q of rotti) aggiornaIntorno(dim, q); return n; };      // cavi e recinti rimasti si richiudono
   const passi = Math.max(1, Math.ceil(larg / 0.5));
   for (let i = 0; i <= passi; i++) {                                  // da un fianco all'altro, bordi compresi
     const s = -larg / 2 + (i * larg) / passi;
@@ -101,14 +103,17 @@ export function sfonda(e) {
       if (fatti.has(k)) continue; fatti.add(k);
       const b = blocco(dim, q); const t = b?.typeId;
       if (VUOTI(t) || INDISTRUTTIBILI.has(t)) continue;
-      if (acceso(b)) { scossa(e, b); return n; }
-      if (n >= MAX_BLOCCHI) return n;
+      if (acceso(b)) { scossa(e, b); return fine(); }
+      if (n >= massimo) return fine();
+      if (cupola(dim, q, t)) continue;
+      if (cede && !cede(q, t)) continue;
       U.prova(() => dim.runCommand(`setblock ${q.x} ${q.y} ${q.z} air destroy`));
+      rotti.push(q);
       n++;
     }
   }
   if (n) U.suono(dim, 'random.explode', l, 0.5, 1.6);
-  return n;
+  return fine();
 }
 
 // ogni mezzo secondo: scosse e T-Rex che sfondano

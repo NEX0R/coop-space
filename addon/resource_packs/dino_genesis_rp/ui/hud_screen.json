@@ -4,44 +4,1667 @@
   "modifications": [
    {
     "array_name": "controls",
-    "operation": "insert_front",
+    "operation": "insert_back",
     "value": [
      {
-      "dino_mirino@hud.dino_mirino": {}
+      "dino_tasti@hud.dino_tasti": {}
      }
     ]
    }
   ]
  },
- "dino_mirino": {
+ "hud_actionbar_text": {
   "type": "panel",
   "size": [
    "100%",
    "100%"
   ],
-  "layer": 1,
-  "bindings": [
-   {
-    "binding_name": "#hud_title_text_string",
-    "binding_type": "global"
-   },
-   {
-    "binding_type": "view",
-    "source_property_name": "(#hud_title_text_string = '§d§i§n§o')",
-    "target_property_name": "#visible"
-   }
+  "offset": [
+   0,
+   0
   ],
+  "$dino_t": "$actionbar_text",
   "controls": [
    {
-    "lente": {
-     "type": "image",
-     "texture": "textures/ui/dino_mirino",
-     "size": [
-      "100%y",
-      "100%y"
-     ],
+    "dino_scritta@hud.dino_scritta": {}
+   }
+  ]
+ },
+ "dino_scritta": {
+  "type": "image",
+  "size": [
+   "100%c + 12px",
+   "100%c + 5px"
+  ],
+  "offset": [
+   0,
+   "50%-68px"
+  ],
+  "visible": "(($dino_t - '§h§u§p') = $dino_t)",
+  "texture": "textures/ui/hud_tip_text_background",
+  "alpha": "@hud.anim_actionbar_text_background_alpha_out",
+  "controls": [
+   {
+    "actionbar_message": {
+     "type": "label",
      "anchor_from": "center",
-     "anchor_to": "center"
+     "anchor_to": "center",
+     "color": "$tool_tip_text",
+     "enable_profanity_filter": true,
+     "layer": 31,
+     "text": "$actionbar_text",
+     "shadow": true,
+     "localize": false,
+     "alpha": "@hud.anim_actionbar_text_alpha_out"
+    }
+   }
+  ]
+ },
+ "dino_tasti": {
+  "type": "panel",
+  "size": [
+   "100%",
+   "100%"
+  ],
+  "layer": 20,
+  "factory": {
+   "name": "hud_actionbar_text_factory",
+   "control_ids": {
+    "hud_actionbar_text": "dino_tasti_gruppo@hud.dino_tasti_gruppo"
+   }
+  }
+ },
+ "dino_tasti_gruppo": {
+  "type": "panel",
+  "size": [
+   "100%",
+   "100%"
+  ],
+  "$dino_t": "$actionbar_text",
+  "collection_name": "hotbar_items",
+  "controls": [
+   {
+    "mira_0": {
+     "type": "button",
+     "size": [
+      35,
+      35
+     ],
+     "anchor_from": "bottom_right",
+     "anchor_to": "bottom_right",
+     "offset": [
+      -30,
+      -116
+     ],
+     "layer": 5,
+     "focus_enabled": false,
+     "visible": "(not (($dino_t - '§h§u§m§0') = $dino_t))",
+     "collection_index": 1,
+     "default_control": "default",
+     "hover_control": "default",
+     "pressed_control": "pressed",
+     "sound_name": "random.click",
+     "sound_volume": 0.4,
+     "sound_pitch": 1.0,
+     "button_mappings": [
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.hotbar_select",
+       "mapping_type": "pressed"
+      },
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.slot_1",
+       "mapping_type": "pressed"
+      }
+     ],
+     "bindings": [
+      {
+       "binding_type": "collection_details",
+       "binding_collection_name": "hotbar_items"
+      }
+     ],
+     "controls": [
+      {
+       "default": {
+        "type": "panel",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "controls": [
+         {
+          "normale": {
+           "type": "image",
+           "texture": "textures/ui/dino/tasto_mira",
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "visible": "(($dino_t - '§h§u§a') = $dino_t)"
+          }
+         },
+         {
+          "altro": {
+           "type": "image",
+           "texture": "textures/ui/dino/tasto_mira_attiva",
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "visible": "(not (($dino_t - '§h§u§a') = $dino_t))"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "pressed": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_mira_giu",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "mira_1": {
+     "type": "button",
+     "size": [
+      35,
+      35
+     ],
+     "anchor_from": "bottom_right",
+     "anchor_to": "bottom_right",
+     "offset": [
+      -30,
+      -116
+     ],
+     "layer": 5,
+     "focus_enabled": false,
+     "visible": "(not (($dino_t - '§h§u§m§1') = $dino_t))",
+     "collection_index": 2,
+     "default_control": "default",
+     "hover_control": "default",
+     "pressed_control": "pressed",
+     "sound_name": "random.click",
+     "sound_volume": 0.4,
+     "sound_pitch": 1.0,
+     "button_mappings": [
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.hotbar_select",
+       "mapping_type": "pressed"
+      },
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.slot_2",
+       "mapping_type": "pressed"
+      }
+     ],
+     "bindings": [
+      {
+       "binding_type": "collection_details",
+       "binding_collection_name": "hotbar_items"
+      }
+     ],
+     "controls": [
+      {
+       "default": {
+        "type": "panel",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "controls": [
+         {
+          "normale": {
+           "type": "image",
+           "texture": "textures/ui/dino/tasto_mira",
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "visible": "(($dino_t - '§h§u§a') = $dino_t)"
+          }
+         },
+         {
+          "altro": {
+           "type": "image",
+           "texture": "textures/ui/dino/tasto_mira_attiva",
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "visible": "(not (($dino_t - '§h§u§a') = $dino_t))"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "pressed": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_mira_giu",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "mira_2": {
+     "type": "button",
+     "size": [
+      35,
+      35
+     ],
+     "anchor_from": "bottom_right",
+     "anchor_to": "bottom_right",
+     "offset": [
+      -30,
+      -116
+     ],
+     "layer": 5,
+     "focus_enabled": false,
+     "visible": "(not (($dino_t - '§h§u§m§2') = $dino_t))",
+     "collection_index": 3,
+     "default_control": "default",
+     "hover_control": "default",
+     "pressed_control": "pressed",
+     "sound_name": "random.click",
+     "sound_volume": 0.4,
+     "sound_pitch": 1.0,
+     "button_mappings": [
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.hotbar_select",
+       "mapping_type": "pressed"
+      },
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.slot_3",
+       "mapping_type": "pressed"
+      }
+     ],
+     "bindings": [
+      {
+       "binding_type": "collection_details",
+       "binding_collection_name": "hotbar_items"
+      }
+     ],
+     "controls": [
+      {
+       "default": {
+        "type": "panel",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "controls": [
+         {
+          "normale": {
+           "type": "image",
+           "texture": "textures/ui/dino/tasto_mira",
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "visible": "(($dino_t - '§h§u§a') = $dino_t)"
+          }
+         },
+         {
+          "altro": {
+           "type": "image",
+           "texture": "textures/ui/dino/tasto_mira_attiva",
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "visible": "(not (($dino_t - '§h§u§a') = $dino_t))"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "pressed": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_mira_giu",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "mira_3": {
+     "type": "button",
+     "size": [
+      35,
+      35
+     ],
+     "anchor_from": "bottom_right",
+     "anchor_to": "bottom_right",
+     "offset": [
+      -30,
+      -116
+     ],
+     "layer": 5,
+     "focus_enabled": false,
+     "visible": "(not (($dino_t - '§h§u§m§3') = $dino_t))",
+     "collection_index": 4,
+     "default_control": "default",
+     "hover_control": "default",
+     "pressed_control": "pressed",
+     "sound_name": "random.click",
+     "sound_volume": 0.4,
+     "sound_pitch": 1.0,
+     "button_mappings": [
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.hotbar_select",
+       "mapping_type": "pressed"
+      },
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.slot_4",
+       "mapping_type": "pressed"
+      }
+     ],
+     "bindings": [
+      {
+       "binding_type": "collection_details",
+       "binding_collection_name": "hotbar_items"
+      }
+     ],
+     "controls": [
+      {
+       "default": {
+        "type": "panel",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "controls": [
+         {
+          "normale": {
+           "type": "image",
+           "texture": "textures/ui/dino/tasto_mira",
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "visible": "(($dino_t - '§h§u§a') = $dino_t)"
+          }
+         },
+         {
+          "altro": {
+           "type": "image",
+           "texture": "textures/ui/dino/tasto_mira_attiva",
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "visible": "(not (($dino_t - '§h§u§a') = $dino_t))"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "pressed": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_mira_giu",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "mira_4": {
+     "type": "button",
+     "size": [
+      35,
+      35
+     ],
+     "anchor_from": "bottom_right",
+     "anchor_to": "bottom_right",
+     "offset": [
+      -30,
+      -116
+     ],
+     "layer": 5,
+     "focus_enabled": false,
+     "visible": "(not (($dino_t - '§h§u§m§4') = $dino_t))",
+     "collection_index": 5,
+     "default_control": "default",
+     "hover_control": "default",
+     "pressed_control": "pressed",
+     "sound_name": "random.click",
+     "sound_volume": 0.4,
+     "sound_pitch": 1.0,
+     "button_mappings": [
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.hotbar_select",
+       "mapping_type": "pressed"
+      },
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.slot_5",
+       "mapping_type": "pressed"
+      }
+     ],
+     "bindings": [
+      {
+       "binding_type": "collection_details",
+       "binding_collection_name": "hotbar_items"
+      }
+     ],
+     "controls": [
+      {
+       "default": {
+        "type": "panel",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "controls": [
+         {
+          "normale": {
+           "type": "image",
+           "texture": "textures/ui/dino/tasto_mira",
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "visible": "(($dino_t - '§h§u§a') = $dino_t)"
+          }
+         },
+         {
+          "altro": {
+           "type": "image",
+           "texture": "textures/ui/dino/tasto_mira_attiva",
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "visible": "(not (($dino_t - '§h§u§a') = $dino_t))"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "pressed": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_mira_giu",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "mira_5": {
+     "type": "button",
+     "size": [
+      35,
+      35
+     ],
+     "anchor_from": "bottom_right",
+     "anchor_to": "bottom_right",
+     "offset": [
+      -30,
+      -116
+     ],
+     "layer": 5,
+     "focus_enabled": false,
+     "visible": "(not (($dino_t - '§h§u§m§5') = $dino_t))",
+     "collection_index": 6,
+     "default_control": "default",
+     "hover_control": "default",
+     "pressed_control": "pressed",
+     "sound_name": "random.click",
+     "sound_volume": 0.4,
+     "sound_pitch": 1.0,
+     "button_mappings": [
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.hotbar_select",
+       "mapping_type": "pressed"
+      },
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.slot_6",
+       "mapping_type": "pressed"
+      }
+     ],
+     "bindings": [
+      {
+       "binding_type": "collection_details",
+       "binding_collection_name": "hotbar_items"
+      }
+     ],
+     "controls": [
+      {
+       "default": {
+        "type": "panel",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "controls": [
+         {
+          "normale": {
+           "type": "image",
+           "texture": "textures/ui/dino/tasto_mira",
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "visible": "(($dino_t - '§h§u§a') = $dino_t)"
+          }
+         },
+         {
+          "altro": {
+           "type": "image",
+           "texture": "textures/ui/dino/tasto_mira_attiva",
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "visible": "(not (($dino_t - '§h§u§a') = $dino_t))"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "pressed": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_mira_giu",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "mira_6": {
+     "type": "button",
+     "size": [
+      35,
+      35
+     ],
+     "anchor_from": "bottom_right",
+     "anchor_to": "bottom_right",
+     "offset": [
+      -30,
+      -116
+     ],
+     "layer": 5,
+     "focus_enabled": false,
+     "visible": "(not (($dino_t - '§h§u§m§6') = $dino_t))",
+     "collection_index": 7,
+     "default_control": "default",
+     "hover_control": "default",
+     "pressed_control": "pressed",
+     "sound_name": "random.click",
+     "sound_volume": 0.4,
+     "sound_pitch": 1.0,
+     "button_mappings": [
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.hotbar_select",
+       "mapping_type": "pressed"
+      },
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.slot_7",
+       "mapping_type": "pressed"
+      }
+     ],
+     "bindings": [
+      {
+       "binding_type": "collection_details",
+       "binding_collection_name": "hotbar_items"
+      }
+     ],
+     "controls": [
+      {
+       "default": {
+        "type": "panel",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "controls": [
+         {
+          "normale": {
+           "type": "image",
+           "texture": "textures/ui/dino/tasto_mira",
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "visible": "(($dino_t - '§h§u§a') = $dino_t)"
+          }
+         },
+         {
+          "altro": {
+           "type": "image",
+           "texture": "textures/ui/dino/tasto_mira_attiva",
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "visible": "(not (($dino_t - '§h§u§a') = $dino_t))"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "pressed": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_mira_giu",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "mira_7": {
+     "type": "button",
+     "size": [
+      35,
+      35
+     ],
+     "anchor_from": "bottom_right",
+     "anchor_to": "bottom_right",
+     "offset": [
+      -30,
+      -116
+     ],
+     "layer": 5,
+     "focus_enabled": false,
+     "visible": "(not (($dino_t - '§h§u§m§7') = $dino_t))",
+     "collection_index": 8,
+     "default_control": "default",
+     "hover_control": "default",
+     "pressed_control": "pressed",
+     "sound_name": "random.click",
+     "sound_volume": 0.4,
+     "sound_pitch": 1.0,
+     "button_mappings": [
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.hotbar_select",
+       "mapping_type": "pressed"
+      },
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.slot_8",
+       "mapping_type": "pressed"
+      }
+     ],
+     "bindings": [
+      {
+       "binding_type": "collection_details",
+       "binding_collection_name": "hotbar_items"
+      }
+     ],
+     "controls": [
+      {
+       "default": {
+        "type": "panel",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "controls": [
+         {
+          "normale": {
+           "type": "image",
+           "texture": "textures/ui/dino/tasto_mira",
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "visible": "(($dino_t - '§h§u§a') = $dino_t)"
+          }
+         },
+         {
+          "altro": {
+           "type": "image",
+           "texture": "textures/ui/dino/tasto_mira_attiva",
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "visible": "(not (($dino_t - '§h§u§a') = $dino_t))"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "pressed": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_mira_giu",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "mira_8": {
+     "type": "button",
+     "size": [
+      35,
+      35
+     ],
+     "anchor_from": "bottom_right",
+     "anchor_to": "bottom_right",
+     "offset": [
+      -30,
+      -116
+     ],
+     "layer": 5,
+     "focus_enabled": false,
+     "visible": "(not (($dino_t - '§h§u§m§8') = $dino_t))",
+     "collection_index": 9,
+     "default_control": "default",
+     "hover_control": "default",
+     "pressed_control": "pressed",
+     "sound_name": "random.click",
+     "sound_volume": 0.4,
+     "sound_pitch": 1.0,
+     "button_mappings": [
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.hotbar_select",
+       "mapping_type": "pressed"
+      },
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.slot_9",
+       "mapping_type": "pressed"
+      }
+     ],
+     "bindings": [
+      {
+       "binding_type": "collection_details",
+       "binding_collection_name": "hotbar_items"
+      }
+     ],
+     "controls": [
+      {
+       "default": {
+        "type": "panel",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "controls": [
+         {
+          "normale": {
+           "type": "image",
+           "texture": "textures/ui/dino/tasto_mira",
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "visible": "(($dino_t - '§h§u§a') = $dino_t)"
+          }
+         },
+         {
+          "altro": {
+           "type": "image",
+           "texture": "textures/ui/dino/tasto_mira_attiva",
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "visible": "(not (($dino_t - '§h§u§a') = $dino_t))"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "pressed": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_mira_giu",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "spara_0": {
+     "type": "button",
+     "size": [
+      35,
+      35
+     ],
+     "anchor_from": "bottom_right",
+     "anchor_to": "bottom_right",
+     "offset": [
+      -30,
+      -76
+     ],
+     "layer": 5,
+     "focus_enabled": false,
+     "visible": "(not (($dino_t - '§h§u§s§0') = $dino_t))",
+     "collection_index": 1,
+     "default_control": "default",
+     "hover_control": "default",
+     "pressed_control": "pressed",
+     "sound_name": "random.click",
+     "sound_volume": 0.4,
+     "sound_pitch": 1.0,
+     "button_mappings": [
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.hotbar_select",
+       "mapping_type": "pressed"
+      },
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.slot_1",
+       "mapping_type": "pressed"
+      }
+     ],
+     "bindings": [
+      {
+       "binding_type": "collection_details",
+       "binding_collection_name": "hotbar_items"
+      }
+     ],
+     "controls": [
+      {
+       "default": {
+        "type": "panel",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "controls": [
+         {
+          "normale": {
+           "type": "image",
+           "texture": "textures/ui/dino/tasto_spara",
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "visible": "(($dino_t - '§h§u§c') = $dino_t)"
+          }
+         },
+         {
+          "altro": {
+           "type": "image",
+           "texture": "textures/ui/dino/tasto_spara_carica",
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "visible": "(not (($dino_t - '§h§u§c') = $dino_t))"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "pressed": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_spara_giu",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "spara_1": {
+     "type": "button",
+     "size": [
+      35,
+      35
+     ],
+     "anchor_from": "bottom_right",
+     "anchor_to": "bottom_right",
+     "offset": [
+      -30,
+      -76
+     ],
+     "layer": 5,
+     "focus_enabled": false,
+     "visible": "(not (($dino_t - '§h§u§s§1') = $dino_t))",
+     "collection_index": 2,
+     "default_control": "default",
+     "hover_control": "default",
+     "pressed_control": "pressed",
+     "sound_name": "random.click",
+     "sound_volume": 0.4,
+     "sound_pitch": 1.0,
+     "button_mappings": [
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.hotbar_select",
+       "mapping_type": "pressed"
+      },
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.slot_2",
+       "mapping_type": "pressed"
+      }
+     ],
+     "bindings": [
+      {
+       "binding_type": "collection_details",
+       "binding_collection_name": "hotbar_items"
+      }
+     ],
+     "controls": [
+      {
+       "default": {
+        "type": "panel",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "controls": [
+         {
+          "normale": {
+           "type": "image",
+           "texture": "textures/ui/dino/tasto_spara",
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "visible": "(($dino_t - '§h§u§c') = $dino_t)"
+          }
+         },
+         {
+          "altro": {
+           "type": "image",
+           "texture": "textures/ui/dino/tasto_spara_carica",
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "visible": "(not (($dino_t - '§h§u§c') = $dino_t))"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "pressed": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_spara_giu",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "spara_2": {
+     "type": "button",
+     "size": [
+      35,
+      35
+     ],
+     "anchor_from": "bottom_right",
+     "anchor_to": "bottom_right",
+     "offset": [
+      -30,
+      -76
+     ],
+     "layer": 5,
+     "focus_enabled": false,
+     "visible": "(not (($dino_t - '§h§u§s§2') = $dino_t))",
+     "collection_index": 3,
+     "default_control": "default",
+     "hover_control": "default",
+     "pressed_control": "pressed",
+     "sound_name": "random.click",
+     "sound_volume": 0.4,
+     "sound_pitch": 1.0,
+     "button_mappings": [
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.hotbar_select",
+       "mapping_type": "pressed"
+      },
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.slot_3",
+       "mapping_type": "pressed"
+      }
+     ],
+     "bindings": [
+      {
+       "binding_type": "collection_details",
+       "binding_collection_name": "hotbar_items"
+      }
+     ],
+     "controls": [
+      {
+       "default": {
+        "type": "panel",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "controls": [
+         {
+          "normale": {
+           "type": "image",
+           "texture": "textures/ui/dino/tasto_spara",
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "visible": "(($dino_t - '§h§u§c') = $dino_t)"
+          }
+         },
+         {
+          "altro": {
+           "type": "image",
+           "texture": "textures/ui/dino/tasto_spara_carica",
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "visible": "(not (($dino_t - '§h§u§c') = $dino_t))"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "pressed": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_spara_giu",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "spara_3": {
+     "type": "button",
+     "size": [
+      35,
+      35
+     ],
+     "anchor_from": "bottom_right",
+     "anchor_to": "bottom_right",
+     "offset": [
+      -30,
+      -76
+     ],
+     "layer": 5,
+     "focus_enabled": false,
+     "visible": "(not (($dino_t - '§h§u§s§3') = $dino_t))",
+     "collection_index": 4,
+     "default_control": "default",
+     "hover_control": "default",
+     "pressed_control": "pressed",
+     "sound_name": "random.click",
+     "sound_volume": 0.4,
+     "sound_pitch": 1.0,
+     "button_mappings": [
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.hotbar_select",
+       "mapping_type": "pressed"
+      },
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.slot_4",
+       "mapping_type": "pressed"
+      }
+     ],
+     "bindings": [
+      {
+       "binding_type": "collection_details",
+       "binding_collection_name": "hotbar_items"
+      }
+     ],
+     "controls": [
+      {
+       "default": {
+        "type": "panel",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "controls": [
+         {
+          "normale": {
+           "type": "image",
+           "texture": "textures/ui/dino/tasto_spara",
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "visible": "(($dino_t - '§h§u§c') = $dino_t)"
+          }
+         },
+         {
+          "altro": {
+           "type": "image",
+           "texture": "textures/ui/dino/tasto_spara_carica",
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "visible": "(not (($dino_t - '§h§u§c') = $dino_t))"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "pressed": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_spara_giu",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "spara_4": {
+     "type": "button",
+     "size": [
+      35,
+      35
+     ],
+     "anchor_from": "bottom_right",
+     "anchor_to": "bottom_right",
+     "offset": [
+      -30,
+      -76
+     ],
+     "layer": 5,
+     "focus_enabled": false,
+     "visible": "(not (($dino_t - '§h§u§s§4') = $dino_t))",
+     "collection_index": 5,
+     "default_control": "default",
+     "hover_control": "default",
+     "pressed_control": "pressed",
+     "sound_name": "random.click",
+     "sound_volume": 0.4,
+     "sound_pitch": 1.0,
+     "button_mappings": [
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.hotbar_select",
+       "mapping_type": "pressed"
+      },
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.slot_5",
+       "mapping_type": "pressed"
+      }
+     ],
+     "bindings": [
+      {
+       "binding_type": "collection_details",
+       "binding_collection_name": "hotbar_items"
+      }
+     ],
+     "controls": [
+      {
+       "default": {
+        "type": "panel",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "controls": [
+         {
+          "normale": {
+           "type": "image",
+           "texture": "textures/ui/dino/tasto_spara",
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "visible": "(($dino_t - '§h§u§c') = $dino_t)"
+          }
+         },
+         {
+          "altro": {
+           "type": "image",
+           "texture": "textures/ui/dino/tasto_spara_carica",
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "visible": "(not (($dino_t - '§h§u§c') = $dino_t))"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "pressed": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_spara_giu",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "spara_5": {
+     "type": "button",
+     "size": [
+      35,
+      35
+     ],
+     "anchor_from": "bottom_right",
+     "anchor_to": "bottom_right",
+     "offset": [
+      -30,
+      -76
+     ],
+     "layer": 5,
+     "focus_enabled": false,
+     "visible": "(not (($dino_t - '§h§u§s§5') = $dino_t))",
+     "collection_index": 6,
+     "default_control": "default",
+     "hover_control": "default",
+     "pressed_control": "pressed",
+     "sound_name": "random.click",
+     "sound_volume": 0.4,
+     "sound_pitch": 1.0,
+     "button_mappings": [
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.hotbar_select",
+       "mapping_type": "pressed"
+      },
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.slot_6",
+       "mapping_type": "pressed"
+      }
+     ],
+     "bindings": [
+      {
+       "binding_type": "collection_details",
+       "binding_collection_name": "hotbar_items"
+      }
+     ],
+     "controls": [
+      {
+       "default": {
+        "type": "panel",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "controls": [
+         {
+          "normale": {
+           "type": "image",
+           "texture": "textures/ui/dino/tasto_spara",
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "visible": "(($dino_t - '§h§u§c') = $dino_t)"
+          }
+         },
+         {
+          "altro": {
+           "type": "image",
+           "texture": "textures/ui/dino/tasto_spara_carica",
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "visible": "(not (($dino_t - '§h§u§c') = $dino_t))"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "pressed": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_spara_giu",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "spara_6": {
+     "type": "button",
+     "size": [
+      35,
+      35
+     ],
+     "anchor_from": "bottom_right",
+     "anchor_to": "bottom_right",
+     "offset": [
+      -30,
+      -76
+     ],
+     "layer": 5,
+     "focus_enabled": false,
+     "visible": "(not (($dino_t - '§h§u§s§6') = $dino_t))",
+     "collection_index": 7,
+     "default_control": "default",
+     "hover_control": "default",
+     "pressed_control": "pressed",
+     "sound_name": "random.click",
+     "sound_volume": 0.4,
+     "sound_pitch": 1.0,
+     "button_mappings": [
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.hotbar_select",
+       "mapping_type": "pressed"
+      },
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.slot_7",
+       "mapping_type": "pressed"
+      }
+     ],
+     "bindings": [
+      {
+       "binding_type": "collection_details",
+       "binding_collection_name": "hotbar_items"
+      }
+     ],
+     "controls": [
+      {
+       "default": {
+        "type": "panel",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "controls": [
+         {
+          "normale": {
+           "type": "image",
+           "texture": "textures/ui/dino/tasto_spara",
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "visible": "(($dino_t - '§h§u§c') = $dino_t)"
+          }
+         },
+         {
+          "altro": {
+           "type": "image",
+           "texture": "textures/ui/dino/tasto_spara_carica",
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "visible": "(not (($dino_t - '§h§u§c') = $dino_t))"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "pressed": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_spara_giu",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "spara_7": {
+     "type": "button",
+     "size": [
+      35,
+      35
+     ],
+     "anchor_from": "bottom_right",
+     "anchor_to": "bottom_right",
+     "offset": [
+      -30,
+      -76
+     ],
+     "layer": 5,
+     "focus_enabled": false,
+     "visible": "(not (($dino_t - '§h§u§s§7') = $dino_t))",
+     "collection_index": 8,
+     "default_control": "default",
+     "hover_control": "default",
+     "pressed_control": "pressed",
+     "sound_name": "random.click",
+     "sound_volume": 0.4,
+     "sound_pitch": 1.0,
+     "button_mappings": [
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.hotbar_select",
+       "mapping_type": "pressed"
+      },
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.slot_8",
+       "mapping_type": "pressed"
+      }
+     ],
+     "bindings": [
+      {
+       "binding_type": "collection_details",
+       "binding_collection_name": "hotbar_items"
+      }
+     ],
+     "controls": [
+      {
+       "default": {
+        "type": "panel",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "controls": [
+         {
+          "normale": {
+           "type": "image",
+           "texture": "textures/ui/dino/tasto_spara",
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "visible": "(($dino_t - '§h§u§c') = $dino_t)"
+          }
+         },
+         {
+          "altro": {
+           "type": "image",
+           "texture": "textures/ui/dino/tasto_spara_carica",
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "visible": "(not (($dino_t - '§h§u§c') = $dino_t))"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "pressed": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_spara_giu",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "spara_8": {
+     "type": "button",
+     "size": [
+      35,
+      35
+     ],
+     "anchor_from": "bottom_right",
+     "anchor_to": "bottom_right",
+     "offset": [
+      -30,
+      -76
+     ],
+     "layer": 5,
+     "focus_enabled": false,
+     "visible": "(not (($dino_t - '§h§u§s§8') = $dino_t))",
+     "collection_index": 9,
+     "default_control": "default",
+     "hover_control": "default",
+     "pressed_control": "pressed",
+     "sound_name": "random.click",
+     "sound_volume": 0.4,
+     "sound_pitch": 1.0,
+     "button_mappings": [
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.hotbar_select",
+       "mapping_type": "pressed"
+      },
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.slot_9",
+       "mapping_type": "pressed"
+      }
+     ],
+     "bindings": [
+      {
+       "binding_type": "collection_details",
+       "binding_collection_name": "hotbar_items"
+      }
+     ],
+     "controls": [
+      {
+       "default": {
+        "type": "panel",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "controls": [
+         {
+          "normale": {
+           "type": "image",
+           "texture": "textures/ui/dino/tasto_spara",
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "visible": "(($dino_t - '§h§u§c') = $dino_t)"
+          }
+         },
+         {
+          "altro": {
+           "type": "image",
+           "texture": "textures/ui/dino/tasto_spara_carica",
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "visible": "(not (($dino_t - '§h§u§c') = $dino_t))"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "pressed": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_spara_giu",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      }
+     ]
     }
    }
   ]

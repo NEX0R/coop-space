@@ -21,16 +21,18 @@ const dp = (e, k, d) => U.prova(() => e.getDynamicProperty(k), d) ?? d;
 const inVasca = (e) => e.typeId === EMBRIONE;
 
 /** oggetto "Uovo di T-Rex" con genoma e avanzamento dell'incubazione */
-export function uovoOggetto(genoma = 100, progresso = 0) {
+export function uovoOggetto(genoma = 100, progresso = 0, dono = 'rana') {
   const it = U.oggetto(UOVO_OGG);
   progresso = Math.max(0, Math.min(0.99, progresso));
   U.prova(() => it.setDynamicProperty('dino:genoma', genoma));
+  U.prova(() => it.setDynamicProperty('dino:dono', dono));                      // animale che ha riempito i buchi del genoma
   U.prova(() => it.setDynamicProperty('dino:progresso', progresso));
-  U.prova(() => it.setLore([`§7Genoma: §e${genoma}% T-Rex${genoma < 100 ? ` §7+ §2${100 - genoma}% rana` : ''}`,
+  U.prova(() => it.setLore([`§7Genoma: §e${genoma}% T-Rex${genoma < 100 ? ` §7+ §2${100 - genoma}% ${dono}` : ''}`,
                             `§7Sviluppo: §b${Math.round(progresso * 100)}%`, '§8Incubatrice a vasca: 4 min', '§8A terra: 12 min']));
   return it;
 }
 export const genomaDi = (it) => U.prova(() => it.getDynamicProperty('dino:genoma'), 100) ?? 100;
+export const donoDi = (it) => U.prova(() => it.getDynamicProperty('dino:dono'), 'rana') ?? 'rana';
 export const progressoDi = (it) => U.prova(() => it.getDynamicProperty('dino:progresso'), 0) ?? 0;
 
 function impostaTempi(e, durata, progresso, demo) {
@@ -41,24 +43,24 @@ function impostaTempi(e, durata, progresso, demo) {
 }
 
 /** depone un uovo a terra (entita' uovo) */
-export function deponi(dim, loc, { genoma = 100, progresso = 0, padrone = '' } = {}) {
+export function deponi(dim, loc, { genoma = 100, progresso = 0, padrone = '', dono = 'rana' } = {}) {
   const e = U.prova(() => dim.spawnEntity(UOVO, loc));
   if (!e) return undefined;
   impostaTempi(e, DURATA_TERRA, progresso, false);
-  U.prova(() => { e.setDynamicProperty('dino:genoma', genoma); e.setDynamicProperty('dino:padrone', padrone); });
+  U.prova(() => { e.setDynamicProperty('dino:genoma', genoma); e.setDynamicProperty('dino:dono', dono); e.setDynamicProperty('dino:padrone', padrone); });
   U.prova(() => e.setRotation({ x: 0, y: Math.random() * 360 }));
   U.prova(() => e.setProperty('dino:crepe', stadioCrepe(progresso)));
   return e;
 }
 
 /** mette l'embrione nella vasca dell'incubatrice */
-export function mettiInVasca(block, { genoma = 100, progresso = 0, padrone = '', demo = false } = {}) {
+export function mettiInVasca(block, { genoma = 100, progresso = 0, padrone = '', demo = false, dono = 'rana' } = {}) {
   const c = U.centro(block);
   const e = U.prova(() => block.dimension.spawnEntity(EMBRIONE, { x: c.x, y: block.location.y + ALTEZZA_VASCA, z: c.z }));
   if (!e) return undefined;
   impostaTempi(e, demo ? DURATA_DEMO : DURATA_INCUBATRICE, progresso, demo);
   U.prova(() => {
-    e.setDynamicProperty('dino:genoma', genoma); e.setDynamicProperty('dino:padrone', padrone);
+    e.setDynamicProperty('dino:genoma', genoma); e.setDynamicProperty('dino:dono', dono); e.setDynamicProperty('dino:padrone', padrone);
     e.setDynamicProperty('dino:vasca', `${block.location.x},${block.location.y},${block.location.z}`);
   });
   if (demo) U.prova(() => e.addTag('uovo_demo'));
@@ -92,7 +94,7 @@ export function accendi(block, si) {
 /** riprende uovo o embrione come oggetto "Uovo di T-Rex" (conserva genoma e avanzamento) */
 export function raccogli(p, e) {
   if (!e?.isValid || U.prova(() => e.getProperty(inVasca(e) ? 'dino:scarico' : 'dino:schiusa'))) return;
-  const it = uovoOggetto(dp(e, 'dino:genoma', 100), progressoUovo(e));
+  const it = uovoOggetto(dp(e, 'dino:genoma', 100), progressoUovo(e), dp(e, 'dino:dono', 'rana'));
   const vasca = inVasca(e) ? bloccoVasca(e) : undefined;
   U.prova(() => e.remove());
   if (vasca?.typeId === U.I('incubatrice')) accendi(vasca, false);
@@ -126,7 +128,7 @@ system.runInterval(() => {
         const b = bloccoVasca(e);
         if (b === undefined) continue;                                         // zona non caricata
         if (b.typeId !== U.I('incubatrice')) {                                 // vasca rotta: l'embrione torna un uovo, senza perdere nulla
-          U.prova(() => dim.spawnItem(uovoOggetto(dp(e, 'dino:genoma', 100), progressoUovo(e)), { x: l.x, y: l.y, z: l.z }));
+          U.prova(() => dim.spawnItem(uovoOggetto(dp(e, 'dino:genoma', 100), progressoUovo(e), dp(e, 'dino:dono', 'rana')), { x: l.x, y: l.y, z: l.z }));
           U.prova(() => e.remove());
           continue;
         }
@@ -218,7 +220,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe((ev) => {
     const mano = U.inMano(p);
     if (mano?.typeId !== UOVO_OGG) return;
     deponi(block.dimension, { x: block.location.x + 0.5, y: block.location.y + 1, z: block.location.z + 0.5 },
-           { genoma: genomaDi(mano), progresso: progressoDi(mano), padrone: p.id });
+           { genoma: genomaDi(mano), dono: donoDi(mano), progresso: progressoDi(mano), padrone: p.id });
     U.consumaInMano(p);
     U.suono(block.dimension, 'block.sniffer_egg.plop', sopra.location, 1, 1);
     U.barra(p, '§eUovo deposto a terra: si schiude in circa 12 minuti. Nell\'§6Incubatrice a vasca§e ne bastano 4, e vedi l\'embrione crescere.');

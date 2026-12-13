@@ -20,7 +20,7 @@
      "type": "int",
      "range": [
       0,
-      3
+      4
      ],
      "default": 0,
      "client_sync": true
@@ -29,6 +29,11 @@
      "type": "bool",
      "default": false,
      "client_sync": true
+    },
+    "dino:sazio": {
+     "type": "bool",
+     "default": false,
+     "client_sync": false
     },
     "dino:nascita": {
      "type": "bool",
@@ -97,6 +102,13 @@
           "subject": "self",
           "operator": "!=",
           "value": "minecraft:is_tamed"
+         },
+         {
+          "test": "bool_property",
+          "subject": "self",
+          "domain": "dino:sazio",
+          "operator": "==",
+          "value": false
          }
         ]
        },
@@ -167,6 +179,13 @@
           "subject": "self",
           "operator": "!=",
           "value": "minecraft:is_tamed"
+         },
+         {
+          "test": "bool_property",
+          "subject": "self",
+          "domain": "dino:sazio",
+          "operator": "==",
+          "value": false
          }
         ]
        },
@@ -242,6 +261,13 @@
           "subject": "self",
           "operator": "!=",
           "value": "minecraft:is_tamed"
+         },
+         {
+          "test": "bool_property",
+          "subject": "self",
+          "domain": "dino:sazio",
+          "operator": "==",
+          "value": false
          }
         ]
        },
@@ -299,6 +325,13 @@
           "subject": "self",
           "operator": "!=",
           "value": "minecraft:is_tamed"
+         },
+         {
+          "test": "bool_property",
+          "subject": "self",
+          "domain": "dino:sazio",
+          "operator": "==",
+          "value": false
          }
         ]
        },
@@ -380,6 +413,13 @@
           "subject": "self",
           "operator": "!=",
           "value": "minecraft:is_tamed"
+         },
+         {
+          "test": "bool_property",
+          "subject": "self",
+          "domain": "dino:sazio",
+          "operator": "==",
+          "value": false
          }
         ]
        },
@@ -437,6 +477,13 @@
           "subject": "self",
           "operator": "!=",
           "value": "minecraft:is_tamed"
+         },
+         {
+          "test": "bool_property",
+          "subject": "self",
+          "domain": "dino:sazio",
+          "operator": "==",
+          "value": false
          }
         ]
        },
@@ -518,6 +565,13 @@
           "subject": "self",
           "operator": "!=",
           "value": "minecraft:is_tamed"
+         },
+         {
+          "test": "bool_property",
+          "subject": "self",
+          "domain": "dino:sazio",
+          "operator": "==",
+          "value": false
          }
         ]
        },
@@ -575,6 +629,13 @@
           "subject": "self",
           "operator": "!=",
           "value": "minecraft:is_tamed"
+         },
+         {
+          "test": "bool_property",
+          "subject": "self",
+          "domain": "dino:sazio",
+          "operator": "==",
+          "value": false
          }
         ]
        },
@@ -656,6 +717,13 @@
           "subject": "self",
           "operator": "!=",
           "value": "minecraft:is_tamed"
+         },
+         {
+          "test": "bool_property",
+          "subject": "self",
+          "domain": "dino:sazio",
+          "operator": "==",
+          "value": false
          }
         ]
        },
@@ -713,6 +781,13 @@
           "subject": "self",
           "operator": "!=",
           "value": "minecraft:is_tamed"
+         },
+         {
+          "test": "bool_property",
+          "subject": "self",
+          "domain": "dino:sazio",
+          "operator": "==",
+          "value": false
          }
         ]
        },
@@ -780,6 +855,126 @@
      "priority": 7,
      "look_distance": 8,
      "probability": 0.03
+    }
+   },
+   "affamato_0": {
+    "minecraft:behavior.move_to_block": {
+     "priority": 1,
+     "tick_interval": 10,
+     "start_chance": 1.0,
+     "search_range": 24,
+     "search_height": 6,
+     "goal_radius": 1.1,
+     "stay_duration": 3.0,
+     "target_selection_method": "nearest",
+     "target_offset": [
+      0,
+      0,
+      0
+     ],
+     "target_blocks": [
+      "dino:mangiatoia"
+     ]
+    }
+   },
+   "affamato_1": {
+    "minecraft:behavior.move_to_block": {
+     "priority": 1,
+     "tick_interval": 10,
+     "start_chance": 1.0,
+     "search_range": 24,
+     "search_height": 6,
+     "goal_radius": 1.7,
+     "stay_duration": 3.0,
+     "target_selection_method": "nearest",
+     "target_offset": [
+      0,
+      0,
+      0
+     ],
+     "target_blocks": [
+      "dino:mangiatoia"
+     ]
+    }
+   },
+   "affamato_2": {
+    "minecraft:behavior.move_to_block": {
+     "priority": 1,
+     "tick_interval": 10,
+     "start_chance": 1.0,
+     "search_range": 24,
+     "search_height": 6,
+     "goal_radius": 2.3,
+     "stay_duration": 3.0,
+     "target_selection_method": "nearest",
+     "target_offset": [
+      0,
+      0,
+      0
+     ],
+     "target_blocks": [
+      "dino:mangiatoia"
+     ]
+    }
+   },
+   "affamato_3": {
+    "minecraft:behavior.move_to_block": {
+     "priority": 1,
+     "tick_interval": 10,
+     "start_chance": 1.0,
+     "search_range": 24,
+     "search_height": 6,
+     "goal_radius": 3.0,
+     "stay_duration": 3.0,
+     "target_selection_method": "nearest",
+     "target_offset": [
+      0,
+      0,
+      0
+     ],
+     "target_blocks": [
+      "dino:mangiatoia"
+     ]
+    }
+   },
+   "affamato_4": {
+    "minecraft:behavior.move_to_block": {
+     "priority": 1,
+     "tick_interval": 10,
+     "start_chance": 1.0,
+     "search_range": 24,
+     "search_height": 6,
+     "goal_radius": 3.7,
+     "stay_duration": 3.0,
+     "target_selection_method": "nearest",
+     "target_offset": [
+      0,
+      0,
+      0
+     ],
+     "target_blocks": [
+      "dino:mangiatoia"
+     ]
+    }
+   },
+   "affamato_5": {
+    "minecraft:behavior.move_to_block": {
+     "priority": 1,
+     "tick_interval": 10,
+     "start_chance": 1.0,
+     "search_range": 24,
+     "search_height": 6,
+     "goal_radius": 4.3,
+     "stay_duration": 3.0,
+     "target_selection_method": "nearest",
+     "target_offset": [
+      0,
+      0,
+      0
+     ],
+     "target_blocks": [
+      "dino:mangiatoia"
+     ]
     }
    },
    "sellato": {
@@ -1107,6 +1302,114 @@
     "add": {
      "component_groups": [
       "banda_5"
+     ]
+    }
+   },
+   "dino:affamato_0": {
+    "remove": {
+     "component_groups": [
+      "affamato_1",
+      "affamato_2",
+      "affamato_3",
+      "affamato_4",
+      "affamato_5"
+     ]
+    },
+    "add": {
+     "component_groups": [
+      "affamato_0"
+     ]
+    }
+   },
+   "dino:affamato_1": {
+    "remove": {
+     "component_groups": [
+      "affamato_0",
+      "affamato_2",
+      "affamato_3",
+      "affamato_4",
+      "affamato_5"
+     ]
+    },
+    "add": {
+     "component_groups": [
+      "affamato_1"
+     ]
+    }
+   },
+   "dino:affamato_2": {
+    "remove": {
+     "component_groups": [
+      "affamato_0",
+      "affamato_1",
+      "affamato_3",
+      "affamato_4",
+      "affamato_5"
+     ]
+    },
+    "add": {
+     "component_groups": [
+      "affamato_2"
+     ]
+    }
+   },
+   "dino:affamato_3": {
+    "remove": {
+     "component_groups": [
+      "affamato_0",
+      "affamato_1",
+      "affamato_2",
+      "affamato_4",
+      "affamato_5"
+     ]
+    },
+    "add": {
+     "component_groups": [
+      "affamato_3"
+     ]
+    }
+   },
+   "dino:affamato_4": {
+    "remove": {
+     "component_groups": [
+      "affamato_0",
+      "affamato_1",
+      "affamato_2",
+      "affamato_3",
+      "affamato_5"
+     ]
+    },
+    "add": {
+     "component_groups": [
+      "affamato_4"
+     ]
+    }
+   },
+   "dino:affamato_5": {
+    "remove": {
+     "component_groups": [
+      "affamato_0",
+      "affamato_1",
+      "affamato_2",
+      "affamato_3",
+      "affamato_4"
+     ]
+    },
+    "add": {
+     "component_groups": [
+      "affamato_5"
+     ]
+    }
+   },
+   "dino:sfamato": {
+    "remove": {
+     "component_groups": [
+      "affamato_0",
+      "affamato_1",
+      "affamato_2",
+      "affamato_3",
+      "affamato_4",
+      "affamato_5"
      ]
     }
    },

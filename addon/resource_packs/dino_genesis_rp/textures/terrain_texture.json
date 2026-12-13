@@ -37,6 +37,9 @@
   "dino_cavo": {
    "textures": "textures/blocks/dino/cavo"
   },
+  "dino_mangiatoia": {
+   "textures": "textures/blocks/dino/mangiatoia"
+  },
   "dino_recinto_titanio": {
    "textures": "textures/blocks/dino/recinto_titanio"
   },

@@ -5,6 +5,7 @@
 import { world, system, ItemStack } from '@minecraft/server';
 import { ActionFormData } from '@minecraft/server-ui';
 import * as U from './util.js';
+import { aggiornaCavo } from './collegamenti.js';
 
 export const GENERATORE = U.I('generatore'), LUCE = U.I('luce_lab'), CAVO = U.I('cavo');
 export const BATTERIA = U.I('batteria'), RECINTO_E = U.I('recinto_elettrico');
@@ -35,24 +36,8 @@ export function registra(block, carburante = 0, acceso = true) {
 // Un cavo si collega ai 6 blocchi accanto se sono cavi, generatori, luci o macchinari Dino Genesis.
 // La corrente passa da un generatore acceso lungo cavi e luci attaccati fra loro, senza limite di distanza.
 const LATI = { n: [0, 0, -1], s: [0, 0, 1], e: [1, 0, 0], w: [-1, 0, 0], u: [0, 1, 0], d: [0, -1, 0] };
-const MACCHINE = ['estrattore', 'sequenziatore', 'sintetizzatore', 'incubatrice', 'congelatore', 'terminale', 'sega_roccia'].map(U.I);
-export const collegabile = (t) => t === CAVO || t === GENERATORE || t === LUCE || t === BATTERIA || t === RECINTO_E || MACCHINE.includes(t);
 const conduttore = (t) => t === CAVO || t === GENERATORE || t === LUCE || t === BATTERIA || t === RECINTO_E;
 const vicino = (dim, l, v) => U.prova(() => dim.getBlock({ x: l.x + v[0], y: l.y + v[1], z: l.z + v[2] }));
-
-/** imposta i bracci del cavo verso i blocchi collegabili accanto */
-export function aggiornaCavo(b) {
-  if (b?.typeId !== CAVO) return;
-  let perm = b.permutation, cambia = false;
-  for (const [k, v] of Object.entries(LATI)) {
-    const si = collegabile(vicino(b.dimension, b.location, v)?.typeId);
-    if (U.prova(() => perm.getState(`dino:c_${k}`)) !== si) { perm = perm.withState(`dino:c_${k}`, si); cambia = true; }
-  }
-  if (cambia) U.prova(() => b.setPermutation(perm));
-}
-function aggiornaAttorno(dim, l) {
-  for (const v of Object.values(LATI)) aggiornaCavo(vicino(dim, l, v));
-}
 
 // ---------------------------------------------------------------- BATTERIE (carica per modulo, salvata nel mondo)
 let BAT = null;
@@ -227,7 +212,7 @@ export function pannelloGeneratore(p, b) {
 
 function scarico(b, g) {
   const dir = U.prova(() => b.permutation.getState('minecraft:cardinal_direction'), 'south');
-  const a = (ROT[dir] ?? 0) * Math.PI / 180, lx = 4.5 / 16, lz = 2 / 16;
+  const a = (ROT[dir] ?? 0) * Math.PI / 180, lx = -4.5 / 16, lz = 2 / 16;
   return { x: g.x + 0.5 + lx * Math.cos(a) + lz * Math.sin(a), y: g.y + 23.5 / 16, z: g.z + 0.5 - lx * Math.sin(a) + lz * Math.cos(a) };
 }
 
@@ -273,14 +258,12 @@ world.afterEvents.playerPlaceBlock.subscribe(({ player, block }) => {
     }
     registraBatteria(block, 0);
   }
-  if (collegabile(block?.typeId)) { aggiornaCavo(block); aggiornaAttorno(block.dimension, block.location); }
 });
 // (tocco a mano vuota: l'evento del mondo "playerInteractWithBlock" non scatta, serve il componente del blocco,
 //  come per l'altare del Bifrost)
-// blocco tolto: i cavi accanto ritirano il braccio
+// batteria tolta: si dimentica la sua carica (i bracci dei cavi li aggiorna collegamenti.js)
 world.afterEvents.playerBreakBlock.subscribe(({ block, brokenBlockPermutation: p }) => {
   if (p?.type?.id === BATTERIA) { delete bat()[chiave(block.dimension.id, block.location)]; salvaBat(); }
-  if (collegabile(p?.type?.id)) aggiornaAttorno(block.dimension, block.location);
 });
 
 // la luce controlla da sola, ogni 2 s, se ha corrente; i cambi sono un po' sfasati: a cascata, come nei film

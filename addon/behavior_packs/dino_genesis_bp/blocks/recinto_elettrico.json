@@ -27,6 +27,26 @@
     "dino:attiva": [
      false,
      true
+    ],
+    "dino:alto": [
+     false,
+     true
+    ],
+    "dino:k_n": [
+     false,
+     true
+    ],
+    "dino:k_s": [
+     false,
+     true
+    ],
+    "dino:k_e": [
+     false,
+     true
+    ],
+    "dino:k_w": [
+     false,
+     true
     ]
    }
   },
@@ -38,7 +58,15 @@
      "lato_n": "q.block_state('dino:c_n')",
      "lato_s": "q.block_state('dino:c_s')",
      "lato_e": "q.block_state('dino:c_e')",
-     "lato_w": "q.block_state('dino:c_w')"
+     "lato_w": "q.block_state('dino:c_w')",
+     "cavo_n": "q.block_state('dino:k_n') && !q.block_state('dino:alto')",
+     "cavoalto_n": "q.block_state('dino:k_n') && q.block_state('dino:alto')",
+     "cavo_s": "q.block_state('dino:k_s') && !q.block_state('dino:alto')",
+     "cavoalto_s": "q.block_state('dino:k_s') && q.block_state('dino:alto')",
+     "cavo_e": "q.block_state('dino:k_e') && !q.block_state('dino:alto')",
+     "cavoalto_e": "q.block_state('dino:k_e') && q.block_state('dino:alto')",
+     "cavo_w": "q.block_state('dino:k_w') && !q.block_state('dino:alto')",
+     "cavoalto_w": "q.block_state('dino:k_w') && q.block_state('dino:alto')"
     }
    },
    "minecraft:material_instances": {
