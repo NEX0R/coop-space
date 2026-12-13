@@ -147,6 +147,34 @@ for (const rp of rpDirs) {
   const deps = leggiJson(join(rp, "manifest.json"))?.dependencies || [];
   if (deps.some((d) => uuidBp.has(d.uuid))) problema(`il resource pack ${rp.slice(addonDir.length + 1)} dipende dal behavior pack: dipendenza circolare. Togli quella dipendenza (deve dipendere solo il behavior pack dal resource pack).`);
 }
+// Armi da fuoco in prima persona: la canna (asse +z del modello) deve puntare verso il mirino.
+// Stessa catena di scripts/anteprima-prima-persona.py: braccio destro di Minecraft -> osso "arma"
+// -> osso "corpo" (figlio di "arma"). Il 13/12 una rotazione Y del "corpo" aveva girato la canna di
+// lato (98 gradi per le pistole, 51 per i fucili; dritte = sotto i 9): il controllo lo ferma senza foto.
+const rotazione = ([x, y, z]) => {
+  const r = (a) => (a * Math.PI) / 180;
+  const per = (A, B) => A.map((riga) => B[0].map((_, j) => riga.reduce((s, v, k) => s + v * B[k][j], 0)));
+  const Rx = [[1, 0, 0], [0, Math.cos(r(x)), -Math.sin(r(x))], [0, Math.sin(r(x)), Math.cos(r(x))]];
+  const Ry = [[Math.cos(r(-y)), 0, Math.sin(r(-y))], [0, 1, 0], [-Math.sin(r(-y)), 0, Math.cos(r(-y))]];
+  const Rz = [[Math.cos(r(z)), -Math.sin(r(z)), 0], [Math.sin(r(z)), Math.cos(r(z)), 0], [0, 0, 1]];
+  return per(per(Rx, Ry), Rz);
+};
+const ANGOLO_MAX_CANNA = 25;
+for (const rp of rpDirs)
+  for (const file of elencaJson(join(rp, "animations")))
+    for (const [nome, anim] of Object.entries(leggiJson(file)?.animations || {})) {
+      const ossa = anim.bones || {};
+      if (!nome.endsWith(".prima_persona") || !ossa.arma) continue;
+      let M = rotazione([95, -45, 115]);
+      for (const osso of ["arma", "corpo"]) {
+        const rot = ossa[osso]?.rotation;
+        if (Array.isArray(rot) && rot.every((v) => typeof v === "number")) M = M.map((riga) => rotazione(rot)[0].map((_, j) => riga.reduce((s, v, k) => s + v * rotazione(rot)[k][j], 0)));
+      }
+      const canna = [M[0][2], M[1][2], M[2][2]];
+      const angolo = (Math.acos(canna[2] / Math.hypot(...canna)) * 180) / Math.PI;
+      if (angolo > ANGOLO_MAX_CANNA)
+        problema(`in prima persona ${nome} (${file.slice(addonDir.length + 1)}) gira la canna di ${angolo.toFixed(0)} gradi rispetto al mirino (massimo ${ANGOLO_MAX_CANNA}): l'arma si vede storta, di lato. Non ruotare l'osso "corpo"; aggiusta solo rotazione e posizione dell'osso "arma".`);
+    }
 console.log(`  ${contenuti} contenuti controllati, ${projectErrors} problemi.`);
 
 console.log("  Prove automatiche della logica Deathmatch...");
