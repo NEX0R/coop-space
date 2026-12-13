@@ -2,7 +2,7 @@
   "format_version": "1.10.0",
   "particle_effect": {
     "description": {
-      "identifier": "coop:dm_foro_xz",
+      "identifier": "coop:dm_foro",
       "basic_render_parameters": {
         "material": "particles_blend",
         "texture": "textures/particle/dm_foro"
@@ -25,7 +25,7 @@
           0.07,
           0.07
         ],
-        "facing_camera_mode": "emitter_transform_xz",
+        "facing_camera_mode": "direction_z",
         "uv": {
           "texture_width": 16,
           "texture_height": 16,
@@ -36,6 +36,14 @@
           "uv_size": [
             16,
             16
+          ]
+        },
+        "direction": {
+          "mode": "custom",
+          "custom_direction": [
+            "variable.nx",
+            "variable.ny",
+            "variable.nz"
           ]
         }
       },

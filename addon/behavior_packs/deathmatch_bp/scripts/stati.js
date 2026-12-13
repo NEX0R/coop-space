@@ -166,3 +166,13 @@ export function armiDelKit(stile, equip, primarie, secondarie) {
   }
   return [equip?.primaria in primarie ? equip.primaria : Object.keys(primarie)[0], equip?.secondaria in secondarie ? equip.secondaria : Object.keys(secondarie)[0]];
 }
+
+// ---------- Vita a barra 0-100 (hud.js e ui/hud_screen.json) ----------
+export const STILI_VITA = Object.freeze({ cuori: "Cuori", barra: "Barra 0-100 HP" });
+/** punti vita da 0 a 100 dalla vita di Minecraft (20 = due cuori per punto); mai 0 se si è ancora vivi */
+export function puntiVita(vita, massimo = 20) {
+  if (!(vita > 0)) return 0;
+  return Math.min(100, Math.max(1, Math.round((vita / massimo) * 100)));
+}
+/** codice invisibile che fa vedere la barra giusta: §h§v§<centinaia>§<decine>§<unità> */
+export const codiceVita = (hp) => `§h§v§${Math.floor(hp / 100)}§${Math.floor(hp / 10) % 10}§${hp % 10}`;

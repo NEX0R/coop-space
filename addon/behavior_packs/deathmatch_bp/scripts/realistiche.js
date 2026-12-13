@@ -4,9 +4,10 @@
 // Comandi: PC tasto destro = mira, sinistro = spara; controller LT = mira, RT = spara; telefono pulsanti Mira, Spara, Ricarica
 // (e toccare lo schermo spara). La mira scambia l'arma con la sua versione "_mira": le animazioni e la lente guardano il nome.
 // Le animazioni capiscono cosa succede dalla DURATA dell'attesa (cooldown) dell'oggetto: vedi attesaDopoColpo in stati.js.
-import { world, system, ItemStack, InputMode, EntitySwingSource, EntityDamageCause } from "@minecraft/server";
+import { world, system, ItemStack, InputMode, EntitySwingSource, EntityDamageCause, MolangVariableMap } from "@minecraft/server";
 import { puoSparare, puoFerire } from "./armi.js";
 import { REALISTICHE, ATTESA, attesaDopoColpo } from "./stati.js";
+import { barra } from "./hud.js";
 
 const sicuro = (f, d) => {
   try {
@@ -41,16 +42,8 @@ const mirano = new Map(), ultimoTasto = new Map();
 export const tieneRealistica = (p) => stati.has(p.id);
 const attesa = (p, a, t) => sicuro(() => p.startItemCooldown(a.attesa, t));
 
-// Barra in basso: si riscrive SOLO quando cambia qualcosa (consiglio di Jowa: riscriverla di continuo ricrea i pulsanti
-// e il tocco in corso si perde). In coda i codici invisibili che fanno comparire i pulsanti sul telefono.
-const COD = "§h§u", SOLO = COD + "§p";
-const scritte = new Map(); // id -> { testo, codici, t }
-function barra(p, testo, codici) {
-  const u = scritte.get(p.id);
-  if (u && u.testo === testo && u.codici === codici && system.currentTick - u.t < 600) return;
-  scritte.set(p.id, { testo, codici, t: system.currentTick });
-  sicuro(() => p.onScreenDisplay.setActionBar(testo + codici));
-}
+// Barra in basso: la scrive hud.js (solo quando cambia). In coda i codici invisibili che fanno comparire i pulsanti sul telefono.
+const COD = "§h§u";
 function testoArma(p, s) {
   const a = REALISTICHE[s.arma];
   if (s.ricarica) return `§f${a.nome}  §eRicarica…`;
@@ -97,7 +90,7 @@ function colpo(p, a) {
   if (bh?.block) {
     const b = bh.block.location, f = bh.faceLocation ?? { x: 0.5, y: 0.5, z: 0.5 }, n = FACCE[bh.face];
     fine = Math.hypot(b.x + f.x - o.x, b.y + f.y - o.y, b.z + f.z - o.z);
-    if (n) foro = { id: `coop:dm_foro_${n[3]}`, dove: { x: b.x + f.x + n[0] * 0.015, y: b.y + f.y + n[1] * 0.015, z: b.z + f.z + n[2] * 0.015 } };
+    if (n) foro = { n, dove: { x: b.x + f.x + n[0] * 0.015, y: b.y + f.y + n[1] * 0.015, z: b.z + f.z + n[2] * 0.015 } };
   }
   const preso = (sicuro(() => p.getEntitiesFromViewDirection({ maxDistance: a.portata }), []) ?? [])
     .filter((h) => h.entity?.isValid && h.entity.id !== p.id && !NON_BERSAGLI.has(h.entity.typeId) && h.distance <= fine)
@@ -111,7 +104,14 @@ function colpo(p, a) {
     ferisci(preso.entity, p, a.danno);
   } else if (foro) {
     suono(dim, "random.click", foro.dove, 0.5, 2);
-    fx(dim, foro.id, foro.dove);
+    // Due fori, orientati con la normale della faccia e al contrario: il quadratino si vede da un lato solo, così uno si vede sempre.
+    for (const segno of [1, -1]) {
+      const v = new MolangVariableMap();
+      v.setFloat("variable.nx", foro.n[0] * segno);
+      v.setFloat("variable.ny", foro.n[1] * segno);
+      v.setFloat("variable.nz", foro.n[2] * segno);
+      sicuro(() => dim.spawnParticle("coop:dm_foro", foro.dove, v));
+    }
   }
 }
 
@@ -169,8 +169,7 @@ function posa(p, s) {
   mira(p, undefined, false);
   blocca(p, s.slot, false);
   if (s.ricarica) attesa(p, REALISTICHE[s.arma], 1); // ricarica interrotta
-  scritte.delete(p.id);
-  sicuro(() => p.onScreenDisplay.setActionBar(SOLO)); // toglie i pulsanti
+  barra(p, "", ""); // toglie i pulsanti
 }
 
 // ---------- pulsanti sul telefono (gli stessi codici di Jowa: ui/hud_screen.json) ----------
@@ -181,6 +180,7 @@ function caselle(p, slot) {
   return [...vuote, ...tutte.filter((i) => !vuote.includes(i))].slice(0, 3);
 }
 function codici(p, s) {
+  if (!tocco(p)) return ""; // su PC e console i pulsanti non servono
   const a = REALISTICHE[s.arma], ferma = s.ricarica || (a.otturatore && system.currentTick < s.prossimo);
   const ric = a.otturatore ? "" : `${COD}§q§${s.ric}`; // il fucile a otturatore non ha il pulsante Ricarica
   return `${COD}§m§${s.mira}${COD}§s§${s.spara}${ric}${mirano.has(p.id) ? COD + "§a" : ""}${ferma ? COD + "§c" : ""}${s.raffica === Infinity ? COD + "§v" : ""}§r`;
@@ -189,24 +189,28 @@ function codici(p, s) {
 const tocco = (p) => sicuro(() => p.inputInfo.lastInputModeUsed, InputMode.Touch) === InputMode.Touch;
 
 // Uso dell'oggetto (tasto destro, LT, tocco sullo schermo): sul telefono spara, altrimenti accende o spegne la mira.
+// Tenendo premuto il tasto destro il gioco ripete l'uso (anche perché l'arma viene scambiata con la versione mirata):
+// la mira cambia solo se il tasto era stato lasciato, cioè se da almeno 6 tick non arrivavano usi.
+const ultimoUso = new Map();
 world.afterEvents.itemUse.subscribe(({ source: p, itemStack }) => {
   if (p?.typeId !== "minecraft:player" || !tipoRealistica(itemStack?.typeId)) return;
-  const s = stati.get(p.id);
+  const s = stati.get(p.id), ora = system.currentTick, prima = ultimoUso.get(p.id) ?? -99;
+  ultimoUso.set(p.id, ora);
   if (!s) return;
   if (tocco(p)) {
     if (s.raffica) s.raffica = 0; // toccare lo schermo ferma la raffica
     else spara(p);
-  } else blocca(p, s.slot, !eMirata(itemStack.typeId));
+  } else if (ora - prima > 6) blocca(p, s.slot, !eMirata(itemStack.typeId));
 });
-// Attacco (tasto sinistro, RT): spara. Il Fucile d'assalto spara a raffica finché si tiene premuto
-// (ogni colpo di braccio aggiunge qualche colpo: lasciando il tasto la raffica finisce da sola).
+// Attacco (tasto sinistro, RT): spara. Minecraft non dice agli add-on quando il tasto viene lasciato, quindi il Fucile
+// d'assalto fa come il pulsante Spara di Jowa: un clic fa partire la raffica, il clic dopo la ferma.
 world.afterEvents.playerSwingStart.subscribe(({ player: p, swingSource }) => {
   if (swingSource !== EntitySwingSource.Attack && swingSource !== EntitySwingSource.Mine) return;
   const s = stati.get(p.id);
   if (!s || tocco(p)) return;
   if (!REALISTICHE[s.arma].raffica) return spara(p);
-  if (s.raffica !== Infinity) s.raffica = Math.max(s.raffica, 4);
-  if (system.currentTick >= s.prossimo && spara(p)) s.raffica--;
+  if (s.raffica) s.raffica = 0;
+  else if (spara(p) && colpi(p, s.arma)) s.raffica = Infinity;
 });
 
 system.runInterval(() => {
@@ -266,17 +270,15 @@ system.runInterval(() => {
     }
     [s.mira, s.spara, s.ric] = caselle(p, scelto);
     // Mentre spara a raffica il numero dei colpi non si aggiorna (riscrivere ogni colpo farebbe perdere i tocchi): si vede appena si ferma.
-    barra(p, s.raffica ? (scritte.get(p.id)?.testo ?? testoArma(p, s)) : testoArma(p, s), codici(p, s));
+    if (!s.raffica) s.testo = testoArma(p, s);
+    barra(p, s.testo ?? testoArma(p, s), codici(p, s));
   }
 }, 1);
 
 world.afterEvents.playerLeave.subscribe(({ playerId: id }) => {
   stati.delete(id);
   mirano.delete(id);
-  scritte.delete(id);
+  ultimoUso.delete(id);
   for (const k of ["mira", "spara", "ric"]) ultimoTasto.delete(`${id}|${k}`);
   for (const k of Object.keys(REALISTICHE)) caricatori.delete(`${id}|${k}`);
 });
-// Dopo una rinascita o un cambio di dimensione il gioco può ricreare lo schermo: la barra si riscrive.
-world.afterEvents.playerSpawn.subscribe(({ player }) => scritte.delete(player.id));
-world.afterEvents.playerDimensionChange.subscribe(({ player }) => scritte.delete(player.id));

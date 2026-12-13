@@ -102,6 +102,7 @@
           "variable.dm_wt3 = -10.0;"
         ],
         "pre_animation": [
+          "variable.attack_time = query.is_item_name_any('slot.weapon.mainhand', 0, 'coop:dm_precisione', 'coop:dm_precisione_mira', 'coop:dm_semiauto_mira', 'coop:dm_semiauto', 'coop:dm_assalto_mira', 'coop:dm_assalto') ? 0.0 : variable.attack_time;",
           "v.helmet_layer_visible = !query.has_head_gear;",
           "v.leg_layer_visible = 1.0;",
           "v.boot_layer_visible = 1.0;",

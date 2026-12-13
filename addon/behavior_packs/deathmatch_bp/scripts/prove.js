@@ -6,7 +6,7 @@ import { aggiornaCartello, costruisciCitta, cittaPronta, conZona, mappaCitta, mu
 import { progettoCitta } from "./citta.js";
 import { areaDaAngoli, controllaMappa, facceMuri, mappaVuota } from "./mappe.js";
 import { colpo } from "./armi.js";
-import { armiDelKit, attesaDopoColpo, ATTESA, REALISTICHE, colpoNellaHub, dopoRientro, dopoUscita, punteggi, squadreInGioco, vincitoreCongelato } from "./stati.js";
+import { armiDelKit, attesaDopoColpo, puntiVita, codiceVita, ATTESA, REALISTICHE, colpoNellaHub, dopoRientro, dopoUscita, punteggi, squadreInGioco, vincitoreCongelato } from "./stati.js";
 
 const prove = [];
 const prova = (nome, funzione) => prove.push({ nome: `deathmatch_${nome}`, funzione });
@@ -124,7 +124,7 @@ prova("hub_combattimento", async () => {
   return "7 casi";
 });
 
-// Armi realistiche di Jowa: kit dello stile giusto (mai mischiato) e codici dell'attesa che leggono le animazioni.
+// Armi realistiche di Jowa: kit dello stile giusto (mai mischiato) e codici dell'attesa che leggono le animazioni; vita a barra.
 prova("armi_realistiche", async () => {
   const P = { carabina: "Carabina", fucile_caccia: "Fucile da caccia" }, S = { pistola_revisionata: "Pistola", revolver: "Revolver" };
   uguale(armiDelKit("classiche", { primaria: "fucile_caccia", secondaria: "revolver", primariaR: "precisione" }, P, S), ["fucile_caccia", "revolver"], "kit classico");
@@ -134,7 +134,10 @@ prova("armi_realistiche", async () => {
   uguale([attesaDopoColpo(5), attesaDopoColpo(0)], [ATTESA.SPARO, ATTESA.ULTIMO], "codici dell'attesa");
   // Le categorie dell'attesa devono essere le stesse degli oggetti di Jowa (items/realistiche): le leggono le animazioni.
   uguale(Object.values(REALISTICHE).map((a) => a.attesa), ["dm_fucile", "dm_pistola", "dm_m16"], "categorie dell'attesa");
-  return "4 kit e i codici delle animazioni";
+  // Vita a barra: 20 di Minecraft = 100 HP; ancora vivo = mai 0; il codice ha sempre tre cifre (lo legge ui/hud_screen.json).
+  uguale([puntiVita(20), puntiVita(13.4), puntiVita(0.1), puntiVita(0), puntiVita(25)], [100, 67, 1, 0, 100], "punti vita");
+  uguale([codiceVita(100), codiceVita(67), codiceVita(5)], ["§h§v§1§0§0", "§h§v§0§6§7", "§h§v§0§0§5"], "codici della vita");
+  return "4 kit, codici delle animazioni e della vita";
 });
 
 // Uscite, rientri e obiettivo congelato (logica pura, come colpoNellaHub).

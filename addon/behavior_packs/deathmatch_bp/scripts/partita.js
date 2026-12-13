@@ -3,7 +3,8 @@
 // nell'Equipaggiamento, Machete, armatura militare. La logica pura sta in stati.js e mappe.js.
 import { world, system, ItemStack, GameMode, InputPermissionCategory, EntityComponentTypes, EquipmentSlot, ItemLockMode } from "@minecraft/server";
 import { ActionFormData, ModalFormData, MessageFormData, FormCancelationReason } from "@minecraft/server-ui";
-import { STATO, MODALITA, SQUADRE, puoAvviare, assegnaSquadre, sonoAlleati, punteggi, inTesta, vincitoreCongelato, dopoUscita, dopoRientro, sceltaRinascita, tempo, colpoNellaHub, armiDelKit, STILI_ARMI, PRIMARIE_REALISTICHE, SECONDARIE_REALISTICHE } from "./stati.js";
+import { STATO, MODALITA, SQUADRE, puoAvviare, assegnaSquadre, sonoAlleati, punteggi, inTesta, vincitoreCongelato, dopoUscita, dopoRientro, sceltaRinascita, tempo, colpoNellaHub, armiDelKit, STILI_ARMI, STILI_VITA, PRIMARIE_REALISTICHE, SECONDARIE_REALISTICHE } from "./stati.js";
+import { barra, impostaVita } from "./hud.js";
 import { dentro, puntiRinascita } from "./mappe.js";
 import { leggiMappe, leggiMappa, vaiAllaHub, posizioneHub, cittaPronta, costruisciCitta, statoCitta, aggiornaCartello } from "./arena.js";
 import { impostaRegole, ricaricaTutto, statoArma } from "./armi.js";
@@ -21,7 +22,8 @@ export const SECONDARIE = Object.freeze({ pistola_revisionata: "Pistola revision
 const DURATE = [0, 180, 300, 600, 900]; // 0 = senza tempo
 const OBIETTIVI = [5, 10, 15, 20, 30, 50];
 // armi: "classiche" (quelle di Terra Bruciata) o "realistiche" (quelle di Jowa): mai mischiate nella stessa partita.
-const CONFIG_BASE = Object.freeze({ modalita: "squadre", durata: 300, obiettivo: 20, respawn: 3, mappa: "citta", armi: "classiche" });
+// vita: "cuori" (quelli di Minecraft) o "barra" (barra da 0 a 100 HP, hud.js).
+const CONFIG_BASE = Object.freeze({ modalita: "squadre", durata: 300, obiettivo: 20, respawn: 3, mappa: "citta", armi: "classiche", vita: "cuori" });
 
 let config = { ...CONFIG_BASE };
 let partita; // { stato, mappa, modalita, obiettivo, durata, respawn, giocatori: [{ id, nome, team, kills }], fine, timer }
@@ -86,10 +88,12 @@ function caricaConfig() {
       respawn: Number.isInteger(l.respawn) && l.respawn >= 0 && l.respawn <= 10 ? l.respawn : CONFIG_BASE.respawn,
       mappa: typeof l.mappa === "string" ? l.mappa : CONFIG_BASE.mappa,
       armi: l.armi in STILI_ARMI ? l.armi : CONFIG_BASE.armi,
+      vita: l.vita in STILI_VITA ? l.vita : CONFIG_BASE.vita,
     };
   } catch {
     config = { ...CONFIG_BASE };
   }
+  impostaVita(config.vita);
 }
 const salvaConfig = () => sicuro(() => world.setDynamicProperty(CHIAVE_CONFIG, JSON.stringify(config)));
 
@@ -215,7 +219,7 @@ function vetrina(player) {
     const [id, nome] = passi[passo];
     inventario(player)?.setItem(0, pezzo(`coop:dm_${id}`));
     sicuro(() => (player.selectedSlotIndex = 0));
-    if (!realistiche()) player.onScreenDisplay.setActionBar(`§eVetrina: ${nome}`); // le realistiche scrivono da sé il loro nome
+    if (!realistiche()) barra(player, `§eVetrina: ${nome}`); // le realistiche scrivono da sé il loro nome
     passo++;
   }, 100);
 }
@@ -290,11 +294,16 @@ async function menuImpostazioni(player) {
     .dropdown("Durata", DURATE.map((d) => (d ? `${d / 60} minuti` : "Senza tempo")), { defaultValueIndex: DURATE.indexOf(config.durata) })
     .dropdown("Eliminazioni per vincere", OBIETTIVI.map(String), { defaultValueIndex: OBIETTIVI.indexOf(config.obiettivo) })
     .slider("Secondi prima di rinascere", 0, 10, { valueStep: 1, defaultValue: config.respawn })
-    .dropdown("Armi", Object.values(STILI_ARMI), { defaultValueIndex: Object.keys(STILI_ARMI).indexOf(config.armi) });
+    .dropdown("Armi", Object.values(STILI_ARMI), { defaultValueIndex: Object.keys(STILI_ARMI).indexOf(config.armi) })
+    .dropdown("Vita", Object.values(STILI_VITA), { defaultValueIndex: Object.keys(STILI_VITA).indexOf(config.vita) });
   const r = await mostra(player, f);
   if (r.canceled) return;
-  const [m, mod, dur, ob, resp, stile] = r.formValues;
-  config = { mappa: idMappe[m] ?? "caso", modalita: modi[mod], durata: DURATE[dur], obiettivo: OBIETTIVI[ob], respawn: Number(resp), armi: Object.keys(STILI_ARMI)[stile] ?? "classiche" };
+  const [m, mod, dur, ob, resp, stile, vita] = r.formValues;
+  config = {
+    mappa: idMappe[m] ?? "caso", modalita: modi[mod], durata: DURATE[dur], obiettivo: OBIETTIVI[ob], respawn: Number(resp),
+    armi: Object.keys(STILI_ARMI)[stile] ?? "classiche", vita: Object.keys(STILI_VITA)[vita] ?? "cuori",
+  };
+  impostaVita(config.vita);
   salvaConfig();
   for (const p of giocatoriHub()) p.sendMessage(`§b${player.name} ha scelto: ${MODALITA[config.modalita].nome}, mappa ${nomeMappa(config.mappa)}, ${config.obiettivo} eliminazioni, armi ${STILI_ARMI[config.armi].toLowerCase()}.`);
 }
@@ -434,7 +443,7 @@ function giro(ctx) {
     const arma = a ? (a.ricarica ? "§eRicarica…" : `§f${a.colpi}/${a.capienza}`) : "";
     // Con un'arma realistica in mano la barra la scrive realistiche.js (solo quando cambia, per non perdere i tocchi sui pulsanti):
     // tempo e punteggio restano nella barra a destra.
-    if (!tieneRealistica(pl)) pl.onScreenDisplay.setActionBar([rimasti !== undefined ? `§7${tempo(rimasti)}` : "", io, arma].filter(Boolean).join("§r  ·  "));
+    if (!tieneRealistica(pl)) barra(pl, [rimasti !== undefined ? `§7${tempo(rimasti)}` : "", io, arma].filter(Boolean).join("§r  ·  "), "", true);
     if (inAttesa.has(g.id)) continue;
     // Fuori dall'area (non dovrebbe succedere, ci sono i muri invisibili): si torna all'ultimo punto dentro.
     const pos = { x: Math.floor(pl.location.x), y: Math.floor(pl.location.y), z: Math.floor(pl.location.z) };

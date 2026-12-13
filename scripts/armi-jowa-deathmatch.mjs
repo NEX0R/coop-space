@@ -5,6 +5,7 @@
 // Uso: node scripts/armi-jowa-deathmatch.mjs [ramo]   (predefinito: origin/personale-jowa-dino-genesis; prima: git fetch origin)
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
+import { deflateSync, crc32 } from "node:zlib";
 import { dirname, join } from "node:path";
 
 const RAMO = process.argv[2] ?? "origin/personale-jowa-dino-genesis";
@@ -54,7 +55,14 @@ for (const f of ["fucile", "armi"]) {
   scrivi(`${RP}animations/dm_realistiche_${f}.animation.json`, json(rinomina(testo(`${DA_RP}animations/${f}.animation.json`))));
   scrivi(`${RP}animation_controllers/dm_realistiche_${f}.ac.json`, json(rinomina(testo(`${DA_RP}animation_controllers/${f}.ac.json`))));
 }
-scrivi(`${RP}entity/player.entity.json`, json(rinomina(testo(`${DA_RP}entity/player.entity.json`))));
+// Giocatore: con un'arma realistica in mano niente "pugno" (il braccio che colpisce) quando si spara col tasto sinistro o RT:
+// si vede solo il rinculo dell'arma. Nella mod di Jowa si spara toccando lo schermo, per questo lì non serviva.
+const giocatore = JSON.parse(rinomina(testo(`${DA_RP}entity/player.entity.json`)));
+const tutte = ARMI.map(([, a]) => `'coop:dm_${a}'`).join(", ");
+giocatore["minecraft:client_entity"].description.scripts.pre_animation.unshift(
+  `variable.attack_time = query.is_item_name_any('slot.weapon.mainhand', 0, ${tutte}) ? 0.0 : variable.attack_time;`,
+);
+scrivi(`${RP}entity/player.entity.json`, JSON.stringify(giocatore, null, 2) + "\n");
 
 // Render controller: solo quelli delle armi e delle mani (gli altri sono dei dinosauri).
 const rc = JSON.parse(testo(`${DA_RP}render_controllers/dino.render_controllers.json`));
@@ -64,15 +72,55 @@ scrivi(`${RP}render_controllers/dm_realistiche.render_controllers.json`, json(ri
 // Pulsanti sullo schermo (telefono): Mira, Spara, Ricarica. Tolti quelli del T-Rex in sella.
 const hud = JSON.parse(rinomina(testo(`${DA_RP}ui/hud_screen.json`)));
 hud.dm_tasti_gruppo.controls = hud.dm_tasti_gruppo.controls.filter((c) => !/sella/.test(Object.keys(c)[0]));
-scrivi(`${RP}ui/hud_screen.json`, JSON.stringify(hud, null, 2) + "\n");
 
-for (const p of ["scia", "foro_xy", "foro_xz", "foro_yz"]) scrivi(`${RP}particles/dm_${p}.particle.json`, json(rinomina(testo(`${DA_RP}particles/${p}.particle.json`))));
+scrivi(`${RP}particles/dm_scia.particle.json`, json(rinomina(testo(`${DA_RP}particles/scia.particle.json`))));
+// Foro del proiettile: il quadratino di Jowa si vede da un lato solo (3 facce su 6). Qui è orientato dalla normale della faccia
+// (variable.nx/ny/nz, date dallo script) e lo script lo crea due volte, con la normale e al contrario: uno dei due si vede sempre.
+const foro = JSON.parse(rinomina(testo(`${DA_RP}particles/foro_xy.particle.json`)));
+foro.particle_effect.description.identifier = "coop:dm_foro";
+const quadro = foro.particle_effect.components["minecraft:particle_appearance_billboard"];
+quadro.facing_camera_mode = "direction_z";
+quadro.direction = { mode: "custom", custom_direction: ["variable.nx", "variable.ny", "variable.nz"] };
+scrivi(`${RP}particles/dm_foro.particle.json`, JSON.stringify(foro, null, 2) + "\n");
 for (const t of ["foro", "fumo"]) scrivi(`${RP}textures/particle/dm_${t}.png`, leggi(`${DA_RP}textures/particle/dino_${t}.png`));
 
 for (const t of ["fucile_dardi", "fucile_mirino", "pistola", "m16"]) scrivi(`${RP}textures/entity/dm_realistiche/${t}.png`, leggi(`${DA_RP}textures/entity/dino/${t}.png`));
 for (const t of ["fucile_dardi", "pistola", "m16"]) scrivi(`${RP}textures/items/dm_realistiche/${t}.png`, leggi(`${DA_RP}textures/items/dino/${t}.png`));
 const tasti = execFileSync("git", ["ls-tree", "--name-only", RAMO, `${DA_RP}textures/ui/dino/`]).toString().split("\n").filter((f) => /tasto_(mira|spara|ricarica)/.test(f));
 for (const f of tasti) scrivi(`${RP}textures/ui/dm_realistiche/${f.split("/").pop()}`, leggi(f));
+
+// ---------- barra della vita 0-100 (Impostazioni → Vita), nostra: usa lo stesso trucco dei pulsanti di Jowa ----------
+// Lo script mette in coda alla barra d'azione il codice invisibile §h§v§<centinaia>§<decine>§<unità>; per ogni valore c'è
+// un pannello (barra piena per quella parte + numero) che si vede solo se il codice c'è.
+function png(larga, alta, [r, g, b, a]) {
+  const riga = Buffer.concat([Buffer.from([0]), Buffer.from(Array.from({ length: larga }, () => [r, g, b, a]).flat())]);
+  const pezzo = (tipo, dati) => {
+    const t = Buffer.concat([Buffer.from(tipo, "ascii"), dati]);
+    const n = Buffer.alloc(4);
+    n.writeUInt32BE(dati.length);
+    const c = Buffer.alloc(4);
+    c.writeUInt32BE(crc32(t));
+    return Buffer.concat([n, t, c]);
+  };
+  const testa = Buffer.alloc(13);
+  testa.writeUInt32BE(larga, 0);
+  testa.writeUInt32BE(alta, 4);
+  testa.set([8, 6, 0, 0, 0], 8);
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), pezzo("IHDR", testa), pezzo("IDAT", deflateSync(Buffer.concat(Array(alta).fill(riga)))), pezzo("IEND", Buffer.alloc(0))]);
+}
+scrivi(`${RP}textures/ui/dm_realistiche/vita_vuota.png`, png(4, 4, [20, 20, 20, 170]));
+scrivi(`${RP}textures/ui/dm_realistiche/vita_piena.png`, png(4, 4, [214, 40, 40, 255]));
+const LARGA = 82, ALTA = 8;
+for (let v = 0; v <= 100; v++) {
+  const codice = `§h§v§${Math.floor(v / 100)}§${Math.floor(v / 10) % 10}§${v % 10}`;
+  const parti = [{ fondo: { type: "image", texture: "textures/ui/dm_realistiche/vita_vuota", size: [LARGA, ALTA], layer: 0 } }];
+  if (v > 0) parti.push({ piena: { type: "image", texture: "textures/ui/dm_realistiche/vita_piena", size: [Math.max(1, Math.round(((LARGA - 2) * v) / 100)), ALTA - 2], anchor_from: "left_middle", anchor_to: "left_middle", offset: [1, 0], layer: 1 } });
+  parti.push({ numero: { type: "label", text: `${v} HP`, color: [1, 1, 1], shadow: true, font_scale_factor: 0.8, layer: 2, localize: false } });
+  hud.dm_tasti_gruppo.controls.push({
+    [`vita_${v}`]: { type: "panel", size: [LARGA, ALTA], anchor_from: "bottom_middle", anchor_to: "bottom_middle", offset: [-50, -32], layer: 3, visible: `(not (($dm_t - '${codice}') = $dm_t))`, controls: parti },
+  });
+}
+scrivi(`${RP}ui/hud_screen.json`, JSON.stringify(hud, null, 2) + "\n");
 
 // ---------- behavior pack: gli oggetti (la logica è in realistiche.js) ----------
 for (const [da, a] of ARMI) {
