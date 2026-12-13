@@ -101,19 +101,6 @@ async function costruisci() {
   fs.writeFileSync(path.join(out, "dati.json"), JSON.stringify(dati));
   const n = dati.compiti.flatMap((s) => s.gruppi.flatMap((g) => g.compiti)).length;
   console.log(`Sito pronto in out/sito: ${n} compiti, ${contenuti.length} contenuti, versione add-on ${versione}.`);
-  // Copertura dichiarata: le anteprime parziali si stampano, così il limite non resta silenzioso.
-  const parziali = contenuti.filter((c) => c.parziale?.length);
-  if (parziali.length) {
-    const perNota = new Map();
-    for (const c of parziali) for (const nota of c.parziale) {
-      const chiave = nota.replace(/\s*\(.*$/, "").replace(/:.*$/, "");
-      if (!perNota.has(chiave)) perNota.set(chiave, []);
-      perNota.get(chiave).push(c.id);
-    }
-    console.log(`Anteprima parziale: ${parziali.length} contenuti su ${contenuti.length} (dettaglio in ogni scheda):`);
-    for (const [nota, id] of [...perNota].sort((a, b) => b[1].length - a[1].length))
-      console.log(`  - ${nota}: ${id.length} (${id.slice(0, 3).join(", ")}${id.length > 3 ? ", …" : ""})`);
-  }
 }
 
 await costruisci();
