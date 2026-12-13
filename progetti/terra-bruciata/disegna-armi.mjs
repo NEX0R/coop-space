@@ -180,18 +180,22 @@ aggiorna(join(RP, "textures/item_texture.json"), { resource_pack_name: "terra_br
   for (const [k, v] of Object.entries(icone)) d.texture_data[k] = { textures: v };
 });
 
-// Le pose (regolate l'11/12 con le foto nel gioco, 7 giri di prova con TB_POSE_PROVA; scheda, regola 66).
-// Terza persona: [0, 180, 0] porta la canna in avanti, -20 in x la mette orizzontale (+20 la alza); y 20 compensa
-// lo spostamento di -24 che il gioco dà alle ossa agganciate. Prima persona: [x, 180, 180] (180 in z raddrizza
-// l'impugnatura); x più negativo gira la canna verso sinistra, positivo verso l'alto; z della posizione più alto
-// abbassa l'arma sotto la tabella delle missioni, y più basso la alza.
+// Terza persona (regolata l'11/12 con le foto nel gioco): [0, 180, 0] porta la canna in avanti, -20 in x la mette
+// orizzontale; y 20 compensa lo spostamento di -24 che il gioco dà alle ossa agganciate.
+// Prima persona (13/12, insieme alla sessione del Deathmatch, che usa gli stessi modelli): la posa dell'osso "arma"
+// è calcolata dal braccio di Minecraft (scripts/anteprima-prima-persona.py sul ramo deathmatch-1v1); poi l'osso
+// "corpo" girato in y porta la canna verso il mirino: -90 per le armi corte (provato nel gioco), per i fucili
+// l'angolo scelto da Nexor tra -110, -125 e -140 (CORPO_LUNGA).
 const TERZA = { rotation: [-20, 180, 0], position: [0, 20, -4] };
+const CORPO_LUNGA = -125;
 const POSE = {
-  arma: { prima: { rotation: [-30, 180, 180], position: [0, 14.5, 8] }, terza: TERZA },
-  arma_lunga: { prima: { rotation: [-35, 180, 180], position: [0, 14.5, 6] }, terza: TERZA },
+  arma: { prima: { arma: { rotation: [91.2, -53.1, 133.9], position: [5.3, 10.6, 2.4] }, corpo: { rotation: [0, -90, 0] } }, terza: TERZA },
+  arma_lunga: { prima: { arma: { rotation: [94.6, -53.8, 131.0], position: [7.7, 10.1, 4.8] }, corpo: { rotation: [0, CORPO_LUNGA, 0] } }, terza: TERZA },
 };
 const animazioni = {};
+// Una posa è { rotation, position } dell'osso "arma", oppure { arma: {...}, corpo: {...} } per due ossa.
 for (const [nome, p] of Object.entries(PROVA ?? POSE))
-  for (const [chi, v] of Object.entries(p)) animazioni[`animation.coop.${nome}.${chi === "prima" ? "prima_persona" : "terza_persona"}`] = { loop: true, bones: { arma: v } };
+  for (const [chi, v] of Object.entries(p))
+    animazioni[`animation.coop.${nome}.${chi === "prima" ? "prima_persona" : "terza_persona"}`] = { loop: true, bones: v.arma ? v : { arma: v } };
 json(join(RP, "animations/armi.animation.json"), { format_version: "1.10.0", animations: animazioni });
 console.log("Attachable, modelli, icone e animazioni scritti.");
