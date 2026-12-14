@@ -13,9 +13,10 @@
    "minecraft:display_name": {
     "value": "item.dino:pistola"
    },
+   "minecraft:can_destroy_in_creative": false,
    "minecraft:use_modifiers": {
     "use_duration": 3600,
-    "movement_modifier": 0.8
+    "movement_modifier": 1.0
    },
    "minecraft:cooldown": {
     "category": "dino_pistola",

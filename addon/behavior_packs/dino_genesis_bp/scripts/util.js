@@ -9,7 +9,7 @@ export const ora = () => Date.now();
 export function suono(dim, id, loc, vol = 1, pitch = 1) { try { dim.playSound(id, loc, { volume: vol, pitch }); } catch {} }
 export function fx(dim, id, loc) { try { dim.spawnParticle(id, loc); } catch {} }
 export function msg(p, t) { try { p.sendMessage(t); } catch {} }
-/** scritta sopra la barra; in coda i codici invisibili dei pulsanti (fucile.js, cavalca.js), cosi' un messaggio non li fa sparire */
+/** scritta sopra la barra; in coda i codici invisibili dei pulsanti (armi.js, cavalca.js), cosi' un messaggio non li fa sparire */
 export const tasti = new Map(), tastiSella = new Map(), scritta = new Map(), inSella = new Set();      // per id giocatore: codici; ultima scritta {t, testo}; chi ha la barra del T-Rex
 /** ogni quanto riscrivere i pulsanti se non cambia niente (30 s, solo per sicurezza): ogni riscrittura li ricrea, e un tocco in corso si perde
  *  (provato sul telefono il 13/12/2026: con 2 s si perdevano tocchi). I pulsanti restano da soli sullo schermo finche' non arriva un'altra scritta */
@@ -22,11 +22,16 @@ export function barra(p, t) { scritta.set(p.id, { t: system.currentTick, testo: 
 // quello che c'e' dentro va nello zaino (non esce mai dall'inventario del giocatore) e torna al suo posto appena si mette via l'arma.
 // Le caselle non cambiano finche' l'arma resta in mano: i pulsanti non spariscono e non si spostano, anche con la barra piena o raccogliendo oggetti.
 const prese = new Map(), SPOSTATI = 'dino:spostati';              // id giocatore -> { chiave, slot, lista, mossi: [[da, a, tipo]] }
-const ARMA = /^dino:(pistola|m16|fucile)/;
-const item = (inv, i) => prova(() => inv.getItem(i));
+const ARMA = /^dino:(pistola|m16|fucile)/, LAMA = /^dino:(coltello|pugnale)/;
+// In ogni casella riservata c'e' una copia senza icona della stessa arma ("_tasto"): con la casella vuota il gioco abbassava l'arma a ogni tocco (video del 14/12/2026)
+const COPIA = /^dino:\w+_tasto\d?$/, eCopia = (t) => COPIA.test(t ?? '');
+export const copiaDi = (id) => I(String(id).replace('dino:', '').replace('_dardi', '').replace(/^(pistola|m16)_mira$/, '$1') + '_tasto');
+const item = (inv, i) => { const x = prova(() => inv.getItem(i)); return eCopia(x?.typeId) ? undefined : x; };      // per l'inventario le copie non esistono
+const togliCopie = (p, tranne = []) => { const inv = inventario(p); if (inv) for (let i = 0; i < 36; i++) if (!tranne.includes(i) && eCopia(prova(() => inv.getItem(i))?.typeId)) prova(() => inv.setItem(i, undefined)); };
 const libero = (inv) => { for (let i = 35; i > 8; i--) if (!item(inv, i)) return i; return -1; };
 const segna = (p, m) => prova(() => p.setDynamicProperty(SPOSTATI, m.length ? JSON.stringify(m) : undefined));
-export function prendiCaselle(p, slot, quante) {
+/** giro = numero della copia nella seconda casella (Spara) della pistola */
+export function prendiCaselle(p, slot, quante, arma, giro) {
   const inv = inventario(p), da = inSella.has(p.id) ? 4 : 0, chiave = `${slot}|${quante}|${da}`; let c = prese.get(p.id);
   if (c?.chiave !== chiave) { ridaiCaselle(p); c = { chiave, slot, lista: [], mossi: [] }; prese.set(p.id, c); }
   for (const i of [...c.lista]) {                                  // oggetto raccolto o messo li': nello zaino
@@ -36,26 +41,49 @@ export function prendiCaselle(p, slot, quante) {
   }
   if (c.lista.length < quante && (!c.dopo || system.currentTick >= c.dopo)) {
     c.dopo = system.currentTick + 10;
-    const voto = (i) => { const t = item(inv, i)?.typeId; return (t ? (ARMA.test(t) ? 200 : 100) : 0) - i; };         // prima le vuote, poi gli oggetti, per ultime le altre armi; da destra
-    for (const i of [7, 6, 5, 4, 3, 2, 1, 0].filter((k) => k !== slot && k >= da && !c.lista.includes(k)).sort((a, b) => voto(a) - voto(b))) {
-      if (c.lista.length >= quante) break;
+    // prima le vuote, poi gli oggetti, per ultime le altre armi; da destra. La nona casella (8) solo per il quarto pulsante (AUTO dell'M16), prima di togliere un'arma o un pugnale
+    const voto = (i) => { const t = item(inv, i)?.typeId, arma = ARMA.test(t ?? '') || (quante > 3 && LAMA.test(t ?? '')); return i === 8 ? (arma ? 300 : t ? 150 : 50) : (t ? (arma ? 200 : 100) : 0) - i; };
+    const provate = new Set();
+    while (c.lista.length < quante) {
+      const i = [8, 7, 6, 5, 4, 3, 2, 1, 0].filter((k) => k !== slot && k >= da && (k < 8 || c.lista.length >= 3) && !c.lista.includes(k) && !provate.has(k)).sort((a, b) => voto(a) - voto(b))[0];
+      if (i === undefined) break;
+      provate.add(i);
       const it = item(inv, i);
       if (it) { const z = libero(inv); if (z < 0 || !prova(() => { inv.moveItem(i, z, inv); return true; })) continue; c.mossi.push([i, z, it.typeId]); segna(p, c.mossi); }
       c.lista.push(i);
     }
   }
+  const copia = copiaDi(arma);
+  c.lista.forEach((i, k) => { const t = k === 1 && giro !== undefined && (quante < 4 || c.lista.length > 3) ? copia + giro : copia; if (prova(() => inv.getItem(i))?.typeId !== t) prova(() => inv.setItem(i, new ItemStack(t, 1))); });
   return c.lista;
 }
 /** rimette gli oggetti al loro posto (slot = solo se le caselle erano di quell'arma). Vale anche rientrando nel mondo: l'elenco e' salvato sul giocatore */
 export function ridaiCaselle(p, slot) {
   const c = prese.get(p.id); if (slot !== undefined && c?.slot !== slot) return;
-  prese.delete(p.id);
+  prese.delete(p.id); togliCopie(p);
   const inv = inventario(p), m = c?.mossi ?? prova(() => JSON.parse(p.getDynamicProperty(SPOSTATI)), []) ?? []; if (!m.length || !inv) return;
   for (const [da, a, tipo] of m) if (!item(inv, da) && item(inv, a)?.typeId === tipo) prova(() => inv.moveItem(a, da, inv));
   segna(p, []);
 }
 world.afterEvents.playerSpawn.subscribe(({ player: p, initialSpawn }) => { if (initialSpawn) { prese.delete(p.id); ridaiCaselle(p); } });
 world.afterEvents.playerLeave.subscribe(({ playerId }) => prese.delete(playerId));
+// copie finite altrove (spostate a mano, buttate, cadute morendo): spariscono
+const aperto = new Map();                                         // id giocatore -> ultimo blocco toccato (una cassa: le copie infilate dentro spariscono)
+world.afterEvents.playerInteractWithBlock.subscribe(({ player: p, block: b }) => { if (p && b) aperto.set(p.id, b); });
+world.afterEvents.playerLeave.subscribe(({ playerId }) => aperto.delete(playerId));
+function pulisciCassa(p) {
+  const b = aperto.get(p.id), l = prova(() => b.location); if (!l) return;
+  if (b.dimension.id !== p.dimension.id || Math.hypot(l.x - p.location.x, l.y - p.location.y, l.z - p.location.z) > 10) { aperto.delete(p.id); return; }
+  const c = prova(() => b.getComponent('minecraft:inventory')?.container); if (!c) { aperto.delete(p.id); return; }
+  for (let i = 0; i < c.size; i++) if (eCopia(prova(() => c.getItem(i))?.typeId)) prova(() => c.setItem(i, undefined));
+}
+system.runInterval(() => { for (const p of world.getAllPlayers()) { togliCopie(p, prese.get(p.id)?.lista); if (aperto.has(p.id)) prova(() => pulisciCassa(p)); } }, 10);
+world.afterEvents.entitySpawn.subscribe(({ entity: e }) => { if (prova(() => e.typeId) === 'minecraft:item' && eCopia(prova(() => e.getComponent('minecraft:item').itemStack.typeId))) prova(() => e.remove()); });
+/** le armi non li colpiscono */
+export const NON_BERSAGLI = new Set(['minecraft:item', 'minecraft:xp_orb', 'minecraft:arrow', 'minecraft:armor_stand', 'minecraft:painting',
+  'minecraft:leash_knot', 'minecraft:lightning_bolt', 'minecraft:player', I('uovo'), I('embrione')]);
+// con un'arma da fuoco in mano (o la copia di un pulsante) non si rompono blocchi
+world.beforeEvents.playerBreakBlock.subscribe((ev) => { if (ARMA.test(ev.itemStack?.typeId ?? prova(() => inMano(ev.player)?.typeId) ?? '')) ev.cancel = true; });
 export const avvisoCaselle = (nomi) => `§eInventario pieno: libera ${nomi.length} ${nomi.length > 1 ? 'posti' : 'posto'} per ${nomi.join(' e ')}`;
 export const centro = (b) => ({ x: b.location.x + 0.5, y: b.location.y, z: b.location.z + 0.5 });
 export const chiaveBlocco = (b) => `${b.dimension.id}|${b.location.x}|${b.location.y}|${b.location.z}`;

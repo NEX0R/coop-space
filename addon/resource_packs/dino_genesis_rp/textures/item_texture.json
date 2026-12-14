@@ -287,6 +287,9 @@
   "dino_pugnale": {
    "textures": "textures/items/dino/pugnale"
   },
+  "dino_vuoto": {
+   "textures": "textures/items/dino/vuoto"
+  },
   "dino_cavo": {
    "textures": "textures/items/dino/cavo"
   }

@@ -5,7 +5,7 @@ import * as U from './util.js';
 import './dino.js';
 import './uova.js';
 import './macchine.js';
-import './fucile.js';
+import './torpore.js';
 import './armi.js';
 import './pugnali.js';
 import './collegamenti.js';
@@ -17,16 +17,6 @@ import { apriGuida } from './guida.js';
 import { avviaCostruzione, vaiIsola } from './isola.js';
 import { crescita, impostaCrescita, ruggisci, nasci, TREX } from './dino.js';
 import { schiudi, UOVO, EMBRIONE } from './uova.js';
-
-// il Manuale arriva da solo la prima volta
-world.afterEvents.playerSpawn.subscribe(({ player: p, initialSpawn }) => {
-  if (!initialSpawn || p.hasTag('dino_guida')) return;
-  system.runTimeout(() => {
-    U.dai(p, U.oggetto(U.I('guida')));
-    U.prova(() => p.addTag('dino_guida'));
-    U.msg(p, '§6Dino Genesis:§r hai ricevuto il §6Manuale del genetista§r. Usalo per imparare tutto e per visitare l\'§bIsola Genesis§r.');
-  }, 60);
-});
 
 // comandi di prova: /scriptevent dino:<comando>
 system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity: p }) => {

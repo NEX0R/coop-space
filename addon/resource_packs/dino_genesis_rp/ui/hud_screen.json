@@ -1009,7 +1009,7 @@
          "100%",
          "100%"
         ],
-        "visible": "(not (($dino_t - '§h§u§v') = $dino_t))"
+        "visible": "((not (($dino_t - '§h§u§v') = $dino_t)) and (($dino_t - '§h§u§j§') = $dino_t))"
        }
       }
      ]
@@ -1130,7 +1130,7 @@
          "100%",
          "100%"
         ],
-        "visible": "(not (($dino_t - '§h§u§v') = $dino_t))"
+        "visible": "((not (($dino_t - '§h§u§v') = $dino_t)) and (($dino_t - '§h§u§j§') = $dino_t))"
        }
       }
      ]
@@ -1251,7 +1251,7 @@
          "100%",
          "100%"
         ],
-        "visible": "(not (($dino_t - '§h§u§v') = $dino_t))"
+        "visible": "((not (($dino_t - '§h§u§v') = $dino_t)) and (($dino_t - '§h§u§j§') = $dino_t))"
        }
       }
      ]
@@ -1372,7 +1372,7 @@
          "100%",
          "100%"
         ],
-        "visible": "(not (($dino_t - '§h§u§v') = $dino_t))"
+        "visible": "((not (($dino_t - '§h§u§v') = $dino_t)) and (($dino_t - '§h§u§j§') = $dino_t))"
        }
       }
      ]
@@ -1493,7 +1493,7 @@
          "100%",
          "100%"
         ],
-        "visible": "(not (($dino_t - '§h§u§v') = $dino_t))"
+        "visible": "((not (($dino_t - '§h§u§v') = $dino_t)) and (($dino_t - '§h§u§j§') = $dino_t))"
        }
       }
      ]
@@ -1614,7 +1614,7 @@
          "100%",
          "100%"
         ],
-        "visible": "(not (($dino_t - '§h§u§v') = $dino_t))"
+        "visible": "((not (($dino_t - '§h§u§v') = $dino_t)) and (($dino_t - '§h§u§j§') = $dino_t))"
        }
       }
      ]
@@ -1735,7 +1735,7 @@
          "100%",
          "100%"
         ],
-        "visible": "(not (($dino_t - '§h§u§v') = $dino_t))"
+        "visible": "((not (($dino_t - '§h§u§v') = $dino_t)) and (($dino_t - '§h§u§j§') = $dino_t))"
        }
       }
      ]
@@ -1856,7 +1856,7 @@
          "100%",
          "100%"
         ],
-        "visible": "(not (($dino_t - '§h§u§v') = $dino_t))"
+        "visible": "((not (($dino_t - '§h§u§v') = $dino_t)) and (($dino_t - '§h§u§j§') = $dino_t))"
        }
       }
      ]
@@ -2802,6 +2802,1284 @@
        "pressed": {
         "type": "image",
         "texture": "textures/ui/dino/tasto_ricarica_giu",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "disegno_auto_0": {
+     "type": "panel",
+     "size": [
+      35,
+      35
+     ],
+     "anchor_from": "bottom_right",
+     "anchor_to": "bottom_right",
+     "offset": [
+      -70,
+      -76
+     ],
+     "visible": "(not (($dino_t - '§h§u§j§0') = $dino_t))",
+     "layer": 2,
+     "controls": [
+      {
+       "d0": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_auto",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "visible": "(($dino_t - '§h§u§c') = $dino_t)"
+       }
+      },
+      {
+       "d1": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_auto_carica",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "visible": "(not (($dino_t - '§h§u§c') = $dino_t))"
+       }
+      },
+      {
+       "d2": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_auto_raffica",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "visible": "(not (($dino_t - '§h§u§v') = $dino_t))"
+       }
+      },
+      {
+       "nome": {
+        "type": "label",
+        "text": "AUTO",
+        "localize": false,
+        "shadow": true,
+        "color": [
+         1,
+         1,
+         1
+        ],
+        "font_scale_factor": 0.65,
+        "layer": 6,
+        "anchor_from": "bottom_middle",
+        "anchor_to": "bottom_middle",
+        "offset": [
+         0,
+         -2
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "auto_0": {
+     "type": "button",
+     "size": [
+      35,
+      35
+     ],
+     "anchor_from": "bottom_right",
+     "anchor_to": "bottom_right",
+     "offset": [
+      -70,
+      -76
+     ],
+     "visible": "(not (($dino_t - '§h§u§j§0') = $dino_t))",
+     "layer": 5,
+     "focus_enabled": false,
+     "collection_index": 1,
+     "prevent_touch_input": true,
+     "default_control": "default",
+     "hover_control": "hover",
+     "pressed_control": "pressed",
+     "sound_name": "random.click",
+     "sound_volume": 0.4,
+     "sound_pitch": 1.0,
+     "button_mappings": [
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.slot_1",
+       "mapping_type": "pressed"
+      }
+     ],
+     "bindings": [
+      {
+       "binding_type": "collection_details",
+       "binding_collection_name": "hotbar_items"
+      }
+     ],
+     "controls": [
+      {
+       "default": {
+        "type": "panel",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      },
+      {
+       "hover": {
+        "type": "panel",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      },
+      {
+       "pressed": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_auto_giu",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "disegno_auto_1": {
+     "type": "panel",
+     "size": [
+      35,
+      35
+     ],
+     "anchor_from": "bottom_right",
+     "anchor_to": "bottom_right",
+     "offset": [
+      -70,
+      -76
+     ],
+     "visible": "(not (($dino_t - '§h§u§j§1') = $dino_t))",
+     "layer": 2,
+     "controls": [
+      {
+       "d0": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_auto",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "visible": "(($dino_t - '§h§u§c') = $dino_t)"
+       }
+      },
+      {
+       "d1": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_auto_carica",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "visible": "(not (($dino_t - '§h§u§c') = $dino_t))"
+       }
+      },
+      {
+       "d2": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_auto_raffica",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "visible": "(not (($dino_t - '§h§u§v') = $dino_t))"
+       }
+      },
+      {
+       "nome": {
+        "type": "label",
+        "text": "AUTO",
+        "localize": false,
+        "shadow": true,
+        "color": [
+         1,
+         1,
+         1
+        ],
+        "font_scale_factor": 0.65,
+        "layer": 6,
+        "anchor_from": "bottom_middle",
+        "anchor_to": "bottom_middle",
+        "offset": [
+         0,
+         -2
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "auto_1": {
+     "type": "button",
+     "size": [
+      35,
+      35
+     ],
+     "anchor_from": "bottom_right",
+     "anchor_to": "bottom_right",
+     "offset": [
+      -70,
+      -76
+     ],
+     "visible": "(not (($dino_t - '§h§u§j§1') = $dino_t))",
+     "layer": 5,
+     "focus_enabled": false,
+     "collection_index": 2,
+     "prevent_touch_input": true,
+     "default_control": "default",
+     "hover_control": "hover",
+     "pressed_control": "pressed",
+     "sound_name": "random.click",
+     "sound_volume": 0.4,
+     "sound_pitch": 1.0,
+     "button_mappings": [
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.slot_2",
+       "mapping_type": "pressed"
+      }
+     ],
+     "bindings": [
+      {
+       "binding_type": "collection_details",
+       "binding_collection_name": "hotbar_items"
+      }
+     ],
+     "controls": [
+      {
+       "default": {
+        "type": "panel",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      },
+      {
+       "hover": {
+        "type": "panel",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      },
+      {
+       "pressed": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_auto_giu",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "disegno_auto_2": {
+     "type": "panel",
+     "size": [
+      35,
+      35
+     ],
+     "anchor_from": "bottom_right",
+     "anchor_to": "bottom_right",
+     "offset": [
+      -70,
+      -76
+     ],
+     "visible": "(not (($dino_t - '§h§u§j§2') = $dino_t))",
+     "layer": 2,
+     "controls": [
+      {
+       "d0": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_auto",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "visible": "(($dino_t - '§h§u§c') = $dino_t)"
+       }
+      },
+      {
+       "d1": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_auto_carica",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "visible": "(not (($dino_t - '§h§u§c') = $dino_t))"
+       }
+      },
+      {
+       "d2": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_auto_raffica",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "visible": "(not (($dino_t - '§h§u§v') = $dino_t))"
+       }
+      },
+      {
+       "nome": {
+        "type": "label",
+        "text": "AUTO",
+        "localize": false,
+        "shadow": true,
+        "color": [
+         1,
+         1,
+         1
+        ],
+        "font_scale_factor": 0.65,
+        "layer": 6,
+        "anchor_from": "bottom_middle",
+        "anchor_to": "bottom_middle",
+        "offset": [
+         0,
+         -2
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "auto_2": {
+     "type": "button",
+     "size": [
+      35,
+      35
+     ],
+     "anchor_from": "bottom_right",
+     "anchor_to": "bottom_right",
+     "offset": [
+      -70,
+      -76
+     ],
+     "visible": "(not (($dino_t - '§h§u§j§2') = $dino_t))",
+     "layer": 5,
+     "focus_enabled": false,
+     "collection_index": 3,
+     "prevent_touch_input": true,
+     "default_control": "default",
+     "hover_control": "hover",
+     "pressed_control": "pressed",
+     "sound_name": "random.click",
+     "sound_volume": 0.4,
+     "sound_pitch": 1.0,
+     "button_mappings": [
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.slot_3",
+       "mapping_type": "pressed"
+      }
+     ],
+     "bindings": [
+      {
+       "binding_type": "collection_details",
+       "binding_collection_name": "hotbar_items"
+      }
+     ],
+     "controls": [
+      {
+       "default": {
+        "type": "panel",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      },
+      {
+       "hover": {
+        "type": "panel",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      },
+      {
+       "pressed": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_auto_giu",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "disegno_auto_3": {
+     "type": "panel",
+     "size": [
+      35,
+      35
+     ],
+     "anchor_from": "bottom_right",
+     "anchor_to": "bottom_right",
+     "offset": [
+      -70,
+      -76
+     ],
+     "visible": "(not (($dino_t - '§h§u§j§3') = $dino_t))",
+     "layer": 2,
+     "controls": [
+      {
+       "d0": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_auto",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "visible": "(($dino_t - '§h§u§c') = $dino_t)"
+       }
+      },
+      {
+       "d1": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_auto_carica",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "visible": "(not (($dino_t - '§h§u§c') = $dino_t))"
+       }
+      },
+      {
+       "d2": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_auto_raffica",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "visible": "(not (($dino_t - '§h§u§v') = $dino_t))"
+       }
+      },
+      {
+       "nome": {
+        "type": "label",
+        "text": "AUTO",
+        "localize": false,
+        "shadow": true,
+        "color": [
+         1,
+         1,
+         1
+        ],
+        "font_scale_factor": 0.65,
+        "layer": 6,
+        "anchor_from": "bottom_middle",
+        "anchor_to": "bottom_middle",
+        "offset": [
+         0,
+         -2
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "auto_3": {
+     "type": "button",
+     "size": [
+      35,
+      35
+     ],
+     "anchor_from": "bottom_right",
+     "anchor_to": "bottom_right",
+     "offset": [
+      -70,
+      -76
+     ],
+     "visible": "(not (($dino_t - '§h§u§j§3') = $dino_t))",
+     "layer": 5,
+     "focus_enabled": false,
+     "collection_index": 4,
+     "prevent_touch_input": true,
+     "default_control": "default",
+     "hover_control": "hover",
+     "pressed_control": "pressed",
+     "sound_name": "random.click",
+     "sound_volume": 0.4,
+     "sound_pitch": 1.0,
+     "button_mappings": [
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.slot_4",
+       "mapping_type": "pressed"
+      }
+     ],
+     "bindings": [
+      {
+       "binding_type": "collection_details",
+       "binding_collection_name": "hotbar_items"
+      }
+     ],
+     "controls": [
+      {
+       "default": {
+        "type": "panel",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      },
+      {
+       "hover": {
+        "type": "panel",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      },
+      {
+       "pressed": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_auto_giu",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "disegno_auto_4": {
+     "type": "panel",
+     "size": [
+      35,
+      35
+     ],
+     "anchor_from": "bottom_right",
+     "anchor_to": "bottom_right",
+     "offset": [
+      -70,
+      -76
+     ],
+     "visible": "(not (($dino_t - '§h§u§j§4') = $dino_t))",
+     "layer": 2,
+     "controls": [
+      {
+       "d0": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_auto",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "visible": "(($dino_t - '§h§u§c') = $dino_t)"
+       }
+      },
+      {
+       "d1": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_auto_carica",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "visible": "(not (($dino_t - '§h§u§c') = $dino_t))"
+       }
+      },
+      {
+       "d2": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_auto_raffica",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "visible": "(not (($dino_t - '§h§u§v') = $dino_t))"
+       }
+      },
+      {
+       "nome": {
+        "type": "label",
+        "text": "AUTO",
+        "localize": false,
+        "shadow": true,
+        "color": [
+         1,
+         1,
+         1
+        ],
+        "font_scale_factor": 0.65,
+        "layer": 6,
+        "anchor_from": "bottom_middle",
+        "anchor_to": "bottom_middle",
+        "offset": [
+         0,
+         -2
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "auto_4": {
+     "type": "button",
+     "size": [
+      35,
+      35
+     ],
+     "anchor_from": "bottom_right",
+     "anchor_to": "bottom_right",
+     "offset": [
+      -70,
+      -76
+     ],
+     "visible": "(not (($dino_t - '§h§u§j§4') = $dino_t))",
+     "layer": 5,
+     "focus_enabled": false,
+     "collection_index": 5,
+     "prevent_touch_input": true,
+     "default_control": "default",
+     "hover_control": "hover",
+     "pressed_control": "pressed",
+     "sound_name": "random.click",
+     "sound_volume": 0.4,
+     "sound_pitch": 1.0,
+     "button_mappings": [
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.slot_5",
+       "mapping_type": "pressed"
+      }
+     ],
+     "bindings": [
+      {
+       "binding_type": "collection_details",
+       "binding_collection_name": "hotbar_items"
+      }
+     ],
+     "controls": [
+      {
+       "default": {
+        "type": "panel",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      },
+      {
+       "hover": {
+        "type": "panel",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      },
+      {
+       "pressed": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_auto_giu",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "disegno_auto_5": {
+     "type": "panel",
+     "size": [
+      35,
+      35
+     ],
+     "anchor_from": "bottom_right",
+     "anchor_to": "bottom_right",
+     "offset": [
+      -70,
+      -76
+     ],
+     "visible": "(not (($dino_t - '§h§u§j§5') = $dino_t))",
+     "layer": 2,
+     "controls": [
+      {
+       "d0": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_auto",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "visible": "(($dino_t - '§h§u§c') = $dino_t)"
+       }
+      },
+      {
+       "d1": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_auto_carica",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "visible": "(not (($dino_t - '§h§u§c') = $dino_t))"
+       }
+      },
+      {
+       "d2": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_auto_raffica",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "visible": "(not (($dino_t - '§h§u§v') = $dino_t))"
+       }
+      },
+      {
+       "nome": {
+        "type": "label",
+        "text": "AUTO",
+        "localize": false,
+        "shadow": true,
+        "color": [
+         1,
+         1,
+         1
+        ],
+        "font_scale_factor": 0.65,
+        "layer": 6,
+        "anchor_from": "bottom_middle",
+        "anchor_to": "bottom_middle",
+        "offset": [
+         0,
+         -2
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "auto_5": {
+     "type": "button",
+     "size": [
+      35,
+      35
+     ],
+     "anchor_from": "bottom_right",
+     "anchor_to": "bottom_right",
+     "offset": [
+      -70,
+      -76
+     ],
+     "visible": "(not (($dino_t - '§h§u§j§5') = $dino_t))",
+     "layer": 5,
+     "focus_enabled": false,
+     "collection_index": 6,
+     "prevent_touch_input": true,
+     "default_control": "default",
+     "hover_control": "hover",
+     "pressed_control": "pressed",
+     "sound_name": "random.click",
+     "sound_volume": 0.4,
+     "sound_pitch": 1.0,
+     "button_mappings": [
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.slot_6",
+       "mapping_type": "pressed"
+      }
+     ],
+     "bindings": [
+      {
+       "binding_type": "collection_details",
+       "binding_collection_name": "hotbar_items"
+      }
+     ],
+     "controls": [
+      {
+       "default": {
+        "type": "panel",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      },
+      {
+       "hover": {
+        "type": "panel",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      },
+      {
+       "pressed": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_auto_giu",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "disegno_auto_6": {
+     "type": "panel",
+     "size": [
+      35,
+      35
+     ],
+     "anchor_from": "bottom_right",
+     "anchor_to": "bottom_right",
+     "offset": [
+      -70,
+      -76
+     ],
+     "visible": "(not (($dino_t - '§h§u§j§6') = $dino_t))",
+     "layer": 2,
+     "controls": [
+      {
+       "d0": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_auto",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "visible": "(($dino_t - '§h§u§c') = $dino_t)"
+       }
+      },
+      {
+       "d1": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_auto_carica",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "visible": "(not (($dino_t - '§h§u§c') = $dino_t))"
+       }
+      },
+      {
+       "d2": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_auto_raffica",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "visible": "(not (($dino_t - '§h§u§v') = $dino_t))"
+       }
+      },
+      {
+       "nome": {
+        "type": "label",
+        "text": "AUTO",
+        "localize": false,
+        "shadow": true,
+        "color": [
+         1,
+         1,
+         1
+        ],
+        "font_scale_factor": 0.65,
+        "layer": 6,
+        "anchor_from": "bottom_middle",
+        "anchor_to": "bottom_middle",
+        "offset": [
+         0,
+         -2
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "auto_6": {
+     "type": "button",
+     "size": [
+      35,
+      35
+     ],
+     "anchor_from": "bottom_right",
+     "anchor_to": "bottom_right",
+     "offset": [
+      -70,
+      -76
+     ],
+     "visible": "(not (($dino_t - '§h§u§j§6') = $dino_t))",
+     "layer": 5,
+     "focus_enabled": false,
+     "collection_index": 7,
+     "prevent_touch_input": true,
+     "default_control": "default",
+     "hover_control": "hover",
+     "pressed_control": "pressed",
+     "sound_name": "random.click",
+     "sound_volume": 0.4,
+     "sound_pitch": 1.0,
+     "button_mappings": [
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.slot_7",
+       "mapping_type": "pressed"
+      }
+     ],
+     "bindings": [
+      {
+       "binding_type": "collection_details",
+       "binding_collection_name": "hotbar_items"
+      }
+     ],
+     "controls": [
+      {
+       "default": {
+        "type": "panel",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      },
+      {
+       "hover": {
+        "type": "panel",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      },
+      {
+       "pressed": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_auto_giu",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "disegno_auto_7": {
+     "type": "panel",
+     "size": [
+      35,
+      35
+     ],
+     "anchor_from": "bottom_right",
+     "anchor_to": "bottom_right",
+     "offset": [
+      -70,
+      -76
+     ],
+     "visible": "(not (($dino_t - '§h§u§j§7') = $dino_t))",
+     "layer": 2,
+     "controls": [
+      {
+       "d0": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_auto",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "visible": "(($dino_t - '§h§u§c') = $dino_t)"
+       }
+      },
+      {
+       "d1": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_auto_carica",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "visible": "(not (($dino_t - '§h§u§c') = $dino_t))"
+       }
+      },
+      {
+       "d2": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_auto_raffica",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "visible": "(not (($dino_t - '§h§u§v') = $dino_t))"
+       }
+      },
+      {
+       "nome": {
+        "type": "label",
+        "text": "AUTO",
+        "localize": false,
+        "shadow": true,
+        "color": [
+         1,
+         1,
+         1
+        ],
+        "font_scale_factor": 0.65,
+        "layer": 6,
+        "anchor_from": "bottom_middle",
+        "anchor_to": "bottom_middle",
+        "offset": [
+         0,
+         -2
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "auto_7": {
+     "type": "button",
+     "size": [
+      35,
+      35
+     ],
+     "anchor_from": "bottom_right",
+     "anchor_to": "bottom_right",
+     "offset": [
+      -70,
+      -76
+     ],
+     "visible": "(not (($dino_t - '§h§u§j§7') = $dino_t))",
+     "layer": 5,
+     "focus_enabled": false,
+     "collection_index": 8,
+     "prevent_touch_input": true,
+     "default_control": "default",
+     "hover_control": "hover",
+     "pressed_control": "pressed",
+     "sound_name": "random.click",
+     "sound_volume": 0.4,
+     "sound_pitch": 1.0,
+     "button_mappings": [
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.slot_8",
+       "mapping_type": "pressed"
+      }
+     ],
+     "bindings": [
+      {
+       "binding_type": "collection_details",
+       "binding_collection_name": "hotbar_items"
+      }
+     ],
+     "controls": [
+      {
+       "default": {
+        "type": "panel",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      },
+      {
+       "hover": {
+        "type": "panel",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      },
+      {
+       "pressed": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_auto_giu",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "disegno_auto_8": {
+     "type": "panel",
+     "size": [
+      35,
+      35
+     ],
+     "anchor_from": "bottom_right",
+     "anchor_to": "bottom_right",
+     "offset": [
+      -70,
+      -76
+     ],
+     "visible": "(not (($dino_t - '§h§u§j§8') = $dino_t))",
+     "layer": 2,
+     "controls": [
+      {
+       "d0": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_auto",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "visible": "(($dino_t - '§h§u§c') = $dino_t)"
+       }
+      },
+      {
+       "d1": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_auto_carica",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "visible": "(not (($dino_t - '§h§u§c') = $dino_t))"
+       }
+      },
+      {
+       "d2": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_auto_raffica",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "visible": "(not (($dino_t - '§h§u§v') = $dino_t))"
+       }
+      },
+      {
+       "nome": {
+        "type": "label",
+        "text": "AUTO",
+        "localize": false,
+        "shadow": true,
+        "color": [
+         1,
+         1,
+         1
+        ],
+        "font_scale_factor": 0.65,
+        "layer": 6,
+        "anchor_from": "bottom_middle",
+        "anchor_to": "bottom_middle",
+        "offset": [
+         0,
+         -2
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "auto_8": {
+     "type": "button",
+     "size": [
+      35,
+      35
+     ],
+     "anchor_from": "bottom_right",
+     "anchor_to": "bottom_right",
+     "offset": [
+      -70,
+      -76
+     ],
+     "visible": "(not (($dino_t - '§h§u§j§8') = $dino_t))",
+     "layer": 5,
+     "focus_enabled": false,
+     "collection_index": 9,
+     "prevent_touch_input": true,
+     "default_control": "default",
+     "hover_control": "hover",
+     "pressed_control": "pressed",
+     "sound_name": "random.click",
+     "sound_volume": 0.4,
+     "sound_pitch": 1.0,
+     "button_mappings": [
+      {
+       "from_button_id": "button.menu_select",
+       "to_button_id": "button.slot_9",
+       "mapping_type": "pressed"
+      }
+     ],
+     "bindings": [
+      {
+       "binding_type": "collection_details",
+       "binding_collection_name": "hotbar_items"
+      }
+     ],
+     "controls": [
+      {
+       "default": {
+        "type": "panel",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      },
+      {
+       "hover": {
+        "type": "panel",
+        "size": [
+         "100%",
+         "100%"
+        ]
+       }
+      },
+      {
+       "pressed": {
+        "type": "image",
+        "texture": "textures/ui/dino/tasto_auto_giu",
         "size": [
          "100%",
          "100%"

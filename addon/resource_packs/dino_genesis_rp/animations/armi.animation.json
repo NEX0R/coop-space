@@ -19,14 +19,14 @@
     },
     "rinculo": {
      "rotation": [
-      "-3.5*variable.rin*(1.0-0.55*variable.vista)-10.0*variable.gira-2.5*variable.tir",
+      "-5.0*variable.rin*(1.0-0.55*variable.vista)-10.0*variable.gira-2.5*variable.tir",
       "-45.0*variable.gira",
       "-12.0*variable.gira"
      ],
      "position": [
       "1.0*variable.gira",
       "4.5*variable.gira",
-      "1.2*variable.rin-2.0*variable.gira+0.6*variable.tir"
+      "1.6*variable.rin-2.0*variable.gira+0.6*variable.tir"
      ]
     },
     "carrello": {
@@ -239,131 +239,6 @@
     }
    }
   },
-  "animation.dino.pistola.copia": {
-   "loop": true,
-   "bones": {
-    "copia_presa": {
-     "rotation": [
-      "67.59+15.046*math.hermite_blend(variable.dino_wvista)",
-      "59.629+1.631*math.hermite_blend(variable.dino_wvista)",
-      "-65.405+13.831*math.hermite_blend(variable.dino_wvista)"
-     ],
-     "position": [
-      "-3.351-2.163*math.hermite_blend(variable.dino_wvista)",
-      "1.277+1.794*math.hermite_blend(variable.dino_wvista)",
-      "-8.846-4.756*math.hermite_blend(variable.dino_wvista)"
-     ],
-     "scale": 1.0
-    },
-    "copia_rinculo": {
-     "rotation": [
-      "-3.5*variable.dino_wrin*(1.0-0.55*variable.dino_wvista)-10.0*variable.dino_wgira-2.5*variable.dino_wtir",
-      "-45.0*variable.dino_wgira",
-      "-12.0*variable.dino_wgira"
-     ],
-     "position": [
-      "1.0*variable.dino_wgira",
-      "4.5*variable.dino_wgira",
-      "1.2*variable.dino_wrin-2.0*variable.dino_wgira+0.6*variable.dino_wtir"
-     ]
-    },
-    "copia_carrello": {
-     "position": [
-      0,
-      0,
-      "2.25*variable.dino_wcar"
-     ]
-    },
-    "copia_caricatore": {
-     "position": [
-      0,
-      "-variable.dino_wcad",
-      0
-     ],
-     "rotation": [
-      "variable.dino_wcad*1.2",
-      0,
-      0
-     ],
-     "scale": "1.0-variable.dino_wvia"
-    },
-    "copia_vampa": {
-     "scale": "variable.dino_wfuoco"
-    },
-    "copia_cane": {
-     "rotation": [
-      "-38.0*variable.dino_wcar",
-      0,
-      0
-     ]
-    },
-    "copia_bossolo0": {
-     "scale": "math.clamp(variable.dino_wb0*1000.0,0.0,1.0)*math.clamp((1.0-variable.dino_wb0)*1000.0,0.0,1.0)",
-     "rotation": [
-      "variable.dino_wb0*200.0",
-      "variable.dino_wb0*420.0",
-      0
-     ],
-     "position": [
-      "-7.60*variable.dino_wb0",
-      "6.08*variable.dino_wb0-15.0*variable.dino_wb0*variable.dino_wb0",
-      "1.90*variable.dino_wb0"
-     ]
-    },
-    "copia_bossolo1": {
-     "scale": "math.clamp(variable.dino_wb1*1000.0,0.0,1.0)*math.clamp((1.0-variable.dino_wb1)*1000.0,0.0,1.0)",
-     "rotation": [
-      "variable.dino_wb1*240.0",
-      "variable.dino_wb1*370.0",
-      0
-     ],
-     "position": [
-      "-10.00*variable.dino_wb1",
-      "8.00*variable.dino_wb1-15.0*variable.dino_wb1*variable.dino_wb1",
-      "2.50*variable.dino_wb1"
-     ]
-    },
-    "copia_bossolo2": {
-     "scale": "math.clamp(variable.dino_wb2*1000.0,0.0,1.0)*math.clamp((1.0-variable.dino_wb2)*1000.0,0.0,1.0)",
-     "rotation": [
-      "variable.dino_wb2*280.0",
-      "variable.dino_wb2*320.0",
-      0
-     ],
-     "position": [
-      "-12.40*variable.dino_wb2",
-      "9.92*variable.dino_wb2-15.0*variable.dino_wb2*variable.dino_wb2",
-      "3.10*variable.dino_wb2"
-     ]
-    },
-    "copia_bossolo3": {
-     "scale": "math.clamp(variable.dino_wb3*1000.0,0.0,1.0)*math.clamp((1.0-variable.dino_wb3)*1000.0,0.0,1.0)",
-     "rotation": [
-      "variable.dino_wb3*320.0",
-      "variable.dino_wb3*270.0",
-      0
-     ],
-     "position": [
-      "-8.80*variable.dino_wb3",
-      "7.04*variable.dino_wb3-15.0*variable.dino_wb3*variable.dino_wb3",
-      "2.20*variable.dino_wb3"
-     ]
-    },
-    "copia_bossolo4": {
-     "scale": "math.clamp(variable.dino_wb4*1000.0,0.0,1.0)*math.clamp((1.0-variable.dino_wb4)*1000.0,0.0,1.0)",
-     "rotation": [
-      "variable.dino_wb4*360.0",
-      "variable.dino_wb4*220.0",
-      0
-     ],
-     "position": [
-      "-11.20*variable.dino_wb4",
-      "8.96*variable.dino_wb4-15.0*variable.dino_wb4*variable.dino_wb4",
-      "2.80*variable.dino_wb4"
-     ]
-    }
-   }
-  },
   "animation.dino.pistola.mani": {
    "loop": true,
    "bones": {
@@ -382,14 +257,14 @@
     },
     "mani_rinculo": {
      "rotation": [
-      "-3.5*variable.dino_wrin*(1.0-0.55*variable.dino_wvista)-10.0*variable.dino_wgira-2.5*variable.dino_wtir",
+      "-5.0*variable.dino_wrin*(1.0-0.55*variable.dino_wvista)-10.0*variable.dino_wgira-2.5*variable.dino_wtir",
       "-45.0*variable.dino_wgira",
       "-12.0*variable.dino_wgira"
      ],
      "position": [
       "1.0*variable.dino_wgira",
       "4.5*variable.dino_wgira",
-      "1.2*variable.dino_wrin-2.0*variable.dino_wgira+0.6*variable.dino_wtir"
+      "1.6*variable.dino_wrin-2.0*variable.dino_wgira+0.6*variable.dino_wtir"
      ]
     },
     "mani_braccio_sx": {
@@ -665,131 +540,6 @@
     }
    }
   },
-  "animation.dino.m16.copia": {
-   "loop": true,
-   "bones": {
-    "copia_presa": {
-     "rotation": [
-      "64.948+17.688*math.hermite_blend(variable.dino_wvista)",
-      "58.912+2.348*math.hermite_blend(variable.dino_wvista)",
-      "-69.06+17.486*math.hermite_blend(variable.dino_wvista)"
-     ],
-     "position": [
-      "-5.763-2.659*math.hermite_blend(variable.dino_wvista)",
-      "2.983+4.473*math.hermite_blend(variable.dino_wvista)",
-      "-7.338-5.372*math.hermite_blend(variable.dino_wvista)"
-     ],
-     "scale": 0.85
-    },
-    "copia_rinculo": {
-     "rotation": [
-      "-1.1*variable.dino_wrin*(1.0-0.55*variable.dino_wvista)-10.0*variable.dino_wgira-2.5*variable.dino_wtir",
-      "-45.0*variable.dino_wgira",
-      "-12.0*variable.dino_wgira"
-     ],
-     "position": [
-      "1.0*variable.dino_wgira",
-      "5.0*variable.dino_wgira",
-      "0.6*variable.dino_wrin-5.0*variable.dino_wgira+0.6*variable.dino_wtir"
-     ]
-    },
-    "copia_carrello": {
-     "position": [
-      0,
-      0,
-      "2.0*variable.dino_wcar"
-     ]
-    },
-    "copia_caricatore": {
-     "position": [
-      0,
-      "-variable.dino_wcad",
-      0
-     ],
-     "rotation": [
-      "variable.dino_wcad*0.6",
-      0,
-      0
-     ],
-     "scale": "1.0-variable.dino_wvia"
-    },
-    "copia_vampa": {
-     "scale": "variable.dino_wfuoco"
-    },
-    "copia_leva": {
-     "position": [
-      0,
-      0,
-      "3.0*variable.dino_wtir"
-     ]
-    },
-    "copia_bossolo0": {
-     "scale": "math.clamp(variable.dino_wb0*1000.0,0.0,1.0)*math.clamp((1.0-variable.dino_wb0)*1000.0,0.0,1.0)",
-     "rotation": [
-      "variable.dino_wb0*200.0",
-      "variable.dino_wb0*420.0",
-      0
-     ],
-     "position": [
-      "-7.60*variable.dino_wb0",
-      "6.08*variable.dino_wb0-15.0*variable.dino_wb0*variable.dino_wb0",
-      "1.90*variable.dino_wb0"
-     ]
-    },
-    "copia_bossolo1": {
-     "scale": "math.clamp(variable.dino_wb1*1000.0,0.0,1.0)*math.clamp((1.0-variable.dino_wb1)*1000.0,0.0,1.0)",
-     "rotation": [
-      "variable.dino_wb1*240.0",
-      "variable.dino_wb1*370.0",
-      0
-     ],
-     "position": [
-      "-10.00*variable.dino_wb1",
-      "8.00*variable.dino_wb1-15.0*variable.dino_wb1*variable.dino_wb1",
-      "2.50*variable.dino_wb1"
-     ]
-    },
-    "copia_bossolo2": {
-     "scale": "math.clamp(variable.dino_wb2*1000.0,0.0,1.0)*math.clamp((1.0-variable.dino_wb2)*1000.0,0.0,1.0)",
-     "rotation": [
-      "variable.dino_wb2*280.0",
-      "variable.dino_wb2*320.0",
-      0
-     ],
-     "position": [
-      "-12.40*variable.dino_wb2",
-      "9.92*variable.dino_wb2-15.0*variable.dino_wb2*variable.dino_wb2",
-      "3.10*variable.dino_wb2"
-     ]
-    },
-    "copia_bossolo3": {
-     "scale": "math.clamp(variable.dino_wb3*1000.0,0.0,1.0)*math.clamp((1.0-variable.dino_wb3)*1000.0,0.0,1.0)",
-     "rotation": [
-      "variable.dino_wb3*320.0",
-      "variable.dino_wb3*270.0",
-      0
-     ],
-     "position": [
-      "-8.80*variable.dino_wb3",
-      "7.04*variable.dino_wb3-15.0*variable.dino_wb3*variable.dino_wb3",
-      "2.20*variable.dino_wb3"
-     ]
-    },
-    "copia_bossolo4": {
-     "scale": "math.clamp(variable.dino_wb4*1000.0,0.0,1.0)*math.clamp((1.0-variable.dino_wb4)*1000.0,0.0,1.0)",
-     "rotation": [
-      "variable.dino_wb4*360.0",
-      "variable.dino_wb4*220.0",
-      0
-     ],
-     "position": [
-      "-11.20*variable.dino_wb4",
-      "8.96*variable.dino_wb4-15.0*variable.dino_wb4*variable.dino_wb4",
-      "2.80*variable.dino_wb4"
-     ]
-    }
-   }
-  },
   "animation.dino.m16.mani": {
    "loop": true,
    "bones": {
@@ -940,7 +690,7 @@
      ],
      "position": [
       "13.5+math.sin(-query.walk_distance*180.0)*variable.hand_bob*9.75*(1.0-0.8*variable.dino_wvista)",
-      "-10.0+variable.short_arm_offset_right-math.abs(math.cos(-query.walk_distance*180.0))*variable.hand_bob*15.0*(1.0-0.8*variable.dino_wvista)-9.0*variable.dino_wsu+math.sin(query.life_time*90.0)*0.16*(1.0-0.8*variable.dino_wvista)",
+      "-10.0+variable.short_arm_offset_right-math.abs(math.cos(-query.walk_distance*180.0))*variable.hand_bob*15.0*(1.0-0.8*variable.dino_wvista)-12.0*variable.dino_wsu+(variable.dino_fucile ? 0.0 : math.sin(query.life_time*90.0)*0.16*(1.0-0.8*variable.dino_wvista))",
       12
      ]
     }

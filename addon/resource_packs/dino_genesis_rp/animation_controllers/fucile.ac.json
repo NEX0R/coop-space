@@ -7,7 +7,7 @@
     "libero": {
      "transitions": [
       {
-       "mira": "!(!variable.dino_fucile || variable.is_first_person || query.is_swimming || query.is_gliding || query.is_sleeping) && (variable.dino_mirato || variable.dino_fase < 2.2)"
+       "mira": "!(!variable.dino_fucile || variable.is_first_person || query.is_swimming || query.is_gliding || query.is_sleeping) && (variable.dino_mirato || variable.dino_colpo < 1.2)"
       },
       {
        "riposo": "!(!variable.dino_fucile || variable.is_first_person || query.is_swimming || query.is_gliding || query.is_sleeping)"
@@ -27,7 +27,7 @@
        "libero": "!variable.dino_fucile || variable.is_first_person || query.is_swimming || query.is_gliding || query.is_sleeping"
       },
       {
-       "mira": "(variable.dino_mirato || variable.dino_fase < 2.2)"
+       "mira": "(variable.dino_mirato || variable.dino_colpo < 1.2)"
       }
      ],
      "blend_transition": 0.15
@@ -43,7 +43,7 @@
        "libero": "!variable.dino_fucile || variable.is_first_person || query.is_swimming || query.is_gliding || query.is_sleeping"
       },
       {
-       "riposo": "!(variable.dino_mirato || variable.dino_fase < 2.2)"
+       "riposo": "!(variable.dino_mirato || variable.dino_colpo < 1.2)"
       }
      ],
      "blend_transition": 0.15

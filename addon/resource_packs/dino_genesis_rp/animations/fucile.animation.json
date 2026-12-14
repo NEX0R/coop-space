@@ -32,16 +32,26 @@
     "mani_dita_dx": {
      "scale": "1.0-math.clamp(variable.dino_mano*4.0,0.0,1.0)"
     },
+    "mani_braccio_sx": {
+     "position": [
+      "0.400*variable.dino_sinistra",
+      "(-1.700-variable.dino_tiene)*variable.dino_sinistra",
+      "5.750*variable.dino_sinistra"
+     ]
+    },
+    "mani_dita": {
+     "scale": "1.0-math.clamp(variable.dino_sinistra*6.0,0.0,1.0)"
+    },
     "mani_rinculo": {
      "rotation": [
-      "-7.0*variable.dino_rinculo+0.0*variable.dino_gira-2.5*variable.dino_corsa",
-      "70.0*variable.dino_gira",
-      "10.0*variable.dino_gira"
+      "-7.0*variable.dino_rinculo+0.0*variable.dino_gira-10.0*variable.dino_piega",
+      "70.0*variable.dino_gira-45.0*variable.dino_piega",
+      "10.0*variable.dino_gira-12.0*variable.dino_piega"
      ],
      "position": [
-      "8.0*variable.dino_gira",
-      "0.5*variable.dino_rinculo+1.0*variable.dino_gira",
-      "3.0*variable.dino_rinculo-10.0*variable.dino_gira+0.8*variable.dino_corsa"
+      "8.0*variable.dino_gira+1.0*variable.dino_piega",
+      "0.5*variable.dino_rinculo+1.0*variable.dino_gira+5.0*variable.dino_piega",
+      "3.0*variable.dino_rinculo-10.0*variable.dino_gira-5.0*variable.dino_piega"
      ]
     }
    }
@@ -110,22 +120,35 @@
       "2.0*variable.volo"
      ]
     },
+    "caricatore": {
+     "position": [
+      0,
+      "-1.0*variable.cade",
+      0
+     ],
+     "rotation": [
+      "variable.cade*0.6",
+      0,
+      0
+     ],
+     "scale": "1.0-variable.via"
+    },
     "rinculo": {
      "rotation": [
-      "-7.0*variable.rinculo+0.0*variable.gira-2.5*variable.corsa",
-      "70.0*variable.gira",
-      "10.0*variable.gira"
+      "-7.0*variable.rinculo+0.0*variable.gira-10.0*variable.piega",
+      "70.0*variable.gira-45.0*variable.piega",
+      "10.0*variable.gira-12.0*variable.piega"
      ],
      "position": [
-      "8.0*variable.gira",
-      "0.5*variable.rinculo+1.0*variable.gira",
-      "3.0*variable.rinculo-10.0*variable.gira+0.8*variable.corsa"
+      "8.0*variable.gira+1.0*variable.piega",
+      "0.5*variable.rinculo+1.0*variable.gira+5.0*variable.piega",
+      "3.0*variable.rinculo-10.0*variable.gira-5.0*variable.piega"
      ]
     },
     "mirino": {
      "position": [
-      "0.5*variable.gira",
-      "0.8*variable.rinculo-0.9*variable.gira-0.5*variable.corsa",
+      0,
+      0,
       0
      ]
     }
@@ -158,6 +181,19 @@
       "7.0*variable.volo-13.0*variable.volo*variable.volo",
       "2.0*variable.volo"
      ]
+    },
+    "caricatore": {
+     "position": [
+      0,
+      "-1.0*variable.cade",
+      0
+     ],
+     "rotation": [
+      "variable.cade*0.6",
+      0,
+      0
+     ],
+     "scale": "1.0-variable.via"
     }
    }
   },
@@ -283,21 +319,21 @@
    "bones": {
     "waist": {
      "rotation": [
-      "-6.0*variable.dino_rinculo+5.0*math.sin(math.clamp((variable.dino_fase-0.4)/1.3,0.0,1.0)*180.0)",
+      "-6.0*variable.dino_rinculo+6.0*(math.clamp(variable.dino_cambio/0.3,0.0,1.0)-math.clamp((variable.dino_cambio-1.65)/0.3,0.0,1.0))",
       0,
       0
      ]
     },
     "rightarm": {
      "rotation": [
-      "-5.0*variable.dino_rinculo",
+      "-5.0*variable.dino_rinculo+6.0*(math.clamp(variable.dino_cambio/0.3,0.0,1.0)-math.clamp((variable.dino_cambio-1.65)/0.3,0.0,1.0))",
       0,
       0
      ]
     },
     "leftarm": {
      "rotation": [
-      "-5.0*variable.dino_rinculo",
+      "-5.0*variable.dino_rinculo+6.0*(math.clamp(variable.dino_cambio/0.3,0.0,1.0)-math.clamp((variable.dino_cambio-1.65)/0.3,0.0,1.0))+26.0*variable.dino_sinistra",
       0,
       0
      ]

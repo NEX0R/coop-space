@@ -13,9 +13,10 @@
    "minecraft:display_name": {
     "value": "item.dino:fucile_mira"
    },
+   "minecraft:can_destroy_in_creative": false,
    "minecraft:use_modifiers": {
     "use_duration": 3600,
-    "movement_modifier": 0.35
+    "movement_modifier": 1.0
    },
    "minecraft:cooldown": {
     "category": "dino_fucile",

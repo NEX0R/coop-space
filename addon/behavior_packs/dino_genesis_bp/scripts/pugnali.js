@@ -3,7 +3,7 @@
 // (durante il mezzo secondo di invulnerabilita' del bersaglio andrebbero persi).
 import { world, system } from '@minecraft/server';
 import * as U from './util.js';
-import { NON_BERSAGLI } from './fucile.js';
+import { NON_BERSAGLI } from './util.js';
 
 const LAME = [U.I('coltello'), U.I('pugnale')];
 export const CATENA = 24;                                          // tick entro cui va dato il colpo dopo (1,2 s, come nell'animazione)

@@ -28,11 +28,18 @@
     "pre_animation": [
      "variable.rinculo = c.owning_entity->v.dino_rinculo;",
      "variable.fase = c.owning_entity->v.dino_fase;",
-     "variable.leva = math.hermite_blend(math.clamp((variable.fase-0.45)/0.15,0.0,1.0))-math.hermite_blend(math.clamp((variable.fase-1.45)/0.15,0.0,1.0));",
-     "variable.corsa = math.hermite_blend(math.clamp((variable.fase-0.65)/0.2,0.0,1.0))-math.hermite_blend(math.clamp((variable.fase-1.15)/0.25,0.0,1.0));",
-     "variable.mano = math.hermite_blend(math.clamp((variable.fase-0.3)/0.15,0.0,1.0))-math.hermite_blend(math.clamp((variable.fase-1.6)/0.2,0.0,1.0));",
-     "variable.gira = math.hermite_blend(math.clamp((variable.fase-0.2)/0.3,0.0,1.0))-math.hermite_blend(math.clamp((variable.fase-1.6)/0.35,0.0,1.0));",
-     "variable.volo = math.clamp((variable.fase-0.8)/0.5,0.0,1.0);"
+     "variable.colpo = c.owning_entity->v.dino_colpo;",
+     "variable.cambio = c.owning_entity->v.dino_cambio;",
+     "variable.leva = math.hermite_blend(math.clamp((variable.fase-0.07)/0.06,0.0,1.0))-math.hermite_blend(math.clamp((variable.fase-0.37)/0.06,0.0,1.0));",
+     "variable.corsa = math.hermite_blend(math.clamp((variable.fase-0.12)/0.08,0.0,1.0))-math.hermite_blend(math.clamp((variable.fase-0.28)/0.09,0.0,1.0));",
+     "variable.mano = math.hermite_blend(math.clamp((variable.fase-0.02)/0.07,0.0,1.0))-math.hermite_blend(math.clamp((variable.fase-0.42)/0.07,0.0,1.0));",
+     "variable.gira = 0.2*(math.hermite_blend(math.clamp((variable.fase-0.0)/0.12,0.0,1.0))-math.hermite_blend(math.clamp((variable.fase-0.38)/0.12,0.0,1.0)));",
+     "variable.volo = math.clamp((variable.colpo-0.16)/0.3,0.0,1.0);",
+     "variable.piega = math.hermite_blend(math.clamp((variable.cambio-0.05)/0.25,0.0,1.0))-math.hermite_blend(math.clamp((variable.cambio-1.08)/0.24,0.0,1.0));",
+     "variable.sinistra = math.hermite_blend(math.clamp((variable.cambio-0.12)/0.18,0.0,1.0))-math.hermite_blend(math.clamp((variable.cambio-1.14)/0.16,0.0,1.0));",
+     "variable.tiene = 18.0*(math.hermite_blend(math.clamp((variable.cambio-0.3)/0.25,0.0,1.0))-math.hermite_blend(math.clamp((variable.cambio-0.75)/0.35,0.0,1.0)));",
+     "variable.cade = variable.tiene;",
+     "variable.via = math.clamp((variable.cambio-0.55)*1000.0,0.0,1.0)-math.clamp((variable.cambio-0.75)*1000.0,0.0,1.0);"
     ],
     "animate": [
      {
