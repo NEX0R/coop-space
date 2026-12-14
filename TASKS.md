@@ -47,9 +47,9 @@ Diviso per add-on. I lavori già iniziati si vedono nel sito, tra le proposte e 
 
 ## In corso
 
-
 ## Fatto
 
+- [x] Terra Bruciata, il prologo (idea di Lepsy): mod zombie a parte con patina marrone, bunker costruito dal codice con portone 5x4, 9 stanze, pannelli con gradi e Migliora, armi, armature, infermiere golem, minimappa, pick-up, zombie, auto abbandonate, strada, primo insediamento e le missioni "Ruba la benzina" e "Ripara l'estrattore". **Chi:** Lepsy, Nexor
 - [x] Sito: i prototipi si aprono nel visore con il loro modello 3D vero (gli stessi file `.geo.json` del gioco, letti dal ramo della proposta), anche le creature; i blocchi con più texture (es. il coperchio del barile di petrolio) le mostrano faccia per faccia, anche nella versione stabile. Prima i blocchi dei prototipi comparivano come cubi. **Chi:** Nexor
 - [x] Compiti divisi per add-on (Coop Space, Sangue Immortale, Strumenti e sito) e preamboli chiusi: basta che una persona oltre a Nexor li abbia fatti (Jowa). **Chi:** Nexor
 - [x] Tutorial: subito a sud della stazione 6 (x 110, z 20) un compattatore già montato e in funzione. Dietro la ventola, in un recinto di vetro con il tetto di ardesia (niente sole: non bruciano), una gabbia fa comparire ogni 6 secondi uno zombie, uno scheletro o un ragno a turno (al massimo 3, solo con un giocatore vicino); la ventola li risucchia e bottino e Boccette magiche finiscono nel barile destro (nel sinistro 64 carboni e 64 boccette vuote). Solo le gabbie del tutorial lo fanno. Nei mondi dove il quartiere c'era già si aggiunge da sola. **Chi:** Nexor

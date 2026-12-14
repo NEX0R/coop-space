@@ -1,0 +1,165 @@
+{
+  "format_version": "1.21.0",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "coop:enderman_zombie",
+      "is_spawnable": true,
+      "is_summonable": true
+    },
+    "components": {
+      "minecraft:type_family": {
+        "family": [
+          "enderman",
+          "coop_enderman",
+          "undead",
+          "monster",
+          "mob",
+          "coop_zombie"
+        ]
+      },
+      "minecraft:health": {
+        "value": 40,
+        "max": 40
+      },
+      "minecraft:attack": {
+        "damage": 7
+      },
+      "minecraft:movement": {
+        "value": 0.0
+      },
+      "minecraft:movement.basic": {},
+      "minecraft:jump.static": {},
+      "minecraft:can_climb": {},
+      "minecraft:navigation.walk": {
+        "is_amphibious": true,
+        "can_pass_doors": true,
+        "can_break_doors": false,
+        "avoid_portals": true
+      },
+      "minecraft:collision_box": {
+        "width": 0.6,
+        "height": 2.9
+      },
+      "minecraft:physics": {},
+      "minecraft:pushable": {
+        "is_pushable": true,
+        "is_pushable_by_piston": true
+      },
+      "minecraft:breathable": {
+        "suffocate_time": 0,
+        "breathes_water": true
+      },
+      "minecraft:nameable": {},
+      "minecraft:loot": {
+        "table": "loot_tables/entities/enderman_zombie.json"
+      },
+      "minecraft:experience_reward": {
+        "on_death": "query.last_hit_by_player ? 5 : 0"
+      },
+      "minecraft:despawn": {
+        "despawn_from_distance": {
+          "min_distance": 64,
+          "max_distance": 128
+        },
+        "filters": {
+          "all_of": [
+            {
+              "test": "is_persistent",
+              "value": false
+            },
+            {
+              "test": "has_tag",
+              "operator": "!=",
+              "value": "coop:resta"
+            }
+          ]
+        }
+      },
+      "minecraft:follow_range": {
+        "value": 32,
+        "max": 32
+      },
+      "minecraft:knockback_resistance": {
+        "value": 0.5
+      }
+    },
+    "component_groups": {
+      "coop:fermo": {
+        "minecraft:movement": {
+          "value": 0
+        }
+      },
+      "coop:caccia": {
+        "minecraft:movement": {
+          "value": 0.34
+        },
+        "minecraft:behavior.nearest_attackable_target": {
+          "priority": 2,
+          "must_see": false,
+          "reselect_targets": true,
+          "within_radius": 24,
+          "entity_types": [
+            {
+              "filters": {
+                "any_of": [
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "value": "player"
+                  },
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "value": "villager"
+                  }
+                ]
+              },
+              "max_dist": 24
+            }
+          ]
+        },
+        "minecraft:behavior.melee_box_attack": {
+          "priority": 3,
+          "speed_multiplier": 1.0,
+          "track_target": true
+        },
+        "minecraft:behavior.hurt_by_target": {
+          "priority": 1
+        }
+      }
+    },
+    "events": {
+      "minecraft:entity_spawned": {
+        "add": {
+          "component_groups": [
+            "coop:fermo"
+          ]
+        }
+      },
+      "coop:fermo": {
+        "remove": {
+          "component_groups": [
+            "coop:caccia"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "coop:fermo"
+          ]
+        }
+      },
+      "coop:caccia": {
+        "remove": {
+          "component_groups": [
+            "coop:fermo"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "coop:caccia"
+          ]
+        }
+      }
+    }
+  }
+}

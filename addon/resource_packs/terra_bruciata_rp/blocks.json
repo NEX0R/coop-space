@@ -1,0 +1,30 @@
+{
+  "format_version": "1.21.40",
+  "coop:portone": {
+    "sound": "metal"
+  },
+  "coop:pannello": {
+    "sound": "metal"
+  },
+  "coop:rastrelliera": {
+    "sound": "wood"
+  },
+  "coop:serbatoio": {
+    "sound": "metal"
+  },
+  "coop:estrattore": {
+    "sound": "metal"
+  },
+  "coop:barile_petrolio": {
+    "sound": "metal"
+  },
+  "coop:recinzione_ferro": {
+    "sound": "metal"
+  },
+  "coop:filo_spinato": {
+    "sound": "metal"
+  },
+  "coop:armadietto": {
+    "sound": "metal"
+  }
+}

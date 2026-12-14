@@ -1,0 +1,87 @@
+{
+  "format_version": "1.10.0",
+  "animations": {
+    "animation.coop.arma.prima_persona": {
+      "loop": true,
+      "bones": {
+        "arma": {
+          "rotation": [
+            91.2,
+            -53.1,
+            133.9
+          ],
+          "position": [
+            5.3,
+            10.6,
+            2.4
+          ]
+        },
+        "corpo": {
+          "rotation": [
+            0,
+            -90,
+            0
+          ]
+        }
+      }
+    },
+    "animation.coop.arma.terza_persona": {
+      "loop": true,
+      "bones": {
+        "arma": {
+          "rotation": [
+            -20,
+            180,
+            0
+          ],
+          "position": [
+            0,
+            20,
+            -4
+          ]
+        }
+      }
+    },
+    "animation.coop.arma_lunga.prima_persona": {
+      "loop": true,
+      "bones": {
+        "arma": {
+          "rotation": [
+            94.6,
+            -53.8,
+            131
+          ],
+          "position": [
+            7.7,
+            10.1,
+            4.8
+          ]
+        },
+        "corpo": {
+          "rotation": [
+            0,
+            -45,
+            0
+          ]
+        }
+      }
+    },
+    "animation.coop.arma_lunga.terza_persona": {
+      "loop": true,
+      "bones": {
+        "arma": {
+          "rotation": [
+            -20,
+            180,
+            0
+          ],
+          "position": [
+            0,
+            20,
+            -4
+          ]
+        }
+      }
+    }
+  }
+}

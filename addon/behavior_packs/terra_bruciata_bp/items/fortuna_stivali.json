@@ -1,0 +1,36 @@
+{
+  "format_version": "1.21.60",
+  "minecraft:item": {
+    "description": {
+      "identifier": "coop:fortuna_stivali",
+      "menu_category": {
+        "category": "equipment"
+      }
+    },
+    "components": {
+      "minecraft:icon": "coop_fortuna_stivali",
+      "minecraft:display_name": {
+        "value": "item.coop:fortuna_stivali.name"
+      },
+      "minecraft:max_stack_size": {
+        "value": 1
+      },
+      "minecraft:wearable": {
+        "slot": "slot.armor.feet",
+        "protection": 1
+      },
+      "minecraft:durability": {
+        "max_durability": 70
+      },
+      "minecraft:enchantable": {
+        "slot": "armor_feet",
+        "value": 9
+      },
+      "minecraft:tags": {
+        "tags": [
+          "coop:armatura_fortuna"
+        ]
+      }
+    }
+  }
+}

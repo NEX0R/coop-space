@@ -1,0 +1,36 @@
+{
+  "format_version": "1.21.60",
+  "minecraft:item": {
+    "description": {
+      "identifier": "coop:antisommossa_corpetto",
+      "menu_category": {
+        "category": "equipment"
+      }
+    },
+    "components": {
+      "minecraft:icon": "coop_antisommossa_corpetto",
+      "minecraft:display_name": {
+        "value": "item.coop:antisommossa_corpetto.name"
+      },
+      "minecraft:max_stack_size": {
+        "value": 1
+      },
+      "minecraft:wearable": {
+        "slot": "slot.armor.chest",
+        "protection": 6
+      },
+      "minecraft:durability": {
+        "max_durability": 350
+      },
+      "minecraft:enchantable": {
+        "slot": "armor_torso",
+        "value": 9
+      },
+      "minecraft:tags": {
+        "tags": [
+          "coop:armatura_antisommossa"
+        ]
+      }
+    }
+  }
+}

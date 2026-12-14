@@ -1,0 +1,36 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "coop:ragno_zombie",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/ragno_zombie"
+      },
+      "geometry": {
+        "default": "geometry.spider.v1.8"
+      },
+      "animations": {
+        "default_leg_pose": "animation.spider.default_leg_pose",
+        "look_at_target_default": "animation.common.look_at_target",
+        "walk": "animation.spider.walk"
+      },
+      "scripts": {
+        "animate": [
+          "default_leg_pose",
+          "look_at_target_default",
+          "walk"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.default"
+      ],
+      "spawn_egg": {
+        "base_color": "#362E28",
+        "overlay_color": "#C81E1C"
+      }
+    }
+  }
+}

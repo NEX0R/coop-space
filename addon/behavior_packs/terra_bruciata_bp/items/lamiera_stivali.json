@@ -1,0 +1,36 @@
+{
+  "format_version": "1.21.60",
+  "minecraft:item": {
+    "description": {
+      "identifier": "coop:lamiera_stivali",
+      "menu_category": {
+        "category": "equipment"
+      }
+    },
+    "components": {
+      "minecraft:icon": "coop_lamiera_stivali",
+      "minecraft:display_name": {
+        "value": "item.coop:lamiera_stivali.name"
+      },
+      "minecraft:max_stack_size": {
+        "value": 1
+      },
+      "minecraft:wearable": {
+        "slot": "slot.armor.feet",
+        "protection": 2
+      },
+      "minecraft:durability": {
+        "max_durability": 235
+      },
+      "minecraft:enchantable": {
+        "slot": "armor_feet",
+        "value": 9
+      },
+      "minecraft:tags": {
+        "tags": [
+          "coop:armatura_lamiera"
+        ]
+      }
+    }
+  }
+}

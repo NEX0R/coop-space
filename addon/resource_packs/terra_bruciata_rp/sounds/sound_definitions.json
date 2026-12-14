@@ -1,0 +1,71 @@
+{
+  "format_version": "1.20.20",
+  "sound_definitions": {
+    "coop.tb.arrugginita": {
+      "category": "player",
+      "min_distance": 4,
+      "max_distance": 48,
+      "sounds": [
+        {
+          "name": "sounds/tb/arrugginita",
+          "volume": 1
+        }
+      ]
+    },
+    "coop.tb.pistola": {
+      "category": "player",
+      "min_distance": 4,
+      "max_distance": 48,
+      "sounds": [
+        {
+          "name": "sounds/tb/pistola",
+          "volume": 1
+        }
+      ]
+    },
+    "coop.tb.revolver": {
+      "category": "player",
+      "min_distance": 4,
+      "max_distance": 48,
+      "sounds": [
+        {
+          "name": "sounds/tb/revolver",
+          "volume": 1
+        }
+      ]
+    },
+    "coop.tb.carabina": {
+      "category": "player",
+      "min_distance": 4,
+      "max_distance": 48,
+      "sounds": [
+        {
+          "name": "sounds/tb/carabina",
+          "volume": 1
+        }
+      ]
+    },
+    "coop.tb.fucile": {
+      "category": "player",
+      "min_distance": 4,
+      "max_distance": 48,
+      "sounds": [
+        {
+          "name": "sounds/tb/fucile",
+          "volume": 1
+        }
+      ]
+    },
+    "coop.tb.aurora": {
+      "category": "player",
+      "min_distance": 4,
+      "max_distance": 48,
+      "sounds": [
+        {
+          "name": "sounds/tb/aurora",
+          "volume": 1
+        }
+      ]
+    }
+  }
+}

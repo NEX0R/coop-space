@@ -1,0 +1,31 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "coop:auto_abbandonata",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "rosso": "textures/entity/auto_rosso",
+        "blu": "textures/entity/auto_blu",
+        "verde": "textures/entity/auto_verde",
+        "bianco": "textures/entity/auto_bianco",
+        "giallo": "textures/entity/auto_giallo"
+      },
+      "geometry": {
+        "default": "geometry.coop.pickup"
+      },
+      "render_controllers": [
+        "controller.render.coop.auto_abbandonata"
+      ],
+      "spawn_egg": {
+        "base_color": "#5A4A3A",
+        "overlay_color": "#8C4230"
+      },
+      "scripts": {
+        "scale": "1.6"
+      }
+    }
+  }
+}

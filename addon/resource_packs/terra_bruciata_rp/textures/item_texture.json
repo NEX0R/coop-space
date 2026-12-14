@@ -1,0 +1,150 @@
+{
+  "resource_pack_name": "terra_bruciata_rp",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "coop_portone_bunker": {
+      "textures": "textures/items/portone"
+    },
+    "coop_tubo_ferro": {
+      "textures": "textures/items/tubo_ferro"
+    },
+    "coop_tubo_chiodato": {
+      "textures": "textures/items/tubo_chiodato"
+    },
+    "coop_pistola_arrugginita": {
+      "textures": "textures/items/pistola_arrugginita"
+    },
+    "coop_pistola_revisionata": {
+      "textures": "textures/items/pistola_revisionata"
+    },
+    "coop_proiettili": {
+      "textures": "textures/items/proiettili"
+    },
+    "coop_crediti_aurora": {
+      "textures": "textures/items/crediti_aurora"
+    },
+    "coop_rottami": {
+      "textures": "textures/items/rottami"
+    },
+    "coop_pezzi_ricambio": {
+      "textures": "textures/items/pezzi_ricambio"
+    },
+    "coop_tanica_benzina": {
+      "textures": "textures/items/tanica_benzina"
+    },
+    "coop_bende": {
+      "textures": "textures/items/bende"
+    },
+    "coop_cibo_scatola": {
+      "textures": "textures/items/cibo_scatola"
+    },
+    "coop_pick_up": {
+      "textures": "textures/items/pick_up"
+    },
+    "coop_fortuna_elmo": {
+      "textures": "textures/items/fortuna_elmo"
+    },
+    "coop_fortuna_corpetto": {
+      "textures": "textures/items/fortuna_corpetto"
+    },
+    "coop_fortuna_gambali": {
+      "textures": "textures/items/fortuna_gambali"
+    },
+    "coop_fortuna_stivali": {
+      "textures": "textures/items/fortuna_stivali"
+    },
+    "coop_rinforzata_elmo": {
+      "textures": "textures/items/rinforzata_elmo"
+    },
+    "coop_rinforzata_corpetto": {
+      "textures": "textures/items/rinforzata_corpetto"
+    },
+    "coop_rinforzata_gambali": {
+      "textures": "textures/items/rinforzata_gambali"
+    },
+    "coop_rinforzata_stivali": {
+      "textures": "textures/items/rinforzata_stivali"
+    },
+    "coop_barile_in_mano": {
+      "textures": "textures/items/barile_in_mano"
+    },
+    "coop_progetto_paraurti": {
+      "textures": "textures/items/progetto_paraurti"
+    },
+    "coop_progetto_spuntoni": {
+      "textures": "textures/items/progetto_spuntoni"
+    },
+    "coop_mazza": {
+      "textures": "textures/items/mazza"
+    },
+    "coop_machete": {
+      "textures": "textures/items/machete"
+    },
+    "coop_ascia_pompiere": {
+      "textures": "textures/items/ascia_pompiere"
+    },
+    "coop_lama_dentata": {
+      "textures": "textures/items/lama_dentata"
+    },
+    "coop_revolver": {
+      "textures": "textures/items/revolver"
+    },
+    "coop_carabina": {
+      "textures": "textures/items/carabina"
+    },
+    "coop_fucile_caccia": {
+      "textures": "textures/items/fucile_caccia"
+    },
+    "coop_fucile_aurora": {
+      "textures": "textures/items/fucile_aurora"
+    },
+    "coop_lamiera_elmo": {
+      "textures": "textures/items/lamiera_elmo"
+    },
+    "coop_lamiera_corpetto": {
+      "textures": "textures/items/lamiera_corpetto"
+    },
+    "coop_lamiera_gambali": {
+      "textures": "textures/items/lamiera_gambali"
+    },
+    "coop_lamiera_stivali": {
+      "textures": "textures/items/lamiera_stivali"
+    },
+    "coop_antisommossa_elmo": {
+      "textures": "textures/items/antisommossa_elmo"
+    },
+    "coop_antisommossa_corpetto": {
+      "textures": "textures/items/antisommossa_corpetto"
+    },
+    "coop_antisommossa_gambali": {
+      "textures": "textures/items/antisommossa_gambali"
+    },
+    "coop_antisommossa_stivali": {
+      "textures": "textures/items/antisommossa_stivali"
+    },
+    "coop_militare_elmo": {
+      "textures": "textures/items/militare_elmo"
+    },
+    "coop_militare_corpetto": {
+      "textures": "textures/items/militare_corpetto"
+    },
+    "coop_militare_gambali": {
+      "textures": "textures/items/militare_gambali"
+    },
+    "coop_militare_stivali": {
+      "textures": "textures/items/militare_stivali"
+    },
+    "coop_aurora_elmo": {
+      "textures": "textures/items/aurora_elmo"
+    },
+    "coop_aurora_corpetto": {
+      "textures": "textures/items/aurora_corpetto"
+    },
+    "coop_aurora_gambali": {
+      "textures": "textures/items/aurora_gambali"
+    },
+    "coop_aurora_stivali": {
+      "textures": "textures/items/aurora_stivali"
+    }
+  }
+}
