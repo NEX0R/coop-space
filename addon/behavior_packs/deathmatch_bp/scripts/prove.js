@@ -7,7 +7,7 @@ import { progettoCitta } from "./citta.js";
 import { areaDaAngoli, controllaMappa, facceMuri, mappaVuota } from "./mappe.js";
 import { colpo } from "./armi.js";
 import { armaRealistica } from "./realistiche.js";
-import { armiDelKit, armaBianca, attesaDopoColpo, puntiVita, codiceVita, ATTESA, REALISTICHE, colpoNellaHub, dopoRientro, dopoUscita, punteggi, squadreInGioco, vincitoreCongelato } from "./stati.js";
+import { dispersione, armiDelKit, armaBianca, attesaDopoColpo, puntiVita, codiceVita, ATTESA, REALISTICHE, colpoNellaHub, dopoRientro, dopoUscita, punteggi, squadreInGioco, vincitoreCongelato } from "./stati.js";
 
 const prove = [];
 const prova = (nome, funzione) => prove.push({ nome: `deathmatch_${nome}`, funzione });
@@ -142,7 +142,14 @@ prova("armi_realistiche", async () => {
   // Ricarica da PC e controller: l'arma si lascia cadere (tasto "Lascia oggetto"), quindi nel kit non è bloccata, ma resta alla morte.
   const arma = armaRealistica("semiauto");
   uguale([arma.typeId, arma.lockMode, arma.keepOnDeath], ["coop:dm_semiauto", "none", true], "arma del kit ricaricabile col tasto Lascia oggetto");
-  return "4 kit, ricarica col tasto Lascia oggetto, codici delle animazioni e della vita";
+  // Dispersione: mirando col fucile di precisione dritto; senza mirare mai oltre i gradi dell'arma, e non sempre dritto.
+  const gradi = (x, y) => (Math.acos(Math.min(1, x.x * y.x + x.y * y.y + x.z * y.z)) * 180) / Math.PI;
+  const avanti = { x: 0, y: 0, z: 1 }, su = { x: 0, y: 1, z: 0 };
+  uguale(dispersione(avanti, REALISTICHE.precisione.sparsa[1], 0.7, 0.3), avanti, "precisione mirando: dritto");
+  let massimo = 0;
+  for (let i = 0; i <= 10; i++) for (const d of [avanti, su]) massimo = Math.max(massimo, gradi(d, dispersione(d, REALISTICHE.assalto.sparsa[0], i / 10, i / 7)));
+  uguale([massimo > 4.9, massimo < 5.01], [true, true], `assalto senza mirare: entro ${REALISTICHE.assalto.sparsa[0]} gradi (massimo ${massimo.toFixed(2)})`);
+  return "4 kit, ricarica col tasto Lascia oggetto, dispersione dei colpi, codici delle animazioni e della vita";
 });
 
 // Uscite, rientri e obiettivo congelato (logica pura, come colpoNellaHub).

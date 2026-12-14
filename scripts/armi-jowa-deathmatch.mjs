@@ -91,7 +91,8 @@ for (const nome of ["variable.dm_mirato", "variable.dm_wmirato"]) {
 // Coltello (dalla versione delle lame): solo le sue parti del giocatore, cioè variabili dm_p*, animazioni "pugnale",
 // mani del pugnale e suoni della lama. Le righe delle armi da fuoco di quella versione NON si prendono.
 const lame = JSON.parse(rinomina(testo(`${DA_RP}entity/player.entity.json`, RAMO_LAME)))["minecraft:client_entity"].description;
-const diLama = (x) => /dm_p[a-z0-9]|pugnale|attack_body_rot_y = variable\.dm_parma/.test(typeof x === "string" ? x : JSON.stringify(x));
+// "variable.dm_p…" e non solo "dm_p…": altrimenti passano anche le righe del fucile ('coop:dm_precisione') e ne riscrivono la mira.
+const diLama = (x) => /variable\.dm_p[a-z0-9]|pugnale|attack_body_rot_y = variable\.dm_parma/.test(typeof x === "string" ? x : JSON.stringify(x));
 desc.scripts.initialize.push(...lame.scripts.initialize.filter((r) => /^variable\.dm_p/.test(r)));
 pre.push(...lame.scripts.pre_animation.filter(diLama));
 desc.scripts.animate.push(...lame.scripts.animate.filter(diLama));
@@ -101,6 +102,11 @@ desc.geometry.dm_mani_pugnale = lame.geometry.dm_mani_pugnale;
 desc.render_controllers.push(...lame.render_controllers.filter((r) => /mani_pugnale/.test(JSON.stringify(r))));
 desc.sound_effects = { ...desc.sound_effects, ...lame.sound_effects };
 if (!pre.some((r) => r.startsWith("variable.dm_parma")) || !desc.geometry.dm_mani_pugnale) throw new Error("il coltello di Jowa ha cambiato forma");
+for (const nome of ["variable.dm_fucile", "variable.dm_mirato", "variable.dm_warma", "variable.dm_wmirato"])
+  if (pre.filter((r) => r.startsWith(`${nome} = `)).length !== 1) throw new Error(`${nome} calcolata più volte: la mira tenendo premuto non funzionerebbe`);
+// Mirando l'arma sta ferma: niente ondeggiamento della mano mentre si cammina (v.hand_bob, animazione di Minecraft
+// first_person.walk). Il valore riparte da 0 e torna piano piano quando si smette di mirare.
+pre.push("variable.hand_bob = (variable.dm_mirato || variable.dm_wmirato) ? 0.0 : variable.hand_bob;");
 scrivi(`${RP}entity/player.entity.json`, JSON.stringify(giocatore, null, 2) + "\n");
 
 // Coltello: oggetto in mano, modelli, animazioni, mani, suoni.

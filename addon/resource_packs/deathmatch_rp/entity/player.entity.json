@@ -293,8 +293,6 @@
           "variable.dm_wb4 = (variable.dm_warma == 2.0) ? math.clamp((variable.dm_wrc-2.12)/0.45,0.0,1.0) : math.clamp((variable.dm_wrc-0.3)/0.45,0.0,1.0);",
           "variable.dm_wric = (variable.dm_warma == 2.0) ? (math.clamp(variable.dm_wrc/0.3,0.0,1.0)-math.clamp((variable.dm_wrc-2.65)/0.3,0.0,1.0)) : (math.clamp(variable.dm_wrc/0.3,0.0,1.0)-math.clamp((variable.dm_wrc-2.05)/0.3,0.0,1.0));",
           "variable.dm_wvista = math.clamp(variable.dm_wvista + (variable.dm_wmirato ? 1.0 : -1.0) * query.delta_time * 7.0, 0.0, 1.0);",
-          "variable.dm_fucile = variable.is_paperdoll ? 0.0 : query.is_item_name_any('slot.weapon.mainhand', 0, 'coop:dm_precisione', 'coop:dm_precisione_mira');",
-          "variable.dm_mirato = variable.dm_fucile && query.is_item_name_any('slot.weapon.mainhand', 0, 'coop:dm_precisione_mira');",
           "variable.dm_parma = variable.is_paperdoll ? 0.0 : query.is_item_name_any('slot.weapon.mainhand', 0, 'coop:dm_coltello', 'coop:dm_pugnale_jowa');",
           "variable.dm_pte = (variable.dm_parma && !variable.dm_pprima) ? query.life_time : variable.dm_pte;",
           "variable.dm_pprima = variable.dm_parma;",
@@ -348,7 +346,8 @@
           "variable.dm_pbo = variable.dm_parma ? (variable.dm_psbo*(1.0-variable.dm_pc1)+(variable.dm_pk1*16+variable.dm_pk2*-48+variable.dm_pk3*24)*(variable.dm_pc1-variable.dm_pc2)+(variable.dm_pk1*-46+variable.dm_pk2*16+variable.dm_pk3*-50)*(variable.dm_pc2-variable.dm_pc3)) : 0.0;",
           "variable.dm_ppo = variable.dm_parma ? (variable.dm_pspo*(1.0-variable.dm_pc1)+(variable.dm_pk1*-16+variable.dm_pk2*4+variable.dm_pk3*-12)*(variable.dm_pc1-variable.dm_pc2)+(variable.dm_pk1*26+variable.dm_pk2*14+variable.dm_pk3*50)*(variable.dm_pc2-variable.dm_pc3)) : 0.0;",
           "variable.dm_pla = variable.dm_parma ? (variable.dm_psla*(1.0-variable.dm_pc1)+(variable.dm_pk1*-35+variable.dm_pk2*35+variable.dm_pk3*0)*(variable.dm_pc1-variable.dm_pc2)+(variable.dm_pk1*-35+variable.dm_pk2*35+variable.dm_pk3*0)*(variable.dm_pc2-variable.dm_pc3)) : 0.0;",
-          "variable.attack_body_rot_y = variable.dm_parma ? 0.0 : variable.attack_body_rot_y;"
+          "variable.attack_body_rot_y = variable.dm_parma ? 0.0 : variable.attack_body_rot_y;",
+          "variable.hand_bob = (variable.dm_mirato || variable.dm_wmirato) ? 0.0 : variable.hand_bob;"
         ],
         "animate": [
           "root",

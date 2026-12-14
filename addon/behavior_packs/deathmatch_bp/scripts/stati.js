@@ -135,21 +135,36 @@ export function colpoNellaHub(causa, attaccante, vittima) {
 // ogni = tick tra un colpo e l'altro; inserito = tick in cui il caricatore pieno entra; suoni = [tick, suono, volume, tono].
 export const REALISTICHE = Object.freeze({
   precisione: {
-    nome: "Fucile di precisione", attesa: "dm_fucile", otturatore: true, colpi: 1, danno: 20, portata: 96, ogni: 40, fov: 20, scossa: 0.4, raffica: false,
+    nome: "Fucile di precisione", attesa: "dm_fucile", otturatore: true, colpi: 1, danno: 20, portata: 96, ogni: 40, fov: 20, sparsa: [7, 0], scossa: 0.4, raffica: false,
     sparo: [["firework.blast", 1.5, 0.6], ["random.explode", 0.35, 1.9]],
     suoni: [[9, "random.click", 0.5, 0.9], [13, "random.door_open", 0.3, 2], [24, "random.door_close", 0.4, 1.9], [30, "random.click", 0.6, 0.7]],
   },
   semiauto: {
-    nome: "Pistola semiautomatica", attesa: "dm_pistola", colpi: 12, danno: 8, portata: 48, ogni: 4, fov: 50, scossa: 0.2, raffica: false, ricarica: 48, inserito: 26,
+    nome: "Pistola semiautomatica", attesa: "dm_pistola", colpi: 12, danno: 8, portata: 48, ogni: 4, fov: 50, sparsa: [3.5, 0.5], scossa: 0.2, raffica: false, ricarica: 48, inserito: 26,
     sparo: [["firework.blast", 1.2, 1.3], ["random.explode", 0.2, 2]],
     suoni: [[4, "random.door_open", 0.4, 2], [9, "random.click", 0.7, 1.2], [15, "random.anvil_land", 0.08, 2], [26, "random.click", 0.8, 0.8], [36, "random.door_close", 0.6, 2]],
   },
   assalto: {
-    nome: "Fucile d'assalto", attesa: "dm_m16", colpi: 50, danno: 6, portata: 80, ogni: 2, fov: 45, scossa: 0.1, raffica: true, ricarica: 60, inserito: 29,
+    nome: "Fucile d'assalto", attesa: "dm_m16", colpi: 50, danno: 6, portata: 80, ogni: 2, fov: 45, sparsa: [5, 1], scossa: 0.1, raffica: true, ricarica: 60, inserito: 29,
     sparo: [["firework.blast", 1, 1], ["random.explode", 0.2, 2]],
     suoni: [[9, "random.click", 0.7, 1.1], [17, "random.anvil_land", 0.1, 1.7], [29, "random.click", 0.9, 0.7], [40, "random.door_open", 0.5, 1.8], [45, "random.door_close", 0.7, 1.8]],
   },
 });
+// Dispersione dei colpi: sparsa = [gradi senza mirare, gradi mirando]. Il colpo parte in un cono attorno alla direzione dello
+// sguardo, largo "gradi" (r1 e r2 sono due numeri a caso tra 0 e 1). Restituisce la direzione nuova, lunga 1.
+export function dispersione(d, gradi, r1, r2) {
+  if (!(gradi > 0)) return d;
+  const a = (gradi * Math.PI) / 180 * Math.sqrt(r1), phi = 2 * Math.PI * r2;
+  const su = Math.abs(d.y) < 0.99 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 };
+  let u = { x: d.y * su.z - d.z * su.y, y: d.z * su.x - d.x * su.z, z: d.x * su.y - d.y * su.x };
+  const lu = Math.hypot(u.x, u.y, u.z);
+  u = { x: u.x / lu, y: u.y / lu, z: u.z / lu };
+  const v = { x: d.y * u.z - d.z * u.y, y: d.z * u.x - d.x * u.z, z: d.x * u.y - d.y * u.x };
+  const c = Math.cos(a), s = Math.sin(a), cp = Math.cos(phi), sp = Math.sin(phi);
+  const n = { x: d.x * c + (u.x * cp + v.x * sp) * s, y: d.y * c + (u.y * cp + v.y * sp) * s, z: d.z * c + (u.z * cp + v.z * sp) * s };
+  const l = Math.hypot(n.x, n.y, n.z);
+  return { x: n.x / l, y: n.y / l, z: n.z / l };
+}
 // Durata dell'attesa = codice per le animazioni di Jowa: SPARO (colpo), ULTIMO (colpo che svuota), VUOTA (carrello indietro), oltre 1 s ricarica.
 export const ATTESA = Object.freeze({ SPARO: 3, VUOTA: 11, ULTIMO: 16 });
 export const attesaDopoColpo = (restano) => (restano > 0 ? ATTESA.SPARO : ATTESA.ULTIMO);

@@ -8,7 +8,7 @@
 // Le animazioni capiscono cosa succede dalla DURATA dell'attesa (cooldown) dell'oggetto: vedi attesaDopoColpo in stati.js.
 import { world, system, ItemStack, InputMode, EntitySwingSource, EntityDamageCause } from "@minecraft/server";
 import { puoSparare, puoFerire } from "./armi.js";
-import { REALISTICHE, ATTESA, attesaDopoColpo } from "./stati.js";
+import { REALISTICHE, ATTESA, attesaDopoColpo, dispersione } from "./stati.js";
 import { barra } from "./hud.js";
 
 const sicuro = (f, d) => {
@@ -86,15 +86,16 @@ function applica(id, f) {
 }
 
 function colpo(p, a) {
-  const dim = p.dimension, o = p.getHeadLocation(), d = p.getViewDirection();
+  // Senza mirare il colpo va nella direzione dello sguardo ma non preciso; mirando quasi (o del tutto) dritto.
+  const dim = p.dimension, o = p.getHeadLocation(), d = dispersione(p.getViewDirection(), a.sparsa[mirano.has(p.id) ? 1 : 0], Math.random(), Math.random());
   let fine = a.portata, foro;
-  const bh = sicuro(() => p.getBlockFromViewDirection({ maxDistance: a.portata, includeLiquidBlocks: false, includePassableBlocks: false }));
+  const bh = sicuro(() => dim.getBlockFromRay(o, d, { maxDistance: a.portata, includeLiquidBlocks: false, includePassableBlocks: false }));
   if (bh?.block) {
     const b = bh.block.location, f = bh.faceLocation ?? { x: 0.5, y: 0.5, z: 0.5 }, n = FACCE[bh.face];
     fine = Math.hypot(b.x + f.x - o.x, b.y + f.y - o.y, b.z + f.z - o.z);
     if (n) foro = { x: b.x + f.x + n[0] * 0.04, y: b.y + f.y + n[1] * 0.04, z: b.z + f.z + n[2] * 0.04 }; // 4 cm fuori: il foro guarda chi lo vede
   }
-  const preso = (sicuro(() => p.getEntitiesFromViewDirection({ maxDistance: a.portata }), []) ?? [])
+  const preso = (sicuro(() => dim.getEntitiesFromRay(o, d, { maxDistance: a.portata }), []) ?? [])
     .filter((h) => h.entity?.isValid && h.entity.id !== p.id && !NON_BERSAGLI.has(h.entity.typeId) && h.distance <= fine)
     .sort((x, y) => x.distance - y.distance)[0];
   if (preso) fine = preso.distance;
