@@ -8,7 +8,7 @@ import { barra, impostaVita } from "./hud.js";
 import { dentro, puntiRinascita } from "./mappe.js";
 import { leggiMappe, leggiMappa, vaiAllaHub, posizioneHub, cittaPronta, costruisciCitta, statoCitta, aggiornaCartello } from "./arena.js";
 import { impostaRegole, ricaricaTutto, statoArma } from "./armi.js";
-import { ricaricaRealistiche, tieneRealistica } from "./realistiche.js";
+import { ricaricaRealistiche, tieneRealistica, tipoRealistica, armaRealistica } from "./realistiche.js";
 import { daiBacchetta, togliBacchetta } from "./editor.js";
 import { colonne, inizializzaStatistiche, mostraBarra, aggiornaBarra, chiudiBarra, registraPartita, salvaUltimaPartita, testoStatistiche, aggiornaTabellone } from "./statistiche.js";
 
@@ -115,6 +115,8 @@ const nomeArma = (id) => ({ ...PRIMARIE, ...SECONDARIE, ...PRIMARIE_REALISTICHE,
 // ---------- Inventario ----------
 
 const pezzo = (id) => {
+  const k = tipoRealistica(id);
+  if (k) return armaRealistica(k); // non bloccata: si ricarica lasciandola cadere
   const it = new ItemStack(id, 1);
   it.lockMode = ItemLockMode.inventory;
   it.keepOnDeath = true;

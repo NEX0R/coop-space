@@ -6,6 +6,7 @@ import { aggiornaCartello, costruisciCitta, cittaPronta, conZona, mappaCitta, mu
 import { progettoCitta } from "./citta.js";
 import { areaDaAngoli, controllaMappa, facceMuri, mappaVuota } from "./mappe.js";
 import { colpo } from "./armi.js";
+import { armaRealistica } from "./realistiche.js";
 import { armiDelKit, armaBianca, attesaDopoColpo, puntiVita, codiceVita, ATTESA, REALISTICHE, colpoNellaHub, dopoRientro, dopoUscita, punteggi, squadreInGioco, vincitoreCongelato } from "./stati.js";
 
 const prove = [];
@@ -138,7 +139,10 @@ prova("armi_realistiche", async () => {
   // Vita a barra: 20 di Minecraft = 100 HP; ancora vivo = mai 0; il codice ha sempre tre cifre (lo legge ui/hud_screen.json).
   uguale([puntiVita(20), puntiVita(13.4), puntiVita(0.1), puntiVita(0), puntiVita(25)], [100, 67, 1, 0, 100], "punti vita");
   uguale([codiceVita(100), codiceVita(67), codiceVita(5)], ["§h§v§1§0§0", "§h§v§0§6§7", "§h§v§0§0§5"], "codici della vita");
-  return "4 kit, codici delle animazioni e della vita";
+  // Ricarica da PC e controller: l'arma si lascia cadere (tasto "Lascia oggetto"), quindi nel kit non è bloccata, ma resta alla morte.
+  const arma = armaRealistica("semiauto");
+  uguale([arma.typeId, arma.lockMode, arma.keepOnDeath], ["coop:dm_semiauto", "none", true], "arma del kit ricaricabile col tasto Lascia oggetto");
+  return "4 kit, ricarica col tasto Lascia oggetto, codici delle animazioni e della vita";
 });
 
 // Uscite, rientri e obiettivo congelato (logica pura, come colpoNellaHub).

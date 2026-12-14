@@ -2,6 +2,7 @@
 // Grafica, animazioni e pulsanti sono i suoi (copiati con scripts/armi-jowa-deathmatch.mjs); questa è la logica, presa dal suo
 // armi.js e fucile.js e adattata al Deathmatch: colpi infiniti con il caricatore, danni solo agli avversari, niente dardi.
 // Comandi: PC si mira finché si tiene premuto il tasto destro, il sinistro spara; controller LT (tenuto) mira, RT spara;
+// ricarica con il tasto "Lascia oggetto" (vedi in fondo: Q o R su PC, B o X sul controller);
 // telefono pulsanti Mira, Spara, Ricarica (e toccare lo schermo spara). Il pulsante Mira scambia l'arma con la sua versione
 // "_mira"; il tasto tenuto premuto invece no (lo scambio interromperebbe l'uso): lo vedono le animazioni (variable.dm_uso).
 // Le animazioni capiscono cosa succede dalla DURATA dell'attesa (cooldown) dell'oggetto: vedi attesaDopoColpo in stati.js.
@@ -245,10 +246,18 @@ system.runInterval(() => {
     if (!s) {
       s = { arma, slot: scelto, raffica: 0, prossimo: ora + 6, vuota: ora + 5, mostra: 0, auto: 0 };
       stati.set(p.id, s);
+      if (!a.otturatore && !avvisati.has(p.id) && !tocco(p)) {
+        avvisati.add(p.id);
+        sicuro(() => p.sendMessage(SPIEGA_RICARICA));
+      }
     }
     if (s.vuota && ora >= s.vuota) {
       s.vuota = 0;
       if (!a.otturatore && !colpi(p, arma) && !s.ricarica) attesa(p, a, ATTESA.VUOTA); // presa in mano scarica: carrello indietro
+    }
+    if (daRicaricare.get(p.id) === arma) {
+      daRicaricare.delete(p.id);
+      ricarica(p);
     }
     const inizio = usando.get(p.id);
     mira(p, a, eMirata(id) || (inizio !== undefined && ora - inizio >= 3));
@@ -272,8 +281,42 @@ system.runInterval(() => {
   }
 }, 1);
 
+// ---------- ricarica da PC e controller: il tasto "Lascia oggetto" ----------
+// Minecraft non dice agli add-on quando si preme R o X/Quadrato (gli script leggono solo Salto e Accovacciati). Le armi da
+// fuoco realistiche quindi non sono bloccate nell'inventario: quando un giocatore la lascia cadere (Q su PC, B/Cerchio sul
+// controller, o il tasto che ha scelto in Impostazioni: R, X/Quadrato) l'arma torna subito in mano e parte la ricarica.
+const daRicaricare = new Map(); // id giocatore -> arma
+/** l'arma realistica come la si dà nel kit: non bloccata (serve a ricaricarla lasciandola cadere), resta alla morte */
+export function armaRealistica(k) {
+  const it = new ItemStack(`coop:dm_${k}`, 1);
+  it.keepOnDeath = true;
+  return it;
+}
+world.afterEvents.entitySpawn.subscribe(({ entity: e }) => {
+  if (e?.typeId !== "minecraft:item") return;
+  const it = sicuro(() => e.getComponent("minecraft:item")?.itemStack), k = tipoRealistica(it?.typeId);
+  if (!k) return;
+  const [p] = sicuro(() => e.dimension.getPlayers({ location: e.location, maxDistance: 4, closest: 1 }), []);
+  if (!p) return;
+  const inv = inventario(p);
+  if (!inv) return;
+  sicuro(() => e.remove());
+  const scelto = p.selectedSlotIndex;
+  if (!sicuro(() => inv.getItem(scelto), true)) inv.setItem(scelto, armaRealistica(k));
+  else {
+    sicuro(() => inv.addItem(armaRealistica(k)));
+    for (let i = 0; i < 9; i++) if (tipoRealistica(sicuro(() => inv.getItem(i))?.typeId) === k) sicuro(() => (p.selectedSlotIndex = i));
+  }
+  daRicaricare.set(p.id, k);
+});
+const avvisati = new Set(); // a chi gioca da PC o controller il tasto della ricarica si spiega una volta
+const SPIEGA_RICARICA =
+  "§7Ricarica: tasto §fLascia oggetto§7 (Q sul PC). Per ricaricare con §fR§7, o con §fX/Quadrato§7 sul controller, assegna quel tasto a §fLascia oggetto§7 in Impostazioni → Tastiera e mouse / Controller.";
+
 world.afterEvents.playerLeave.subscribe(({ playerId: id }) => {
   stati.delete(id);
+  daRicaricare.delete(id);
+  avvisati.delete(id);
   mirano.delete(id);
   usando.delete(id);
   for (const k of ["mira", "spara", "ric"]) ultimoTasto.delete(`${id}|${k}`);
