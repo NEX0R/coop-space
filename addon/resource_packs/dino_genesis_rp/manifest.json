@@ -1,13 +1,13 @@
 {
   "format_version": 2,
   "header": {
-    "name": "Dino Genesis 1.0.20 (risorse)",
-    "description": "Versione 1.0.20. Modelli, animazioni e texture di Dino Genesis",
+    "name": "Dino Genesis 1.0.21 (risorse)",
+    "description": "Versione 1.0.21. Modelli, animazioni e texture di Dino Genesis",
     "uuid": "e8203f4f-bdc6-472a-be9f-43634f87fb65",
     "version": [
       1,
       0,
-      20
+      21
     ],
     "min_engine_version": [
       1,
@@ -22,7 +22,7 @@
       "version": [
         1,
         0,
-        20
+        21
       ]
     }
   ]

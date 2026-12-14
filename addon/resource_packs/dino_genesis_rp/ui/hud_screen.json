@@ -2812,47 +2812,6 @@
     }
    },
    {
-    "disegno_spara_9": {
-     "type": "panel",
-     "size": [
-      35,
-      35
-     ],
-     "anchor_from": "bottom_right",
-     "anchor_to": "bottom_right",
-     "offset": [
-      -30,
-      -76
-     ],
-     "visible": "(not (($dino_t - '§h§u§s§9') = $dino_t))",
-     "layer": 2,
-     "controls": [
-      {
-       "d0": {
-        "type": "image",
-        "texture": "textures/ui/dino/tasto_spara",
-        "size": [
-         "100%",
-         "100%"
-        ],
-        "visible": "(($dino_t - '§h§u§c') = $dino_t)"
-       }
-      },
-      {
-       "d1": {
-        "type": "image",
-        "texture": "textures/ui/dino/tasto_spara_carica",
-        "size": [
-         "100%",
-         "100%"
-        ],
-        "visible": "(not (($dino_t - '§h§u§c') = $dino_t))"
-       }
-      }
-     ]
-    }
-   },
-   {
     "disegno_sella_0": {
      "type": "panel",
      "size": [

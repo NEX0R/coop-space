@@ -59,7 +59,7 @@ export const mirata = (p) => mirano.has(p.id);
 const attesa = (p, a, t) => U.prova(() => p.startItemCooldown(a.attesa, t));
 
 function conteggio(p, s) {
-  const a = ARMI[s.arma], c = leggi(s.m), via = [['Mira', s.mira], ['Spara', a.raffica ? s.spara : DISEGNO], ['Ricarica', s.ric]].filter(([, k]) => k === undefined).map(([n]) => n);
+  const a = ARMI[s.arma], c = leggi(s.m), via = [['Mira', s.mira], ['Spara', s.spara], ['Ricarica', s.ric]].filter(([, k]) => k === undefined).map(([n]) => n);
   const mancano = via.length && !s.avvisato ? `\n${U.avvisoCaselle(via)}` : ''; s.avvisato = true;                   // una volta sola, appena presa in mano
   U.barra(p, `§f${a.nome}  §e${c.n}§7/${a.colpi} §f${NOMI_TIPI[c.tipo]}§7  (scorta ${riserva(p, c.tipo)})${mancano}`);
 }
@@ -151,11 +151,11 @@ function tocco(p) {
 }
 
 // ---------------------------------------------------------------- pulsanti Mira, Spara, Ricarica (gli stessi codici del fucile: build/tasti.py)
-const COD = '§h§u', SOLO = COD + '§p', DISEGNO = 9;            // 9 = Spara della pistola: solo un disegno, il tocco arriva come tocco sullo schermo e la casella non cambia
+const COD = '§h§u', SOLO = COD + '§p';
 function codici(p, s) {
   const ferma = s.ricarica || (!leggi(s.m).n && !scegli(p));
   const t = (k, n) => (n === undefined ? '' : `${COD}§${k}§${n}`);
-  return `${t('m', s.mira)}${t('s', ARMI[s.arma].raffica ? s.spara : DISEGNO)}${t('q', s.ric)}${mirano.has(p.id) ? COD + '§a' : ''}${ferma ? COD + '§c' : ''}${s.raffica ? COD + '§v' : ''}§r`;
+  return `${t('m', s.mira)}${t('s', s.spara)}${t('q', s.ric)}${mirano.has(p.id) ? COD + '§a' : ''}${ferma ? COD + '§c' : ''}${s.raffica ? COD + '§v' : ''}§r`;
 }
 /** scambia l'arma della casella con la versione mirata o normale, tenendo nome e matricola */
 function blocca(p, slot, si) {
@@ -184,6 +184,7 @@ function mira(p, a, si) {
 }
 function posa(p, s) {                                              // arma messa via
   stati.delete(p.id); mira(p, undefined, false); blocca(p, s.slot, false);
+  U.ridaiCaselle(p, s.slot);
   if (s.ricarica) attesa(p, ARMI[s.arma], 1);                       // ricarica interrotta: se il caricatore non era ancora entrato, le munizioni sono rimaste nell'inventario
   if (U.tasti.get(p.id) === s.codici) { U.tasti.delete(p.id); if (!U.inSella.has(p.id)) U.barra(p, SOLO); }      // se c'e' gia' il fucile i suoi pulsanti restano
 }
@@ -193,15 +194,6 @@ world.afterEvents.itemUse.subscribe(({ source: p, itemStack }) => {
   const s = stati.get(p.id);
   if (s?.raffica) s.raffica = false; else tocco(p);                  // toccare lo schermo ferma la raffica
 });
-// Pistola: il tocco su Spara e' un tocco sul mondo. Se sotto il dito c'e' un blocco o un mob vicino il gioco lo chiama in un altro modo: vale lo stesso come sparo.
-const inManoPistola = (p) => p?.typeId === 'minecraft:player' && tipoArma(U.inMano(p)?.typeId) === 'pistola';
-const SI_APRE = /chest|barrel|shulker|door|gate|button|lever|table|furnace|smoker|anvil|bed$|hopper|dispenser|dropper|crafter|loom|stonecutter|grindstone|lectern|sign|beacon|campfire|^dino:/;
-world.beforeEvents.playerInteractWithBlock.subscribe((ev) => {
-  const p = ev.player; if (ev.isFirstEvent === false || SI_APRE.test(ev.block?.typeId ?? '') || !inManoPistola(p)) return;
-  system.run(() => tocco(p));
-});
-world.afterEvents.entityHitEntity.subscribe(({ damagingEntity: p }) => { if (inManoPistola(p)) tocco(p); });
-world.beforeEvents.playerBreakBlock.subscribe((ev) => { if (inManoPistola(ev.player)) ev.cancel = true; });       // tenendo premuto Spara non si scava
 
 system.runInterval(() => {
   const ora = system.currentTick;
@@ -210,13 +202,14 @@ system.runInterval(() => {
     const scelto = p.selectedSlotIndex; let s = stati.get(p.id);
     if (s && U.inSella.has(p.id) && scelto < 4 && s.slot > 3) continue;               // abilita' del T-Rex: la selezione torna subito
     const tasto = !s || scelto === s.slot ? undefined : ['mira', 'spara', 'ric'].find((k) => s[k] === scelto);
-    if (tasto && U.casellaVuota(U.inventario(p), scelto)) {
+    if (tasto) {
       const it = U.prova(() => U.inventario(p).getItem(s.slot));
       if (tipoArma(it?.typeId) === s.arma) {
         U.prova(() => { p.selectedSlotIndex = s.slot; });
         const chiave = `${p.id}|${tasto}`, passati = ora - (ultimoTasto.get(chiave) ?? -99); ultimoTasto.set(chiave, ora);      // un tocco puo' arrivare due volte
         if (tasto === 'mira') { if (passati > 12) blocca(p, s.slot, !eMirata(it.typeId)); }
         else if (tasto === 'ric') { if (passati > 12) ricarica(p); }
+        else if (!ARMI[s.arma].raffica) { if (passati > 1) tocco(p); }        // pistola: un colpo per tocco, anche veloci
         else if (passati > 4) { if (s.raffica) s.raffica = false; else if (spara(p) && ARMI[s.arma].raffica && leggi(s.m).n) s.raffica = true; }
         continue;
       }
@@ -242,7 +235,7 @@ system.runInterval(() => {
     else if (s.raffica) spara(p);
     else if (s.coda && ora >= s.prossimo) { s.coda = false; spara(p); }
     // pulsanti: si riscrivono solo se cambia qualcosa, o ogni 30 s (riscrivere di continuo farebbe perdere dei tocchi)
-    if (a.raffica) [s.mira, s.spara, s.ric] = U.caselleVuote(p, scelto, 3); else [s.mira, s.ric] = U.caselleVuote(p, scelto, 2);
+    [s.mira, s.spara, s.ric] = U.prendiCaselle(p, scelto, 3);
     const c = codici(p, s), u = U.scritta.get(p.id), nuovo = U.tasti.get(p.id) !== c; U.tasti.set(p.id, c); s.codici = c;
     if (s.mostra && ora >= s.mostra && !U.inSella.has(p.id)) { s.mostra = 0; conteggio(p, s); }
     else if (!U.inSella.has(p.id) && (nuovo || ora - (u?.t ?? -9999) >= U.RIPETI)) {

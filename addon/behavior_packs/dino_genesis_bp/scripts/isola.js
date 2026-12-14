@@ -58,10 +58,8 @@ export function avviaCostruzione(chi) {
   if (chi && !chi.isValid) return;                                            // uscito dal mondo mentre si aspettava: ci pensa il prossimo che entra
   if (U.prova(() => world.getDynamicProperty('dino:isola')) === 'fatta' || lavoro) return;
   if (!U.prova(() => world.getDynamicProperty('dino:isola_c'))) {          // posto nuovo: sopra chi e' appena entrato
-    const dim = chi && U.prova(() => chi.dimension?.id);
-    if (!dim || dim !== mondo().id) return;                      // nel Nether o nell'End si aspetta che torni
-    const l = U.prova(() => chi.location);
-    if (!l) return;
+    if (!chi || chi.dimension.id !== mondo().id) return;                      // nel Nether o nell'End si aspetta che torni
+    const l = chi.location;
     salvaCentro({ x: Math.round(l.x / 16) * 16, z: Math.round(l.z / 16) * 16, terra: { x: l.x, y: l.y, z: l.z } });   // quota: dopo aver misurato il terreno
     U.prova(() => world.setDynamicProperty('dino:isola_i', 0));
   } else leggiCentro();

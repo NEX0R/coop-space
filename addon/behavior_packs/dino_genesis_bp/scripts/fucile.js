@@ -196,7 +196,7 @@ system.runInterval(() => {
     if (f && U.inSella.has(p.id) && scelto < 4 && f.slot > 3) continue;             // e' un'abilita' del T-Rex: la selezione torna subito
     // pulsante premuto: la selezione e' passata alla sua casella -> torna al fucile ed esegue
     const tasto = !f || scelto === f.slot ? undefined : scelto === f.mira ? 'mira' : scelto === f.spara ? 'spara' : undefined;
-    if (tasto && U.casellaVuota(U.inventario(p), scelto)) {
+    if (tasto) {
       const id = U.prova(() => U.inventario(p).getItem(f.slot))?.typeId;
       if (eFucile(id)) {
         if (tasto === 'mira') {
@@ -213,7 +213,7 @@ system.runInterval(() => {
     const pronta = inMano === FUCILE_MIRA;
     if (!pronta) chiudiMirino(p); else if (!inMira(p)) apriMirino(p);
     if (eFucile(inMano)) {
-      const [m, s] = U.caselleVuote(p, scelto, 2), n = { slot: scelto, mira: m, spara: s }, c = codici(p, n);
+      const [m, s] = U.prendiCaselle(p, scelto, 2), n = { slot: scelto, mira: m, spara: s }, c = codici(p, n);
       if (f?.slot !== scelto && s === undefined && !U.inSella.has(p.id)) U.barra(p, U.avvisoCaselle(m === undefined ? ['Mira', 'Spara'] : ['Spara']));      // appena preso in mano
       const u = U.scritta.get(p.id);
       pugno.set(p.id, n);
@@ -224,7 +224,7 @@ system.runInterval(() => {
         U.barra(p, messaggio ? u.testo : SOLO);
         if (messaggio) U.scritta.get(p.id).da = u.da ?? u.t;
       }
-    } else if (f) { pugno.delete(p.id); blocca(p, f.slot, false); U.tasti.delete(p.id); if (!U.inSella.has(p.id)) U.barra(p, SOLO); }
+    } else if (f) { pugno.delete(p.id); U.ridaiCaselle(p, f.slot); blocca(p, f.slot, false); U.tasti.delete(p.id); if (!U.inSella.has(p.id)) U.barra(p, SOLO); }
   }
 }, 1);
 
