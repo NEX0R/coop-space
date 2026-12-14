@@ -233,6 +233,10 @@ export const MODI_MIRA = Object.freeze({
 });
 /** vero se il giocatore sta mirando: destroAcceso = mira accesa col destro, accovacciato = tiene premuto Accovacciati */
 export const miraAttiva = (modo, destroAcceso, accovacciato) => Boolean((modo !== "shift" && destroAcceso) || (modo !== "destro" && accovacciato));
+// Il Menù della barra dice alle animazioni come si mira (si cambia con copie uguali da vedere, l'arma in mano no):
+// "_calcio" = con l'arma in mano il sinistro colpisce col calcio (animazione dm_calcio); "_mira" = sta mirando.
+export const MENU_VARIANTI = Object.freeze(["coop:dm_menu", "coop:dm_menu_mira", "coop:dm_menu_calcio", "coop:dm_menu_calcio_mira"]);
+export const menuDi = (calcio, mira) => `coop:dm_menu${calcio ? "_calcio" : ""}${mira ? "_mira" : ""}`;
 export const RICARICA_VITA = Object.freeze({ no: "No", lenta: "Lenta (di Minecraft)", veloce: "Veloce (come in COD)" });
 export const VELOCE = Object.freeze({ attesa: 80, ogni: 4, punti: 1 }); // dopo 4 s senza ferite +1 (5 HP) ogni 0,2 s: piena in 4 s
 /** vita dopo questo tick con la ricarica veloce (vita e massimo come in Minecraft, 20 = 100 HP) */

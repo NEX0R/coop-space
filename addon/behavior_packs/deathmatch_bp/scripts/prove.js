@@ -1,6 +1,6 @@
 // Prove del Deathmatch dentro il gioco (le preme npm run prova-server con /scriptevent coop:autotest).
 // Partono solo se nel mondo non c'è nessun giocatore: in un mondo vero non toccano niente.
-import { system, world } from "@minecraft/server";
+import { system, world, ItemTypes } from "@minecraft/server";
 import { CARATTERI } from "./carattere.js";
 import { aggiornaCartello, costruisciCitta, cittaPronta, conZona, mappaCitta, muri, preparaTabellone, statoCitta } from "./arena.js";
 import { progettoCitta } from "./citta.js";
@@ -8,7 +8,7 @@ import { areaDaAngoli, controllaMappa, facceMuri, mappaVuota } from "./mappe.js"
 import { colpo } from "./armi.js";
 import { armaRealistica, puntoForo } from "./realistiche.js";
 import { scoppiaBomba } from "./granate.js";
-import { GRANATE, granataDi, dannoBomba, durataFlash, lancioRapido, segnaleDestro, destroLasciato, RIPETE, MODI_MIRA, miraAttiva, dispersione, vitaDopo, curaBende, VELOCE, BENDE, RICARICA_VITA, armiDelKit, armaBianca, attesaDopoColpo, puntiVita, codiceVita, ATTESA, REALISTICHE, colpoNellaHub, dopoRientro, dopoUscita, punteggi, squadreInGioco, vincitoreCongelato } from "./stati.js";
+import { GRANATE, granataDi, dannoBomba, durataFlash, lancioRapido, segnaleDestro, destroLasciato, RIPETE, MODI_MIRA, miraAttiva, MENU_VARIANTI, menuDi, dispersione, vitaDopo, curaBende, VELOCE, BENDE, RICARICA_VITA, armiDelKit, armaBianca, attesaDopoColpo, puntiVita, codiceVita, ATTESA, REALISTICHE, colpoNellaHub, dopoRientro, dopoUscita, punteggi, squadreInGioco, vincitoreCongelato } from "./stati.js";
 
 const prove = [];
 const prova = (nome, funzione) => prove.push({ nome: `deathmatch_${nome}`, funzione });
@@ -175,6 +175,8 @@ prova("armi_realistiche", async () => {
   uguale(casi.map(([d, s]) => miraAttiva("entrambe", d, s)), [true, true, false, true], "mira entrambe: destro o Shift");
   uguale(casi.map(([d, s]) => miraAttiva("destro", d, s)), [true, false, false, true], "mira col destro: Shift non conta");
   uguale(casi.map(([d, s]) => miraAttiva("shift", d, s)), [false, true, false, true], "mira con Shift: il destro non conta");
+  uguale([menuDi(false, false), menuDi(false, true), menuDi(true, false), menuDi(true, true)], MENU_VARIANTI, "Menù per le animazioni (mira, calcio)");
+  for (const id of MENU_VARIANTI) uguale(Boolean(ItemTypes.get(id)), true, `esiste ${id}`);
   return "4 kit, ricarica col tasto Lascia oggetto, dispersione dei colpi, mira col destro e con Shift, ricarica della vita e bende, codici delle animazioni e della vita";
 });
 

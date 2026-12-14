@@ -112,6 +112,8 @@
           "variable.dm_wt3 = -10.0;",
           "variable.dm_uso = 0.0;",
           "variable.dm_segnale = 0.0;",
+          "variable.dm_calciomodo = 0.0;",
+          "variable.dm_calcio = 0.0;",
           "variable.dm_parma = 0.0;",
           "variable.dm_pprima = 0.0;",
           "variable.dm_patt = 0.0;",
@@ -167,9 +169,11 @@
           "variable.dm_pt = 10.0;"
         ],
         "pre_animation": [
+          "variable.dm_calciomodo = query.is_item_name_any('slot.hotbar', 0, 'coop:dm_menu_calcio', 'coop:dm_menu_calcio_mira') || query.is_item_name_any('slot.hotbar', 1, 'coop:dm_menu_calcio', 'coop:dm_menu_calcio_mira') || query.is_item_name_any('slot.hotbar', 2, 'coop:dm_menu_calcio', 'coop:dm_menu_calcio_mira') || query.is_item_name_any('slot.hotbar', 3, 'coop:dm_menu_calcio', 'coop:dm_menu_calcio_mira') || query.is_item_name_any('slot.hotbar', 4, 'coop:dm_menu_calcio', 'coop:dm_menu_calcio_mira') || query.is_item_name_any('slot.hotbar', 5, 'coop:dm_menu_calcio', 'coop:dm_menu_calcio_mira') || query.is_item_name_any('slot.hotbar', 6, 'coop:dm_menu_calcio', 'coop:dm_menu_calcio_mira') || query.is_item_name_any('slot.hotbar', 7, 'coop:dm_menu_calcio', 'coop:dm_menu_calcio_mira') || query.is_item_name_any('slot.hotbar', 8, 'coop:dm_menu_calcio', 'coop:dm_menu_calcio_mira');",
+          "variable.dm_calcio = (variable.dm_calciomodo && query.is_item_name_any('slot.weapon.mainhand', 0, 'coop:dm_precisione', 'coop:dm_precisione_mira', 'coop:dm_semiauto_mira', 'coop:dm_semiauto', 'coop:dm_assalto_mira', 'coop:dm_assalto')) ? variable.attack_time : 0.0;",
           "variable.attack_time = query.is_item_name_any('slot.weapon.mainhand', 0, 'coop:dm_precisione', 'coop:dm_precisione_mira', 'coop:dm_semiauto_mira', 'coop:dm_semiauto', 'coop:dm_assalto_mira', 'coop:dm_assalto') ? 0.0 : variable.attack_time;",
           "variable.dm_uso = (query.is_using_item && query.is_item_name_any('slot.weapon.mainhand', 0, 'coop:dm_precisione', 'coop:dm_precisione_mira', 'coop:dm_semiauto_mira', 'coop:dm_semiauto', 'coop:dm_assalto_mira', 'coop:dm_assalto')) ? variable.dm_uso + query.delta_time : 0.0;",
-          "variable.dm_segnale = query.is_item_name_any('slot.hotbar', 0, 'coop:dm_menu_mira') || query.is_item_name_any('slot.hotbar', 1, 'coop:dm_menu_mira') || query.is_item_name_any('slot.hotbar', 2, 'coop:dm_menu_mira') || query.is_item_name_any('slot.hotbar', 3, 'coop:dm_menu_mira') || query.is_item_name_any('slot.hotbar', 4, 'coop:dm_menu_mira') || query.is_item_name_any('slot.hotbar', 5, 'coop:dm_menu_mira') || query.is_item_name_any('slot.hotbar', 6, 'coop:dm_menu_mira') || query.is_item_name_any('slot.hotbar', 7, 'coop:dm_menu_mira') || query.is_item_name_any('slot.hotbar', 8, 'coop:dm_menu_mira');",
+          "variable.dm_segnale = query.is_item_name_any('slot.hotbar', 0, 'coop:dm_menu_mira', 'coop:dm_menu_calcio_mira') || query.is_item_name_any('slot.hotbar', 1, 'coop:dm_menu_mira', 'coop:dm_menu_calcio_mira') || query.is_item_name_any('slot.hotbar', 2, 'coop:dm_menu_mira', 'coop:dm_menu_calcio_mira') || query.is_item_name_any('slot.hotbar', 3, 'coop:dm_menu_mira', 'coop:dm_menu_calcio_mira') || query.is_item_name_any('slot.hotbar', 4, 'coop:dm_menu_mira', 'coop:dm_menu_calcio_mira') || query.is_item_name_any('slot.hotbar', 5, 'coop:dm_menu_mira', 'coop:dm_menu_calcio_mira') || query.is_item_name_any('slot.hotbar', 6, 'coop:dm_menu_mira', 'coop:dm_menu_calcio_mira') || query.is_item_name_any('slot.hotbar', 7, 'coop:dm_menu_mira', 'coop:dm_menu_calcio_mira') || query.is_item_name_any('slot.hotbar', 8, 'coop:dm_menu_mira', 'coop:dm_menu_calcio_mira');",
           "v.helmet_layer_visible = !query.has_head_gear;",
           "v.leg_layer_visible = 1.0;",
           "v.boot_layer_visible = 1.0;",
@@ -365,6 +369,9 @@
           },
           "dm_armi",
           {
+            "dm_calcio": "variable.dm_calcio > 0.0"
+          },
+          {
             "dm_pugnale_ferma": "variable.is_first_person && variable.dm_parma"
           },
           {
@@ -460,6 +467,7 @@
         "dm_pistola_colpo": "animation.coop_dm.pistola.posa_colpo",
         "dm_m16_colpo": "animation.coop_dm.m16.posa_colpo",
         "dm_armi": "controller.animation.coop_dm.armi",
+        "dm_calcio": "animation.coop_dm.calcio",
         "dm_pugnale_ferma": "animation.coop_dm.pugnale.ferma",
         "dm_pugnale_mani": "animation.coop_dm.pugnale.mani",
         "dm_pugnale_braccia": "animation.coop_dm.pugnale.braccia",

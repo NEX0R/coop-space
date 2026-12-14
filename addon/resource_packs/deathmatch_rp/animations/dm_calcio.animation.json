@@ -1,0 +1,20 @@
+{
+  "format_version": "1.10.0",
+  "animations": {
+    "animation.coop_dm.calcio": {
+      "loop": true,
+      "bones": {
+        "rightArm": {
+          "rotation": ["-28 * math.sin(variable.dm_calcio * 180)", "-6 * math.sin(variable.dm_calcio * 180)", "0"],
+          "position": ["0", "1.5 * math.sin(variable.dm_calcio * 180)", "0"]
+        },
+        "leftArm": {
+          "rotation": ["variable.is_first_person ? 0 : -28 * math.sin(variable.dm_calcio * 180)", "0", "0"]
+        },
+        "body": {
+          "rotation": ["0", "variable.is_first_person ? 0 : -12 * math.sin(variable.dm_calcio * 180)", "0"]
+        }
+      }
+    }
+  }
+}

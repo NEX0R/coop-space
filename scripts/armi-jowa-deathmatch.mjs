@@ -75,14 +75,21 @@ const tutte = ARMI.map(([, a]) => `'coop:dm_${a}'`).join(", ");
 const desc = giocatore["minecraft:client_entity"].description;
 // Mira "finché tieni premuto" (tasto destro, LT, o il dito tenuto sullo schermo): dopo 0,15 s di uso dell'arma si mira,
 // senza scambiare l'oggetto (lo scambio interromperebbe l'uso). Un tocco veloce (sparo dal telefono) resta più corto.
+const menu = (...nomi) => Array.from({ length: 9 }, (_, i) => `query.is_item_name_any('slot.hotbar', ${i}, ${nomi.map((n) => `'coop:dm_menu_${n}'`).join(", ")})`).join(" || ");
 desc.scripts.pre_animation.unshift(
+  // Colpo col calcio (tasto sinistro con la mira a Shift): prima che il "pugno" venga tolto se ne tiene il tempo
+  // (variable.attack_time, da 0 a 1) per l'animazione dm_calcio. Il Menù "_calcio" dice che il sinistro non spara.
+  `variable.dm_calciomodo = ${menu("calcio", "calcio_mira")};`,
+  `variable.dm_calcio = (variable.dm_calciomodo && query.is_item_name_any('slot.weapon.mainhand', 0, ${tutte})) ? variable.attack_time : 0.0;`,
   `variable.attack_time = query.is_item_name_any('slot.weapon.mainhand', 0, ${tutte}) ? 0.0 : variable.attack_time;`,
   `variable.dm_uso = (query.is_using_item && query.is_item_name_any('slot.weapon.mainhand', 0, ${tutte})) ? variable.dm_uso + query.delta_time : 0.0;`,
   // Mira col destro su PC e controller: l'arma in mano non si cambia (cambiarla interrompe il destro tenuto premuto); lo script
   // segnala la mira cambiando il Menù della barra con "coop:dm_menu_mira", uguale da vedere (realistiche.js).
-  `variable.dm_segnale = ${Array.from({ length: 9 }, (_, i) => `query.is_item_name_any('slot.hotbar', ${i}, 'coop:dm_menu_mira')`).join(" || ")};`,
+  `variable.dm_segnale = ${menu("mira", "calcio_mira")};`,
 );
-desc.scripts.initialize.push("variable.dm_uso = 0.0;", "variable.dm_segnale = 0.0;");
+desc.scripts.initialize.push("variable.dm_uso = 0.0;", "variable.dm_segnale = 0.0;", "variable.dm_calciomodo = 0.0;", "variable.dm_calcio = 0.0;");
+desc.animations.dm_calcio = "animation.coop_dm.calcio"; // nostra: animations/dm_calcio.animation.json
+desc.scripts.animate.push({ dm_calcio: "variable.dm_calcio > 0.0" });
 desc.scripts.variables["variable.dm_mirato"] = "public";
 const pre = desc.scripts.pre_animation;
 for (const nome of ["variable.dm_mirato", "variable.dm_wmirato"]) {

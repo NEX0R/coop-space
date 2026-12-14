@@ -9,7 +9,7 @@
 // Le animazioni capiscono cosa succede dalla DURATA dell'attesa (cooldown) dell'oggetto: vedi attesaDopoColpo in stati.js.
 import { world, system, ItemStack, InputMode, EntitySwingSource, EntityDamageCause } from "@minecraft/server";
 import { puoSparare, puoFerire } from "./armi.js";
-import { REALISTICHE, ATTESA, attesaDopoColpo, dispersione, segnaleDestro, destroLasciato, MODI_MIRA, miraAttiva } from "./stati.js";
+import { REALISTICHE, ATTESA, attesaDopoColpo, dispersione, segnaleDestro, destroLasciato, MODI_MIRA, miraAttiva, MENU_VARIANTI, menuDi } from "./stati.js";
 import { barra } from "./hud.js";
 
 const sicuro = (f, d) => {
@@ -216,22 +216,21 @@ export function impostaMira(modo) {
 const premuto = new Map(); // id -> { ultimo, volte }
 const ripete = new Set(); // giocatori per cui il destro tenuto premuto ripete il segnale
 const miraPc = new Set(); // chi mira col destro (PC e controller)
-const MENU = "coop:dm_menu", MENU_MIRA = "coop:dm_menu_mira";
-/** segnale per le animazioni (variable.dm_segnale): il Menù della barra diventa la sua copia "_mira", uguale da vedere.
- *  L'arma in mano non si cambia: cambiarla interrompe il destro tenuto premuto. */
-function segnale(p, si) {
-  const inv = inventario(p), da = si ? MENU : MENU_MIRA;
+/** segnale per le animazioni (variable.dm_segnale e dm_calciomodo): il Menù della barra diventa una sua copia uguale da
+ *  vedere (menuDi). L'arma in mano non si cambia: cambiarla interrompe il destro tenuto premuto. */
+function segnale(p, a) {
+  const inv = inventario(p);
   if (!inv) return;
   for (let i = 0; i < 9; i++) {
     const it = sicuro(() => inv.getItem(i));
-    if (it?.typeId !== da) continue;
-    const n = new ItemStack(si ? MENU_MIRA : MENU, 1);
+    if (it?.typeId === a || !MENU_VARIANTI.includes(it?.typeId)) continue;
+    const n = new ItemStack(a, 1);
     n.lockMode = it.lockMode;
     n.keepOnDeath = it.keepOnDeath;
     sicuro(() => inv.setItem(i, n));
   }
 }
-const segnalato = new Set(); // a chi il Menù della barra è già diventato "_mira"
+const segnalato = new Map(); // id -> Menù della barra messo l'ultima volta
 function puntaPc(p, si) {
   if (si) miraPc.add(p.id);
   else miraPc.delete(p.id);
@@ -316,10 +315,10 @@ system.runInterval(() => {
     // Shift tenuto premuto (non sul telefono, dove Accovacciati è un interruttore e c'è il pulsante Mira)
     const shift = !!arma && !tocco(p) && sicuro(() => p.isSneaking, false);
     const pc = !!arma && miraAttiva(modoMira, miraPc.has(p.id), shift);
-    if (pc !== segnalato.has(p.id) || ora % 10 === 0) {
-      if (pc) segnalato.add(p.id);
-      else segnalato.delete(p.id);
-      segnale(p, pc); // anche ogni 10 tick: un Menù "_mira" rimasto per sbaglio torna normale
+    const menu = menuDi(!!arma && modoMira === "shift", pc);
+    if (menu !== segnalato.get(p.id) || ora % 10 === 0) {
+      segnalato.set(p.id, menu);
+      segnale(p, menu); // anche ogni 10 tick: un Menù rimasto per sbaglio si sistema
     }
     if (!arma) continue;
     const a = REALISTICHE[arma];

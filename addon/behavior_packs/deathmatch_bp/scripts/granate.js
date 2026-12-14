@@ -102,7 +102,7 @@ system.runInterval(() => {
   for (const p of world.getAllPlayers()) {
     const scelto = p.selectedSlotIndex, inv = inventario(p), id = sicuro(() => inv.getItem(scelto))?.typeId;
     const g = granataDi(id);
-    if (!g && id?.startsWith("coop:dm_") && id !== "coop:dm_menu" && id !== "coop:dm_menu_mira") arma.set(p.id, scelto);
+    if (!g && id?.startsWith("coop:dm_") && !id.startsWith("coop:dm_menu")) arma.set(p.id, scelto);
     // Tasto della casella (non la rotella): lancia subito e torna all'arma. Sul telefono no: lì le caselle le usano i pulsanti.
     if (g && !tocco(p) && lancioRapido(prima.get(p.id), scelto) && lancia(p, scelto)) {
       sicuro(() => (p.selectedSlotIndex = prima.get(p.id)));

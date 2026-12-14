@@ -3,7 +3,7 @@
 // nell'Equipaggiamento, Machete, armatura militare. La logica pura sta in stati.js e mappe.js.
 import { world, system, ItemStack, GameMode, InputPermissionCategory, EntityComponentTypes, EquipmentSlot, ItemLockMode } from "@minecraft/server";
 import { ActionFormData, ModalFormData, MessageFormData, FormCancelationReason } from "@minecraft/server-ui";
-import { STATO, MODALITA, SQUADRE, puoAvviare, assegnaSquadre, sonoAlleati, punteggi, inTesta, vincitoreCongelato, dopoUscita, dopoRientro, sceltaRinascita, tempo, colpoNellaHub, armiDelKit, armaBianca, STILI_ARMI, STILI_VITA, RICARICA_VITA, MODI_MIRA, BENDE, GRANATE, PRIMARIE_REALISTICHE, SECONDARIE_REALISTICHE } from "./stati.js";
+import { STATO, MODALITA, SQUADRE, puoAvviare, assegnaSquadre, sonoAlleati, punteggi, inTesta, vincitoreCongelato, dopoUscita, dopoRientro, sceltaRinascita, tempo, colpoNellaHub, armiDelKit, armaBianca, STILI_ARMI, STILI_VITA, RICARICA_VITA, MODI_MIRA, MENU_VARIANTI, BENDE, GRANATE, PRIMARIE_REALISTICHE, SECONDARIE_REALISTICHE } from "./stati.js";
 import { barra, impostaVita } from "./hud.js";
 import { impostaRicarica } from "./vita.js";
 import { dentro, puntiRinascita } from "./mappe.js";
@@ -163,7 +163,7 @@ export function daiKit(player) {
 function daiMenu(player) {
   const inv = inventario(player);
   if (!inv) return;
-  for (let i = 0; i < inv.size; i++) if ([MENU, "coop:dm_menu_mira"].includes(inv.getItem(i)?.typeId)) return; // "_mira": mentre si mira (realistiche.js)
+  for (let i = 0; i < inv.size; i++) if (MENU_VARIANTI.includes(inv.getItem(i)?.typeId)) return; // copie del Menù per le animazioni (realistiche.js)
   const it = new ItemStack(MENU, 1);
   it.keepOnDeath = true;
   it.lockMode = ItemLockMode.inventory;
@@ -644,7 +644,7 @@ world.beforeEvents.playerBreakBlock.subscribe((ev) => {
 });
 
 world.afterEvents.itemUse.subscribe(({ source, itemStack }) => {
-  if (itemStack?.typeId !== MENU || source?.typeId !== "minecraft:player") return;
+  if (!MENU_VARIANTI.includes(itemStack?.typeId) || source?.typeId !== "minecraft:player") return;
   if (membro(source.id)) menuEquip(source); // in partita il menù serve a cambiare le armi
   else menuHub(source);
 });
