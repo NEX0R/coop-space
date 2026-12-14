@@ -7,7 +7,8 @@ import { progettoCitta } from "./citta.js";
 import { areaDaAngoli, controllaMappa, facceMuri, mappaVuota } from "./mappe.js";
 import { colpo } from "./armi.js";
 import { armaRealistica, puntoForo } from "./realistiche.js";
-import { segnaleDestro, destroLasciato, RIPETE, dispersione, vitaDopo, curaBende, VELOCE, BENDE, RICARICA_VITA, armiDelKit, armaBianca, attesaDopoColpo, puntiVita, codiceVita, ATTESA, REALISTICHE, colpoNellaHub, dopoRientro, dopoUscita, punteggi, squadreInGioco, vincitoreCongelato } from "./stati.js";
+import { scoppiaBomba } from "./granate.js";
+import { GRANATE, granataDi, dannoBomba, durataFlash, lancioRapido, segnaleDestro, destroLasciato, RIPETE, dispersione, vitaDopo, curaBende, VELOCE, BENDE, RICARICA_VITA, armiDelKit, armaBianca, attesaDopoColpo, puntiVita, codiceVita, ATTESA, REALISTICHE, colpoNellaHub, dopoRientro, dopoUscita, punteggi, squadreInGioco, vincitoreCongelato } from "./stati.js";
 
 const prove = [];
 const prova = (nome, funzione) => prove.push({ nome: `deathmatch_${nome}`, funzione });
@@ -190,6 +191,40 @@ prova("fori_sei_facce", async () => {
       uguale(Math.abs(dist - 0.04) < 0.005, true, `foro ${faccia} a 4 cm dalla faccia (${dist.toFixed(3)})`);
     }
     return `6 facce, punti dati da Minecraft: ${visti.join(" · ")}`;
+  });
+});
+
+// Granate: numeri (danno, schermo bianco, tasto della casella) e una bomba vera tra due bersagli, uno vicino e uno lontano.
+prova("granate", async () => {
+  uguale([dannoBomba(0), dannoBomba(GRANATE.bomba.raggio / 2), dannoBomba(GRANATE.bomba.raggio), dannoBomba(9)], [16, 8, 0, 0], "danno della bomba: 80 HP al centro, poi cala");
+  uguale([durataFlash(2, 1, true) > 2, durataFlash(2, -1, true) < durataFlash(2, 1, true), durataFlash(2, 1, false), durataFlash(GRANATE.flashbang.raggio, 1, true)], [true, true, 0, 0], "flashbang: più forte se la guardi, niente dietro un muro o lontano");
+  uguale([lancioRapido(0, 6), lancioRapido(5, 6), lancioRapido(7, 6), lancioRapido(undefined, 6), lancioRapido(8, 0)], [true, false, false, false, false], "lancio col tasto sì, con la rotella no");
+  uguale([granataDi("coop:dm_bomba"), granataDi("coop:dm_flashbang"), granataDi("coop:dm_semiauto")], ["bomba", "flashbang", undefined], "oggetti delle granate");
+  return conZona("coop_dm_prova_granate", { min: { x: 820, y: 96, z: 0 }, max: { x: 840, y: 104, z: 20 } }, async (dim) => {
+    dim.runCommand("fill 820 98 0 840 103 20 air");
+    dim.runCommand("fill 820 98 0 840 98 20 stone");
+    const vicino = dim.spawnEntity("minecraft:pig", { x: 830.5, y: 99, z: 11.5 }), lontano = dim.spawnEntity("minecraft:pig", { x: 830.5, y: 99, z: 18.5 });
+    const lanciata = dim.spawnEntity("coop:dm_bomba_lanciata", { x: 830.5, y: 99, z: 10.5 });
+    try {
+      await new Promise((ok) => system.runTimeout(ok, 2));
+      uguale(lanciata.isValid, true, "la bomba lanciata esiste (entità del pack)");
+      // vola: una spinta in avanti (come il lancio di granate.js) la sposta di qualche blocco
+      const volo = dim.spawnEntity("coop:dm_flashbang_lanciata", { x: 825.5, y: 100, z: 2.5 });
+      volo.applyImpulse({ x: 0, y: 0.25, z: 0.9 });
+      await new Promise((ok) => system.runTimeout(ok, 20));
+      const z = volo.location.z;
+      volo.remove();
+      uguale(z > 4.5, true, `la granata lanciata vola in avanti (da 2,5 a ${z.toFixed(1)})`);
+      const v0 = vicino.getComponent("minecraft:health").currentValue, l0 = lontano.getComponent("minecraft:health").currentValue;
+      const colpiti = scoppiaBomba(dim, { x: 830.5, y: 99.2, z: 10.5 }, undefined);
+      await new Promise((ok) => system.runTimeout(ok, 2));
+      const vita = (e) => (e.isValid ? e.getComponent("minecraft:health").currentValue : 0);
+      uguale([vita(vicino) < v0, vita(lontano) === l0, colpiti.some((c) => c.e.id === lanciata.id)], [true, true, false], "la bomba ferisce il vicino, non il lontano né sé stessa");
+      return `danni, flashbang, tasti, volo; bomba vera: vicino ${v0} -> ${vita(vicino)}, lontano intatto`;
+    } finally {
+      for (const e of [vicino, lontano, lanciata]) if (e.isValid) e.remove();
+      dim.runCommand("fill 820 98 0 840 103 20 air");
+    }
   });
 });
 

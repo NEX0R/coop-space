@@ -52,7 +52,7 @@ export function colpo(dim, testa, dir, id, chi, caso = Math.random) {
     }
     const presi = dim
       .getEntitiesFromRay(testa, d, { maxDistance: a.portata })
-      .filter((h) => h.distance <= muro && h.entity.id !== chi?.id && h.entity.typeId !== "minecraft:item" && h.entity.typeId !== "minecraft:arrow")
+      .filter((h) => h.distance <= muro && h.entity.id !== chi?.id && h.entity.typeId !== "minecraft:item" && h.entity.typeId !== "minecraft:arrow" && !h.entity.typeId.endsWith("_lanciata"))
       .slice(0, a.attraversa);
     const fine = presi.length ? presi[presi.length - 1].distance : muro;
     if (k < 3)

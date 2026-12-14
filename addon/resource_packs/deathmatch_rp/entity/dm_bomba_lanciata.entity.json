@@ -1,0 +1,20 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "coop:dm_bomba_lanciata",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/dm_bomba"
+      },
+      "geometry": {
+        "default": "geometry.coop_dm_granata"
+      },
+      "render_controllers": [
+        "controller.render.default"
+      ]
+    }
+  }
+}

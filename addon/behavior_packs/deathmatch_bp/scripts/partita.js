@@ -3,7 +3,7 @@
 // nell'Equipaggiamento, Machete, armatura militare. La logica pura sta in stati.js e mappe.js.
 import { world, system, ItemStack, GameMode, InputPermissionCategory, EntityComponentTypes, EquipmentSlot, ItemLockMode } from "@minecraft/server";
 import { ActionFormData, ModalFormData, MessageFormData, FormCancelationReason } from "@minecraft/server-ui";
-import { STATO, MODALITA, SQUADRE, puoAvviare, assegnaSquadre, sonoAlleati, punteggi, inTesta, vincitoreCongelato, dopoUscita, dopoRientro, sceltaRinascita, tempo, colpoNellaHub, armiDelKit, armaBianca, STILI_ARMI, STILI_VITA, RICARICA_VITA, BENDE, PRIMARIE_REALISTICHE, SECONDARIE_REALISTICHE } from "./stati.js";
+import { STATO, MODALITA, SQUADRE, puoAvviare, assegnaSquadre, sonoAlleati, punteggi, inTesta, vincitoreCongelato, dopoUscita, dopoRientro, sceltaRinascita, tempo, colpoNellaHub, armiDelKit, armaBianca, STILI_ARMI, STILI_VITA, RICARICA_VITA, BENDE, GRANATE, PRIMARIE_REALISTICHE, SECONDARIE_REALISTICHE } from "./stati.js";
 import { barra, impostaVita } from "./hud.js";
 import { impostaRicarica } from "./vita.js";
 import { dentro, puntiRinascita } from "./mappe.js";
@@ -24,8 +24,9 @@ const DURATE = [0, 180, 300, 600, 900]; // 0 = senza tempo
 const OBIETTIVI = [5, 10, 15, 20, 30, 50];
 // armi: "classiche" (quelle di Terra Bruciata) o "realistiche" (quelle di Jowa): mai mischiate nella stessa partita.
 // vita: "cuori" (quelli di Minecraft) o "barra" (barra da 0 a 100 HP, hud.js).
+// granate: Flashbang e Bomba a mano nel kit (granate.js).
 // ricarica: vita che torna da sola, "no" / "lenta" / "veloce" (vita.js); bende: Bende nel kit sì o no. Si combinano liberamente.
-const CONFIG_BASE = Object.freeze({ modalita: "squadre", durata: 300, obiettivo: 20, respawn: 3, mappa: "citta", armi: "classiche", vita: "cuori", ricarica: "lenta", bende: true });
+const CONFIG_BASE = Object.freeze({ modalita: "squadre", durata: 300, obiettivo: 20, respawn: 3, mappa: "citta", armi: "classiche", vita: "cuori", ricarica: "lenta", bende: true, granate: true });
 
 let config = { ...CONFIG_BASE };
 let partita; // { stato, mappa, modalita, obiettivo, durata, respawn, giocatori: [{ id, nome, team, kills }], fine, timer }
@@ -93,6 +94,7 @@ function caricaConfig() {
       vita: l.vita in STILI_VITA ? l.vita : CONFIG_BASE.vita,
       ricarica: l.ricarica in RICARICA_VITA ? l.ricarica : CONFIG_BASE.ricarica,
       bende: typeof l.bende === "boolean" ? l.bende : CONFIG_BASE.bende,
+      granate: typeof l.granate === "boolean" ? l.granate : CONFIG_BASE.granate,
     };
   } catch {
     config = { ...CONFIG_BASE };
@@ -145,6 +147,7 @@ export function daiKit(player) {
     bende.amount = BENDE.quante;
     inv?.setItem(3, bende);
   }
+  if (config.granate) for (const g of Object.values(GRANATE)) inv?.setItem(g.casella, pezzo(g.oggetto)); // una per vita
   const eq = player.getComponent(EntityComponentTypes.Equippable);
   for (const [slot, id] of [[EquipmentSlot.Head, "elmo"], [EquipmentSlot.Chest, "corpetto"], [EquipmentSlot.Legs, "gambali"], [EquipmentSlot.Feet, "stivali"]]) sicuro(() => eq?.setEquipment(slot, pezzo(`coop:dm_militare_${id}`)));
   sicuro(() => (player.selectedSlotIndex = 0));
@@ -201,7 +204,7 @@ async function menuHub(player) {
     `Modalità: §e${MODALITA[config.modalita].nome}§r`,
     `Mappa: §e${nomeMappa(config.mappa)}§r · Armi: §e${STILI_ARMI[config.armi]}§r`,
     `Durata: §e${config.durata ? tempo(config.durata) : "senza tempo"}§r · Obiettivo: §e${config.obiettivo} eliminazioni§r`,
-    `Vita che si ricarica: §e${RICARICA_VITA[config.ricarica]}§r · Bende: §e${config.bende ? "sì" : "no"}§r`,
+    `Vita che si ricarica: §e${RICARICA_VITA[config.ricarica]}§r · Bende: §e${config.bende ? "sì" : "no"}§r · Granate: §e${config.granate ? "sì" : "no"}§r`,
     `In coda: §e${coda.size}§r${partita ? " · §6partita in corso§r" : ""}`,
     "",
     config.modalita === "squadre"
@@ -311,14 +314,15 @@ async function menuImpostazioni(player) {
     .dropdown("Armi", Object.values(STILI_ARMI), { defaultValueIndex: Object.keys(STILI_ARMI).indexOf(config.armi) })
     .dropdown("Vita", Object.values(STILI_VITA), { defaultValueIndex: Object.keys(STILI_VITA).indexOf(config.vita) })
     .dropdown("Vita che si ricarica da sola", Object.values(RICARICA_VITA), { defaultValueIndex: Object.keys(RICARICA_VITA).indexOf(config.ricarica) })
-    .toggle(`Bende nel kit (${BENDE.quante}, +${BENDE.cura * 5} HP l'una)`, { defaultValue: config.bende });
+    .toggle(`Bende nel kit (${BENDE.quante}, +${BENDE.cura * 5} HP l'una)`, { defaultValue: config.bende })
+    .toggle("Granate nel kit (1 Flashbang e 1 Bomba a mano per vita)", { defaultValue: config.granate });
   const r = await mostra(player, f);
   if (r.canceled) return;
-  const [m, mod, dur, ob, resp, stile, vita, ricarica, bende] = r.formValues;
+  const [m, mod, dur, ob, resp, stile, vita, ricarica, bende, granate] = r.formValues;
   config = {
     mappa: idMappe[m] ?? "caso", modalita: modi[mod], durata: DURATE[dur], obiettivo: OBIETTIVI[ob], respawn: Number(resp),
     armi: Object.keys(STILI_ARMI)[stile] ?? "classiche", vita: Object.keys(STILI_VITA)[vita] ?? "cuori",
-    ricarica: Object.keys(RICARICA_VITA)[ricarica] ?? "lenta", bende: Boolean(bende),
+    ricarica: Object.keys(RICARICA_VITA)[ricarica] ?? "lenta", bende: Boolean(bende), granate: Boolean(granate),
   };
   impostaVita(config.vita);
   impostaRicarica(config.ricarica);

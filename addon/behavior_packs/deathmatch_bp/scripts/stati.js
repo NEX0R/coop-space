@@ -179,6 +179,27 @@ export function segnaleDestro(u, ora, mirata) {
 }
 /** vero se il destro, che ripete il segnale mentre è premuto, è stato lasciato */
 export const destroLasciato = (u, ripete, ora) => Boolean(u && ripete && ora - u.ultimo > RIPETE);
+// ---------- Granate (granate.js): Flashbang e Bomba a mano ----------
+// casella: dove stanno nel kit (0 = prima). Tasto 7 / 8 della tastiera, o Q ed E se assegnati lì in Impostazioni.
+export const GRANATE = Object.freeze({
+  flashbang: { nome: "Flashbang", oggetto: "coop:dm_flashbang", entita: "coop:dm_flashbang_lanciata", casella: 6, miccia: 30, raggio: 10, secondi: 3 },
+  bomba: { nome: "Bomba a mano", oggetto: "coop:dm_bomba", entita: "coop:dm_bomba_lanciata", casella: 7, miccia: 50, raggio: 5, danno: 16 },
+});
+export const granataDi = (id) => Object.keys(GRANATE).find((k) => GRANATE[k].oggetto === id);
+/** danno della bomba a distanza d (16 = 80 HP al centro, 0 al bordo del raggio) */
+export function dannoBomba(d) {
+  const g = GRANATE.bomba;
+  return d >= g.raggio ? 0 : Math.round(g.danno * (1 - d / g.raggio) * 10) / 10;
+}
+/** secondi di schermo bianco: 0 se non la vede (muro in mezzo) o è lontana; meno se è dietro le spalle (guarda = coseno) */
+export function durataFlash(d, guarda, vede) {
+  const g = GRANATE.flashbang;
+  if (!vede || d >= g.raggio) return 0;
+  const vicino = 1 - (d / g.raggio) * 0.5;
+  return Math.round(g.secondi * vicino * (guarda > 0.3 ? 1 : 0.35) * 10) / 10;
+}
+/** cambio di casella che lancia subito la granata: un salto (tasto numerico), non la rotella che passa di casella in casella */
+export const lancioRapido = (prima, ora) => prima !== undefined && prima !== ora && Math.abs(prima - ora) !== 1 && !((prima === 0 && ora === 8) || (prima === 8 && ora === 0));
 // Durata dell'attesa = codice per le animazioni di Jowa: SPARO (colpo), ULTIMO (colpo che svuota), VUOTA (carrello indietro), oltre 1 s ricarica.
 export const ATTESA = Object.freeze({ SPARO: 3, VUOTA: 11, ULTIMO: 16 });
 export const attesaDopoColpo = (restano) => (restano > 0 ? ATTESA.SPARO : ATTESA.ULTIMO);

@@ -25,7 +25,7 @@ const inventario = (p) => sicuro(() => p.getComponent("minecraft:inventory").con
 export const tipoRealistica = (id) => Object.keys(REALISTICHE).find((k) => id === `coop:dm_${k}` || id === `coop:dm_${k}_mira`);
 const eMirata = (id) => !!id?.endsWith("_mira");
 const FACCE = { Up: [0, 1, 0, "xz"], Down: [0, -1, 0, "xz"], North: [0, 0, -1, "xy"], South: [0, 0, 1, "xy"], West: [-1, 0, 0, "yz"], East: [1, 0, 0, "yz"] };
-const NON_BERSAGLI = new Set(["minecraft:item", "minecraft:xp_orb", "minecraft:arrow", "minecraft:armor_stand", "coop:dm_riga", "coop:dm_tabellone"]);
+const NON_BERSAGLI = new Set(["minecraft:item", "minecraft:xp_orb", "minecraft:arrow", "minecraft:armor_stand", "coop:dm_riga", "coop:dm_tabellone", "coop:dm_flashbang_lanciata", "coop:dm_bomba_lanciata"]);
 
 // ---------- caricatori: colpi infiniti, ma da ricaricare ----------
 const caricatori = new Map(); // "giocatore|arma" -> colpi
@@ -282,7 +282,8 @@ system.runInterval(() => {
     const scelto = p.selectedSlotIndex;
     let s = stati.get(p.id);
     // pulsante premuto: la selezione è passata alla sua casella -> torna all'arma ed esegue
-    const tasto = !s || scelto === s.slot ? undefined : ["mira", "spara", "ric"].find((k) => s[k] === scelto);
+    // Solo sul telefono: su PC i tasti numerici scelgono le caselle davvero (granate.js), non sono pulsanti.
+    const tasto = !s || scelto === s.slot || !tocco(p) ? undefined : ["mira", "spara", "ric"].find((k) => s[k] === scelto);
     if (tasto) {
       const it = sicuro(() => inventario(p).getItem(s.slot));
       if (tipoRealistica(it?.typeId) === s.arma) {

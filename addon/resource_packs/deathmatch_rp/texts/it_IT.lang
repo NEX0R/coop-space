@@ -19,3 +19,7 @@ item.coop:dm_militare_gambali.name=Gambali (armatura militare)
 item.coop:dm_militare_stivali.name=Stivali (armatura militare)
 ## fine armeria
 item.coop:dm_bende.name=Bende
+item.coop:dm_flashbang.name=Flashbang
+item.coop:dm_bomba.name=Bomba a mano
+entity.coop:dm_flashbang_lanciata.name=Flashbang
+entity.coop:dm_bomba_lanciata.name=Bomba a mano

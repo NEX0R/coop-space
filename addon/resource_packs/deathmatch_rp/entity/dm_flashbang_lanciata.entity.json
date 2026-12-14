@@ -1,0 +1,20 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "coop:dm_flashbang_lanciata",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/dm_flashbang"
+      },
+      "geometry": {
+        "default": "geometry.coop_dm_granata"
+      },
+      "render_controllers": [
+        "controller.render.default"
+      ]
+    }
+  }
+}

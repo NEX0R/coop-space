@@ -19,3 +19,7 @@ item.coop:dm_militare_gambali.name=Military Armor Leggings
 item.coop:dm_militare_stivali.name=Military Armor Boots
 ## fine armeria
 item.coop:dm_bende.name=Bandages
+item.coop:dm_flashbang.name=Flashbang
+item.coop:dm_bomba.name=Hand Grenade
+entity.coop:dm_flashbang_lanciata.name=Flashbang
+entity.coop:dm_bomba_lanciata.name=Hand Grenade

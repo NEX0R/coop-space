@@ -5,7 +5,7 @@ import { world, system } from "@minecraft/server";
 
 const COLTELLO = "coop:dm_coltello";
 const CATENA = 24; // tick entro cui va dato il colpo dopo (1,2 s, come nell'animazione)
-const NON_BERSAGLI = new Set(["minecraft:item", "minecraft:xp_orb", "minecraft:arrow", "minecraft:armor_stand", "coop:dm_riga", "coop:dm_tabellone"]);
+const NON_BERSAGLI = new Set(["minecraft:item", "minecraft:xp_orb", "minecraft:arrow", "minecraft:armor_stand", "coop:dm_riga", "coop:dm_tabellone", "coop:dm_flashbang_lanciata", "coop:dm_bomba_lanciata"]);
 const combo = new Map(); // id giocatore -> { n, quando, carico }
 const sicuro = (f, d) => {
   try {

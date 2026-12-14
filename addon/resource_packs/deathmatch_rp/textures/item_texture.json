@@ -52,6 +52,12 @@
     },
     "coop_dm_bende": {
       "textures": "textures/items/dm_bende"
+    },
+    "coop_dm_flashbang": {
+      "textures": "textures/items/dm_flashbang"
+    },
+    "coop_dm_bomba": {
+      "textures": "textures/items/dm_bomba"
     }
   }
 }
