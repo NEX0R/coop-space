@@ -92,7 +92,10 @@ def fotogramma(nome, t):
     an = leggi(f"{RP}animations/dm_calcio.animation.json")["animations"]
     tex = Image.open(f"{RP}textures/entity/dm_realistiche/{tx}.png").convert("RGBA")
     k = tex.size[0] / geo["description"]["texture_width"]
-    canali = lambda ossa: {o.lower(): {"rot": valore(c.get("rotation"), t), "pos": valore(c.get("position"), t)} for o, c in ossa.items()}
+    # Nel gioco la rotazione Y delle animazioni gira al contrario di questa ricostruzione (visto da Nexor il 14/12: con Y positivo
+    # i fucili colpivano con la canna): qui la si inverte, così il disegno fa come il gioco.
+    giro = lambda r: [r[0], -r[1], r[2]]
+    canali = lambda ossa: {o.lower(): {"rot": giro(valore(c.get("rotation"), t)), "pos": valore(c.get("position"), t)} for o, c in ossa.items()}
     ca, cm = canali(an[f"animation.coop_dm.calcio.{tipo}_arma"]["bones"]), canali(an[f"animation.coop_dm.calcio.{tipo}_mani"]["bones"])
     presa = {"rot": rot, "pos": pos, "scala": sc}
     pol = []
