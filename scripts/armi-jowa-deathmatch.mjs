@@ -208,6 +208,8 @@ for (const [da, a] of ARMI) {
   // Il tasto destro non deve "usare" l'arma (come tendere un arco): mentre si usa un oggetto Minecraft ignora il sinistro e
   // mirando non si poteva sparare. Senza use_modifiers il destro arriva allo script (itemUse) e la mira la fa realistiche.js.
   delete d.components["minecraft:use_modifiers"];
+  // Colpo col calcio dell'arma (tasto sinistro): con la mira a Shift il sinistro non spara, colpisce.
+  d.components["minecraft:damage"] = 5;
   it.format_version = "1.26.60";
   scrivi(`${BP}items/realistiche/dm_${a}.json`, JSON.stringify(it, null, 2) + "\n");
 }

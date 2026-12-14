@@ -171,7 +171,7 @@ prova("armi_realistiche", async () => {
   uguale(segnaleDestro({ ultimo: 100, volte: 0 }, 200, true).azione, "spegni", "clic mentre si mira: spegne");
   // Modi della mira (Impostazioni): [destro acceso, Shift premuto] in ogni modo
   const casi = [[true, false], [false, true], [false, false], [true, true]];
-  uguale(Object.keys(MODI_MIRA), ["entrambe", "destro", "shift"], "modi della mira");
+  uguale(Object.keys(MODI_MIRA), ["shift", "entrambe", "destro"], "modi della mira (il primo è quello di base)");
   uguale(casi.map(([d, s]) => miraAttiva("entrambe", d, s)), [true, true, false, true], "mira entrambe: destro o Shift");
   uguale(casi.map(([d, s]) => miraAttiva("destro", d, s)), [true, false, false, true], "mira col destro: Shift non conta");
   uguale(casi.map(([d, s]) => miraAttiva("shift", d, s)), [false, true, false, true], "mira con Shift: il destro non conta");

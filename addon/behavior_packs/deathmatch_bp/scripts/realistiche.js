@@ -1,8 +1,8 @@
 // Le armi realistiche di Jowa (dalla sua mod Dino Genesis): Fucile di precisione, Pistola semiautomatica, Fucile d'assalto.
 // Grafica, animazioni e pulsanti sono i suoi (copiati con scripts/armi-jowa-deathmatch.mjs); questa è la logica, presa dal suo
 // armi.js e fucile.js e adattata al Deathmatch: colpi infiniti con il caricatore, danni solo agli avversari, niente dardi.
-// Comandi: PC un clic destro accende e spegne la mira, oppure si mira tenendo premuto Shift (Accovacciati), come scelto in
-// Impostazioni (MODI_MIRA); il sinistro spara. Controller: LT o Accovacciati mira, RT spara;
+// Comandi (Impostazioni, MODI_MIRA): di base su PC si mira tenendo premuto Shift (Accovacciati), il destro spara e il sinistro
+// colpisce col calcio dell'arma; oppure un clic destro accende e spegne la mira e il sinistro spara. Controller: LT è il destro;
 // ricarica con il tasto "Lascia oggetto" (vedi in fondo: Q o R su PC, B o X sul controller);
 // telefono pulsanti Mira, Spara, Ricarica (e toccare lo schermo spara). Il pulsante Mira scambia l'arma con la sua versione
 // "_mira"; il tasto tenuto premuto invece no (lo scambio interromperebbe l'uso): lo vedono le animazioni (variable.dm_uso).
@@ -207,10 +207,10 @@ const tocco = (p) => sicuro(() => p.inputInfo.lastInputModeUsed, InputMode.Touch
 // sparava. Lo script riceve il destro (itemUse) e scambia l'arma con la sua versione "_mira", come il pulsante del telefono.
 // Se tenendo premuto il destro Minecraft ripete il segnale, la mira dura finché il tasto resta premuto; altrimenti un clic
 // la accende e uno la spegne. Lo script se ne accorge da solo (Set "ripete"), così funziona in tutti e due i casi.
-let modoMira = "entrambe";
+let modoMira = "shift";
 /** dalle Impostazioni della partita (partita.js) */
 export function impostaMira(modo) {
-  modoMira = modo in MODI_MIRA ? modo : "entrambe";
+  modoMira = modo in MODI_MIRA ? modo : "shift";
   if (modoMira === "shift") miraPc.clear();
 }
 const premuto = new Map(); // id -> { ultimo, volte }
@@ -256,7 +256,7 @@ world.afterEvents.itemUse.subscribe(({ source: p, itemStack }) => {
   if (p?.typeId !== "minecraft:player" || !tipoRealistica(itemStack?.typeId)) return;
   const s = stati.get(p.id);
   if (!s) return;
-  if (!tocco(p)) return destro(p, s);
+  if (!tocco(p)) return modoMira === "shift" ? grilletto(p, s) : destro(p, s);
   if (s.raffica) s.raffica = 0; // toccare lo schermo ferma la raffica
   else spara(p);
 });
@@ -267,15 +267,19 @@ for (const fine of [world.afterEvents.itemStopUse, world.afterEvents.itemRelease
 // Attacco (tasto sinistro, RT): spara. Minecraft non dice agli add-on quando il tasto sinistro viene lasciato (si sa solo
 // quando si preme), quindi "tieni premuto per sparare" non si può fare: il Fucile d'assalto spara 3 colpi a ogni clic.
 const COLPI_A_CLIC = 3;
+// Con la mira a Shift spara il destro (itemUse) e il sinistro colpisce soltanto, col calcio dell'arma.
 world.afterEvents.playerSwingStart.subscribe(({ player: p, swingSource }) => {
   if (swingSource !== EntitySwingSource.Attack && swingSource !== EntitySwingSource.Mine) return;
   const s = stati.get(p.id);
-  if (!s || tocco(p)) return;
+  if (!s || tocco(p) || modoMira === "shift") return;
+  grilletto(p, s);
+});
+function grilletto(p, s) {
   if (!REALISTICHE[s.arma].raffica) return spara(p);
   if (s.raffica === Infinity) return;
   if (!s.raffica && spara(p)) s.raffica = COLPI_A_CLIC - 1;
   else s.raffica = Math.max(s.raffica, COLPI_A_CLIC); // clic durante la raffica: continua
-});
+}
 
 system.runInterval(() => {
   const ora = system.currentTick;
@@ -388,7 +392,7 @@ world.afterEvents.entitySpawn.subscribe(({ entity: e }) => {
 });
 const avvisati = new Set(); // a chi gioca da PC o controller il tasto della ricarica si spiega una volta
 const SPIEGA_RICARICA = () =>
-  ({ entrambe: "§7Mira: clic §fdestro§7 (accende e spegne) o tieni premuto §fShift§7. ", destro: "§7Mira: clic §fdestro§7 (accende e spegne). ", shift: "§7Mira: tieni premuto §fShift§7 (Accovacciati). " })[modoMira] +
+  ({ entrambe: "§7Mira: clic §fdestro§7 (accende e spegne) o tieni premuto §fShift§7. ", destro: "§7Mira: clic §fdestro§7 (accende e spegne). ", shift: "§7Mira: tieni premuto §fShift§7. Spara col §fdestro§7, colpisci col §fsinistro§7. " })[modoMira] +
   "§7Ricarica: tasto §fLascia oggetto§7 (Q sul PC). Per ricaricare con §fR§7, o con §fX/Quadrato§7 sul controller, assegna quel tasto a §fLascia oggetto§7 in Impostazioni → Tastiera e mouse / Controller.";
 
 world.afterEvents.playerLeave.subscribe(({ playerId: id }) => {

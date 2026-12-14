@@ -22,7 +22,8 @@
           "coop:dm_arma_fuoco",
           "coop:dm_realistica"
         ]
-      }
+      },
+      "minecraft:damage": 5
     }
   }
 }

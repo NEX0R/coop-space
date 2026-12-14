@@ -26,7 +26,7 @@ const OBIETTIVI = [5, 10, 15, 20, 30, 50];
 // vita: "cuori" (quelli di Minecraft) o "barra" (barra da 0 a 100 HP, hud.js).
 // granate: Flashbang e Bomba a mano nel kit (granate.js).
 // ricarica: vita che torna da sola, "no" / "lenta" / "veloce" (vita.js); bende: Bende nel kit sì o no. Si combinano liberamente.
-const CONFIG_BASE = Object.freeze({ modalita: "squadre", durata: 300, obiettivo: 20, respawn: 3, mappa: "citta", armi: "classiche", vita: "cuori", ricarica: "lenta", bende: true, granate: true, mira: "entrambe" });
+const CONFIG_BASE = Object.freeze({ modalita: "squadre", durata: 300, obiettivo: 20, respawn: 3, mappa: "citta", armi: "classiche", vita: "cuori", ricarica: "lenta", bende: true, granate: true, mira: "shift" });
 
 let config = { ...CONFIG_BASE };
 let partita; // { stato, mappa, modalita, obiettivo, durata, respawn, giocatori: [{ id, nome, team, kills }], fine, timer }
@@ -327,7 +327,7 @@ async function menuImpostazioni(player) {
     mappa: idMappe[m] ?? "caso", modalita: modi[mod], durata: DURATE[dur], obiettivo: OBIETTIVI[ob], respawn: Number(resp),
     armi: Object.keys(STILI_ARMI)[stile] ?? "classiche", vita: Object.keys(STILI_VITA)[vita] ?? "cuori",
     ricarica: Object.keys(RICARICA_VITA)[ricarica] ?? "lenta", bende: Boolean(bende), granate: Boolean(granate),
-    mira: Object.keys(MODI_MIRA)[mira] ?? "entrambe",
+    mira: Object.keys(MODI_MIRA)[mira] ?? "shift",
   };
   impostaVita(config.vita);
   impostaRicarica(config.ricarica);

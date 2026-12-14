@@ -225,10 +225,11 @@ export const STILI_VITA = Object.freeze({ cuori: "Cuori", barra: "Barra 0-100 HP
 // "lenta" = quella di Minecraft (com'era all'inizio); "veloce" = come in COD, dopo qualche secondo senza ferite.
 // Come si mira con le armi realistiche da PC e controller (Impostazioni). Il destro arriva agli script come un solo segnale
 // (non si sa quando viene lasciato): accende e spegne. Accovacciati invece si legge premuto e lasciato: mira finché è tenuto.
+// "shift": il destro non serve a mirare, quindi spara; il sinistro colpisce col calcio dell'arma (minecraft:damage).
 export const MODI_MIRA = Object.freeze({
-  entrambe: "Clic destro (accendi/spegni) e Shift tenuto premuto",
-  destro: "Clic destro (accendi/spegni)",
-  shift: "Shift (Accovacciati) tenuto premuto",
+  shift: "Shift tenuto premuto (destro spara, sinistro colpisce)",
+  entrambe: "Clic destro (accendi/spegni) o Shift; sinistro spara",
+  destro: "Clic destro (accendi/spegni); sinistro spara",
 });
 /** vero se il giocatore sta mirando: destroAcceso = mira accesa col destro, accovacciato = tiene premuto Accovacciati */
 export const miraAttiva = (modo, destroAcceso, accovacciato) => Boolean((modo !== "shift" && destroAcceso) || (modo !== "destro" && accovacciato));
