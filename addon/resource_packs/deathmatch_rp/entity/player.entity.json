@@ -48,6 +48,7 @@
           "variable.dm_wb3": "public",
           "variable.dm_wb4": "public",
           "variable.dm_wric": "public",
+          "variable.dm_ct": "public",
           "variable.dm_mirato": "public",
           "variable.dm_ppx": "public",
           "variable.dm_ppy": "public",
@@ -114,6 +115,9 @@
           "variable.dm_segnale = 0.0;",
           "variable.dm_calciomodo = 0.0;",
           "variable.dm_calcio = 0.0;",
+          "variable.dm_cinizio = -10.0;",
+          "variable.dm_cprima = 0.0;",
+          "variable.dm_ct = 10.0;",
           "variable.dm_parma = 0.0;",
           "variable.dm_pprima = 0.0;",
           "variable.dm_patt = 0.0;",
@@ -299,6 +303,9 @@
           "variable.dm_wb4 = (variable.dm_warma == 2.0) ? math.clamp((variable.dm_wrc-2.12)/0.45,0.0,1.0) : math.clamp((variable.dm_wrc-0.3)/0.45,0.0,1.0);",
           "variable.dm_wric = (variable.dm_warma == 2.0) ? (math.clamp(variable.dm_wrc/0.3,0.0,1.0)-math.clamp((variable.dm_wrc-2.65)/0.3,0.0,1.0)) : (math.clamp(variable.dm_wrc/0.3,0.0,1.0)-math.clamp((variable.dm_wrc-2.05)/0.3,0.0,1.0));",
           "variable.dm_wvista = math.clamp(variable.dm_wvista + (variable.dm_wmirato ? 1.0 : -1.0) * query.delta_time * 7.0, 0.0, 1.0);",
+          "variable.dm_cinizio = (variable.dm_calcio > 0.0 && (variable.dm_cprima <= 0.0 || variable.dm_calcio < variable.dm_cprima)) ? query.life_time : variable.dm_cinizio;",
+          "variable.dm_cprima = variable.dm_calcio;",
+          "variable.dm_ct = query.life_time - variable.dm_cinizio;",
           "variable.dm_parma = variable.is_paperdoll ? 0.0 : query.is_item_name_any('slot.weapon.mainhand', 0, 'coop:dm_coltello', 'coop:dm_pugnale_jowa');",
           "variable.dm_pte = (variable.dm_parma && !variable.dm_pprima) ? query.life_time : variable.dm_pte;",
           "variable.dm_pprima = variable.dm_parma;",
@@ -369,7 +376,16 @@
           },
           "dm_armi",
           {
-            "dm_calcio": "variable.dm_calcio > 0.0"
+            "dm_calcio_pistola_mani": "variable.is_first_person && variable.dm_warma == 1.0 && variable.dm_ct < 0.5"
+          },
+          {
+            "dm_calcio_fucile_mani": "variable.is_first_person && (variable.dm_warma == 2.0 || variable.dm_fucile) && variable.dm_ct < 0.55"
+          },
+          {
+            "dm_calcio_pistola_tp": "!variable.is_first_person && variable.dm_warma == 1.0 && variable.dm_ct < 0.5"
+          },
+          {
+            "dm_calcio_fucile_tp": "!variable.is_first_person && (variable.dm_warma == 2.0 || variable.dm_fucile) && variable.dm_ct < 0.55"
           },
           {
             "dm_pugnale_ferma": "variable.is_first_person && variable.dm_parma"
@@ -467,7 +483,10 @@
         "dm_pistola_colpo": "animation.coop_dm.pistola.posa_colpo",
         "dm_m16_colpo": "animation.coop_dm.m16.posa_colpo",
         "dm_armi": "controller.animation.coop_dm.armi",
-        "dm_calcio": "animation.coop_dm.calcio",
+        "dm_calcio_pistola_mani": "animation.coop_dm.calcio.pistola_mani",
+        "dm_calcio_fucile_mani": "animation.coop_dm.calcio.fucile_mani",
+        "dm_calcio_pistola_tp": "animation.coop_dm.calcio.pistola_tp",
+        "dm_calcio_fucile_tp": "animation.coop_dm.calcio.fucile_tp",
         "dm_pugnale_ferma": "animation.coop_dm.pugnale.ferma",
         "dm_pugnale_mani": "animation.coop_dm.pugnale.mani",
         "dm_pugnale_braccia": "animation.coop_dm.pugnale.braccia",

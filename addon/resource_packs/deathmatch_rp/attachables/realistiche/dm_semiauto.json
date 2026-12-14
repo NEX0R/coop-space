@@ -16,7 +16,8 @@
       },
       "animations": {
         "fp": "animation.coop_dm.pistola.fp",
-        "tp": "animation.coop_dm.pistola.tp"
+        "tp": "animation.coop_dm.pistola.tp",
+        "calcio": "animation.coop_dm.calcio.pistola_arma"
       },
       "scripts": {
         "pre_animation": [
@@ -36,7 +37,8 @@
           "variable.b2 = c.owning_entity->v.dm_wb2;",
           "variable.b3 = c.owning_entity->v.dm_wb3;",
           "variable.b4 = c.owning_entity->v.dm_wb4;",
-          "variable.ric = c.owning_entity->v.dm_wric;"
+          "variable.ric = c.owning_entity->v.dm_wric;",
+          "variable.dm_ct = c.owning_entity->v.dm_ct;"
         ],
         "animate": [
           {
@@ -44,6 +46,9 @@
           },
           {
             "tp": "!c.is_first_person"
+          },
+          {
+            "calcio": "c.is_first_person && variable.dm_ct < 0.5"
           }
         ]
       },

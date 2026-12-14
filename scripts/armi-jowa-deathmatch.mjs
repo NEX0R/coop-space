@@ -56,11 +56,33 @@ function rinomina(s) {
 const json = (s) => JSON.stringify(JSON.parse(s), null, 2) + "\n";
 
 // ---------- resource pack ----------
+const DURATA_CALCIO = { pistola: 0.5, fucile: 0.55 }; // secondi, come "animation_length" in animations/dm_calcio.animation.json
+{
+  // Mani (giocatore) e arma (oggetto in mano) devono girare con gli stessi numeri, se no le mani si staccano dall'arma.
+  // Per vedere il colpo senza aprire Minecraft: python scripts/anteprima-calcio.py
+  const an = JSON.parse(readFileSync(`${RP}animations/dm_calcio.animation.json`, "utf8")).animations;
+  for (const [tipo, durata] of Object.entries(DURATA_CALCIO)) {
+    const arma = an[`animation.coop_dm.calcio.${tipo}_arma`], mani = an[`animation.coop_dm.calcio.${tipo}_mani`];
+    const coppie = [["rinculo", "mani_rinculo"], ...(tipo === "pistola" ? [["arma", "mani_dita_dx"]] : [])];
+    for (const [a, m] of coppie)
+      if (JSON.stringify(arma.bones[a]) !== JSON.stringify({ rotation: mani.bones[m].rotation, ...(mani.bones[m].position ? { position: mani.bones[m].position } : {}) }))
+        throw new Error(`calcio ${tipo}: l'osso ${a} dell'arma e ${m} delle mani hanno numeri diversi`);
+    if (arma.animation_length !== durata || mani.animation_length !== durata) throw new Error(`calcio ${tipo}: durata diversa da ${durata} s`);
+  }
+}
 for (const [da, a] of ARMI) {
   let t = rinomina(testo(`${DA_RP}attachables/${da}.json`));
   // Il fucile normale mostra la lente quando chi lo tiene mira tenendo premuto (v.dm_mirato del giocatore, vedi sotto).
   if (a === "precisione") t = t.replaceAll("(0.0)", "(c.owning_entity->v.dm_mirato)");
-  scrivi(`${RP}attachables/realistiche/dm_${a}.json`, json(t));
+  // Colpo col calcio in prima persona: l'arma gira attorno all'impugnatura (osso "rinculo"; la pistola anche nel polso, osso
+  // "arma"). Il tempo dal colpo (v.dm_ct) lo calcola il giocatore, vedi sotto; animazioni nostre in animations/dm_calcio.animation.json.
+  const att = JSON.parse(t);
+  const ad = att["minecraft:attachable"].description;
+  const calcio = a.startsWith("semiauto") ? "pistola" : "fucile";
+  ad.animations.calcio = `animation.coop_dm.calcio.${calcio}_arma`;
+  ad.scripts.pre_animation.push("variable.dm_ct = c.owning_entity->v.dm_ct;");
+  ad.scripts.animate.push({ calcio: `c.is_first_person && variable.dm_ct < ${DURATA_CALCIO[calcio]}` });
+  scrivi(`${RP}attachables/realistiche/dm_${a}.json`, JSON.stringify(att, null, 2) + "\n");
 }
 for (const m of ["fucile_dardi", "pistola", "m16", "dino_mani", "dino_mani_pistola"])
   scrivi(`${RP}models/entity/realistiche/${m.replace("dino_", "dm_")}.geo.json`, json(rinomina(testo(`${DA_RP}models/entity/${m}.geo.json`))));
@@ -87,9 +109,21 @@ desc.scripts.pre_animation.unshift(
   // segnala la mira cambiando il Menù della barra con "coop:dm_menu_mira", uguale da vedere (realistiche.js).
   `variable.dm_segnale = ${menu("mira", "calcio_mira")};`,
 );
-desc.scripts.initialize.push("variable.dm_uso = 0.0;", "variable.dm_segnale = 0.0;", "variable.dm_calciomodo = 0.0;", "variable.dm_calcio = 0.0;");
-desc.animations.dm_calcio = "animation.coop_dm.calcio"; // nostra: animations/dm_calcio.animation.json
-desc.scripts.animate.push({ dm_calcio: "variable.dm_calcio > 0.0" });
+// Il colpo dura più del "pugno" di Minecraft (attack_time arriva a 1 in 0,3 s): un colpo nuovo è attack_time che riparte
+// (da 0, o più basso di prima se si clicca di nuovo), e da lì v.dm_ct conta i secondi. Lo leggono anche le armi in mano.
+desc.scripts.pre_animation.push(
+  "variable.dm_cinizio = (variable.dm_calcio > 0.0 && (variable.dm_cprima <= 0.0 || variable.dm_calcio < variable.dm_cprima)) ? query.life_time : variable.dm_cinizio;",
+  "variable.dm_cprima = variable.dm_calcio;",
+  "variable.dm_ct = query.life_time - variable.dm_cinizio;",
+);
+desc.scripts.initialize.push("variable.dm_uso = 0.0;", "variable.dm_segnale = 0.0;", "variable.dm_calciomodo = 0.0;", "variable.dm_calcio = 0.0;", "variable.dm_cinizio = -10.0;", "variable.dm_cprima = 0.0;", "variable.dm_ct = 10.0;");
+desc.scripts.variables["variable.dm_ct"] = "public";
+// Animazioni nostre (animations/dm_calcio.animation.json): mani in prima persona e corpo in terza, una per la pistola e una per i fucili.
+const PISTOLA = "variable.dm_warma == 1.0", FUCILI = "(variable.dm_warma == 2.0 || variable.dm_fucile)";
+for (const [nome, arma, persona] of [["pistola_mani", PISTOLA, "variable.is_first_person"], ["fucile_mani", FUCILI, "variable.is_first_person"], ["pistola_tp", PISTOLA, "!variable.is_first_person"], ["fucile_tp", FUCILI, "!variable.is_first_person"]]) {
+  desc.animations[`dm_calcio_${nome}`] = `animation.coop_dm.calcio.${nome}`;
+  desc.scripts.animate.push({ [`dm_calcio_${nome}`]: `${persona} && ${arma} && variable.dm_ct < ${DURATA_CALCIO[nome.split("_")[0]]}` });
+}
 desc.scripts.variables["variable.dm_mirato"] = "public";
 const pre = desc.scripts.pre_animation;
 for (const nome of ["variable.dm_mirato", "variable.dm_wmirato"]) {
