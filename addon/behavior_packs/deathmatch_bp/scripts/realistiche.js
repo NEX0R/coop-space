@@ -8,7 +8,7 @@
 // Le animazioni capiscono cosa succede dalla DURATA dell'attesa (cooldown) dell'oggetto: vedi attesaDopoColpo in stati.js.
 import { world, system, ItemStack, InputMode, EntitySwingSource, EntityDamageCause } from "@minecraft/server";
 import { puoSparare, puoFerire } from "./armi.js";
-import { REALISTICHE, ATTESA, attesaDopoColpo, dispersione } from "./stati.js";
+import { REALISTICHE, ATTESA, attesaDopoColpo, dispersione, segnaleDestro, destroLasciato } from "./stati.js";
 import { barra } from "./hud.js";
 
 const sicuro = (f, d) => {
@@ -177,6 +177,7 @@ function mira(p, a, si) {
 }
 function posa(p, s) {
   stati.delete(p.id);
+  premuto.delete(p.id);
   mira(p, undefined, false);
   blocca(p, s.slot, false);
   if (s.ricarica) attesa(p, REALISTICHE[s.arma], 1); // ricarica interrotta
@@ -199,13 +200,32 @@ function codici(p, s) {
 
 const tocco = (p) => sicuro(() => p.inputInfo.lastInputModeUsed, InputMode.Touch) === InputMode.Touch;
 
-// Uso dell'oggetto: sul telefono il tocco sullo schermo spara. Su PC e controller il tasto destro / LT è la mira, tenuta
-// finché il tasto resta premuto: si sa quando comincia e quando finisce l'uso (dopo 3 tick, come le animazioni: 0,15 s).
+// Tasto destro (LT sul controller). Sul telefono toccare lo schermo spara. Su PC e controller il destro è la MIRA: le armi non
+// si "usano" (niente use_modifiers), perché mentre si usa un oggetto Minecraft ignora il tasto sinistro e mirando non si
+// sparava. Lo script riceve il destro (itemUse) e scambia l'arma con la sua versione "_mira", come il pulsante del telefono.
+// Se tenendo premuto il destro Minecraft ripete il segnale, la mira dura finché il tasto resta premuto; altrimenti un clic
+// la accende e uno la spegne. Lo script se ne accorge da solo (Set "ripete"), così funziona in tutti e due i casi.
+const premuto = new Map(); // id -> { ultimo, volte }
+const ripete = new Set(); // giocatori per cui il destro tenuto premuto ripete il segnale
+function destro(p, s) {
+  const r = segnaleDestro(premuto.get(p.id), system.currentTick, eMirata(sicuro(() => inventario(p).getItem(s.slot))?.typeId));
+  if (r.u) premuto.set(p.id, r.u);
+  else premuto.delete(p.id);
+  if (r.ripete) ripete.add(p.id);
+  if (r.azione !== "ripeti") blocca(p, s.slot, r.azione === "accendi");
+}
+/** a ogni tick: se il destro tenuto premuto ripete il segnale e il segnale non arriva più, il tasto è stato lasciato */
+function lasciato(p, s, ora) {
+  if (!destroLasciato(premuto.get(p.id), ripete.has(p.id), ora)) return;
+  premuto.delete(p.id);
+  blocca(p, s.slot, false);
+}
 const usando = new Map(); // id -> tick d'inizio dell'uso
 world.afterEvents.itemUse.subscribe(({ source: p, itemStack }) => {
-  if (p?.typeId !== "minecraft:player" || !tipoRealistica(itemStack?.typeId) || !tocco(p)) return;
+  if (p?.typeId !== "minecraft:player" || !tipoRealistica(itemStack?.typeId)) return;
   const s = stati.get(p.id);
   if (!s) return;
+  if (!tocco(p)) return destro(p, s);
   if (s.raffica) s.raffica = 0; // toccare lo schermo ferma la raffica
   else spara(p);
 });
@@ -275,6 +295,7 @@ system.runInterval(() => {
       daRicaricare.delete(p.id);
       ricarica(p);
     }
+    lasciato(p, s, ora);
     const inizio = usando.get(p.id);
     mira(p, a, eMirata(id) || (inizio !== undefined && ora - inizio >= 3));
     if (s.ricarica) {
@@ -335,6 +356,8 @@ world.afterEvents.playerLeave.subscribe(({ playerId: id }) => {
   avvisati.delete(id);
   mirano.delete(id);
   usando.delete(id);
+  premuto.delete(id);
+  ripete.delete(id);
   for (const k of ["mira", "spara", "ric"]) ultimoTasto.delete(`${id}|${k}`);
   for (const k of Object.keys(REALISTICHE)) caricatori.delete(`${id}|${k}`);
 });

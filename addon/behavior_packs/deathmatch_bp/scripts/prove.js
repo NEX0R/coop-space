@@ -7,7 +7,7 @@ import { progettoCitta } from "./citta.js";
 import { areaDaAngoli, controllaMappa, facceMuri, mappaVuota } from "./mappe.js";
 import { colpo } from "./armi.js";
 import { armaRealistica, puntoForo } from "./realistiche.js";
-import { dispersione, vitaDopo, curaBende, VELOCE, BENDE, RICARICA_VITA, armiDelKit, armaBianca, attesaDopoColpo, puntiVita, codiceVita, ATTESA, REALISTICHE, colpoNellaHub, dopoRientro, dopoUscita, punteggi, squadreInGioco, vincitoreCongelato } from "./stati.js";
+import { segnaleDestro, destroLasciato, RIPETE, dispersione, vitaDopo, curaBende, VELOCE, BENDE, RICARICA_VITA, armiDelKit, armaBianca, attesaDopoColpo, puntiVita, codiceVita, ATTESA, REALISTICHE, colpoNellaHub, dopoRientro, dopoUscita, punteggi, squadreInGioco, vincitoreCongelato } from "./stati.js";
 
 const prove = [];
 const prova = (nome, funzione) => prove.push({ nome: `deathmatch_${nome}`, funzione });
@@ -159,7 +159,16 @@ prova("armi_realistiche", async () => {
   while (v < 20 && tick < 2000) v = vitaDopo("veloce", v, 20, VELOCE.attesa + tick, tick++);
   uguale(tick <= 4 * 20, true, `veloce: da quasi morto a piena in ${tick} tick (al massimo 4 secondi)`);
   uguale([curaBende(10, 20), curaBende(18, 20), curaBende(20, 20), curaBende(0, 20), BENDE.cura * 5], [16, 20, 20, 0, 30], "bende: +30 HP, mai oltre il massimo");
-  return "4 kit, ricarica col tasto Lascia oggetto, dispersione dei colpi, ricarica della vita e bende, codici delle animazioni e della vita";
+  // Mira col destro: tenuto premuto (il segnale si ripete) mira finché è premuto; clic singoli accendono e spengono.
+  let r = segnaleDestro(undefined, 100, false);
+  uguale(r.azione, "accendi", "destro: primo segnale accende la mira");
+  r = segnaleDestro(r.u, 104, true);
+  r = segnaleDestro(r.u, 108, true);
+  uguale([r.azione, r.ripete], ["ripeti", true], "destro tenuto: il segnale si ripete, la mira resta");
+  uguale([destroLasciato(r.u, true, 108 + RIPETE), destroLasciato(r.u, true, 109 + RIPETE)], [false, true], "destro lasciato: la mira si spegne");
+  uguale(destroLasciato(segnaleDestro(undefined, 100, false).u, false, 500), false, "se il destro non ripete, la mira resta fino al clic dopo");
+  uguale(segnaleDestro({ ultimo: 100, volte: 0 }, 200, true).azione, "spegni", "clic mentre si mira: spegne");
+  return "4 kit, ricarica col tasto Lascia oggetto, dispersione dei colpi, mira col destro, ricarica della vita e bende, codici delle animazioni e della vita";
 });
 
 // Fori dei proiettili: un raggio verso ognuna delle 6 facce di un blocco; il foro deve stare fuori dal blocco, a 4 cm dalla faccia giusta.

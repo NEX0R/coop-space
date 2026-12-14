@@ -13,10 +13,6 @@
       "minecraft:display_name": {
         "value": "item.coop:dm_assalto.name"
       },
-      "minecraft:use_modifiers": {
-        "use_duration": 3600,
-        "movement_modifier": 0.8
-      },
       "minecraft:cooldown": {
         "category": "dm_m16",
         "duration": 0

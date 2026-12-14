@@ -165,6 +165,20 @@ export function dispersione(d, gradi, r1, r2) {
   const l = Math.hypot(n.x, n.y, n.z);
   return { x: n.x / l, y: n.y / l, z: n.z / l };
 }
+// Mira col tasto destro su PC e controller (realistiche.js). u = { ultimo, volte } dell'ultima pressione (o undefined).
+// Segnali più vicini di RIPETE tick = tasto tenuto premuto ("ripeti"; dopo 2 ripetizioni si sa che il destro ripete).
+// Altrimenti è un clic nuovo: accende la mira, o la spegne se si stava già mirando.
+export const RIPETE = 8;
+export function segnaleDestro(u, ora, mirata) {
+  if (u && ora - u.ultimo <= RIPETE) {
+    const volte = u.volte + 1;
+    return { azione: "ripeti", u: { ultimo: ora, volte }, ripete: volte >= 2 };
+  }
+  if (mirata) return { azione: "spegni", u: undefined, ripete: false };
+  return { azione: "accendi", u: { ultimo: ora, volte: 0 }, ripete: false };
+}
+/** vero se il destro, che ripete il segnale mentre è premuto, è stato lasciato */
+export const destroLasciato = (u, ripete, ora) => Boolean(u && ripete && ora - u.ultimo > RIPETE);
 // Durata dell'attesa = codice per le animazioni di Jowa: SPARO (colpo), ULTIMO (colpo che svuota), VUOTA (carrello indietro), oltre 1 s ricarica.
 export const ATTESA = Object.freeze({ SPARO: 3, VUOTA: 11, ULTIMO: 16 });
 export const attesaDopoColpo = (restano) => (restano > 0 ? ATTESA.SPARO : ATTESA.ULTIMO);

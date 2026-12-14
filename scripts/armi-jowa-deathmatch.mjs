@@ -202,6 +202,9 @@ for (const [da, a] of ARMI) {
   // a usare l'oggetto (tasto destro per mirare) e le animazioni la leggevano come un colpo: durata 0, resta solo la categoria.
   if (!d.components["minecraft:cooldown"]) throw new Error(`${a}: manca l'attesa (cooldown) che leggono le animazioni`);
   d.components["minecraft:cooldown"].duration = 0;
+  // Il tasto destro non deve "usare" l'arma (come tendere un arco): mentre si usa un oggetto Minecraft ignora il sinistro e
+  // mirando non si poteva sparare. Senza use_modifiers il destro arriva allo script (itemUse) e la mira la fa realistiche.js.
+  delete d.components["minecraft:use_modifiers"];
   it.format_version = "1.26.60";
   scrivi(`${BP}items/realistiche/dm_${a}.json`, JSON.stringify(it, null, 2) + "\n");
 }
