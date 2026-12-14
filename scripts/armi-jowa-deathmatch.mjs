@@ -153,8 +153,10 @@ for (const f of tasti) scrivi(`${RP}textures/ui/dm_realistiche/${f.split("/").po
 // ---------- barra della vita 0-100 (Impostazioni → Vita), nostra: usa lo stesso trucco dei pulsanti di Jowa ----------
 // Lo script mette in coda alla barra d'azione il codice invisibile §h§v§<centinaia>§<decine>§<unità>; per ogni valore c'è
 // un pannello (barra piena per quella parte + numero) che si vede solo se il codice c'è.
-function png(larga, alta, [r, g, b, a]) {
-  const riga = Buffer.concat([Buffer.from([0]), Buffer.from(Array.from({ length: larga }, () => [r, g, b, a]).flat())]);
+// png(larga, alta, colore) o png(larga, alta, [colore della riga 0, della riga 1, …]): l'ultimo colore vale per le righe dopo.
+function png(larga, alta, colori) {
+  const righe = typeof colori[0] === "number" ? [colori] : colori;
+  const riga = (y) => Buffer.concat([Buffer.from([0]), Buffer.from(Array.from({ length: larga }, () => righe[Math.min(y, righe.length - 1)]).flat())]);
   const pezzo = (tipo, dati) => {
     const t = Buffer.concat([Buffer.from(tipo, "ascii"), dati]);
     const n = Buffer.alloc(4);
@@ -167,18 +169,22 @@ function png(larga, alta, [r, g, b, a]) {
   testa.writeUInt32BE(larga, 0);
   testa.writeUInt32BE(alta, 4);
   testa.set([8, 6, 0, 0, 0], 8);
-  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), pezzo("IHDR", testa), pezzo("IDAT", deflateSync(Buffer.concat(Array(alta).fill(riga)))), pezzo("IEND", Buffer.alloc(0))]);
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), pezzo("IHDR", testa), pezzo("IDAT", deflateSync(Buffer.concat(Array.from({ length: alta }, (_, y) => riga(y))))), pezzo("IEND", Buffer.alloc(0))]);
 }
-scrivi(`${RP}textures/ui/dm_realistiche/vita_vuota.png`, png(4, 4, [20, 20, 20, 170]));
-scrivi(`${RP}textures/ui/dm_realistiche/vita_piena.png`, png(4, 4, [214, 40, 40, 255]));
-const LARGA = 82, ALTA = 8;
+// Barra lunga quanto la barra degli oggetti (182), al posto dei cuori. Il colore dice quanta vita resta: verde, gialla, rossa.
+// Le immagini sono piccole e si allungano: keep_ratio false, altrimenti il gioco le tiene quadrate (era il "quadratino").
+const COLORI_VITA = { verde: [[120, 230, 110, 255], [60, 180, 60, 255]], gialla: [[250, 225, 90, 255], [220, 175, 30, 255]], rossa: [[245, 90, 80, 255], [200, 35, 35, 255]] };
+scrivi(`${RP}textures/ui/dm_realistiche/vita_vuota.png`, png(4, 4, [12, 12, 12, 200]));
+for (const [nome, righe] of Object.entries(COLORI_VITA)) scrivi(`${RP}textures/ui/dm_realistiche/vita_${nome}.png`, png(4, 4, righe));
+const LARGA = 182, ALTA = 9;
 for (let v = 0; v <= 100; v++) {
   const codice = `§h§v§${Math.floor(v / 100)}§${Math.floor(v / 10) % 10}§${v % 10}`;
-  const parti = [{ fondo: { type: "image", texture: "textures/ui/dm_realistiche/vita_vuota", size: [LARGA, ALTA], layer: 0 } }];
-  if (v > 0) parti.push({ piena: { type: "image", texture: "textures/ui/dm_realistiche/vita_piena", size: [Math.max(1, Math.round(((LARGA - 2) * v) / 100)), ALTA - 2], anchor_from: "left_middle", anchor_to: "left_middle", offset: [1, 0], layer: 1 } });
+  const colore = v > 60 ? "verde" : v > 30 ? "gialla" : "rossa";
+  const parti = [{ fondo: { type: "image", texture: "textures/ui/dm_realistiche/vita_vuota", size: [LARGA, ALTA], keep_ratio: false, layer: 0 } }];
+  if (v > 0) parti.push({ piena: { type: "image", texture: `textures/ui/dm_realistiche/vita_${colore}`, size: [Math.max(1, Math.round(((LARGA - 2) * v) / 100)), ALTA - 2], keep_ratio: false, anchor_from: "left_middle", anchor_to: "left_middle", offset: [1, 0], layer: 1 } });
   parti.push({ numero: { type: "label", text: `${v} HP`, color: [1, 1, 1], shadow: true, font_scale_factor: 0.8, layer: 2, localize: false } });
   hud.dm_tasti_gruppo.controls.push({
-    [`vita_${v}`]: { type: "panel", size: [LARGA, ALTA], anchor_from: "bottom_middle", anchor_to: "bottom_middle", offset: [-50, -32], layer: 3, visible: `(not (($dm_t - '${codice}') = $dm_t))`, controls: parti },
+    [`vita_${v}`]: { type: "panel", size: [LARGA, ALTA], anchor_from: "bottom_middle", anchor_to: "bottom_middle", offset: [0, -31], layer: 3, visible: `(not (($dm_t - '${codice}') = $dm_t))`, controls: parti },
   });
 }
 scrivi(`${RP}ui/hud_screen.json`, JSON.stringify(hud, null, 2) + "\n");

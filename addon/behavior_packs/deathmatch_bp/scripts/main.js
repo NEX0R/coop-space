@@ -3,6 +3,7 @@ import "./armi.js";
 import "./hud.js";
 import "./realistiche.js";
 import "./coltello.js";
+import "./vita.js";
 import "./editor.js";
 import "./partita.js";
 import "./prove.js";

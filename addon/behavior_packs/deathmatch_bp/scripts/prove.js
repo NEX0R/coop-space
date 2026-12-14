@@ -7,7 +7,7 @@ import { progettoCitta } from "./citta.js";
 import { areaDaAngoli, controllaMappa, facceMuri, mappaVuota } from "./mappe.js";
 import { colpo } from "./armi.js";
 import { armaRealistica } from "./realistiche.js";
-import { dispersione, armiDelKit, armaBianca, attesaDopoColpo, puntiVita, codiceVita, ATTESA, REALISTICHE, colpoNellaHub, dopoRientro, dopoUscita, punteggi, squadreInGioco, vincitoreCongelato } from "./stati.js";
+import { dispersione, vitaDopo, curaBende, VELOCE, BENDE, RICARICA_VITA, armiDelKit, armaBianca, attesaDopoColpo, puntiVita, codiceVita, ATTESA, REALISTICHE, colpoNellaHub, dopoRientro, dopoUscita, punteggi, squadreInGioco, vincitoreCongelato } from "./stati.js";
 
 const prove = [];
 const prova = (nome, funzione) => prove.push({ nome: `deathmatch_${nome}`, funzione });
@@ -149,7 +149,17 @@ prova("armi_realistiche", async () => {
   let massimo = 0;
   for (let i = 0; i <= 10; i++) for (const d of [avanti, su]) massimo = Math.max(massimo, gradi(d, dispersione(d, REALISTICHE.assalto.sparsa[0], i / 10, i / 7)));
   uguale([massimo > 4.9, massimo < 5.01], [true, true], `assalto senza mirare: entro ${REALISTICHE.assalto.sparsa[0]} gradi (massimo ${massimo.toFixed(2)})`);
-  return "4 kit, ricarica col tasto Lascia oggetto, dispersione dei colpi, codici delle animazioni e della vita";
+  // Vita che si ricarica da sola: solo "veloce" la fa lo script, dopo l'attesa senza ferite, mai oltre il massimo, mai da morti.
+  const t = VELOCE.ogni * 100;
+  uguale(Object.keys(RICARICA_VITA), ["no", "lenta", "veloce"], "modi della ricarica");
+  uguale([vitaDopo("no", 10, 20, 999, t), vitaDopo("lenta", 10, 20, 999, t)], [10, 10], "no e lenta: lo script non cura");
+  uguale([vitaDopo("veloce", 10, 20, VELOCE.attesa - 1, t), vitaDopo("veloce", 10, 20, VELOCE.attesa, t), vitaDopo("veloce", 10, 20, 999, t + 1)], [10, 11, 10], "veloce: aspetta, poi cura a intervalli");
+  uguale([vitaDopo("veloce", 20, 20, 999, t), vitaDopo("veloce", 19.5, 20, 999, t), vitaDopo("veloce", 0, 20, 999, t)], [20, 20, 0], "veloce: mai oltre il massimo, mai da morti");
+  let v = 1, tick = 0;
+  while (v < 20 && tick < 2000) v = vitaDopo("veloce", v, 20, VELOCE.attesa + tick, tick++);
+  uguale(tick <= 4 * 20, true, `veloce: da quasi morto a piena in ${tick} tick (al massimo 4 secondi)`);
+  uguale([curaBende(10, 20), curaBende(18, 20), curaBende(20, 20), curaBende(0, 20), BENDE.cura * 5], [16, 20, 20, 0, 30], "bende: +30 HP, mai oltre il massimo");
+  return "4 kit, ricarica col tasto Lascia oggetto, dispersione dei colpi, ricarica della vita e bende, codici delle animazioni e della vita";
 });
 
 // Uscite, rientri e obiettivo congelato (logica pura, come colpoNellaHub).

@@ -186,6 +186,18 @@ export function armiDelKit(stile, equip, primarie, secondarie) {
 
 // ---------- Vita a barra 0-100 (hud.js e ui/hud_screen.json) ----------
 export const STILI_VITA = Object.freeze({ cuori: "Cuori", barra: "Barra 0-100 HP" });
+// Vita che si ricarica da sola (Impostazioni), indipendente dalle bende: si possono avere tutte e due, una sola o nessuna.
+// "lenta" = quella di Minecraft (com'era all'inizio); "veloce" = come in COD, dopo qualche secondo senza ferite.
+export const RICARICA_VITA = Object.freeze({ no: "No", lenta: "Lenta (di Minecraft)", veloce: "Veloce (come in COD)" });
+export const VELOCE = Object.freeze({ attesa: 80, ogni: 4, punti: 1 }); // dopo 4 s senza ferite +1 (5 HP) ogni 0,2 s: piena in 4 s
+/** vita dopo questo tick con la ricarica veloce (vita e massimo come in Minecraft, 20 = 100 HP) */
+export function vitaDopo(modo, vita, massimo, tickDallaFerita, tick) {
+  if (modo !== "veloce" || !(vita > 0) || vita >= massimo || tickDallaFerita < VELOCE.attesa || tick % VELOCE.ogni) return vita;
+  return Math.min(massimo, vita + VELOCE.punti);
+}
+// Bende (disegno delle Bende di Terra Bruciata, la mod di Lepsy): nel kit, tenute premute 1 secondo, +6 di vita = 30 HP.
+export const BENDE = Object.freeze({ quante: 3, cura: 6 });
+export const curaBende = (vita, massimo) => (vita > 0 && vita < massimo ? Math.min(massimo, vita + BENDE.cura) : vita);
 /** punti vita da 0 a 100 dalla vita di Minecraft (20 = due cuori per punto); mai 0 se si è ancora vivi */
 export function puntiVita(vita, massimo = 20) {
   if (!(vita > 0)) return 0;

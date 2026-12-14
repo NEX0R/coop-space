@@ -3,7 +3,7 @@
 // Si riscrive solo quando cambia qualcosa: ogni riscrittura ricrea i pulsanti e un tocco in corso si perde (consiglio di Jowa).
 // Qui anche fame (non cala e non si vede), cuori nascosti quando la vita è a barra e il nome dell'oggetto preso in mano:
 // quello di Minecraft è nascosto perché sotto il nome delle armi bloccate aggiunge ogni volta "gli oggetti bloccati non possono…".
-import { world, system, HudVisibility, HudElement } from "@minecraft/server";
+import { world, system, HudVisibility, HudElement, GameMode } from "@minecraft/server";
 import { codiceVita, puntiVita } from "./stati.js";
 
 const NASCOSTO = "§h§u§p"; // il testo non si vede: restano pulsanti e vita
@@ -48,7 +48,9 @@ function scrivi(p, u, forza = false) {
   }
   const nome = u.nome && ora < u.nomeFino ? u.nome : "";
   const vivo = u.testo && (u.tieni || ora - (u.da ?? 0) < 60);
-  const vita = vitaABarra ? codiceVita(puntiVita(sicuro(() => p.getComponent("minecraft:health"))?.currentValue ?? 20, 20)) : "";
+  // In Creativa (Costruisci mappe) e da spettatore la barra non c'è, come i cuori di Minecraft.
+  const senzaVita = [GameMode.Creative, GameMode.Spectator].includes(sicuro(() => p.getGameMode()));
+  const vita = vitaABarra && !senzaVita ? codiceVita(puntiVita(sicuro(() => p.getComponent("minecraft:health"))?.currentValue ?? 20, 20)) : "";
   const resto = (vivo ? (nome ? "\n" : "") + u.testo : nome ? "" : NASCOSTO) + (u.tasti ?? "") + vita;
   const tutto = `${nome}|${resto}`;
   if (!forza && tutto === u.scritto && !(u.tieni && ora - (u.t ?? 0) >= TIENI) && ora - (u.t ?? 0) < 600) return;

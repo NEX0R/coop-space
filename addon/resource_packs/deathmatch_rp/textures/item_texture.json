@@ -49,6 +49,9 @@
     },
     "coop_dm_coltello": {
       "textures": "textures/items/dm_realistiche/coltello"
+    },
+    "coop_dm_bende": {
+      "textures": "textures/items/dm_bende"
     }
   }
 }
