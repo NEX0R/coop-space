@@ -1248,9 +1248,7 @@
       0,
       0
      ],
-     "target_blocks": [
-      "dino:mangiatoia"
-     ]
+     "target_blocks": "dino:mangiatoia"
     }
    },
    "affamato_1": {
@@ -1268,9 +1266,7 @@
       0,
       0
      ],
-     "target_blocks": [
-      "dino:mangiatoia"
-     ]
+     "target_blocks": "dino:mangiatoia"
     }
    },
    "affamato_2": {
@@ -1288,9 +1284,7 @@
       0,
       0
      ],
-     "target_blocks": [
-      "dino:mangiatoia"
-     ]
+     "target_blocks": "dino:mangiatoia"
     }
    },
    "affamato_3": {
@@ -1308,9 +1302,7 @@
       0,
       0
      ],
-     "target_blocks": [
-      "dino:mangiatoia"
-     ]
+     "target_blocks": "dino:mangiatoia"
     }
    },
    "affamato_4": {
@@ -1328,9 +1320,7 @@
       0,
       0
      ],
-     "target_blocks": [
-      "dino:mangiatoia"
-     ]
+     "target_blocks": "dino:mangiatoia"
     }
    },
    "affamato_5": {
@@ -1348,9 +1338,7 @@
       0,
       0
      ],
-     "target_blocks": [
-      "dino:mangiatoia"
-     ]
+     "target_blocks": "dino:mangiatoia"
     }
    },
    "sellato": {
