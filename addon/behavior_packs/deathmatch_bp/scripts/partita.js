@@ -3,13 +3,13 @@
 // nell'Equipaggiamento, Machete, armatura militare. La logica pura sta in stati.js e mappe.js.
 import { world, system, ItemStack, GameMode, InputPermissionCategory, EntityComponentTypes, EquipmentSlot, ItemLockMode } from "@minecraft/server";
 import { ActionFormData, ModalFormData, MessageFormData, FormCancelationReason } from "@minecraft/server-ui";
-import { STATO, MODALITA, SQUADRE, puoAvviare, assegnaSquadre, sonoAlleati, punteggi, inTesta, vincitoreCongelato, dopoUscita, dopoRientro, sceltaRinascita, tempo, colpoNellaHub, armiDelKit, armaBianca, STILI_ARMI, STILI_VITA, RICARICA_VITA, BENDE, GRANATE, PRIMARIE_REALISTICHE, SECONDARIE_REALISTICHE } from "./stati.js";
+import { STATO, MODALITA, SQUADRE, puoAvviare, assegnaSquadre, sonoAlleati, punteggi, inTesta, vincitoreCongelato, dopoUscita, dopoRientro, sceltaRinascita, tempo, colpoNellaHub, armiDelKit, armaBianca, STILI_ARMI, STILI_VITA, RICARICA_VITA, MODI_MIRA, BENDE, GRANATE, PRIMARIE_REALISTICHE, SECONDARIE_REALISTICHE } from "./stati.js";
 import { barra, impostaVita } from "./hud.js";
 import { impostaRicarica } from "./vita.js";
 import { dentro, puntiRinascita } from "./mappe.js";
 import { leggiMappe, leggiMappa, vaiAllaHub, posizioneHub, cittaPronta, costruisciCitta, statoCitta, aggiornaCartello } from "./arena.js";
 import { impostaRegole, ricaricaTutto, statoArma } from "./armi.js";
-import { ricaricaRealistiche, tieneRealistica, tipoRealistica, armaRealistica } from "./realistiche.js";
+import { ricaricaRealistiche, tieneRealistica, tipoRealistica, armaRealistica, impostaMira } from "./realistiche.js";
 import { daiBacchetta, togliBacchetta } from "./editor.js";
 import { colonne, inizializzaStatistiche, mostraBarra, aggiornaBarra, chiudiBarra, registraPartita, salvaUltimaPartita, testoStatistiche, aggiornaTabellone } from "./statistiche.js";
 
@@ -26,7 +26,7 @@ const OBIETTIVI = [5, 10, 15, 20, 30, 50];
 // vita: "cuori" (quelli di Minecraft) o "barra" (barra da 0 a 100 HP, hud.js).
 // granate: Flashbang e Bomba a mano nel kit (granate.js).
 // ricarica: vita che torna da sola, "no" / "lenta" / "veloce" (vita.js); bende: Bende nel kit sì o no. Si combinano liberamente.
-const CONFIG_BASE = Object.freeze({ modalita: "squadre", durata: 300, obiettivo: 20, respawn: 3, mappa: "citta", armi: "classiche", vita: "cuori", ricarica: "lenta", bende: true, granate: true });
+const CONFIG_BASE = Object.freeze({ modalita: "squadre", durata: 300, obiettivo: 20, respawn: 3, mappa: "citta", armi: "classiche", vita: "cuori", ricarica: "lenta", bende: true, granate: true, mira: "entrambe" });
 
 let config = { ...CONFIG_BASE };
 let partita; // { stato, mappa, modalita, obiettivo, durata, respawn, giocatori: [{ id, nome, team, kills }], fine, timer }
@@ -95,12 +95,14 @@ function caricaConfig() {
       ricarica: l.ricarica in RICARICA_VITA ? l.ricarica : CONFIG_BASE.ricarica,
       bende: typeof l.bende === "boolean" ? l.bende : CONFIG_BASE.bende,
       granate: typeof l.granate === "boolean" ? l.granate : CONFIG_BASE.granate,
+      mira: l.mira in MODI_MIRA ? l.mira : CONFIG_BASE.mira,
     };
   } catch {
     config = { ...CONFIG_BASE };
   }
   impostaVita(config.vita);
   impostaRicarica(config.ricarica);
+  impostaMira(config.mira);
 }
 const salvaConfig = () => sicuro(() => world.setDynamicProperty(CHIAVE_CONFIG, JSON.stringify(config)));
 
@@ -205,6 +207,7 @@ async function menuHub(player) {
     `Mappa: §e${nomeMappa(config.mappa)}§r · Armi: §e${STILI_ARMI[config.armi]}§r`,
     `Durata: §e${config.durata ? tempo(config.durata) : "senza tempo"}§r · Obiettivo: §e${config.obiettivo} eliminazioni§r`,
     `Vita che si ricarica: §e${RICARICA_VITA[config.ricarica]}§r · Bende: §e${config.bende ? "sì" : "no"}§r · Granate: §e${config.granate ? "sì" : "no"}§r`,
+    `Mira (armi realistiche, PC e controller): §e${MODI_MIRA[config.mira]}§r`,
     `In coda: §e${coda.size}§r${partita ? " · §6partita in corso§r" : ""}`,
     "",
     config.modalita === "squadre"
@@ -315,17 +318,20 @@ async function menuImpostazioni(player) {
     .dropdown("Vita", Object.values(STILI_VITA), { defaultValueIndex: Object.keys(STILI_VITA).indexOf(config.vita) })
     .dropdown("Vita che si ricarica da sola", Object.values(RICARICA_VITA), { defaultValueIndex: Object.keys(RICARICA_VITA).indexOf(config.ricarica) })
     .toggle(`Bende nel kit (${BENDE.quante}, +${BENDE.cura * 5} HP l'una)`, { defaultValue: config.bende })
-    .toggle("Granate nel kit (1 Flashbang e 1 Bomba a mano per vita)", { defaultValue: config.granate });
+    .toggle("Granate nel kit (1 Flashbang e 1 Bomba a mano per vita)", { defaultValue: config.granate })
+    .dropdown("Mira con le armi realistiche (PC e controller)", Object.values(MODI_MIRA), { defaultValueIndex: Object.keys(MODI_MIRA).indexOf(config.mira) });
   const r = await mostra(player, f);
   if (r.canceled) return;
-  const [m, mod, dur, ob, resp, stile, vita, ricarica, bende, granate] = r.formValues;
+  const [m, mod, dur, ob, resp, stile, vita, ricarica, bende, granate, mira] = r.formValues;
   config = {
     mappa: idMappe[m] ?? "caso", modalita: modi[mod], durata: DURATE[dur], obiettivo: OBIETTIVI[ob], respawn: Number(resp),
     armi: Object.keys(STILI_ARMI)[stile] ?? "classiche", vita: Object.keys(STILI_VITA)[vita] ?? "cuori",
     ricarica: Object.keys(RICARICA_VITA)[ricarica] ?? "lenta", bende: Boolean(bende), granate: Boolean(granate),
+    mira: Object.keys(MODI_MIRA)[mira] ?? "entrambe",
   };
   impostaVita(config.vita);
   impostaRicarica(config.ricarica);
+  impostaMira(config.mira);
   for (const p of giocatoriHub()) if (!inVetrina.has(p.id)) inHub(p); // arma corpo a corpo dello stile scelto, subito
   salvaConfig();
   for (const p of giocatoriHub()) p.sendMessage(`§b${player.name} ha scelto: ${MODALITA[config.modalita].nome}, mappa ${nomeMappa(config.mappa)}, ${config.obiettivo} eliminazioni, armi ${STILI_ARMI[config.armi].toLowerCase()}.`);

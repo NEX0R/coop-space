@@ -8,7 +8,7 @@ import { areaDaAngoli, controllaMappa, facceMuri, mappaVuota } from "./mappe.js"
 import { colpo } from "./armi.js";
 import { armaRealistica, puntoForo } from "./realistiche.js";
 import { scoppiaBomba } from "./granate.js";
-import { GRANATE, granataDi, dannoBomba, durataFlash, lancioRapido, segnaleDestro, destroLasciato, RIPETE, dispersione, vitaDopo, curaBende, VELOCE, BENDE, RICARICA_VITA, armiDelKit, armaBianca, attesaDopoColpo, puntiVita, codiceVita, ATTESA, REALISTICHE, colpoNellaHub, dopoRientro, dopoUscita, punteggi, squadreInGioco, vincitoreCongelato } from "./stati.js";
+import { GRANATE, granataDi, dannoBomba, durataFlash, lancioRapido, segnaleDestro, destroLasciato, RIPETE, MODI_MIRA, miraAttiva, dispersione, vitaDopo, curaBende, VELOCE, BENDE, RICARICA_VITA, armiDelKit, armaBianca, attesaDopoColpo, puntiVita, codiceVita, ATTESA, REALISTICHE, colpoNellaHub, dopoRientro, dopoUscita, punteggi, squadreInGioco, vincitoreCongelato } from "./stati.js";
 
 const prove = [];
 const prova = (nome, funzione) => prove.push({ nome: `deathmatch_${nome}`, funzione });
@@ -169,7 +169,13 @@ prova("armi_realistiche", async () => {
   uguale([destroLasciato(r.u, true, 108 + RIPETE), destroLasciato(r.u, true, 109 + RIPETE)], [false, true], "destro lasciato: la mira si spegne");
   uguale(destroLasciato(segnaleDestro(undefined, 100, false).u, false, 500), false, "se il destro non ripete, la mira resta fino al clic dopo");
   uguale(segnaleDestro({ ultimo: 100, volte: 0 }, 200, true).azione, "spegni", "clic mentre si mira: spegne");
-  return "4 kit, ricarica col tasto Lascia oggetto, dispersione dei colpi, mira col destro, ricarica della vita e bende, codici delle animazioni e della vita";
+  // Modi della mira (Impostazioni): [destro acceso, Shift premuto] in ogni modo
+  const casi = [[true, false], [false, true], [false, false], [true, true]];
+  uguale(Object.keys(MODI_MIRA), ["entrambe", "destro", "shift"], "modi della mira");
+  uguale(casi.map(([d, s]) => miraAttiva("entrambe", d, s)), [true, true, false, true], "mira entrambe: destro o Shift");
+  uguale(casi.map(([d, s]) => miraAttiva("destro", d, s)), [true, false, false, true], "mira col destro: Shift non conta");
+  uguale(casi.map(([d, s]) => miraAttiva("shift", d, s)), [false, true, false, true], "mira con Shift: il destro non conta");
+  return "4 kit, ricarica col tasto Lascia oggetto, dispersione dei colpi, mira col destro e con Shift, ricarica della vita e bende, codici delle animazioni e della vita";
 });
 
 // Fori dei proiettili: un raggio verso ognuna delle 6 facce di un blocco; il foro deve stare fuori dal blocco, a 4 cm dalla faccia giusta.

@@ -1,14 +1,15 @@
 // Le armi realistiche di Jowa (dalla sua mod Dino Genesis): Fucile di precisione, Pistola semiautomatica, Fucile d'assalto.
 // Grafica, animazioni e pulsanti sono i suoi (copiati con scripts/armi-jowa-deathmatch.mjs); questa è la logica, presa dal suo
 // armi.js e fucile.js e adattata al Deathmatch: colpi infiniti con il caricatore, danni solo agli avversari, niente dardi.
-// Comandi: PC si mira finché si tiene premuto il tasto destro, il sinistro spara; controller LT (tenuto) mira, RT spara;
+// Comandi: PC un clic destro accende e spegne la mira, oppure si mira tenendo premuto Shift (Accovacciati), come scelto in
+// Impostazioni (MODI_MIRA); il sinistro spara. Controller: LT o Accovacciati mira, RT spara;
 // ricarica con il tasto "Lascia oggetto" (vedi in fondo: Q o R su PC, B o X sul controller);
 // telefono pulsanti Mira, Spara, Ricarica (e toccare lo schermo spara). Il pulsante Mira scambia l'arma con la sua versione
 // "_mira"; il tasto tenuto premuto invece no (lo scambio interromperebbe l'uso): lo vedono le animazioni (variable.dm_uso).
 // Le animazioni capiscono cosa succede dalla DURATA dell'attesa (cooldown) dell'oggetto: vedi attesaDopoColpo in stati.js.
 import { world, system, ItemStack, InputMode, EntitySwingSource, EntityDamageCause } from "@minecraft/server";
 import { puoSparare, puoFerire } from "./armi.js";
-import { REALISTICHE, ATTESA, attesaDopoColpo, dispersione, segnaleDestro, destroLasciato } from "./stati.js";
+import { REALISTICHE, ATTESA, attesaDopoColpo, dispersione, segnaleDestro, destroLasciato, MODI_MIRA, miraAttiva } from "./stati.js";
 import { barra } from "./hud.js";
 
 const sicuro = (f, d) => {
@@ -206,6 +207,12 @@ const tocco = (p) => sicuro(() => p.inputInfo.lastInputModeUsed, InputMode.Touch
 // sparava. Lo script riceve il destro (itemUse) e scambia l'arma con la sua versione "_mira", come il pulsante del telefono.
 // Se tenendo premuto il destro Minecraft ripete il segnale, la mira dura finché il tasto resta premuto; altrimenti un clic
 // la accende e uno la spegne. Lo script se ne accorge da solo (Set "ripete"), così funziona in tutti e due i casi.
+let modoMira = "entrambe";
+/** dalle Impostazioni della partita (partita.js) */
+export function impostaMira(modo) {
+  modoMira = modo in MODI_MIRA ? modo : "entrambe";
+  if (modoMira === "shift") miraPc.clear();
+}
 const premuto = new Map(); // id -> { ultimo, volte }
 const ripete = new Set(); // giocatori per cui il destro tenuto premuto ripete il segnale
 const miraPc = new Set(); // chi mira col destro (PC e controller)
@@ -224,24 +231,19 @@ function segnale(p, si) {
     sicuro(() => inv.setItem(i, n));
   }
 }
+const segnalato = new Set(); // a chi il Menù della barra è già diventato "_mira"
 function puntaPc(p, si) {
   if (si) miraPc.add(p.id);
   else miraPc.delete(p.id);
-  segnale(p, si);
 }
-const provati = new Set(); // a chi si è già detto quanti segnali manda il destro tenuto premuto (una volta per sessione)
 function destro(p, s) {
+  if (modoMira === "shift") return;
   const r = segnaleDestro(premuto.get(p.id), system.currentTick, miraPc.has(p.id));
   if (r.u) premuto.set(p.id, r.u);
   else premuto.delete(p.id);
   if (r.ripete) ripete.add(p.id);
   if (r.azione === "ripeti") return;
   puntaPc(p, r.azione === "accendi");
-  if (r.azione === "accendi" && !provati.has(p.id)) {
-    provati.add(p.id);
-    const u = r.u;
-    system.runTimeout(() => sicuro(() => p.sendMessage(`§8Prova della mira: tenendo premuto il destro sono arrivati ${u.volte + 1} segnali in 1,5 secondi.`)), 30);
-  }
 }
 /** a ogni tick: se il destro tenuto premuto ripete il segnale e il segnale non arriva più, il tasto è stato lasciato */
 function lasciato(p, s, ora) {
@@ -303,10 +305,17 @@ system.runInterval(() => {
     }
     const id = sicuro(() => inventario(p).getItem(scelto))?.typeId, arma = tipoRealistica(id);
     if (ora % 10 === 0) for (let i = 0; i < 9; i++) if (i !== scelto) blocca(p, i, false); // un'arma mirata spostata altrove torna normale
-    if (ora % 10 === 0 && !miraPc.has(p.id)) segnale(p, false); // il Menù "_mira" rimasto per sbaglio torna normale
     if (s && (s.arma !== arma || s.slot !== scelto)) {
       posa(p, s);
       s = undefined;
+    }
+    // Shift tenuto premuto (non sul telefono, dove Accovacciati è un interruttore e c'è il pulsante Mira)
+    const shift = !!arma && !tocco(p) && sicuro(() => p.isSneaking, false);
+    const pc = !!arma && miraAttiva(modoMira, miraPc.has(p.id), shift);
+    if (pc !== segnalato.has(p.id) || ora % 10 === 0) {
+      if (pc) segnalato.add(p.id);
+      else segnalato.delete(p.id);
+      segnale(p, pc); // anche ogni 10 tick: un Menù "_mira" rimasto per sbaglio torna normale
     }
     if (!arma) continue;
     const a = REALISTICHE[arma];
@@ -315,7 +324,7 @@ system.runInterval(() => {
       stati.set(p.id, s);
       if (!a.otturatore && !avvisati.has(p.id) && !tocco(p)) {
         avvisati.add(p.id);
-        sicuro(() => p.sendMessage(SPIEGA_RICARICA));
+        sicuro(() => p.sendMessage(SPIEGA_RICARICA()));
       }
     }
     if (s.vuota && ora >= s.vuota) {
@@ -328,7 +337,7 @@ system.runInterval(() => {
     }
     lasciato(p, s, ora);
     const inizio = usando.get(p.id);
-    mira(p, a, eMirata(id) || miraPc.has(p.id) || (inizio !== undefined && ora - inizio >= 3));
+    mira(p, a, eMirata(id) || pc || (inizio !== undefined && ora - inizio >= 3));
     if (s.ricarica) {
       if (s.ricarica.inserito && ora >= s.ricarica.inserito) {
         s.ricarica.inserito = 0;
@@ -378,7 +387,8 @@ world.afterEvents.entitySpawn.subscribe(({ entity: e }) => {
   daRicaricare.set(p.id, k);
 });
 const avvisati = new Set(); // a chi gioca da PC o controller il tasto della ricarica si spiega una volta
-const SPIEGA_RICARICA =
+const SPIEGA_RICARICA = () =>
+  ({ entrambe: "§7Mira: clic §fdestro§7 (accende e spegne) o tieni premuto §fShift§7. ", destro: "§7Mira: clic §fdestro§7 (accende e spegne). ", shift: "§7Mira: tieni premuto §fShift§7 (Accovacciati). " })[modoMira] +
   "§7Ricarica: tasto §fLascia oggetto§7 (Q sul PC). Per ricaricare con §fR§7, o con §fX/Quadrato§7 sul controller, assegna quel tasto a §fLascia oggetto§7 in Impostazioni → Tastiera e mouse / Controller.";
 
 world.afterEvents.playerLeave.subscribe(({ playerId: id }) => {
@@ -390,7 +400,7 @@ world.afterEvents.playerLeave.subscribe(({ playerId: id }) => {
   premuto.delete(id);
   ripete.delete(id);
   miraPc.delete(id);
-  provati.delete(id);
+  segnalato.delete(id);
   for (const k of ["mira", "spara", "ric"]) ultimoTasto.delete(`${id}|${k}`);
   for (const k of Object.keys(REALISTICHE)) caricatori.delete(`${id}|${k}`);
 });

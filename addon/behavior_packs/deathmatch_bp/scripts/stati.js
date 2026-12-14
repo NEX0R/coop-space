@@ -223,6 +223,15 @@ export function armiDelKit(stile, equip, primarie, secondarie) {
 export const STILI_VITA = Object.freeze({ cuori: "Cuori", barra: "Barra 0-100 HP" });
 // Vita che si ricarica da sola (Impostazioni), indipendente dalle bende: si possono avere tutte e due, una sola o nessuna.
 // "lenta" = quella di Minecraft (com'era all'inizio); "veloce" = come in COD, dopo qualche secondo senza ferite.
+// Come si mira con le armi realistiche da PC e controller (Impostazioni). Il destro arriva agli script come un solo segnale
+// (non si sa quando viene lasciato): accende e spegne. Accovacciati invece si legge premuto e lasciato: mira finché è tenuto.
+export const MODI_MIRA = Object.freeze({
+  entrambe: "Clic destro (accendi/spegni) e Shift tenuto premuto",
+  destro: "Clic destro (accendi/spegni)",
+  shift: "Shift (Accovacciati) tenuto premuto",
+});
+/** vero se il giocatore sta mirando: destroAcceso = mira accesa col destro, accovacciato = tiene premuto Accovacciati */
+export const miraAttiva = (modo, destroAcceso, accovacciato) => Boolean((modo !== "shift" && destroAcceso) || (modo !== "destro" && accovacciato));
 export const RICARICA_VITA = Object.freeze({ no: "No", lenta: "Lenta (di Minecraft)", veloce: "Veloce (come in COD)" });
 export const VELOCE = Object.freeze({ attesa: 80, ogni: 4, punti: 1 }); // dopo 4 s senza ferite +1 (5 HP) ogni 0,2 s: piena in 4 s
 /** vita dopo questo tick con la ricarica veloce (vita e massimo come in Minecraft, 20 = 100 HP) */
