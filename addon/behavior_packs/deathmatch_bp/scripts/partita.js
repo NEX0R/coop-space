@@ -158,7 +158,7 @@ export function daiKit(player) {
 function daiMenu(player) {
   const inv = inventario(player);
   if (!inv) return;
-  for (let i = 0; i < inv.size; i++) if (inv.getItem(i)?.typeId === MENU) return;
+  for (let i = 0; i < inv.size; i++) if ([MENU, "coop:dm_menu_mira"].includes(inv.getItem(i)?.typeId)) return; // "_mira": mentre si mira (realistiche.js)
   const it = new ItemStack(MENU, 1);
   it.keepOnDeath = true;
   it.lockMode = ItemLockMode.inventory;

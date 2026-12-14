@@ -178,6 +178,7 @@ function mira(p, a, si) {
 function posa(p, s) {
   stati.delete(p.id);
   premuto.delete(p.id);
+  if (miraPc.has(p.id)) puntaPc(p, false);
   mira(p, undefined, false);
   blocca(p, s.slot, false);
   if (s.ricarica) attesa(p, REALISTICHE[s.arma], 1); // ricarica interrotta
@@ -207,18 +208,46 @@ const tocco = (p) => sicuro(() => p.inputInfo.lastInputModeUsed, InputMode.Touch
 // la accende e uno la spegne. Lo script se ne accorge da solo (Set "ripete"), così funziona in tutti e due i casi.
 const premuto = new Map(); // id -> { ultimo, volte }
 const ripete = new Set(); // giocatori per cui il destro tenuto premuto ripete il segnale
+const miraPc = new Set(); // chi mira col destro (PC e controller)
+const MENU = "coop:dm_menu", MENU_MIRA = "coop:dm_menu_mira";
+/** segnale per le animazioni (variable.dm_segnale): il Menù della barra diventa la sua copia "_mira", uguale da vedere.
+ *  L'arma in mano non si cambia: cambiarla interrompe il destro tenuto premuto. */
+function segnale(p, si) {
+  const inv = inventario(p), da = si ? MENU : MENU_MIRA;
+  if (!inv) return;
+  for (let i = 0; i < 9; i++) {
+    const it = sicuro(() => inv.getItem(i));
+    if (it?.typeId !== da) continue;
+    const n = new ItemStack(si ? MENU_MIRA : MENU, 1);
+    n.lockMode = it.lockMode;
+    n.keepOnDeath = it.keepOnDeath;
+    sicuro(() => inv.setItem(i, n));
+  }
+}
+function puntaPc(p, si) {
+  if (si) miraPc.add(p.id);
+  else miraPc.delete(p.id);
+  segnale(p, si);
+}
+const provati = new Set(); // a chi si è già detto quanti segnali manda il destro tenuto premuto (una volta per sessione)
 function destro(p, s) {
-  const r = segnaleDestro(premuto.get(p.id), system.currentTick, eMirata(sicuro(() => inventario(p).getItem(s.slot))?.typeId));
+  const r = segnaleDestro(premuto.get(p.id), system.currentTick, miraPc.has(p.id));
   if (r.u) premuto.set(p.id, r.u);
   else premuto.delete(p.id);
   if (r.ripete) ripete.add(p.id);
-  if (r.azione !== "ripeti") blocca(p, s.slot, r.azione === "accendi");
+  if (r.azione === "ripeti") return;
+  puntaPc(p, r.azione === "accendi");
+  if (r.azione === "accendi" && !provati.has(p.id)) {
+    provati.add(p.id);
+    const u = r.u;
+    system.runTimeout(() => sicuro(() => p.sendMessage(`§8Prova della mira: tenendo premuto il destro sono arrivati ${u.volte + 1} segnali in 1,5 secondi.`)), 30);
+  }
 }
 /** a ogni tick: se il destro tenuto premuto ripete il segnale e il segnale non arriva più, il tasto è stato lasciato */
 function lasciato(p, s, ora) {
   if (!destroLasciato(premuto.get(p.id), ripete.has(p.id), ora)) return;
   premuto.delete(p.id);
-  blocca(p, s.slot, false);
+  puntaPc(p, false);
 }
 const usando = new Map(); // id -> tick d'inizio dell'uso
 world.afterEvents.itemUse.subscribe(({ source: p, itemStack }) => {
@@ -273,6 +302,7 @@ system.runInterval(() => {
     }
     const id = sicuro(() => inventario(p).getItem(scelto))?.typeId, arma = tipoRealistica(id);
     if (ora % 10 === 0) for (let i = 0; i < 9; i++) if (i !== scelto) blocca(p, i, false); // un'arma mirata spostata altrove torna normale
+    if (ora % 10 === 0 && !miraPc.has(p.id)) segnale(p, false); // il Menù "_mira" rimasto per sbaglio torna normale
     if (s && (s.arma !== arma || s.slot !== scelto)) {
       posa(p, s);
       s = undefined;
@@ -297,7 +327,7 @@ system.runInterval(() => {
     }
     lasciato(p, s, ora);
     const inizio = usando.get(p.id);
-    mira(p, a, eMirata(id) || (inizio !== undefined && ora - inizio >= 3));
+    mira(p, a, eMirata(id) || miraPc.has(p.id) || (inizio !== undefined && ora - inizio >= 3));
     if (s.ricarica) {
       if (s.ricarica.inserito && ora >= s.ricarica.inserito) {
         s.ricarica.inserito = 0;
@@ -358,6 +388,8 @@ world.afterEvents.playerLeave.subscribe(({ playerId: id }) => {
   usando.delete(id);
   premuto.delete(id);
   ripete.delete(id);
+  miraPc.delete(id);
+  provati.delete(id);
   for (const k of ["mira", "spara", "ric"]) ultimoTasto.delete(`${id}|${k}`);
   for (const k of Object.keys(REALISTICHE)) caricatori.delete(`${id}|${k}`);
 });

@@ -78,14 +78,17 @@ const desc = giocatore["minecraft:client_entity"].description;
 desc.scripts.pre_animation.unshift(
   `variable.attack_time = query.is_item_name_any('slot.weapon.mainhand', 0, ${tutte}) ? 0.0 : variable.attack_time;`,
   `variable.dm_uso = (query.is_using_item && query.is_item_name_any('slot.weapon.mainhand', 0, ${tutte})) ? variable.dm_uso + query.delta_time : 0.0;`,
+  // Mira col destro su PC e controller: l'arma in mano non si cambia (cambiarla interrompe il destro tenuto premuto); lo script
+  // segnala la mira cambiando il Menù della barra con "coop:dm_menu_mira", uguale da vedere (realistiche.js).
+  `variable.dm_segnale = ${Array.from({ length: 9 }, (_, i) => `query.is_item_name_any('slot.hotbar', ${i}, 'coop:dm_menu_mira')`).join(" || ")};`,
 );
-desc.scripts.initialize.push("variable.dm_uso = 0.0;");
+desc.scripts.initialize.push("variable.dm_uso = 0.0;", "variable.dm_segnale = 0.0;");
 desc.scripts.variables["variable.dm_mirato"] = "public";
 const pre = desc.scripts.pre_animation;
 for (const nome of ["variable.dm_mirato", "variable.dm_wmirato"]) {
   const i = pre.findIndex((r) => r.startsWith(`${nome} = `));
   if (i < 0) throw new Error(`manca ${nome} nel giocatore di Jowa`);
-  pre[i] = pre[i].replace(/&& (query\.is_item_name_any\([^)]*\));$/, "&& ($1 || variable.dm_uso > 0.15);");
+  pre[i] = pre[i].replace(/&& (query\.is_item_name_any\([^)]*\));$/, "&& ($1 || variable.dm_uso > 0.15 || variable.dm_segnale);");
   if (!pre[i].includes("dm_uso")) throw new Error(`${nome} ha cambiato forma: ${pre[i]}`);
 }
 // Coltello (dalla versione delle lame): solo le sue parti del giocatore, cioè variabili dm_p*, animazioni "pugnale",
