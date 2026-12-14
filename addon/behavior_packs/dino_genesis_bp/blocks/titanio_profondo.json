@@ -1,0 +1,31 @@
+{
+ "format_version": "1.21.90",
+ "minecraft:block": {
+  "description": {
+   "identifier": "dino:titanio_profondo",
+   "menu_category": {
+    "category": "nature"
+   }
+  },
+  "components": {
+   "minecraft:geometry": "minecraft:geometry.full_block",
+   "minecraft:display_name": "tile.dino:titanio_profondo.name",
+   "minecraft:material_instances": {
+    "*": {
+     "texture": "dino_titanio_profondo",
+     "render_method": "opaque",
+     "ambient_occlusion": true,
+     "face_dimming": true
+    }
+   },
+   "minecraft:destructible_by_mining": {
+    "seconds_to_destroy": 5.0
+   },
+   "minecraft:destructible_by_explosion": {
+    "explosion_resistance": 6
+   },
+   "minecraft:map_color": "#5a6270",
+   "minecraft:loot": "loot_tables/blocks/titanio_profondo.json"
+  }
+ }
+}

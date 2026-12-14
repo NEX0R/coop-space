@@ -1,0 +1,22 @@
+{
+ "format_version": "1.21.40",
+ "minecraft:item": {
+  "description": {
+   "identifier": "dino:siringa",
+   "menu_category": {
+    "category": "equipment"
+   }
+  },
+  "components": {
+   "minecraft:icon": "dino_siringa",
+   "minecraft:max_stack_size": 16,
+   "minecraft:display_name": {
+    "value": "item.dino:siringa"
+   },
+   "minecraft:use_modifiers": {
+    "use_duration": 0.05,
+    "movement_modifier": 1.0
+   }
+  }
+ }
+}

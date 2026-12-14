@@ -1,0 +1,36 @@
+{
+ "format_version": "1.20.10",
+ "minecraft:recipe_shaped": {
+  "description": {
+   "identifier": "dino:proiettile_leggero"
+  },
+  "tags": [
+   "crafting_table"
+  ],
+  "pattern": [
+   "N",
+   "G",
+   "R"
+  ],
+  "key": {
+   "N": {
+    "item": "minecraft:iron_nugget"
+   },
+   "G": {
+    "item": "minecraft:gunpowder"
+   },
+   "R": {
+    "item": "minecraft:copper_ingot"
+   }
+  },
+  "unlock": [
+   {
+    "item": "minecraft:gunpowder"
+   }
+  ],
+  "result": {
+   "item": "dino:proiettile_leggero",
+   "count": 16
+  }
+ }
+}

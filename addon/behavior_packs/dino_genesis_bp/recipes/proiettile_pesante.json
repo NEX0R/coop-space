@@ -1,0 +1,36 @@
+{
+ "format_version": "1.20.10",
+ "minecraft:recipe_shaped": {
+  "description": {
+   "identifier": "dino:proiettile_pesante"
+  },
+  "tags": [
+   "crafting_table"
+  ],
+  "pattern": [
+   "T",
+   "G",
+   "R"
+  ],
+  "key": {
+   "T": {
+    "item": "dino:lingotto_titanio"
+   },
+   "G": {
+    "item": "minecraft:gunpowder"
+   },
+   "R": {
+    "item": "minecraft:copper_ingot"
+   }
+  },
+  "unlock": [
+   {
+    "item": "dino:lingotto_titanio"
+   }
+  ],
+  "result": {
+   "item": "dino:proiettile_pesante",
+   "count": 8
+  }
+ }
+}

@@ -1,0 +1,30 @@
+{
+ "format_version": "1.21.90",
+ "minecraft:block": {
+  "description": {
+   "identifier": "dino:blocco_titanio",
+   "menu_category": {
+    "category": "construction"
+   }
+  },
+  "components": {
+   "minecraft:geometry": "minecraft:geometry.full_block",
+   "minecraft:display_name": "tile.dino:blocco_titanio.name",
+   "minecraft:material_instances": {
+    "*": {
+     "texture": "dino_blocco_titanio",
+     "render_method": "opaque",
+     "ambient_occlusion": true,
+     "face_dimming": true
+    }
+   },
+   "minecraft:destructible_by_mining": {
+    "seconds_to_destroy": 5.0
+   },
+   "minecraft:destructible_by_explosion": {
+    "explosion_resistance": 6
+   },
+   "minecraft:map_color": "#b8c4d0"
+  }
+ }
+}

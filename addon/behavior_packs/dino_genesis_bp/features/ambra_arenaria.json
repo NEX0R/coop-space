@@ -1,0 +1,17 @@
+{
+ "format_version": "1.13.0",
+ "minecraft:ore_feature": {
+  "description": {
+   "identifier": "dino:ambra_arenaria"
+  },
+  "count": 5,
+  "replace_rules": [
+   {
+    "places_block": "dino:ambra_arenaria",
+    "may_replace": [
+     "minecraft:sandstone"
+    ]
+   }
+  ]
+ }
+}

@@ -32,6 +32,21 @@ async function tocca(giocatore, slot) {
   giocatore.useItemInSlotOnBlock(slot, NUCLEO, Direction.North);
 }
 
+// Se il montaggio non riesce, dice com'era la scena: dov'è il giocatore, cosa ha in mano, quali blocchi non sono quelli giusti.
+function situazione(dim, giocatore) {
+  try {
+    const l = giocatore.location;
+    const mano = giocatore.getComponent("minecraft:inventory")?.container?.getItem(giocatore.selectedSlotIndex)?.typeId ?? "niente";
+    const nomi = { nucleo: "coop:nucleo_compattatore" };
+    const diversi = CELLE.map((c) => [c[3], dim.getBlock(cella(c))?.typeId]).filter(([atteso, vero]) => vero !== (nomi[atteso] ?? `minecraft:${atteso}`)).map(([atteso, vero]) => `${atteso}->${vero}`);
+    const vista = giocatore.getBlockFromViewDirection({ maxDistance: 6 })?.block;
+    const vicini = dim.getEntities({ location: CENTRO_CAMERA, maxDistance: 8 }).map((e) => e.typeId);
+    return `giocatore a ${(l.x - ZONA.x).toFixed(1)} ${(l.y - ZONA.y).toFixed(1)} ${(l.z - ZONA.z).toFixed(1)}, casella ${giocatore.selectedSlotIndex} con ${mano}, guarda ${vista?.typeId}; blocchi diversi: ${diversi.join(", ") || "nessuno"}; vicini: ${vicini.join(", ")}`;
+  } catch (e) {
+    return `scena non leggibile: ${e}`;
+  }
+}
+
 prova("compattatore_libretto_e_montaggio", async ({ dim }) => {
   // solo la prima fila (9 blocchi, Nucleo compreso): il resto manca
   costruisci(dim, 9);
@@ -53,7 +68,7 @@ prova("compattatore_libretto_e_montaggio", async ({ dim }) => {
     // a mani vuote (slot 1) tocco il Nucleo: la macchina si monta
     await tocca(giocatore, 1);
     await aspettaFinche(() => macchina(dim).length === 1, 60);
-    if (macchina(dim).length !== 1) throw new Error("toccando il Nucleo a mani vuote la macchina non si è montata");
+    if (macchina(dim).length !== 1) throw new Error(`toccando il Nucleo a mani vuote la macchina non si è montata (${situazione(dim, giocatore)})`);
     const ferro = dim.getBlock(cella(CELLE[3]))?.typeId;
     if (ferro !== "coop:compattatore_parte") throw new Error(`il ferro doveva diventare una parte, è ${ferro}`);
     if (dim.getBlock(cella(CELLE[0]))?.typeId !== "minecraft:barrel") throw new Error("il barile d'ingresso doveva restare un barile");

@@ -1,0 +1,33 @@
+{
+ "format_version": "1.20.10",
+ "minecraft:recipe_shaped": {
+  "description": {
+   "identifier": "dino:piastrelle_lab"
+  },
+  "tags": [
+   "crafting_table"
+  ],
+  "pattern": [
+   "QQQ",
+   "QTQ",
+   "QQQ"
+  ],
+  "key": {
+   "Q": {
+    "item": "minecraft:quartz_block"
+   },
+   "T": {
+    "item": "dino:lingotto_titanio"
+   }
+  },
+  "unlock": [
+   {
+    "item": "dino:lingotto_titanio"
+   }
+  ],
+  "result": {
+   "item": "dino:piastrelle_lab",
+   "count": 8
+  }
+ }
+}

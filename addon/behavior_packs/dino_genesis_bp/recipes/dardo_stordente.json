@@ -1,0 +1,36 @@
+{
+ "format_version": "1.20.10",
+ "minecraft:recipe_shaped": {
+  "description": {
+   "identifier": "dino:dardo_stordente"
+  },
+  "tags": [
+   "crafting_table"
+  ],
+  "pattern": [
+   "N",
+   "M",
+   "P"
+  ],
+  "key": {
+   "N": {
+    "item": "minecraft:iron_nugget"
+   },
+   "M": {
+    "item": "minecraft:honey_bottle"
+   },
+   "P": {
+    "item": "minecraft:feather"
+   }
+  },
+  "unlock": [
+   {
+    "item": "minecraft:iron_nugget"
+   }
+  ],
+  "result": {
+   "item": "dino:dardo_stordente",
+   "count": 4
+  }
+ }
+}

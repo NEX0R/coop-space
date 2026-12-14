@@ -1,0 +1,31 @@
+{
+ "format_version": "1.20.10",
+ "minecraft:recipe_shapeless": {
+  "description": {
+   "identifier": "dino:luce_lab"
+  },
+  "tags": [
+   "crafting_table"
+  ],
+  "ingredients": [
+   {
+    "item": "minecraft:white_concrete"
+   },
+   {
+    "item": "minecraft:glowstone_dust"
+   },
+   {
+    "item": "dino:lingotto_titanio"
+   }
+  ],
+  "unlock": [
+   {
+    "item": "minecraft:white_concrete"
+   }
+  ],
+  "result": {
+   "item": "dino:luce_lab",
+   "count": 1
+  }
+ }
+}

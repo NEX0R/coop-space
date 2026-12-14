@@ -1,0 +1,114 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "dino:trex",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "cucciolo": "textures/entity/dino/trex_cucciolo",
+    "giovane": "textures/entity/dino/trex_giovane",
+    "adulto": "textures/entity/dino/trex_adulto"
+   },
+   "geometry": {
+    "default": "geometry.dino.trex"
+   },
+   "scripts": {
+    "initialize": [
+     "v.nato = 0; v.sonno = math.max(q.property('dino:nascita'), q.property('dino:seduto')); v.stringi = 0; v.fase = 0; v.amp = 0; v.corsa = 0; v.alza = 1; v.ofs = math.random(0, 4.7);"
+    ],
+    "pre_animation": [
+     "v.c = q.property('dino:crescita');",
+     "v.s = 0.16 + 0.84 * v.c;",
+     "v.testa = 1 + 0.55 * math.pow(1 - v.c, 2);",
+     "v.zampe = 1 + 0.16 * math.sin(v.c * 180);",
+     "v.coda = 0.74 + 0.26 * v.c;",
+     "v.vel = q.ground_speed;",
+     "v.rel = v.vel / math.sqrt(v.s);",
+     "v.corsa = v.corsa + (math.clamp((v.rel - 4.5) / 2.5, 0, 1) - v.corsa) * math.min(1, q.delta_time * 4);",
+     "v.amp = v.amp + (math.clamp(v.rel / 1.2, 0, 1) - v.amp) * math.min(1, q.delta_time * 5);",
+     "v.ferm = 1 - v.amp;",
+     "v.falcata = 18 + 13 * v.corsa;",
+     "v.appoggio = 0.62 - 0.14 * v.corsa;",
+     "v.passo = 2 * v.falcata / v.appoggio * v.zampe / 16 * v.s;",
+     "v.fase = math.mod(v.fase + q.delta_time * v.vel * 360 / v.passo, 360);",
+     "v.fc = v.fase + 90;",
+     "v.cal = ((0.8 + 3.2 * v.corsa) - (0.8 - 2.4 * v.corsa) * math.cos(2 * v.fase - 360 * v.appoggio)) * v.amp;",
+     "v.us = math.mod(v.fase + 0, 360) / 360;",
+     "v.as = v.us < v.appoggio;",
+     "v.ws = math.clamp((v.us - v.appoggio) / (1 - v.appoggio), 0, 1);",
+     "v.es = v.ws * v.ws * (3 - 2 * v.ws);",
+     "v.gs = math.sin(180 * math.pow(v.ws, 0.8));",
+     "v.ps = v.as * (1 - 2 * v.us / v.appoggio) + (1 - v.as) * (2 * v.es - 1 - 2 * (1 - v.appoggio) / v.appoggio * v.ws * (1 - v.ws) * (1 - 2 * v.ws));",
+     "v.zs = -v.falcata * v.ps * v.amp;",
+     "v.ys = 54.475 - v.cal - (8 + 13 * v.corsa) * v.gs * v.amp;",
+     "v.ms = -7.149 + ((11 - (15 + 10 * v.corsa) * (v.as * v.ps + (1 - v.as) * (2 * v.es - 1))) + (34 + 26 * v.corsa) * v.gs * (1 - v.ws)) * v.amp;",
+     "v.bs = v.zs - 10.0 * math.sin(v.ms);",
+     "v.hs = v.ys - 10.0 * math.cos(v.ms);",
+     "v.ds = math.min(53.9913, math.sqrt(v.bs * v.bs + v.hs * v.hs));",
+     "v.fs = math.asin(v.bs / v.ds);",
+     "v.is = v.fs - math.acos(math.clamp((v.ds * v.ds + 487.9983) / (63.0714 * v.ds), -1, 1));",
+     "v.js = v.fs + math.acos(math.clamp((v.ds * v.ds - 487.9983) / (45.0112 * v.ds), -1, 1));",
+     "v.ks = (14 + 14 * v.corsa) * v.gs * (1 - 1.25 * v.ws) * v.amp;",
+     "v.ud = math.mod(v.fase + 180, 360) / 360;",
+     "v.ad = v.ud < v.appoggio;",
+     "v.wd = math.clamp((v.ud - v.appoggio) / (1 - v.appoggio), 0, 1);",
+     "v.ed = v.wd * v.wd * (3 - 2 * v.wd);",
+     "v.gd = math.sin(180 * math.pow(v.wd, 0.8));",
+     "v.pd = v.ad * (1 - 2 * v.ud / v.appoggio) + (1 - v.ad) * (2 * v.ed - 1 - 2 * (1 - v.appoggio) / v.appoggio * v.wd * (1 - v.wd) * (1 - 2 * v.wd));",
+     "v.zd = -v.falcata * v.pd * v.amp;",
+     "v.yd = 54.475 - v.cal - (8 + 13 * v.corsa) * v.gd * v.amp;",
+     "v.md = -7.149 + ((11 - (15 + 10 * v.corsa) * (v.ad * v.pd + (1 - v.ad) * (2 * v.ed - 1))) + (34 + 26 * v.corsa) * v.gd * (1 - v.wd)) * v.amp;",
+     "v.bd = v.zd - 10.0 * math.sin(v.md);",
+     "v.hd = v.yd - 10.0 * math.cos(v.md);",
+     "v.dd = math.min(53.9913, math.sqrt(v.bd * v.bd + v.hd * v.hd));",
+     "v.fd = math.asin(v.bd / v.dd);",
+     "v.id = v.fd - math.acos(math.clamp((v.dd * v.dd + 487.9983) / (63.0714 * v.dd), -1, 1));",
+     "v.jd = v.fd + math.acos(math.clamp((v.dd * v.dd - 487.9983) / (45.0112 * v.dd), -1, 1));",
+     "v.kd = (14 + 14 * v.corsa) * v.gd * (1 - 1.25 * v.wd) * v.amp;",
+     "v.cx = (5 * v.corsa + 1.2 * math.cos(2 * v.fc)) * v.amp;",
+     "v.cy = 2 * math.sin(v.fc) * v.amp;",
+     "v.cz = 1.0 * math.sin(v.fc) * v.amp;",
+     "v.t = q.life_time;",
+     "v.alza = v.alza + ((1 - q.property('dino:seduto')) * (1 - q.property('dino:nascita')) - v.alza) * math.min(1, q.delta_time * 2);",
+     "v.resp = 75 + 95 * (1 - v.c);",
+     "v.batti1 = math.clamp(math.mod(q.life_time + v.ofs, 4.7) / 0.08, 0, 1) * math.clamp((0.34 - math.mod(q.life_time + v.ofs, 4.7)) / 0.2, 0, 1);",
+     "v.batti2 = math.clamp(math.mod(q.life_time + v.ofs, 7.3) / 0.08, 0, 1) * math.clamp((0.34 - math.mod(q.life_time + v.ofs, 7.3)) / 0.2, 0, 1);",
+     "v.nato = q.property('dino:nascita') * (v.nato + q.delta_time);",
+     "v.sonno = v.sonno + (math.max(math.max(q.property('dino:seduto'), 1 - q.is_alive), q.property('dino:nascita') * (v.nato < 1.2)) - v.sonno) * math.min(1, q.delta_time * 2.2);",
+     "v.stringi = v.stringi + (math.max((q.property('dino:azione') == 4) + 0.5 * (q.property('dino:azione') == 2), 0.4 * math.max(q.is_delayed_attacking, math.max(q.property('dino:azione') == 1, q.property('dino:azione') == 3))) - v.stringi) * math.min(1, q.delta_time * 12);",
+     "v.chiudi = math.max(math.max(v.batti1, v.batti2), math.max(v.sonno, v.stringi));"
+    ],
+    "animate": [
+     "proporzioni",
+     "cammina",
+     "fermo",
+     "c_azioni",
+     "c_posa"
+    ]
+   },
+   "animations": {
+    "proporzioni": "animation.dino.trex.proporzioni",
+    "cammina": "animation.dino.trex.cammina",
+    "fermo": "animation.dino.trex.fermo",
+    "morso": "animation.dino.trex.morso",
+    "mangia": "animation.dino.trex.mangia",
+    "testata": "animation.dino.trex.testata",
+    "ruggito": "animation.dino.trex.ruggito",
+    "riposo": "animation.dino.trex.riposo",
+    "nascita": "animation.dino.trex.nascita",
+    "c_azioni": "controller.animation.dino.trex.azioni",
+    "c_posa": "controller.animation.dino.trex.posa"
+   },
+   "render_controllers": [
+    "controller.render.dino.trex"
+   ],
+   "spawn_egg": {
+    "base_color": "#3a3022",
+    "overlay_color": "#c47a36"
+   },
+   "enable_attachables": false
+  }
+ }
+}

@@ -1,0 +1,25 @@
+{
+ "format_version": "1.10.0",
+ "animation_controllers": {
+  "controller.animation.dino.uovo": {
+   "initial_state": "intatto",
+   "states": {
+    "intatto": {
+     "animations": [
+      "dondola"
+     ],
+     "transitions": [
+      {
+       "schiuso": "q.property('dino:schiusa')"
+      }
+     ]
+    },
+    "schiuso": {
+     "animations": [
+      "schiusa"
+     ]
+    }
+   }
+  }
+ }
+}

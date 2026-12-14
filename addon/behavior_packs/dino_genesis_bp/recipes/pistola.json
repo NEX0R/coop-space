@@ -1,0 +1,35 @@
+{
+ "format_version": "1.20.10",
+ "minecraft:recipe_shaped": {
+  "description": {
+   "identifier": "dino:pistola"
+  },
+  "tags": [
+   "crafting_table"
+  ],
+  "pattern": [
+   "TTT",
+   " GL"
+  ],
+  "key": {
+   "T": {
+    "item": "dino:lingotto_titanio"
+   },
+   "G": {
+    "item": "minecraft:flint_and_steel"
+   },
+   "L": {
+    "item": "minecraft:dried_kelp_block"
+   }
+  },
+  "unlock": [
+   {
+    "item": "dino:lingotto_titanio"
+   }
+  ],
+  "result": {
+   "item": "dino:pistola",
+   "count": 1
+  }
+ }
+}
