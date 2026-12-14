@@ -45,7 +45,8 @@ export function colpo(dim, testa, dir, id, chi, caso = Math.random) {
     let muro = a.portata;
     try {
       const b = dim.getBlockFromRay(testa, d, { maxDistance: a.portata, includeLiquidBlocks: false, includePassableBlocks: false });
-      if (b) muro = Math.hypot(b.block.x + b.faceLocation.x - testa.x, b.block.y + b.faceLocation.y - testa.y, b.block.z + b.faceLocation.z - testa.z);
+      // faceLocation ha 0 sull'asse della faccia anche per Sopra, Est e Sud (dove la faccia sta a 1): si aggiunge 1 lì.
+      if (b) muro = Math.hypot(b.block.x + b.faceLocation.x + (b.face === "East" ? 1 : 0) - testa.x, b.block.y + b.faceLocation.y + (b.face === "Up" ? 1 : 0) - testa.y, b.block.z + b.faceLocation.z + (b.face === "South" ? 1 : 0) - testa.z);
     } catch {
       // fuori dal mondo caricato
     }

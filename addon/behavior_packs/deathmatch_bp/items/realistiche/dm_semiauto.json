@@ -19,7 +19,7 @@
       },
       "minecraft:cooldown": {
         "category": "dm_pistola",
-        "duration": 0.05
+        "duration": 0
       },
       "minecraft:tags": {
         "tags": [

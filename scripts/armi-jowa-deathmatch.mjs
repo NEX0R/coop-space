@@ -198,6 +198,10 @@ for (const [da, a] of ARMI) {
   d.components["minecraft:icon"] = `coop_dm_${base}`;
   d.components["minecraft:display_name"] = { value: `item.coop:dm_${base}.name` };
   d.components["minecraft:tags"] = { tags: ["coop:dm_arma_fuoco", "coop:dm_realistica"] };
+  // L'attesa la fa partire lo script a ogni colpo (startItemCooldown). Quella automatica di Minecraft parte quando si comincia
+  // a usare l'oggetto (tasto destro per mirare) e le animazioni la leggevano come un colpo: durata 0, resta solo la categoria.
+  if (!d.components["minecraft:cooldown"]) throw new Error(`${a}: manca l'attesa (cooldown) che leggono le animazioni`);
+  d.components["minecraft:cooldown"].duration = 0;
   it.format_version = "1.26.60";
   scrivi(`${BP}items/realistiche/dm_${a}.json`, JSON.stringify(it, null, 2) + "\n");
 }

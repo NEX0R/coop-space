@@ -85,15 +85,30 @@ function applica(id, f) {
   if (puoFerire(f.p, f.e)) sicuro(() => f.e.applyDamage(d, { cause: EntityDamageCause.entityAttack, damagingEntity: f.p }));
 }
 
+/** punto colpito sulla faccia del blocco. Minecraft (faceLocation) dà 0 sull'asse della faccia anche per Sopra, Est e Sud,
+ *  dove la faccia sta a 1: per questo i fori finivano dentro il blocco su 3 facce su 6 (prova "fori_sei_facce"). */
+function puntoColpito(bh) {
+  const b = bh.block.location, f = bh.faceLocation ?? { x: 0.5, y: 0.5, z: 0.5 }, n = FACCE[bh.face] ?? [0, 0, 0];
+  const asse = (i, k) => (n[i] ? (n[i] > 0 ? 1 : 0) : f[k]);
+  return { x: b.x + asse(0, "x"), y: b.y + asse(1, "y"), z: b.z + asse(2, "z") };
+}
+/** dove va il foro: sul punto colpito, 4 cm fuori dalla faccia (il foro guarda chi lo vede) */
+export function puntoForo(bh) {
+  const n = FACCE[bh.face];
+  if (!n) return undefined;
+  const c = puntoColpito(bh);
+  return { x: c.x + n[0] * 0.04, y: c.y + n[1] * 0.04, z: c.z + n[2] * 0.04 };
+}
+
 function colpo(p, a) {
   // Senza mirare il colpo va nella direzione dello sguardo ma non preciso; mirando quasi (o del tutto) dritto.
   const dim = p.dimension, o = p.getHeadLocation(), d = dispersione(p.getViewDirection(), a.sparsa[mirano.has(p.id) ? 1 : 0], Math.random(), Math.random());
   let fine = a.portata, foro;
   const bh = sicuro(() => dim.getBlockFromRay(o, d, { maxDistance: a.portata, includeLiquidBlocks: false, includePassableBlocks: false }));
   if (bh?.block) {
-    const b = bh.block.location, f = bh.faceLocation ?? { x: 0.5, y: 0.5, z: 0.5 }, n = FACCE[bh.face];
-    fine = Math.hypot(b.x + f.x - o.x, b.y + f.y - o.y, b.z + f.z - o.z);
-    if (n) foro = { x: b.x + f.x + n[0] * 0.04, y: b.y + f.y + n[1] * 0.04, z: b.z + f.z + n[2] * 0.04 }; // 4 cm fuori: il foro guarda chi lo vede
+    const c = puntoColpito(bh);
+    fine = Math.hypot(c.x - o.x, c.y - o.y, c.z - o.z);
+    foro = puntoForo(bh);
   }
   const preso = (sicuro(() => dim.getEntitiesFromRay(o, d, { maxDistance: a.portata }), []) ?? [])
     .filter((h) => h.entity?.isValid && h.entity.id !== p.id && !NON_BERSAGLI.has(h.entity.typeId) && h.distance <= fine)

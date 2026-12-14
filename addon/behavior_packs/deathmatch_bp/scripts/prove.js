@@ -6,7 +6,7 @@ import { aggiornaCartello, costruisciCitta, cittaPronta, conZona, mappaCitta, mu
 import { progettoCitta } from "./citta.js";
 import { areaDaAngoli, controllaMappa, facceMuri, mappaVuota } from "./mappe.js";
 import { colpo } from "./armi.js";
-import { armaRealistica } from "./realistiche.js";
+import { armaRealistica, puntoForo } from "./realistiche.js";
 import { dispersione, vitaDopo, curaBende, VELOCE, BENDE, RICARICA_VITA, armiDelKit, armaBianca, attesaDopoColpo, puntiVita, codiceVita, ATTESA, REALISTICHE, colpoNellaHub, dopoRientro, dopoUscita, punteggi, squadreInGioco, vincitoreCongelato } from "./stati.js";
 
 const prove = [];
@@ -160,6 +160,28 @@ prova("armi_realistiche", async () => {
   uguale(tick <= 4 * 20, true, `veloce: da quasi morto a piena in ${tick} tick (al massimo 4 secondi)`);
   uguale([curaBende(10, 20), curaBende(18, 20), curaBende(20, 20), curaBende(0, 20), BENDE.cura * 5], [16, 20, 20, 0, 30], "bende: +30 HP, mai oltre il massimo");
   return "4 kit, ricarica col tasto Lascia oggetto, dispersione dei colpi, ricarica della vita e bende, codici delle animazioni e della vita";
+});
+
+// Fori dei proiettili: un raggio verso ognuna delle 6 facce di un blocco; il foro deve stare fuori dal blocco, a 4 cm dalla faccia giusta.
+prova("fori_sei_facce", async () => {
+  const c = { x: 905, y: 140, z: 905 };
+  return conZona("coop_dm_prova_fori", { min: { x: 900, y: 135, z: 900 }, max: { x: 910, y: 145, z: 910 } }, async (dim) => {
+    dim.getBlock(c).setType("minecraft:stone");
+    const da = { Up: [0, 3, 0], Down: [0, -3, 0], North: [0, 0, -3], South: [0, 0, 3], West: [-3, 0, 0], East: [3, 0, 0] };
+    const visti = [];
+    for (const [faccia, [dx, dy, dz]] of Object.entries(da)) {
+      const o = { x: c.x + 0.5 + dx, y: c.y + 0.5 + dy, z: c.z + 0.5 + dz }, dir = { x: -Math.sign(dx) * 1, y: -Math.sign(dy), z: -Math.sign(dz) };
+      const storto = { x: dir.x + 0.13, y: dir.y + 0.07, z: dir.z - 0.11 }; // non al centro della faccia
+      const bh = dim.getBlockFromRay(o, storto, { maxDistance: 10 });
+      uguale(bh?.face, faccia, `faccia colpita da ${faccia}`);
+      const f = bh.faceLocation, p = puntoForo(bh);
+      visti.push(`${faccia} ${f.x.toFixed(2)},${f.y.toFixed(2)},${f.z.toFixed(2)}`);
+      uguale(tipo(dim, { x: Math.floor(p.x), y: Math.floor(p.y), z: Math.floor(p.z) }), "air", `foro ${faccia} fuori dal blocco (${p.x.toFixed(2)}, ${p.y.toFixed(2)}, ${p.z.toFixed(2)})`);
+      const dist = [Math.abs(p.x - c.x - (dx > 0 ? 1 : 0)), Math.abs(p.y - c.y - (dy > 0 ? 1 : 0)), Math.abs(p.z - c.z - (dz > 0 ? 1 : 0))][dx ? 0 : dy ? 1 : 2];
+      uguale(Math.abs(dist - 0.04) < 0.005, true, `foro ${faccia} a 4 cm dalla faccia (${dist.toFixed(3)})`);
+    }
+    return `6 facce, punti dati da Minecraft: ${visti.join(" · ")}`;
+  });
 });
 
 // Uscite, rientri e obiettivo congelato (logica pura, come colpoNellaHub).
