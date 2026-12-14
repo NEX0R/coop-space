@@ -1,0 +1,286 @@
+{
+ "format_version": "1.14.0",
+ "sound_definitions": {
+  "katana.sfodera": {
+   "category": "player",
+   "max_distance": 32.0,
+   "sounds": [
+    {
+     "name": "sounds/katana/sfodera0",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/katana/sfodera1",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "katana.fodera": {
+   "category": "player",
+   "max_distance": 32.0,
+   "sounds": [
+    {
+     "name": "sounds/katana/fodera0",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "katana.fendente": {
+   "category": "player",
+   "max_distance": 32.0,
+   "sounds": [
+    {
+     "name": "sounds/katana/fendente0",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/katana/fendente1",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/katana/fendente2",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "katana.taglio": {
+   "category": "player",
+   "max_distance": 32.0,
+   "sounds": [
+    {
+     "name": "sounds/katana/taglio0",
+     "volume": 0.9,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/katana/taglio1",
+     "volume": 0.9,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/katana/taglio2",
+     "volume": 0.9,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "katana.respiro": {
+   "category": "player",
+   "max_distance": 32.0,
+   "sounds": [
+    {
+     "name": "sounds/katana/respiro0",
+     "volume": 0.8,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/katana/respiro1",
+     "volume": 0.8,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "katana.affondo": {
+   "category": "player",
+   "max_distance": 32.0,
+   "sounds": [
+    {
+     "name": "sounds/katana/affondo0",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "katana.kiriage": {
+   "category": "player",
+   "max_distance": 32.0,
+   "sounds": [
+    {
+     "name": "sounds/katana/kiriage0",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "katana.chiburi": {
+   "category": "player",
+   "max_distance": 32.0,
+   "sounds": [
+    {
+     "name": "sounds/katana/chiburi0",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "katana.guardia": {
+   "category": "player",
+   "max_distance": 32.0,
+   "sounds": [
+    {
+     "name": "sounds/katana/guardia0",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "katana.mira": {
+   "category": "player",
+   "max_distance": 32.0,
+   "sounds": [
+    {
+     "name": "sounds/katana/mira0",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "katana.vortice": {
+   "category": "player",
+   "max_distance": 32.0,
+   "sounds": [
+    {
+     "name": "sounds/katana/vortice0",
+     "volume": 0.8,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "katana.trapano": {
+   "category": "player",
+   "max_distance": 32.0,
+   "sounds": [
+    {
+     "name": "sounds/katana/trapano0",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "katana.onda": {
+   "category": "player",
+   "max_distance": 32.0,
+   "sounds": [
+    {
+     "name": "sounds/katana/onda0",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/katana/onda1",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "katana.balzo": {
+   "category": "player",
+   "max_distance": 32.0,
+   "sounds": [
+    {
+     "name": "sounds/katana/balzo0",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "katana.fuoco": {
+   "category": "player",
+   "max_distance": 32.0,
+   "sounds": [
+    {
+     "name": "sounds/katana/fuoco0",
+     "volume": 0.8,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/katana/fuoco1",
+     "volume": 0.8,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "katana.risveglio": {
+   "category": "player",
+   "max_distance": 32.0,
+   "sounds": [
+    {
+     "name": "sounds/katana/risveglio0",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "katana.forgia": {
+   "category": "player",
+   "max_distance": 32.0,
+   "sounds": [
+    {
+     "name": "sounds/katana/forgia0",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "katana.colpo": {
+   "category": "player",
+   "max_distance": 32.0,
+   "sounds": [
+    {
+     "name": "sounds/katana/colpo0",
+     "volume": 0.8,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/katana/colpo1",
+     "volume": 0.8,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/katana/colpo2",
+     "volume": 0.8,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "katana.corvo": {
+   "category": "player",
+   "max_distance": 32.0,
+   "sounds": [
+    {
+     "name": "sounds/katana/corvo0",
+     "volume": 0.9,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/katana/corvo1",
+     "volume": 0.9,
+     "load_on_low_memory": true
+    },
+    {
+     "name": "sounds/katana/corvo2",
+     "volume": 0.9,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "katana.risveglio_tema": {
+   "category": "player",
+   "max_distance": 64.0,
+   "sounds": [
+    {
+     "name": "sounds/katana/risveglio_tema",
+     "volume": 1.0,
+     "stream": true,
+     "load_on_low_memory": true
+    }
+   ]
+  }
+ }
+}

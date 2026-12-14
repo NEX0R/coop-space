@@ -1,0 +1,58 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Katana",
+    "description": "pack.description",
+    "uuid": "b859041d-4ce5-4db8-af90-d7bcf0720612",
+    "version": [
+      0,
+      15,
+      6
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      60
+    ]
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "740d8db8-b2de-43e9-87b4-e8ac0d5b2670",
+      "version": [
+        0,
+        15,
+        6
+      ]
+    },
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "2216fab3-d2bd-40a4-a311-522a538a1e28",
+      "version": [
+        0,
+        15,
+        6
+      ],
+      "entry": "scripts/main.js"
+    }
+  ],
+  "dependencies": [
+    {
+      "uuid": "a1c8e224-84d6-420b-8cec-7b42ae2bfe64",
+      "version": [
+        0,
+        15,
+        6
+      ]
+    },
+    {
+      "module_name": "@minecraft/server",
+      "version": [
+        2,
+        11,
+        0
+      ]
+    }
+  ]
+}

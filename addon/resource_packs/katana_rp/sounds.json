@@ -1,0 +1,21 @@
+{
+ "entity_sounds": {
+  "entities": {
+   "katana:corvo": {
+    "volume": 1.0,
+    "pitch": [
+     0.9,
+     1.1
+    ],
+    "events": {
+     "ambient": "katana.corvo",
+     "hurt": "katana.corvo",
+     "death": "katana.corvo",
+     "step": "mob.parrot.step",
+     "fly": "mob.parrot.fly",
+     "eat": "mob.parrot.eat"
+    }
+   }
+  }
+ }
+}

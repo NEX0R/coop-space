@@ -1,0 +1,29 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Katana - grafica",
+    "description": "pack.description",
+    "uuid": "a1c8e224-84d6-420b-8cec-7b42ae2bfe64",
+    "version": [
+      0,
+      15,
+      6
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      60
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "44d521cd-7bcb-460d-879d-876dc9c131bf",
+      "version": [
+        0,
+        15,
+        6
+      ]
+    }
+  ]
+}

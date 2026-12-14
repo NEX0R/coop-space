@@ -1,0 +1,923 @@
+{
+ "format_version": "1.16.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.katana.scia",
+    "texture_width": 128,
+    "texture_height": 64,
+    "visible_bounds_width": 6,
+    "visible_bounds_height": 3,
+    "visible_bounds_offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "imbardata",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "beccheggio",
+     "parent": "imbardata",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "giro0",
+     "parent": "beccheggio",
+     "pivot": [
+      0,
+      0,
+      28.0
+     ],
+     "rotation": [
+      0,
+      70.0,
+      0
+     ]
+    },
+    {
+     "name": "spicchio0",
+     "parent": "giro0",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2.743,
+        0,
+        -1.478
+       ],
+       "size": [
+        5.487,
+        0,
+        2.956
+       ],
+       "uv": {
+        "up": {
+         "uv": [
+          0,
+          0
+         ],
+         "uv_size": [
+          128,
+          64
+         ]
+        },
+        "down": {
+         "uv": [
+          0,
+          64
+         ],
+         "uv_size": [
+          128,
+          -64
+         ]
+        }
+       }
+      }
+     ]
+    },
+    {
+     "name": "giro1",
+     "parent": "beccheggio",
+     "pivot": [
+      0,
+      0,
+      28.0
+     ],
+     "rotation": [
+      0,
+      60.0,
+      0
+     ]
+    },
+    {
+     "name": "spicchio1",
+     "parent": "giro1",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2.743,
+        0,
+        -2.168
+       ],
+       "size": [
+        5.487,
+        0,
+        4.336
+       ],
+       "uv": {
+        "up": {
+         "uv": [
+          0,
+          0
+         ],
+         "uv_size": [
+          128,
+          64
+         ]
+        },
+        "down": {
+         "uv": [
+          0,
+          64
+         ],
+         "uv_size": [
+          128,
+          -64
+         ]
+        }
+       }
+      }
+     ]
+    },
+    {
+     "name": "giro2",
+     "parent": "beccheggio",
+     "pivot": [
+      0,
+      0,
+      28.0
+     ],
+     "rotation": [
+      0,
+      50.0,
+      0
+     ]
+    },
+    {
+     "name": "spicchio2",
+     "parent": "giro2",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2.743,
+        0,
+        -2.812
+       ],
+       "size": [
+        5.487,
+        0,
+        5.625
+       ],
+       "uv": {
+        "up": {
+         "uv": [
+          0,
+          0
+         ],
+         "uv_size": [
+          128,
+          64
+         ]
+        },
+        "down": {
+         "uv": [
+          0,
+          64
+         ],
+         "uv_size": [
+          128,
+          -64
+         ]
+        }
+       }
+      }
+     ]
+    },
+    {
+     "name": "giro3",
+     "parent": "beccheggio",
+     "pivot": [
+      0,
+      0,
+      28.0
+     ],
+     "rotation": [
+      0,
+      40.0,
+      0
+     ]
+    },
+    {
+     "name": "spicchio3",
+     "parent": "giro3",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2.743,
+        0,
+        -3.383
+       ],
+       "size": [
+        5.487,
+        0,
+        6.767
+       ],
+       "uv": {
+        "up": {
+         "uv": [
+          0,
+          0
+         ],
+         "uv_size": [
+          128,
+          64
+         ]
+        },
+        "down": {
+         "uv": [
+          0,
+          64
+         ],
+         "uv_size": [
+          128,
+          -64
+         ]
+        }
+       }
+      }
+     ]
+    },
+    {
+     "name": "giro4",
+     "parent": "beccheggio",
+     "pivot": [
+      0,
+      0,
+      28.0
+     ],
+     "rotation": [
+      0,
+      30.0,
+      0
+     ]
+    },
+    {
+     "name": "spicchio4",
+     "parent": "giro4",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2.743,
+        0,
+        -3.855
+       ],
+       "size": [
+        5.487,
+        0,
+        7.711
+       ],
+       "uv": {
+        "up": {
+         "uv": [
+          0,
+          0
+         ],
+         "uv_size": [
+          128,
+          64
+         ]
+        },
+        "down": {
+         "uv": [
+          0,
+          64
+         ],
+         "uv_size": [
+          128,
+          -64
+         ]
+        }
+       }
+      }
+     ]
+    },
+    {
+     "name": "giro5",
+     "parent": "beccheggio",
+     "pivot": [
+      0,
+      0,
+      28.0
+     ],
+     "rotation": [
+      0,
+      20.0,
+      0
+     ]
+    },
+    {
+     "name": "spicchio5",
+     "parent": "giro5",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2.743,
+        0,
+        -4.208
+       ],
+       "size": [
+        5.487,
+        0,
+        8.416
+       ],
+       "uv": {
+        "up": {
+         "uv": [
+          0,
+          0
+         ],
+         "uv_size": [
+          128,
+          64
+         ]
+        },
+        "down": {
+         "uv": [
+          0,
+          64
+         ],
+         "uv_size": [
+          128,
+          -64
+         ]
+        }
+       }
+      }
+     ]
+    },
+    {
+     "name": "giro6",
+     "parent": "beccheggio",
+     "pivot": [
+      0,
+      0,
+      28.0
+     ],
+     "rotation": [
+      0,
+      10.0,
+      0
+     ]
+    },
+    {
+     "name": "spicchio6",
+     "parent": "giro6",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2.743,
+        0,
+        -4.426
+       ],
+       "size": [
+        5.487,
+        0,
+        8.852
+       ],
+       "uv": {
+        "up": {
+         "uv": [
+          0,
+          0
+         ],
+         "uv_size": [
+          128,
+          64
+         ]
+        },
+        "down": {
+         "uv": [
+          0,
+          64
+         ],
+         "uv_size": [
+          128,
+          -64
+         ]
+        }
+       }
+      }
+     ]
+    },
+    {
+     "name": "giro7",
+     "parent": "beccheggio",
+     "pivot": [
+      0,
+      0,
+      28.0
+     ],
+     "rotation": [
+      0,
+      0.0,
+      0
+     ]
+    },
+    {
+     "name": "spicchio7",
+     "parent": "giro7",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2.743,
+        0,
+        -4.5
+       ],
+       "size": [
+        5.487,
+        0,
+        9.0
+       ],
+       "uv": {
+        "up": {
+         "uv": [
+          0,
+          0
+         ],
+         "uv_size": [
+          128,
+          64
+         ]
+        },
+        "down": {
+         "uv": [
+          0,
+          64
+         ],
+         "uv_size": [
+          128,
+          -64
+         ]
+        }
+       }
+      }
+     ]
+    },
+    {
+     "name": "giro8",
+     "parent": "beccheggio",
+     "pivot": [
+      0,
+      0,
+      28.0
+     ],
+     "rotation": [
+      0,
+      -10.0,
+      0
+     ]
+    },
+    {
+     "name": "spicchio8",
+     "parent": "giro8",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2.743,
+        0,
+        -4.426
+       ],
+       "size": [
+        5.487,
+        0,
+        8.852
+       ],
+       "uv": {
+        "up": {
+         "uv": [
+          0,
+          0
+         ],
+         "uv_size": [
+          128,
+          64
+         ]
+        },
+        "down": {
+         "uv": [
+          0,
+          64
+         ],
+         "uv_size": [
+          128,
+          -64
+         ]
+        }
+       }
+      }
+     ]
+    },
+    {
+     "name": "giro9",
+     "parent": "beccheggio",
+     "pivot": [
+      0,
+      0,
+      28.0
+     ],
+     "rotation": [
+      0,
+      -20.0,
+      0
+     ]
+    },
+    {
+     "name": "spicchio9",
+     "parent": "giro9",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2.743,
+        0,
+        -4.208
+       ],
+       "size": [
+        5.487,
+        0,
+        8.416
+       ],
+       "uv": {
+        "up": {
+         "uv": [
+          0,
+          0
+         ],
+         "uv_size": [
+          128,
+          64
+         ]
+        },
+        "down": {
+         "uv": [
+          0,
+          64
+         ],
+         "uv_size": [
+          128,
+          -64
+         ]
+        }
+       }
+      }
+     ]
+    },
+    {
+     "name": "giro10",
+     "parent": "beccheggio",
+     "pivot": [
+      0,
+      0,
+      28.0
+     ],
+     "rotation": [
+      0,
+      -30.0,
+      0
+     ]
+    },
+    {
+     "name": "spicchio10",
+     "parent": "giro10",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2.743,
+        0,
+        -3.855
+       ],
+       "size": [
+        5.487,
+        0,
+        7.711
+       ],
+       "uv": {
+        "up": {
+         "uv": [
+          0,
+          0
+         ],
+         "uv_size": [
+          128,
+          64
+         ]
+        },
+        "down": {
+         "uv": [
+          0,
+          64
+         ],
+         "uv_size": [
+          128,
+          -64
+         ]
+        }
+       }
+      }
+     ]
+    },
+    {
+     "name": "giro11",
+     "parent": "beccheggio",
+     "pivot": [
+      0,
+      0,
+      28.0
+     ],
+     "rotation": [
+      0,
+      -40.0,
+      0
+     ]
+    },
+    {
+     "name": "spicchio11",
+     "parent": "giro11",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2.743,
+        0,
+        -3.383
+       ],
+       "size": [
+        5.487,
+        0,
+        6.767
+       ],
+       "uv": {
+        "up": {
+         "uv": [
+          0,
+          0
+         ],
+         "uv_size": [
+          128,
+          64
+         ]
+        },
+        "down": {
+         "uv": [
+          0,
+          64
+         ],
+         "uv_size": [
+          128,
+          -64
+         ]
+        }
+       }
+      }
+     ]
+    },
+    {
+     "name": "giro12",
+     "parent": "beccheggio",
+     "pivot": [
+      0,
+      0,
+      28.0
+     ],
+     "rotation": [
+      0,
+      -50.0,
+      0
+     ]
+    },
+    {
+     "name": "spicchio12",
+     "parent": "giro12",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2.743,
+        0,
+        -2.812
+       ],
+       "size": [
+        5.487,
+        0,
+        5.625
+       ],
+       "uv": {
+        "up": {
+         "uv": [
+          0,
+          0
+         ],
+         "uv_size": [
+          128,
+          64
+         ]
+        },
+        "down": {
+         "uv": [
+          0,
+          64
+         ],
+         "uv_size": [
+          128,
+          -64
+         ]
+        }
+       }
+      }
+     ]
+    },
+    {
+     "name": "giro13",
+     "parent": "beccheggio",
+     "pivot": [
+      0,
+      0,
+      28.0
+     ],
+     "rotation": [
+      0,
+      -60.0,
+      0
+     ]
+    },
+    {
+     "name": "spicchio13",
+     "parent": "giro13",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2.743,
+        0,
+        -2.168
+       ],
+       "size": [
+        5.487,
+        0,
+        4.336
+       ],
+       "uv": {
+        "up": {
+         "uv": [
+          0,
+          0
+         ],
+         "uv_size": [
+          128,
+          64
+         ]
+        },
+        "down": {
+         "uv": [
+          0,
+          64
+         ],
+         "uv_size": [
+          128,
+          -64
+         ]
+        }
+       }
+      }
+     ]
+    },
+    {
+     "name": "giro14",
+     "parent": "beccheggio",
+     "pivot": [
+      0,
+      0,
+      28.0
+     ],
+     "rotation": [
+      0,
+      -70.0,
+      0
+     ]
+    },
+    {
+     "name": "spicchio14",
+     "parent": "giro14",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2.743,
+        0,
+        -1.478
+       ],
+       "size": [
+        5.487,
+        0,
+        2.956
+       ],
+       "uv": {
+        "up": {
+         "uv": [
+          0,
+          0
+         ],
+         "uv_size": [
+          128,
+          64
+         ]
+        },
+        "down": {
+         "uv": [
+          0,
+          64
+         ],
+         "uv_size": [
+          128,
+          -64
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

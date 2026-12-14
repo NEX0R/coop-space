@@ -1,0 +1,11 @@
+{
+ "materials": {
+  "version": "1.0.0",
+  "katana_attraverso:entity_emissive_alpha": {
+   "+states": [
+    "DisableDepthTest",
+    "DisableDepthWrite"
+   ]
+  }
+ }
+}
