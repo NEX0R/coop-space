@@ -9,7 +9,7 @@ import { colpo } from "./armi.js";
 import { armaRealistica, copiePulsanti, puntoForo, togliCopie } from "./realistiche.js";
 import { scoppiaBomba } from "./granate.js";
 import { scegliModo, segna, stato } from "./editor.js";
-import { GRANATE, LANCIO, spintaLancio, granataDi, dannoBomba, durataFlash, lancioRapido, segnaleDestro, destroLasciato, RIPETE, MODI_MIRA, miraAttiva, MENU_VARIANTI, menuDi, dispersione, vitaDopo, curaBende, VELOCE, BENDE, RICARICA_VITA, armiDelKit, armaBianca, attesaDopoColpo, puntiVita, codiceVita, ATTESA, REALISTICHE, colpoNellaHub, dopoRientro, dopoUscita, punteggi, squadreInGioco, vincitoreCongelato } from "./stati.js";
+import { GRANATE, LANCIO, spintaLancio, granataDi, dannoBomba, durataFlash, lancioRapido, segnaleDestro, destroLasciato, RIPETE, MODI_MIRA, miraAttiva, MENU_VARIANTI, menuDi, calcioParte, dispersione, vitaDopo, curaBende, VELOCE, BENDE, RICARICA_VITA, armiDelKit, armaBianca, attesaDopoColpo, puntiVita, codiceVita, ATTESA, REALISTICHE, colpoNellaHub, dopoRientro, dopoUscita, punteggi, squadreInGioco, vincitoreCongelato } from "./stati.js";
 
 const prove = [];
 const prova = (nome, funzione) => prove.push({ nome: `deathmatch_${nome}`, funzione });
@@ -177,6 +177,8 @@ prova("armi_realistiche", async () => {
   uguale(casi.map(([d, s]) => miraAttiva("destro", d, s)), [true, false, false, true], "mira col destro: Shift non conta");
   uguale(casi.map(([d, s]) => miraAttiva("shift", d, s)), [false, true, false, true], "mira con Shift: il destro non conta");
   uguale([menuDi(false, false), menuDi(false, true), menuDi(true, false), menuDi(true, true)], MENU_VARIANTI, "Menù per le animazioni (mira, calcio)");
+  uguale([calcioParte("Attack", 100), calcioParte("Mine", 100), calcioParte("DropItem", 100), calcioParte("Interact", 100)], [true, true, false, false], "il calcio parte solo attaccando, non lasciando l'arma (Q)");
+  uguale([calcioParte("Attack", 100, 95), calcioParte("Attack", 100, 80), calcioParte("Attack", 100, undefined, 97)], [false, true, false], "calcio: uno alla volta, mai subito dopo Q");
   for (const id of MENU_VARIANTI) uguale(Boolean(ItemTypes.get(id)), true, `esiste ${id}`);
   return "4 kit, ricarica col tasto Lascia oggetto, dispersione dei colpi, mira col destro e con Shift, ricarica della vita e bende, codici delle animazioni e della vita";
 });

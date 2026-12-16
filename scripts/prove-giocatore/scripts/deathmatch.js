@@ -1,6 +1,6 @@
 // "Prova con un bot" del Deathmatch, giocata davvero: npm run prova-server -- --mod deathmatch
 // Il giocatore simulato sta fermo: il bot deve attraversare la mappa, trovarlo, ferirlo ed eliminarlo. Poi tocca al bot.
-import { world, EntityDamageCause } from "@minecraft/server";
+import { world, system, EntityDamageCause, ItemStack } from "@minecraft/server";
 import { prova, attesa, aspettaFinche } from "./aiuti.js";
 
 const BOT = "coop:dm_bot";
@@ -54,6 +54,39 @@ prova("deathmatch_bot", async ({ dim, creaGiocatore }) => {
     return `${racconto}; eliminato dopo ${(tick / 20).toFixed(0)} s; bot eliminato e rinato; fine pulita, classifica intatta`;
   } finally {
     world.afterEvents.entityHurt.unsubscribe(ascolta);
+    giocatore.remove();
+  }
+}, "deathmatch");
+
+// Q (lascia oggetto) ricarica senza il segnale del colpo col calcio; il clic sinistro invece lo dà.
+prova("deathmatch_q_ricarica", async ({ creaGiocatore }) => {
+  const giocatore = creaGiocatore({ x: 40, y: 101, z: 8 }, "Prova Q", "Adventure");
+  const inv = giocatore.getComponent("minecraft:inventory").container, colpi = [], braccio = [];
+  const menu = () => Array.from({ length: 9 }, (_, i) => inv.getItem(i)?.typeId).find((id) => id?.startsWith("coop:dm_menu"));
+  const ascolta = world.afterEvents.playerSwingStart.subscribe((e) => e.player.id === giocatore.id && braccio.push(e.swingSource));
+  const guarda = system.runInterval(() => menu()?.includes("_calcio") && colpi.push(system.currentTick), 1);
+  try {
+    if (!(await aspettaFinche(() => menu() === "coop:dm_menu", 200))) throw new Error("il giocatore non ha il Menù Deathmatch");
+    const esiti = [];
+    for (const arma of ["coop:dm_assalto", "coop:dm_semiauto", "coop:dm_precisione"]) {
+      giocatore.setItem(new ItemStack(arma, 1), 0, true);
+      await attesa(20);
+      colpi.length = braccio.length = 0;
+      giocatore.attack();
+      await attesa(20);
+      if (!colpi.length) throw new Error(`${arma}: il clic sinistro non dà il segnale del colpo (braccio: ${braccio.join(" ") || "fermo"})`);
+      const sinistro = braccio.join(" ");
+      colpi.length = braccio.length = 0;
+      if (!giocatore.dropSelectedItem()) throw new Error(`${arma}: non si riesce a lasciarla`);
+      await attesa(20);
+      if (colpi.length) throw new Error(`${arma}: Q dà il segnale del colpo (braccio: ${braccio.join(" ")})`);
+      if (inv.getItem(0)?.typeId !== arma) throw new Error(`${arma}: dopo Q non è tornata in mano`);
+      esiti.push(`${arma.replace("coop:dm_", "")}: sinistro ${sinistro}, Q ${braccio.join(" ") || "nessun movimento"}`);
+    }
+    return esiti.join("; ");
+  } finally {
+    world.afterEvents.playerSwingStart.unsubscribe(ascolta);
+    system.clearRun(guarda);
     giocatore.remove();
   }
 }, "deathmatch");

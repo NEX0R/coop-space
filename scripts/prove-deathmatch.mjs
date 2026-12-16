@@ -33,7 +33,8 @@ const mappaBuona = () => ({
 });
 
 // Il colpo col calcio: esegue fotogramma per fotogramma le righe vere di player.entity.json (Molang -> JavaScript) che lo decidono.
-// Ogni fotogramma: { mano: oggetto in mano ("" = vuota), braccio: attack_time dato dal gioco, attesa: secondi di cooldown }.
+// Ogni fotogramma: { mano: oggetto in mano ("" = vuota), braccio: attack_time dato dal gioco, attesa: secondi di cooldown,
+// segnale: lo script dice che è un colpo (Menù "_calcio" nella barra) }.
 // Dà per ogni fotogramma { calcio: l'animazione si vede, pugno: si vede il braccio che colpisce }.
 const FILE_GIOCATORE = new URL("../addon/resource_packs/deathmatch_rp/entity/player.entity.json", import.meta.url);
 const MENU_CALCIO = "coop:dm_menu_calcio";
@@ -41,7 +42,7 @@ function simulaCalcio(fotogrammi) {
   const { initialize, pre_animation } = JSON.parse(readFileSync(FILE_GIOCATORE, "utf8"))["minecraft:client_entity"].description.scripts;
   // solo le variabili che servono al colpo e alla ricarica (dm_c* e dm_w*), più attack_time
   const righe = (elenco) => elenco.filter((r) => /^variable\.(dm_c[a-z]+|dm_w[a-z]+\d?|dm_uso|dm_segnale|dm_fucile|dm_mirato|attack_time) = /.test(r) && !/math\.hermite/.test(r)).map((r) => r.replace(/\bvariable\./g, "v."));
-  const v = {}, q = { life_time: 0, delta_time: 0.02, barra: MENU_CALCIO };
+  const v = {}, q = { life_time: 0, delta_time: 0.02, barra: "coop:dm_menu" };
   const query = {
     get life_time() { return q.life_time; },
     get delta_time() { return q.delta_time; },
@@ -52,9 +53,9 @@ function simulaCalcio(fotogrammi) {
   const math = { clamp: (x, a, b) => Math.min(b, Math.max(a, x)), min: Math.min, max: Math.max, mod: (x, y) => x % y };
   const esegui = (elenco) => new Function("v", "query", "math", elenco.join("\n"))(v, query, math);
   esegui(righe(initialize));
-  return fotogrammi.map(({ mano, braccio = 0, attesa = 0 }) => {
+  return fotogrammi.map(({ mano, braccio = 0, attesa = 0, segnale = false }) => {
     q.life_time += q.delta_time;
-    Object.assign(q, { mano, attesa });
+    Object.assign(q, { mano, attesa, barra: segnale ? MENU_CALCIO : "coop:dm_menu" });
     v.attack_time = braccio;
     esegui(righe(pre_animation));
     return { calcio: mano !== "" && v.dm_ct < 0.5, pugno: v.attack_time > 0, vista: v.dm_wvista, mirato: Boolean(v.dm_mirato) };
@@ -132,22 +133,20 @@ const controlli = [
     const punti = [{ x: 0, y: 0, z: 0 }, { x: 50, y: 0, z: 0 }];
     return sceltaRinascita(punti, [{ x: 5, y: 0, z: 0 }]) === punti[1] && sceltaRinascita(punti, []) === punti[0] && sceltaRinascita([], []) === undefined;
   }],
-  ["colpo col calcio: col sinistro si vede, ricaricando con Q no", () => {
+  ["colpo col calcio: parte col segnale dello script (sinistro), mai dal braccio che si muove (Q)", () => {
     for (const arma of ["coop:dm_assalto", "coop:dm_semiauto", "coop:dm_precisione"]) {
       const conta = (f, cosa = "calcio") => simulaCalcio([...fermo(arma), ...f]).filter((x) => x[cosa]).length;
-      const ricarica = arma === "coop:dm_precisione" ? 0 : 2.4;
-      assert.ok(conta(fotogrammi(40, () => ({ mano: arma }))) >= 24, `${arma}: il sinistro colpisce`);
-      assert.ok(conta([...fotogrammi(40, () => ({ mano: arma })), ...fotogrammi(40, () => ({ mano: arma }))]) >= 48, `${arma}: due colpi di fila`);
-      // Q: l'arma lascia la mano per un po' di fotogrammi (dipende dalla connessione), torna e parte la ricarica
-      for (const vuota of [1, 2, 5, 10, 14, 20]) {
-        const q = fotogrammi(60, (i) => ({ mano: i < vuota ? "" : arma, attesa: i < vuota + 2 || !ricarica ? 0 : ricarica - (i - vuota) * 0.02 }));
-        assert.equal(conta(q), 0, `${arma}: Q con la mano vuota per ${vuota} fotogrammi non è un colpo`);
-        assert.equal(conta(q, "pugno"), 0, `${arma}: Q non fa vedere il pugno (${vuota} fotogrammi)`);
-      }
-      // Q visto con un fotogramma di ritardo: il braccio parte quando l'arma è ancora in mano. Si annulla subito.
-      assert.ok(conta(fotogrammi(60, (i) => ({ mano: i === 0 || i > 4 ? arma : "" }))) <= 1, `${arma}: Q in ritardo, al massimo un fotogramma`);
-      // Q senza mai vedere la mano vuota: la ricarica annulla il colpo appena parte
-      if (ricarica) assert.ok(conta(fotogrammi(60, (i) => ({ mano: arma, attesa: i < 3 ? 0 : ricarica - i * 0.02 }))) <= 3, `${arma}: la ricarica annulla il colpo`);
+      const colpo = fotogrammi(40, (i) => ({ mano: arma, segnale: i >= 5 && i < 15 })); // il segnale arriva un po' dopo il clic
+      assert.ok(conta(colpo) >= 24, `${arma}: il sinistro colpisce`);
+      assert.ok(conta([...colpo, ...colpo]) >= 48, `${arma}: due colpi di fila`);
+      // Q: il braccio si muove come in un colpo. La mano può restare piena (vuota: 0) o svuotarsi; la ricarica può partire o no
+      // (caricatore pieno, fucile di precisione). In nessun caso si deve vedere il colpo.
+      for (const vuota of [0, 1, 5, 14, 20])
+        for (const ricarica of [0, 2.4]) {
+          const q = fotogrammi(60, (i) => ({ mano: i < vuota ? "" : arma, attesa: !ricarica || i < vuota + 3 ? 0 : ricarica - i * 0.02 }));
+          assert.equal(conta(q), 0, `${arma}: Q non è un colpo (mano vuota per ${vuota} fotogrammi, ricarica ${ricarica})`);
+          assert.equal(conta(q, "pugno"), 0, `${arma}: Q non fa vedere il pugno (mano vuota per ${vuota} fotogrammi)`);
+        }
     }
     // Il pugno a mano vuota resta, se non si aveva appena un'arma.
     assert.ok(simulaCalcio(fotogrammi(20, () => ({ mano: "" }))).some((x) => x.pugno), "pugno a mano vuota");

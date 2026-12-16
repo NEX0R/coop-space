@@ -9,7 +9,7 @@
 // Le animazioni capiscono cosa succede dalla DURATA dell'attesa (cooldown) dell'oggetto: vedi attesaDopoColpo in stati.js.
 import { world, system, ItemStack, InputMode, EntitySwingSource, EntityDamageCause } from "@minecraft/server";
 import { puoSparare, puoFerire } from "./armi.js";
-import { REALISTICHE, ATTESA, attesaDopoColpo, dispersione, segnaleDestro, destroLasciato, MODI_MIRA, miraAttiva, MENU_VARIANTI, menuDi } from "./stati.js";
+import { REALISTICHE, ATTESA, attesaDopoColpo, dispersione, segnaleDestro, destroLasciato, MODI_MIRA, miraAttiva, MENU_VARIANTI, menuDi, CALCIO, calcioParte } from "./stati.js";
 import { barra } from "./hud.js";
 
 const sicuro = (f, d) => {
@@ -235,7 +235,7 @@ export function impostaMira(modo) {
 const premuto = new Map(); // id -> { ultimo, volte }
 const ripete = new Set(); // giocatori per cui il destro tenuto premuto ripete il segnale
 const miraPc = new Set(); // chi mira col destro (PC e controller)
-/** segnale per le animazioni (variable.dm_segnale e dm_calciomodo): il Menù della barra diventa una sua copia uguale da
+/** segnale per le animazioni (variable.dm_segnale = mira, dm_ccolpo = colpo col calcio): il Menù della barra diventa una sua copia uguale da
  *  vedere (menuDi). L'arma in mano non si cambia: cambiarla interrompe il destro tenuto premuto. */
 function segnale(p, a) {
   const inv = inventario(p);
@@ -289,9 +289,31 @@ const COLPI_A_CLIC = 3;
 world.afterEvents.playerSwingStart.subscribe(({ player: p, swingSource }) => {
   if (swingSource !== EntitySwingSource.Attack && swingSource !== EntitySwingSource.Mine) return;
   const s = stati.get(p.id);
-  if (!s || tocco(p) || modoMira === "shift") return;
-  grilletto(p, s);
+  if (!s) return;
+  if (modoMira === "shift") return calcio(p, swingSource);
+  if (!tocco(p)) grilletto(p, s);
 });
+// Colpo col calcio: il danno lo fa Minecraft, qui parte l'animazione. Per un attimo il Menù della barra diventa "_calcio" e le
+// animazioni lo vedono (dm_ccolpo). Se subito dopo l'arma viene lasciata (Q, la ricarica) non era un colpo: si annulla.
+const ultimoCalcio = new Map(), ultimaLasciata = new Map(); // id -> tick
+const staColpendo = (p) => system.currentTick - (ultimoCalcio.get(p.id) ?? -99) < CALCIO.segnale;
+function aggiornaMenu(p, s, sempre = false) {
+  const menu = menuDi(Boolean(s) && staColpendo(p), Boolean(s?.pc));
+  if (menu === segnalato.get(p.id) && !sempre) return;
+  segnalato.set(p.id, menu);
+  segnale(p, menu);
+}
+function calcio(p, sorgente) {
+  const ora = system.currentTick;
+  if (!calcioParte(sorgente, ora, ultimoCalcio.get(p.id), ultimaLasciata.get(p.id))) return;
+  ultimoCalcio.set(p.id, ora);
+  aggiornaMenu(p, stati.get(p.id)); // subito, senza aspettare il tick dopo
+}
+function lasciata(p) {
+  ultimaLasciata.set(p.id, system.currentTick);
+  if (!ultimoCalcio.delete(p.id)) return;
+  aggiornaMenu(p, stati.get(p.id), true);
+}
 function grilletto(p, s) {
   if (!REALISTICHE[s.arma].raffica) return spara(p);
   if (s.raffica === Infinity) return;
@@ -335,11 +357,8 @@ system.runInterval(() => {
     // Shift tenuto premuto (non sul telefono, dove Accovacciati è un interruttore e c'è il pulsante Mira)
     const shift = !!arma && !tocco(p) && sicuro(() => p.isSneaking, false);
     const pc = !!arma && miraAttiva(modoMira, miraPc.has(p.id), shift);
-    const menu = menuDi(!!arma && modoMira === "shift", pc);
-    if (menu !== segnalato.get(p.id) || ora % 10 === 0) {
-      segnalato.set(p.id, menu);
-      segnale(p, menu); // anche ogni 10 tick: un Menù rimasto per sbaglio si sistema
-    }
+    if (s) s.pc = pc;
+    aggiornaMenu(p, arma ? s ?? { pc } : undefined, ora % 10 === 0); // anche ogni 10 tick: un Menù rimasto per sbaglio si sistema
     if (!arma) continue;
     const a = REALISTICHE[arma];
     if (!s) {
@@ -401,6 +420,7 @@ world.afterEvents.entitySpawn.subscribe(({ entity: e }) => {
   if (!p) return;
   const inv = inventario(p);
   if (!inv) return;
+  lasciata(p);
   sicuro(() => e.remove());
   const scelto = p.selectedSlotIndex;
   if (!sicuro(() => inv.getItem(scelto), true)) inv.setItem(scelto, armaRealistica(k));
@@ -425,6 +445,8 @@ world.afterEvents.playerLeave.subscribe(({ playerId: id }) => {
   ripete.delete(id);
   miraPc.delete(id);
   segnalato.delete(id);
+  ultimoCalcio.delete(id);
+  ultimaLasciata.delete(id);
   for (const k of ["mira", "spara", "ric"]) ultimoTasto.delete(`${id}|${k}`);
   for (const k of Object.keys(REALISTICHE)) caricatori.delete(`${id}|${k}`);
 });

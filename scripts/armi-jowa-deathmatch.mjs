@@ -102,14 +102,11 @@ const desc = giocatore["minecraft:client_entity"].description;
 // senza scambiare l'oggetto (lo scambio interromperebbe l'uso). Un tocco veloce (sparo dal telefono) resta più corto.
 const menu = (...nomi) => Array.from({ length: 9 }, (_, i) => `query.is_item_name_any('slot.hotbar', ${i}, ${nomi.map((n) => `'coop:dm_menu_${n}'`).join(", ")})`).join(" || ");
 desc.scripts.pre_animation.unshift(
-  // Colpo col calcio (tasto sinistro con la mira a Shift): prima che il "pugno" venga tolto se ne tiene il tempo
-  // (variable.attack_time, da 0 a 1) in dm_cgrezzo, per le animazioni dm_calcio. Il Menù "_calcio" dice che il sinistro non spara.
-  // Anche "Lascia oggetto" (Q, la ricarica) muove il braccio: l'arma sparisce un attimo e torna in mano a movimento già iniziato.
-  // dm_cmano = da quanti secondi l'arma è in mano senza interruzioni: serve a non scambiarlo per un colpo (vedi sotto).
-  `variable.dm_calciomodo = ${menu("calcio", "calcio_mira")};`,
+  // Colpo col calcio (tasto sinistro con la mira a Shift): lo fa partire lo script mettendo per un attimo nella barra il Menù
+  // "_calcio" (realistiche.js, calcio). Il movimento del braccio (variable.attack_time) NON si usa: è uguale anche per "Lascia
+  // oggetto" (Q, la ricarica), e le animazioni non possono distinguerli; lo script invece sa perché il braccio si è mosso.
+  `variable.dm_ccolpo = ${menu("calcio", "calcio_mira")};`,
   `variable.dm_carma = query.is_item_name_any('slot.weapon.mainhand', 0, ${tutte});`,
-  "variable.dm_cgrezzo = variable.attack_time;",
-  "variable.dm_cmano = variable.dm_carma ? variable.dm_cmano + query.delta_time : 0.0;",
   "variable.dm_cvista = variable.dm_carma ? query.life_time : variable.dm_cvista;",
   // Niente "pugno" con l'arma in mano, e nemmeno con la mano vuota per un attimo mentre si ricarica con Q.
   "variable.attack_time = (variable.dm_carma || (!query.is_item_equipped('main_hand') && query.life_time - variable.dm_cvista < 0.5)) ? 0.0 : variable.attack_time;",
@@ -118,17 +115,15 @@ desc.scripts.pre_animation.unshift(
   // segnala la mira cambiando il Menù della barra con "coop:dm_menu_mira", uguale da vedere (realistiche.js).
   `variable.dm_segnale = ${menu("mira", "calcio_mira")};`,
 );
-// Il colpo dura più del "pugno" di Minecraft (attack_time arriva a 1 in 0,3 s): un colpo nuovo è attack_time che riparte
-// (da 0, o più basso di prima se si clicca di nuovo), e da lì v.dm_ct conta i secondi. Lo leggono anche le armi in mano.
-// Vale solo se l'arma era già in mano quando il braccio è partito; se l'arma lascia la mano, o se subito dopo parte la
-// ricarica (dm_wrc, secondi dalla ricarica), era "Lascia oggetto" e non un colpo: si annulla.
+// Un colpo nuovo è il segnale che si accende (dm_ccolpo da 0 a 1); da lì v.dm_ct conta i secondi. Lo leggono anche le armi in
+// mano. Se l'arma lascia la mano o parte la ricarica (dm_wrc, secondi dalla ricarica) il colpo si interrompe.
 desc.scripts.pre_animation.push(
-  "variable.dm_cinizio = (variable.dm_calciomodo && variable.dm_cmano > 0.15 && variable.dm_cgrezzo > 0.0 && (variable.dm_cprima <= 0.0 || variable.dm_cgrezzo < variable.dm_cprima)) ? query.life_time : variable.dm_cinizio;",
+  "variable.dm_cinizio = (variable.dm_ccolpo && !variable.dm_cprima) ? query.life_time : variable.dm_cinizio;",
   "variable.dm_cinizio = (!variable.dm_carma || (variable.dm_warma && variable.dm_wrc < query.life_time - variable.dm_cinizio)) ? -10.0 : variable.dm_cinizio;",
-  "variable.dm_cprima = variable.dm_cgrezzo;",
+  "variable.dm_cprima = variable.dm_ccolpo;",
   "variable.dm_ct = query.life_time - variable.dm_cinizio;",
 );
-desc.scripts.initialize.push("variable.dm_uso = 0.0;", "variable.dm_segnale = 0.0;", "variable.dm_calciomodo = 0.0;", "variable.dm_carma = 0.0;", "variable.dm_cgrezzo = 0.0;", "variable.dm_cmano = 0.0;", "variable.dm_cvista = -10.0;", "variable.dm_cinizio = -10.0;", "variable.dm_cprima = 0.0;", "variable.dm_ct = 10.0;");
+desc.scripts.initialize.push("variable.dm_uso = 0.0;", "variable.dm_segnale = 0.0;", "variable.dm_ccolpo = 0.0;", "variable.dm_carma = 0.0;", "variable.dm_cvista = -10.0;", "variable.dm_cinizio = -10.0;", "variable.dm_cprima = 0.0;", "variable.dm_ct = 10.0;");
 desc.scripts.variables["variable.dm_ct"] = "public";
 // Animazioni nostre (animations/dm_calcio.animation.json): mani in prima persona e corpo in terza, una per la pistola e una per i fucili.
 const PISTOLA = "variable.dm_warma == 1.0", FUCILI = "(variable.dm_warma == 2.0 || variable.dm_fucile)";
