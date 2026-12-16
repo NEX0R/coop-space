@@ -182,16 +182,35 @@ function posa(p, s) {
   if (miraPc.has(p.id)) puntaPc(p, false);
   mira(p, undefined, false);
   blocca(p, s.slot, false);
+  togliCopie(inventario(p));
   if (s.ricarica) attesa(p, REALISTICHE[s.arma], 1); // ricarica interrotta
   barra(p, "", ""); // toglie i pulsanti
 }
 
 // ---------- pulsanti sul telefono (gli stessi codici di Jowa: ui/hud_screen.json) ----------
 // Un tocco su un pulsante seleziona per un attimo una casella della barra: lo script se ne accorge e rimette l'arma in mano.
-function caselle(p, slot) {
-  const inv = inventario(p), tutte = [7, 6, 5, 4, 3, 2, 1, 0].filter((i) => i !== slot);
-  const vuote = tutte.filter((i) => !sicuro(() => inv.getItem(i), true));
+function caselle(inv, slot) {
+  const tutte = [7, 6, 5, 4, 3, 2, 1, 0].filter((i) => i !== slot);
+  const vuote = tutte.filter((i) => libera(inv, i));
   return [...vuote, ...tutte.filter((i) => !vuote.includes(i))].slice(0, 3);
+}
+// Con la casella del pulsante vuota, a ogni tocco l'arma spariva dalla mano per un attimo: il mirino si chiudeva e si riapriva
+// a ogni sparo. Quindi nelle caselle vuote dei pulsanti c'è una copia senza icona dell'arma in mano ("_tasto", normale o
+// mirata: idea di Jowa), che si vede e si muove come l'arma vera. Solo sul telefono; si toglie appena l'arma si mette via.
+const eCopia = (id) => !!id?.endsWith("_tasto");
+const libera = (inv, i) => {
+  const it = sicuro(() => inv.getItem(i), null); // null = casella non letta: non è libera
+  return it === undefined || eCopia(it?.typeId);
+};
+/** sceglie le caselle dei tre pulsanti [mira, spara, ricarica] e in quelle libere mette la copia dell'arma `id` */
+export function copiePulsanti(inv, slot, id) {
+  const lista = caselle(inv, slot), copia = `${id}_tasto`;
+  for (const i of lista) if (libera(inv, i) && sicuro(() => inv.getItem(i))?.typeId !== copia) sicuro(() => inv.setItem(i, new ItemStack(copia, 1)));
+  return lista;
+}
+/** toglie le copie (tranne nelle caselle dette) */
+export function togliCopie(inv, tranne = []) {
+  if (inv) for (let i = 0; i < inv.size; i++) if (!tranne.includes(i) && eCopia(sicuro(() => inv.getItem(i))?.typeId)) sicuro(() => inv.setItem(i, undefined));
 }
 function codici(p, s) {
   if (!tocco(p)) return ""; // su PC e console i pulsanti non servono
@@ -312,6 +331,7 @@ system.runInterval(() => {
       posa(p, s);
       s = undefined;
     }
+    if (ora % 10 === 0) togliCopie(inventario(p), s && tocco(p) ? [s.mira, s.spara, s.ric] : []); // spostate a mano, o passati al PC
     // Shift tenuto premuto (non sul telefono, dove Accovacciati è un interruttore e c'è il pulsante Mira)
     const shift = !!arma && !tocco(p) && sicuro(() => p.isSneaking, false);
     const pc = !!arma && miraAttiva(modoMira, miraPc.has(p.id), shift);
@@ -354,7 +374,7 @@ system.runInterval(() => {
       if (!spara(p)) s.raffica = 0;
       else if (s.raffica !== Infinity) s.raffica--;
     }
-    [s.mira, s.spara, s.ric] = caselle(p, scelto);
+    if (tocco(p)) [s.mira, s.spara, s.ric] = copiePulsanti(inventario(p), scelto, id);
     // Mentre spara a raffica il numero dei colpi non si aggiorna (riscrivere ogni colpo farebbe perdere i tocchi): si vede appena si ferma.
     if (!s.raffica) s.testo = testoArma(p, s);
     barra(p, s.testo ?? testoArma(p, s), codici(p, s));
@@ -375,6 +395,7 @@ export function armaRealistica(k) {
 world.afterEvents.entitySpawn.subscribe(({ entity: e }) => {
   if (e?.typeId !== "minecraft:item") return;
   const it = sicuro(() => e.getComponent("minecraft:item")?.itemStack), k = tipoRealistica(it?.typeId);
+  if (eCopia(it?.typeId)) return sicuro(() => e.remove()); // copia di un pulsante lasciata cadere: sparisce
   if (!k) return;
   const [p] = sicuro(() => e.dimension.getPlayers({ location: e.location, maxDistance: 4, closest: 1 }), []);
   if (!p) return;

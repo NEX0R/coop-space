@@ -35,8 +35,8 @@ export function barra(p, testo, tasti = "", tieni = false) {
   scrivi(p, u);
 }
 
-// Le armi "_mira" sono la stessa arma: il nome non ricompare quando si mira.
-const base = (id) => id?.replace(/_mira$/, "");
+// Le armi "_mira" e le copie dei pulsanti "_tasto" sono la stessa arma: il nome non ricompare quando si mira o si tocca un pulsante.
+const base = (id) => id?.replace(/(_mira)?(_tasto)?$/, "");
 function scrivi(p, u, forza = false) {
   const ora = system.currentTick;
   const inMano = sicuro(() => p.getComponent("minecraft:inventory").container.getItem(p.selectedSlotIndex));

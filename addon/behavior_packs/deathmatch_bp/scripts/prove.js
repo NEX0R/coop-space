@@ -1,14 +1,15 @@
 // Prove del Deathmatch dentro il gioco (le preme npm run prova-server con /scriptevent coop:autotest).
 // Partono solo se nel mondo non c'è nessun giocatore: in un mondo vero non toccano niente.
-import { system, world, ItemTypes } from "@minecraft/server";
+import { system, world, ItemStack, ItemTypes } from "@minecraft/server";
 import { CARATTERI } from "./carattere.js";
 import { aggiornaCartello, costruisciCitta, cittaPronta, conZona, mappaCitta, muri, preparaTabellone, statoCitta } from "./arena.js";
 import { progettoCitta } from "./citta.js";
 import { areaDaAngoli, controllaMappa, facceMuri, mappaVuota } from "./mappe.js";
 import { colpo } from "./armi.js";
-import { armaRealistica, puntoForo } from "./realistiche.js";
+import { armaRealistica, copiePulsanti, puntoForo, togliCopie } from "./realistiche.js";
 import { scoppiaBomba } from "./granate.js";
-import { GRANATE, granataDi, dannoBomba, durataFlash, lancioRapido, segnaleDestro, destroLasciato, RIPETE, MODI_MIRA, miraAttiva, MENU_VARIANTI, menuDi, dispersione, vitaDopo, curaBende, VELOCE, BENDE, RICARICA_VITA, armiDelKit, armaBianca, attesaDopoColpo, puntiVita, codiceVita, ATTESA, REALISTICHE, colpoNellaHub, dopoRientro, dopoUscita, punteggi, squadreInGioco, vincitoreCongelato } from "./stati.js";
+import { scegliModo, segna, stato } from "./editor.js";
+import { GRANATE, LANCIO, spintaLancio, granataDi, dannoBomba, durataFlash, lancioRapido, segnaleDestro, destroLasciato, RIPETE, MODI_MIRA, miraAttiva, MENU_VARIANTI, menuDi, dispersione, vitaDopo, curaBende, VELOCE, BENDE, RICARICA_VITA, armiDelKit, armaBianca, attesaDopoColpo, puntiVita, codiceVita, ATTESA, REALISTICHE, colpoNellaHub, dopoRientro, dopoUscita, punteggi, squadreInGioco, vincitoreCongelato } from "./stati.js";
 
 const prove = [];
 const prova = (nome, funzione) => prove.push({ nome: `deathmatch_${nome}`, funzione });
@@ -180,6 +181,26 @@ prova("armi_realistiche", async () => {
   return "4 kit, ricarica col tasto Lascia oggetto, dispersione dei colpi, mira col destro e con Shift, ricarica della vita e bende, codici delle animazioni e della vita";
 });
 
+// Pulsanti del telefono: nelle caselle libere c'è la copia dell'arma in mano (così toccandoli la mira non si chiude), mai sopra gli oggetti del kit.
+prova("pulsanti_telefono", async () => {
+  return conZona("coop_dm_prova_pulsanti", { min: { x: 940, y: 138, z: 940 }, max: { x: 944, y: 144, z: 944 } }, async (dim) => {
+    dim.getBlock({ x: 942, y: 140, z: 942 }).setType("minecraft:chest"); // un inventario qualsiasi al posto di quello del giocatore
+    const inv = dim.getBlock({ x: 942, y: 140, z: 942 }).getComponent("minecraft:inventory").container;
+    const kit = ["coop:dm_assalto_mira", "coop:dm_semiauto", "coop:dm_coltello", "coop:dm_bende", undefined, undefined, "coop:dm_flashbang", "coop:dm_bomba", "coop:dm_menu"];
+    kit.forEach((id, i) => inv.setItem(i, id && new ItemStack(id, 1)));
+    const ora = () => Array.from({ length: 9 }, (_, i) => inv.getItem(i)?.typeId);
+    uguale(copiePulsanti(inv, 0, "coop:dm_assalto_mira").slice(0, 2), [5, 4], "Mira e Spara usano le caselle libere");
+    uguale(ora(), kit.map((id, i) => (i === 4 || i === 5 ? "coop:dm_assalto_mira_tasto" : id)), "copie mirate, kit intatto");
+    uguale(copiePulsanti(inv, 0, "coop:dm_assalto").slice(0, 2), [5, 4], "le caselle non cambiano");
+    uguale([ora()[4], ora()[5]], ["coop:dm_assalto_tasto", "coop:dm_assalto_tasto"], "mira spenta: copie normali");
+    togliCopie(inv);
+    uguale(ora(), kit, "arma messa via: copie tolte, kit intatto");
+    for (const k of Object.keys(REALISTICHE)) for (const m of ["", "_mira"]) uguale(Boolean(ItemTypes.get(`coop:dm_${k}${m}_tasto`)), true, `esiste la copia di ${k}${m}`);
+    dim.getBlock({ x: 942, y: 140, z: 942 }).setType("minecraft:air");
+    return "copie dell'arma nelle caselle libere, kit intatto";
+  });
+});
+
 // Fori dei proiettili: un raggio verso ognuna delle 6 facce di un blocco; il foro deve stare fuori dal blocco, a 4 cm dalla faccia giusta.
 prova("fori_sei_facce", async () => {
   const c = { x: 905, y: 140, z: 905 };
@@ -234,6 +255,56 @@ prova("granate", async () => {
       dim.runCommand("fill 820 98 0 840 103 20 air");
     }
   });
+});
+
+// Lancio: il triplo della distanza di prima (spinta 0,9), guardando dritto o in alto, e la granata arriva intera allo scoppio
+// (prima una caduta da più di 3 blocchi la distruggeva senza farla scoppiare).
+prova("granate_lancio", async () => {
+  return conZona("coop_dm_prova_lancio", { min: { x: 820, y: 96, z: 40 }, max: { x: 840, y: 112, z: 80 } }, async (dim) => {
+    dim.runCommand("fill 820 98 40 840 112 80 air");
+    dim.runCommand("fill 820 98 40 840 98 80 stone");
+    const lanci = [0, 20, 45].flatMap((gradi, i) => {
+      const r = (gradi * Math.PI) / 180, d = { x: 0, y: Math.sin(r), z: Math.cos(r) };
+      return [0.9, LANCIO.avanti].map((avanti, j) => {
+        const e = dim.spawnEntity("coop:dm_bomba_lanciata", { x: 823.5 + i * 6 + j * 3, y: 100.42 + d.y * 0.6, z: 42 + d.z * 0.6 });
+        e.applyImpulse(spintaLancio(d, avanti));
+        return { gradi, e };
+      });
+    });
+    try {
+      await new Promise((ok) => system.runTimeout(ok, GRANATE.bomba.miccia));
+      const lontano = lanci.map(({ gradi, e }) => {
+        uguale(e.isValid && e.getComponent("minecraft:health").currentValue > 0, true, `bomba lanciata a ${gradi} gradi intera allo scoppio`);
+        return e.location.z - 42;
+      });
+      const testi = [0, 20, 45].map((gradi, i) => {
+        const volte = lontano[i * 2 + 1] / lontano[i * 2];
+        uguale(volte > 2.7 && volte < 3.3, true, `a ${gradi} gradi la distanza è il triplo (${volte.toFixed(2)} volte)`);
+        return `${gradi} gradi ${lontano[i * 2].toFixed(1)} -> ${lontano[i * 2 + 1].toFixed(1)} blocchi`;
+      });
+      return testi.join(", ");
+    } finally {
+      for (const { e } of lanci) if (e.isValid) e.remove();
+      dim.runCommand("fill 820 98 40 840 112 80 air");
+    }
+  });
+});
+
+// Bacchetta della mappa: segnata l'area si passa da soli alla Rinascita Blu; se l'area è sbagliata si resta sull'area.
+prova("bacchetta_passa_al_blu", async () => {
+  const detti = [], p = { id: "prova_bacchetta", sendMessage: (t) => detti.push(t), getDynamicProperty: () => undefined, setDynamicProperty: () => {} };
+  const s = stato(p);
+  scegliModo(p, "area");
+  segna(p, { x: 0, y: 0, z: 0 }, true);
+  uguale(s.modo, "area", "dopo il primo angolo si resta sull'area");
+  segna(p, { x: 1, y: 1, z: 1 }, true);
+  uguale([s.modo, s.bozza.area ?? null], ["area", null], "area troppo piccola: si resta sull'area");
+  segna(p, { x: 0, y: 0, z: 0 }, true);
+  segna(p, { x: 30, y: 12, z: 30 }, true);
+  uguale([s.modo, Boolean(s.bozza.area)], ["blu", true], "area segnata: si passa alla Rinascita Blu");
+  segna(p, { x: 5, y: 1, z: 5 }, true);
+  uguale(s.bozza.rinascita.blu, [{ x: 5, y: 1, z: 5 }], "il tocco dopo segna un punto Blu");
+  return detti.at(-1);
 });
 
 // Uscite, rientri e obiettivo congelato (logica pura, come colpoNellaHub).

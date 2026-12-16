@@ -23,7 +23,7 @@ const avviso = (player, testo) => player.sendMessage(testo);
 const inCreativa = (player) => player.getGameMode() === GameMode.Creative;
 const piedi = (player) => ({ x: Math.floor(player.location.x), y: Math.floor(player.location.y + 0.01), z: Math.floor(player.location.z) });
 
-function stato(player) {
+export function stato(player) {
   let s = stati.get(player.id);
   if (!s) {
     let bozza;
@@ -73,7 +73,7 @@ async function mostra(player, modulo) {
 
 // ---------- Segnare con la bacchetta ----------
 
-function segna(player, pos, daBlocco) {
+export function segna(player, pos, daBlocco) {
   const s = stato(player);
   const b = s.bozza;
   if (s.modo === "area") {
@@ -88,7 +88,8 @@ function segna(player, pos, daBlocco) {
     b.area = area;
     ricorda(player, s);
     const m = misure(area);
-    return avviso(player, `§aArea di gioco segnata: ${m.x}×${m.z}, alta ${m.y}. I muri invisibili arrivano quando salvi.`);
+    avviso(player, `§aArea di gioco segnata: ${m.x}×${m.z}, alta ${m.y}. I muri invisibili arrivano quando salvi.`);
+    return scegliModo(player, "blu"); // l'area è fatta: si passa da soli ai punti di rinascita Blu
   }
   if (s.modo === "attesa") {
     const stesso = b.attesa && b.attesa.x === pos.x && b.attesa.y === pos.y && b.attesa.z === pos.z;
@@ -167,12 +168,12 @@ export async function menu(player) {
   await voci[r.selection].fai();
 }
 
-function scegliModo(player, id) {
+export function scegliModo(player, id) {
   const s = stato(player);
   s.modo = id;
   s.angolo = undefined;
   const testi = {
-    area: "Tocca un angolo dell'area (in basso), poi l'angolo opposto (in alto: lì va il soffitto). In aria segna dove sei.",
+    area: "Tocca un angolo dell'area (in basso), poi l'angolo opposto (in alto: lì va il soffitto). In aria segna dove sei. Poi si passa da soli alla Rinascita Blu.",
     blu: "Tocca il pavimento dove vuoi far rinascere i Blu. Tocca di nuovo un punto per toglierlo.",
     rossi: "Tocca il pavimento dove vuoi far rinascere i Rossi. Tocca di nuovo un punto per toglierlo.",
     tutti: "Tocca il pavimento dei punti di rinascita del Tutti contro tutti (meglio sparsi, almeno 4).",

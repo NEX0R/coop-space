@@ -1,6 +1,7 @@
 // Prove del Deathmatch fuori dal gioco (le lancia npm run verify): logica della partita, città in rovina simulata
 // blocco per blocco, mappe fatte da voi (controllo, muri invisibili, punti di rinascita).
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { assegnaSquadre, puoAvviare, sonoAlleati, punteggi, inTesta, obiettivoRaggiunto, vincitoreCongelato, squadreInGioco, vincitorePerAbbandono, dopoUscita, dopoRientro, sceltaRinascita, tempo, dopoSparo, STATO } from "../addon/behavior_packs/deathmatch_bp/scripts/stati.js";
 import { progettoCitta, LATO } from "../addon/behavior_packs/deathmatch_bp/scripts/citta.js";
 import { areaDaAngoli, cambiaPunto, controllaMappa, dentro, facceMuri, mappaVuota, misure, normalizzaMappa, nuovoId, passabile, problemaArea, puntiRinascita, spezza, BLOCCHI_PER_RIEMPIMENTO } from "../addon/behavior_packs/deathmatch_bp/scripts/mappe.js";
@@ -30,6 +31,38 @@ const mappaBuona = () => ({
   area: areaDaAngoli({ x: 0, y: 1, z: 0 }, { x: 20, y: 10, z: 20 }),
   rinascita: { blu: [{ x: 3, y: 1, z: 3 }, { x: 3, y: 1, z: 6 }], rossi: [{ x: 17, y: 1, z: 17 }, { x: 17, y: 1, z: 14 }], tutti: [] },
 });
+
+// Il colpo col calcio: esegue fotogramma per fotogramma le righe vere di player.entity.json (Molang -> JavaScript) che lo decidono.
+// Ogni fotogramma: { mano: oggetto in mano ("" = vuota), braccio: attack_time dato dal gioco, attesa: secondi di cooldown }.
+// Dà per ogni fotogramma { calcio: l'animazione si vede, pugno: si vede il braccio che colpisce }.
+const FILE_GIOCATORE = new URL("../addon/resource_packs/deathmatch_rp/entity/player.entity.json", import.meta.url);
+const MENU_CALCIO = "coop:dm_menu_calcio";
+function simulaCalcio(fotogrammi) {
+  const { initialize, pre_animation } = JSON.parse(readFileSync(FILE_GIOCATORE, "utf8"))["minecraft:client_entity"].description.scripts;
+  // solo le variabili che servono al colpo e alla ricarica (dm_c* e dm_w*), più attack_time
+  const righe = (elenco) => elenco.filter((r) => /^variable\.(dm_c[a-z]+|dm_w[a-z]+\d?|dm_uso|dm_segnale|dm_fucile|dm_mirato|attack_time) = /.test(r) && !/math\.hermite/.test(r)).map((r) => r.replace(/\bvariable\./g, "v."));
+  const v = {}, q = { life_time: 0, delta_time: 0.02, barra: MENU_CALCIO };
+  const query = {
+    get life_time() { return q.life_time; },
+    get delta_time() { return q.delta_time; },
+    is_item_name_any: (posto, n, ...nomi) => (nomi.includes(posto === "slot.hotbar" ? (n === 8 ? q.barra : "") : q.mano) ? 1 : 0),
+    is_item_equipped: () => (q.mano ? 1 : 0),
+    cooldown_time_remaining: () => q.attesa,
+  };
+  const math = { clamp: (x, a, b) => Math.min(b, Math.max(a, x)), min: Math.min, max: Math.max, mod: (x, y) => x % y };
+  const esegui = (elenco) => new Function("v", "query", "math", elenco.join("\n"))(v, query, math);
+  esegui(righe(initialize));
+  return fotogrammi.map(({ mano, braccio = 0, attesa = 0 }) => {
+    q.life_time += q.delta_time;
+    Object.assign(q, { mano, attesa });
+    v.attack_time = braccio;
+    esegui(righe(pre_animation));
+    return { calcio: mano !== "" && v.dm_ct < 0.5, pugno: v.attack_time > 0, vista: v.dm_wvista, mirato: Boolean(v.dm_mirato) };
+  });
+}
+// Il braccio di Minecraft: 0,3 secondi da 0 a 1 (15 fotogrammi a 50 al secondo), poi fermo.
+const fotogrammi = (n, f) => Array.from({ length: n }, (_, i) => ({ mano: "coop:dm_assalto", braccio: i < 15 ? (i + 1) / 16 : 0, ...f(i) }));
+const fermo = (mano, n = 20) => Array.from({ length: n }, () => ({ mano }));
 
 const controlli = [
   ["stati", () => STATO.LOBBY === "LOBBY" && STATO.ACTIVE_MATCH === "ACTIVE_MATCH" && !("CLASS_SELECTION" in STATO)],
@@ -98,6 +131,36 @@ const controlli = [
   ["rinascita lontano dai nemici", () => {
     const punti = [{ x: 0, y: 0, z: 0 }, { x: 50, y: 0, z: 0 }];
     return sceltaRinascita(punti, [{ x: 5, y: 0, z: 0 }]) === punti[1] && sceltaRinascita(punti, []) === punti[0] && sceltaRinascita([], []) === undefined;
+  }],
+  ["colpo col calcio: col sinistro si vede, ricaricando con Q no", () => {
+    for (const arma of ["coop:dm_assalto", "coop:dm_semiauto", "coop:dm_precisione"]) {
+      const conta = (f, cosa = "calcio") => simulaCalcio([...fermo(arma), ...f]).filter((x) => x[cosa]).length;
+      const ricarica = arma === "coop:dm_precisione" ? 0 : 2.4;
+      assert.ok(conta(fotogrammi(40, () => ({ mano: arma }))) >= 24, `${arma}: il sinistro colpisce`);
+      assert.ok(conta([...fotogrammi(40, () => ({ mano: arma })), ...fotogrammi(40, () => ({ mano: arma }))]) >= 48, `${arma}: due colpi di fila`);
+      // Q: l'arma lascia la mano per un po' di fotogrammi (dipende dalla connessione), torna e parte la ricarica
+      for (const vuota of [1, 2, 5, 10, 14, 20]) {
+        const q = fotogrammi(60, (i) => ({ mano: i < vuota ? "" : arma, attesa: i < vuota + 2 || !ricarica ? 0 : ricarica - (i - vuota) * 0.02 }));
+        assert.equal(conta(q), 0, `${arma}: Q con la mano vuota per ${vuota} fotogrammi non è un colpo`);
+        assert.equal(conta(q, "pugno"), 0, `${arma}: Q non fa vedere il pugno (${vuota} fotogrammi)`);
+      }
+      // Q visto con un fotogramma di ritardo: il braccio parte quando l'arma è ancora in mano. Si annulla subito.
+      assert.ok(conta(fotogrammi(60, (i) => ({ mano: i === 0 || i > 4 ? arma : "" }))) <= 1, `${arma}: Q in ritardo, al massimo un fotogramma`);
+      // Q senza mai vedere la mano vuota: la ricarica annulla il colpo appena parte
+      if (ricarica) assert.ok(conta(fotogrammi(60, (i) => ({ mano: arma, attesa: i < 3 ? 0 : ricarica - i * 0.02 }))) <= 3, `${arma}: la ricarica annulla il colpo`);
+    }
+    // Il pugno a mano vuota resta, se non si aveva appena un'arma.
+    assert.ok(simulaCalcio(fotogrammi(20, () => ({ mano: "" }))).some((x) => x.pugno), "pugno a mano vuota");
+    return true;
+  }],
+  ["pulsanti del telefono: toccando Spara il mirino resta aperto", () => {
+    for (const arma of ["assalto", "semiauto", "precisione"]) {
+      const tocco = (inMano) => simulaCalcio([...fermo(`coop:dm_${arma}_mira`, 40), ...fermo(inMano, 5), ...fermo(`coop:dm_${arma}_mira`, 5)]).slice(40);
+      const aperto = (f) => (arma === "precisione" ? f.every((x) => x.mirato) : f.every((x) => x.vista === 1));
+      assert.ok(aperto(tocco(`coop:dm_${arma}_mira_tasto`)), `${arma}: con la copia la mira resta`);
+      assert.ok(!aperto(tocco("")), `${arma}: con la casella vuota la mira si chiudeva (il difetto di prima)`);
+    }
+    return true;
   }],
   ["tempo e caricatore", () => tempo(65) === "1:05" && dopoSparo(2, 6).colpi === 1 && !dopoSparo(2, 6).ricarica && dopoSparo(1, 6).ricarica],
   ["città: tutti i punti di rinascita liberi e sul pavimento", () => {

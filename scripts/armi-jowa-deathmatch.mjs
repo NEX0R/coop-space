@@ -83,6 +83,9 @@ for (const [da, a] of ARMI) {
   ad.scripts.pre_animation.push("variable.dm_ct = c.owning_entity->v.dm_ct;");
   ad.scripts.animate.push({ calcio: `c.is_first_person && variable.dm_ct < ${DURATA_CALCIO[calcio]}` });
   scrivi(`${RP}attachables/realistiche/dm_${a}.json`, JSON.stringify(att, null, 2) + "\n");
+  // Copia per i pulsanti del telefono (idea di Jowa, Dino Genesis 1.0.21): vedi copiePulsanti in realistiche.js.
+  ad.identifier = `coop:dm_${a}_tasto`;
+  scrivi(`${RP}attachables/realistiche/dm_${a}_tasto.json`, JSON.stringify(att, null, 2) + "\n");
 }
 for (const m of ["fucile_dardi", "pistola", "m16", "dino_mani", "dino_mani_pistola"])
   scrivi(`${RP}models/entity/realistiche/${m.replace("dino_", "dm_")}.geo.json`, json(rinomina(testo(`${DA_RP}models/entity/${m}.geo.json`))));
@@ -100,10 +103,16 @@ const desc = giocatore["minecraft:client_entity"].description;
 const menu = (...nomi) => Array.from({ length: 9 }, (_, i) => `query.is_item_name_any('slot.hotbar', ${i}, ${nomi.map((n) => `'coop:dm_menu_${n}'`).join(", ")})`).join(" || ");
 desc.scripts.pre_animation.unshift(
   // Colpo col calcio (tasto sinistro con la mira a Shift): prima che il "pugno" venga tolto se ne tiene il tempo
-  // (variable.attack_time, da 0 a 1) per l'animazione dm_calcio. Il Menù "_calcio" dice che il sinistro non spara.
+  // (variable.attack_time, da 0 a 1) in dm_cgrezzo, per le animazioni dm_calcio. Il Menù "_calcio" dice che il sinistro non spara.
+  // Anche "Lascia oggetto" (Q, la ricarica) muove il braccio: l'arma sparisce un attimo e torna in mano a movimento già iniziato.
+  // dm_cmano = da quanti secondi l'arma è in mano senza interruzioni: serve a non scambiarlo per un colpo (vedi sotto).
   `variable.dm_calciomodo = ${menu("calcio", "calcio_mira")};`,
-  `variable.dm_calcio = (variable.dm_calciomodo && query.is_item_name_any('slot.weapon.mainhand', 0, ${tutte})) ? variable.attack_time : 0.0;`,
-  `variable.attack_time = query.is_item_name_any('slot.weapon.mainhand', 0, ${tutte}) ? 0.0 : variable.attack_time;`,
+  `variable.dm_carma = query.is_item_name_any('slot.weapon.mainhand', 0, ${tutte});`,
+  "variable.dm_cgrezzo = variable.attack_time;",
+  "variable.dm_cmano = variable.dm_carma ? variable.dm_cmano + query.delta_time : 0.0;",
+  "variable.dm_cvista = variable.dm_carma ? query.life_time : variable.dm_cvista;",
+  // Niente "pugno" con l'arma in mano, e nemmeno con la mano vuota per un attimo mentre si ricarica con Q.
+  "variable.attack_time = (variable.dm_carma || (!query.is_item_equipped('main_hand') && query.life_time - variable.dm_cvista < 0.5)) ? 0.0 : variable.attack_time;",
   `variable.dm_uso = (query.is_using_item && query.is_item_name_any('slot.weapon.mainhand', 0, ${tutte})) ? variable.dm_uso + query.delta_time : 0.0;`,
   // Mira col destro su PC e controller: l'arma in mano non si cambia (cambiarla interrompe il destro tenuto premuto); lo script
   // segnala la mira cambiando il Menù della barra con "coop:dm_menu_mira", uguale da vedere (realistiche.js).
@@ -111,12 +120,15 @@ desc.scripts.pre_animation.unshift(
 );
 // Il colpo dura più del "pugno" di Minecraft (attack_time arriva a 1 in 0,3 s): un colpo nuovo è attack_time che riparte
 // (da 0, o più basso di prima se si clicca di nuovo), e da lì v.dm_ct conta i secondi. Lo leggono anche le armi in mano.
+// Vale solo se l'arma era già in mano quando il braccio è partito; se l'arma lascia la mano, o se subito dopo parte la
+// ricarica (dm_wrc, secondi dalla ricarica), era "Lascia oggetto" e non un colpo: si annulla.
 desc.scripts.pre_animation.push(
-  "variable.dm_cinizio = (variable.dm_calcio > 0.0 && (variable.dm_cprima <= 0.0 || variable.dm_calcio < variable.dm_cprima)) ? query.life_time : variable.dm_cinizio;",
-  "variable.dm_cprima = variable.dm_calcio;",
+  "variable.dm_cinizio = (variable.dm_calciomodo && variable.dm_cmano > 0.15 && variable.dm_cgrezzo > 0.0 && (variable.dm_cprima <= 0.0 || variable.dm_cgrezzo < variable.dm_cprima)) ? query.life_time : variable.dm_cinizio;",
+  "variable.dm_cinizio = (!variable.dm_carma || (variable.dm_warma && variable.dm_wrc < query.life_time - variable.dm_cinizio)) ? -10.0 : variable.dm_cinizio;",
+  "variable.dm_cprima = variable.dm_cgrezzo;",
   "variable.dm_ct = query.life_time - variable.dm_cinizio;",
 );
-desc.scripts.initialize.push("variable.dm_uso = 0.0;", "variable.dm_segnale = 0.0;", "variable.dm_calciomodo = 0.0;", "variable.dm_calcio = 0.0;", "variable.dm_cinizio = -10.0;", "variable.dm_cprima = 0.0;", "variable.dm_ct = 10.0;");
+desc.scripts.initialize.push("variable.dm_uso = 0.0;", "variable.dm_segnale = 0.0;", "variable.dm_calciomodo = 0.0;", "variable.dm_carma = 0.0;", "variable.dm_cgrezzo = 0.0;", "variable.dm_cmano = 0.0;", "variable.dm_cvista = -10.0;", "variable.dm_cinizio = -10.0;", "variable.dm_cprima = 0.0;", "variable.dm_ct = 10.0;");
 desc.scripts.variables["variable.dm_ct"] = "public";
 // Animazioni nostre (animations/dm_calcio.animation.json): mani in prima persona e corpo in terza, una per la pistola e una per i fucili.
 const PISTOLA = "variable.dm_warma == 1.0", FUCILI = "(variable.dm_warma == 2.0 || variable.dm_fucile)";
@@ -151,6 +163,10 @@ for (const nome of ["variable.dm_fucile", "variable.dm_mirato", "variable.dm_war
 // Mirando l'arma sta ferma: niente ondeggiamento della mano mentre si cammina (v.hand_bob, animazione di Minecraft
 // first_person.walk). Il valore riparte da 0 e torna piano piano quando si smette di mirare.
 pre.push("variable.hand_bob = (variable.dm_mirato || variable.dm_wmirato) ? 0.0 : variable.hand_bob;");
+// Le copie dei pulsanti (_tasto) in mano valgono come l'arma: stanno in tutte le liste dei nomi in cui c'è l'arma.
+const conCopie = (r) => r.replace(/'(coop:dm_(?:precisione|semiauto|assalto)(?:_mira)?)'/g, "'$1', '$1_tasto'");
+desc.scripts.pre_animation = pre.map(conCopie);
+if (/'coop:dm_(precisione|semiauto|assalto)/.test(JSON.stringify({ ...desc, scripts: { ...desc.scripts, pre_animation: [] } }))) throw new Error("nomi delle armi anche fuori da pre_animation: aggiungere le copie dei pulsanti");
 scrivi(`${RP}entity/player.entity.json`, JSON.stringify(giocatore, null, 2) + "\n");
 
 // Coltello: oggetto in mano, modelli, animazioni, mani, suoni.
@@ -217,6 +233,7 @@ function png(larga, alta, colori) {
 }
 // Barra lunga quanto la barra degli oggetti (182), al posto dei cuori. Il colore dice quanta vita resta: verde, gialla, rossa.
 // Le immagini sono piccole e si allungano: keep_ratio false, altrimenti il gioco le tiene quadrate (era il "quadratino").
+scrivi(`${RP}textures/items/dm_realistiche/vuoto.png`, png(16, 16, [0, 0, 0, 0])); // icona delle copie dei pulsanti: non si vede
 const COLORI_VITA = { verde: [[120, 230, 110, 255], [60, 180, 60, 255]], gialla: [[250, 225, 90, 255], [220, 175, 30, 255]], rossa: [[245, 90, 80, 255], [200, 35, 35, 255]] };
 scrivi(`${RP}textures/ui/dm_realistiche/vita_vuota.png`, png(4, 4, [12, 12, 12, 200]));
 for (const [nome, righe] of Object.entries(COLORI_VITA)) scrivi(`${RP}textures/ui/dm_realistiche/vita_${nome}.png`, png(4, 4, righe));
@@ -253,6 +270,9 @@ for (const [da, a] of ARMI) {
   d.components["minecraft:damage"] = 5;
   it.format_version = "1.26.60";
   scrivi(`${BP}items/realistiche/dm_${a}.json`, JSON.stringify(it, null, 2) + "\n");
+  d.description.identifier = `coop:dm_${a}_tasto`;
+  d.components["minecraft:icon"] = "coop_dm_vuoto";
+  scrivi(`${BP}items/realistiche/dm_${a}_tasto.json`, JSON.stringify(it, null, 2) + "\n");
 }
 {
   const it = JSON.parse(rinomina(testo(`${DA_BP}items/coltello.json`, RAMO_LAME)));

@@ -58,6 +58,9 @@
     },
     "coop_dm_bomba": {
       "textures": "textures/items/dm_bomba"
+    },
+    "coop_dm_vuoto": {
+      "textures": "textures/items/dm_realistiche/vuoto"
     }
   }
 }

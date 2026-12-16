@@ -185,6 +185,11 @@ export const GRANATE = Object.freeze({
   flashbang: { nome: "Flashbang", oggetto: "coop:dm_flashbang", entita: "coop:dm_flashbang_lanciata", casella: 6, miccia: 30, raggio: 10, secondi: 3 },
   bomba: { nome: "Bomba a mano", oggetto: "coop:dm_bomba", entita: "coop:dm_bomba_lanciata", casella: 7, miccia: 50, raggio: 5, danno: 16 },
 });
+// Lancio: spinta in avanti e in alto (con lo sguardo) più una piccola alzata fissa. L'aria frena molto, quindi la distanza cresce
+// come la spinta in avanti: 2,95 invece di 0,9 = il triplo della distanza (misurata sul server, prova "granate_lancio"), con lo
+// stesso arco e lo stesso tempo in volo.
+export const LANCIO = Object.freeze({ avanti: 2.95, alto: 0.9, alzata: 0.25 });
+export const spintaLancio = (d, avanti = LANCIO.avanti) => ({ x: d.x * avanti, y: d.y * LANCIO.alto + LANCIO.alzata, z: d.z * avanti });
 export const granataDi = (id) => Object.keys(GRANATE).find((k) => GRANATE[k].oggetto === id);
 /** danno della bomba a distanza d (16 = 80 HP al centro, 0 al bordo del raggio) */
 export function dannoBomba(d) {

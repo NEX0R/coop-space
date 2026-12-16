@@ -5,7 +5,7 @@
 // La granata lanciata è un'entità (coop:dm_*_lanciata) che vola, cade e scoppia dopo la miccia.
 import { world, system, ItemStack, EntityComponentTypes, EntityDamageCause, InputMode, EntitySwingSource } from "@minecraft/server";
 import { puoFerire, puoSparare } from "./armi.js";
-import { GRANATE, granataDi, dannoBomba, durataFlash, lancioRapido } from "./stati.js";
+import { GRANATE, granataDi, dannoBomba, durataFlash, lancioRapido, spintaLancio } from "./stati.js";
 
 const sicuro = (f, d) => {
   try {
@@ -46,7 +46,7 @@ function lancia(p, casella) {
   ultimoLancio.set(p.id, ora);
   sicuro(() => e.addTag(LANCIATA));
   togliUna(inv, casella);
-  sicuro(() => e.applyImpulse({ x: d.x * 0.9, y: d.y * 0.9 + 0.25, z: d.z * 0.9 }));
+  sicuro(() => e.applyImpulse(spintaLancio(d)));
   suono(p.dimension, "random.bow", h, 0.8, 0.6);
   lanciate.set(e.id, { e, tipo, chi: p, fine: ora + g.miccia });
   return true;
@@ -102,7 +102,7 @@ system.runInterval(() => {
   for (const p of world.getAllPlayers()) {
     const scelto = p.selectedSlotIndex, inv = inventario(p), id = sicuro(() => inv.getItem(scelto))?.typeId;
     const g = granataDi(id);
-    if (!g && id?.startsWith("coop:dm_") && !id.startsWith("coop:dm_menu")) arma.set(p.id, scelto);
+    if (!g && id?.startsWith("coop:dm_") && !id.startsWith("coop:dm_menu") && !id.endsWith("_tasto")) arma.set(p.id, scelto);
     // Tasto della casella (non la rotella): lancia subito e torna all'arma. Sul telefono no: lì le caselle le usano i pulsanti.
     if (g && !tocco(p) && lancioRapido(prima.get(p.id), scelto) && lancia(p, scelto)) {
       sicuro(() => (p.selectedSlotIndex = prima.get(p.id)));
