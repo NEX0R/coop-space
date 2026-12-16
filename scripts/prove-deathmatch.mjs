@@ -2,7 +2,7 @@
 // blocco per blocco, mappe fatte da voi (controllo, muri invisibili, punti di rinascita).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { assegnaSquadre, puoAvviare, sonoAlleati, punteggi, inTesta, obiettivoRaggiunto, vincitoreCongelato, squadreInGioco, vincitorePerAbbandono, dopoUscita, dopoRientro, sceltaRinascita, tempo, dopoSparo, STATO } from "../addon/behavior_packs/deathmatch_bp/scripts/stati.js";
+import { assegnaSquadre, puoAvviare, sonoAlleati, punteggi, inTesta, obiettivoRaggiunto, vincitoreCongelato, squadreInGioco, vincitorePerAbbandono, dopoUscita, dopoRientro, sceltaRinascita, tempo, dopoSparo, STATO, BOT, modoBot, REALISTICHE } from "../addon/behavior_packs/deathmatch_bp/scripts/stati.js";
 import { progettoCitta, LATO } from "../addon/behavior_packs/deathmatch_bp/scripts/citta.js";
 import { areaDaAngoli, cambiaPunto, controllaMappa, dentro, facceMuri, mappaVuota, misure, normalizzaMappa, nuovoId, passabile, problemaArea, puntiRinascita, spezza, BLOCCHI_PER_RIEMPIMENTO } from "../addon/behavior_packs/deathmatch_bp/scripts/mappe.js";
 
@@ -162,6 +162,8 @@ const controlli = [
     }
     return true;
   }],
+  ["bot: avanza finché è lontano o non vede, da vicino si sposta; la forza di ogni colpo è quella delle armi", () =>
+    modoBot(false, 5) === "insegui" && modoBot(true, 25) === "insegui" && modoBot(true, 10) === "combatti" && BOT.vicino < BOT.portata && BOT.danno === REALISTICHE.assalto.danno],
   ["tempo e caricatore", () => tempo(65) === "1:05" && dopoSparo(2, 6).colpi === 1 && !dopoSparo(2, 6).ricarica && dopoSparo(1, 6).ricarica],
   ["città: tutti i punti di rinascita liberi e sul pavimento", () => {
     const { p, tipo } = citta, male = [];

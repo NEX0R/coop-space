@@ -1,0 +1,81 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "coop:dm_bot",
+      "materials": {
+        "default": "zombie"
+      },
+      "textures": {
+        "default": "textures/entity/dm_bot"
+      },
+      "geometry": {
+        "default": "geometry.zombie.v1.8"
+      },
+      "animations": {
+        "humanoid_base_pose": "animation.humanoid.base_pose",
+        "look_at_target_default": "animation.humanoid.look_at_target.default",
+        "move": "animation.humanoid.move",
+        "bob": "animation.humanoid.bob",
+        "mira": "animation.coop_dm.fucile.posa_mira"
+      },
+      "scripts": {
+        "initialize": [
+          "variable.gliding_speed_value = 1.0;",
+          "variable.dm_wrin = 0.0;",
+          "variable.dm_wgira = 0.0;",
+          "variable.dm_wcar = 0.0;",
+          "variable.dm_wcad = 0.0;",
+          "variable.dm_wvia = 0.0;",
+          "variable.dm_wman = 0.0;",
+          "variable.dm_wlev = 0.0;",
+          "variable.dm_wtir = 0.0;",
+          "variable.dm_wporta = 0.0;",
+          "variable.dm_wvista = 0.0;",
+          "variable.dm_wfuoco = 0.0;",
+          "variable.dm_wb0 = 0.0;",
+          "variable.dm_wb1 = 0.0;",
+          "variable.dm_wb2 = 0.0;",
+          "variable.dm_wb3 = 0.0;",
+          "variable.dm_wb4 = 0.0;",
+          "variable.dm_wric = 0.0;",
+          "variable.dm_ct = 10.0;"
+        ],
+        "pre_animation": [
+          "variable.tcos0 = (Math.cos(query.modified_distance_moved * 38.17) * query.modified_move_speed / variable.gliding_speed_value) * 57.3;"
+        ],
+        "animate": [
+          "humanoid_base_pose",
+          "look_at_target_default",
+          "move",
+          "bob",
+          "mira"
+        ],
+        "variables": {
+          "variable.dm_wrin": "public",
+          "variable.dm_wgira": "public",
+          "variable.dm_wcar": "public",
+          "variable.dm_wcad": "public",
+          "variable.dm_wvia": "public",
+          "variable.dm_wman": "public",
+          "variable.dm_wlev": "public",
+          "variable.dm_wtir": "public",
+          "variable.dm_wporta": "public",
+          "variable.dm_wvista": "public",
+          "variable.dm_wfuoco": "public",
+          "variable.dm_wb0": "public",
+          "variable.dm_wb1": "public",
+          "variable.dm_wb2": "public",
+          "variable.dm_wb3": "public",
+          "variable.dm_wb4": "public",
+          "variable.dm_wric": "public",
+          "variable.dm_ct": "public"
+        }
+      },
+      "render_controllers": [
+        "controller.render.default"
+      ],
+      "enable_attachables": true
+    }
+  }
+}

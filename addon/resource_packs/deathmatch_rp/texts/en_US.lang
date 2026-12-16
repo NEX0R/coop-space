@@ -1,6 +1,7 @@
 item.coop:dm_menu.name=Deathmatch Menu
 item.coop:dm_bacchetta_mappa.name=Map Wand
 entity.coop:dm_tabellone.name=Deathmatch Scoreboard
+entity.coop:dm_bot.name=Bot
 entity.coop:dm_riga.name=Scoreboard Line
 ## armeria (da Terra Bruciata, scripts/armeria-deathmatch.mjs)
 item.coop:dm_carabina.name=Carbine

@@ -13,7 +13,7 @@
 //
 // Uso:  npm run prova-server                     prova la cartella addon/
 //       npm run prova-server -- --addon <dir>    prova un'altra cartella con dentro behavior_packs/
-//       npm run prova-server -- --mod deathmatch prova solo una mod, senza il test tutorial con giocatori simulati
+//       npm run prova-server -- --mod deathmatch prova solo una mod (con le sue prove da giocatore, se ne ha)
 // Codici di uscita: 0 tutto bene, 1 problemi nell'add-on, 3 la prova non è potuta partire.
 
 import { spawn, spawnSync } from "node:child_process";
@@ -48,7 +48,8 @@ const nomiPackSelezionati = idMod
   : addonDir === resolve(join(root, "addon"))
     ? new Set(["coop_space_bp", "coop_space_rp", "sangue_immortale_bp", "sangue_immortale_rp"])
     : undefined;
-const provaGiocatoreAttiva = !idMod;
+// Prove con un giocatore simulato: per l'add-on completo e per le mod che ne hanno di proprie (scripts/prove-giocatore/scripts/<mod>.js).
+const provaGiocatoreAttiva = !idMod || existsSync(join(root, "scripts", "prove-giocatore", "scripts", `${idMod}.js`));
 const windows = process.platform === "win32";
 const serverDir =
   process.env.COOP_SERVER_DIR ||
@@ -61,6 +62,7 @@ const ELENCO_VERSIONI = "https://net-secondary.web.minecraft-services.net/api/v1
 const SENTINELLA = "coop:sentinella_che_non_esiste";
 const FINE_PROVE = "COOP-TEST FINE";
 const FINE_PROVE_GIOCATORE = "COOP-GIOCATORE FINE";
+const PROVE_GIOCATORE = `scriptevent coop:prove_giocatore${idMod ? ` ${idMod}` : ""}`;
 const DIR_PROVE_GIOCATORE = join(root, "scripts", "prove-giocatore");
 // Zona tenuta carica per le prove degli script: deve coprire ORIGINE di scripts/prove.js.
 const ZONA_PROVE = "tickingarea add 0 100 0 15 110 15 coop_prove";
@@ -177,6 +179,12 @@ function preparaMondo() {
   if (WorldLevelDat && provaGiocatoreAttiva) {
   const packGiocatore = leggiJson(join(DIR_PROVE_GIOCATORE, "manifest.json"));
   cpSync(DIR_PROVE_GIOCATORE, join(serverDir, "development_behavior_packs", "coop_prove_giocatore"), { recursive: true });
+  if (idMod) {
+    // Il pack delle prove dipende da Coop Space, che qui non c'è: al suo posto la mod provata.
+    const bp = leggiJson(join(addonDir, "behavior_packs", modRichiesta.behavior_pack, "manifest.json")).header;
+    packGiocatore.dependencies = packGiocatore.dependencies.map((d) => (d.uuid ? { uuid: bp.uuid, version: bp.version } : d));
+    writeFileSync(join(serverDir, "development_behavior_packs", "coop_prove_giocatore", "manifest.json"), JSON.stringify(packGiocatore, null, 2));
+  }
   pack.push({
     tipo: "behavior",
     nome: "prove-giocatore",
@@ -291,14 +299,17 @@ function avviaServer(comandi, aspettaProve, aspettaProveGiocatore) {
     async function mandaComandi() {
       await attesa(2000); // lascia finire gli script di avvio
       comandiMandati = true;
-      for (const comando of [...comandi, `setblock 0 200 0 ${SENTINELLA}`]) {
+      // Con una mod sola le prove da giocatore partono dopo quelle degli script: un giocatore nel mondo fa sparire i mob lontani.
+      const dopoLeAltre = idMod && aspettaProve && aspettaProveGiocatore;
+      for (const comando of [...comandi.filter((c) => !dopoLeAltre || c !== PROVE_GIOCATORE), `setblock 0 200 0 ${SENTINELLA}`]) {
         srv.stdin.write(comando + "\n");
         await attesa(250);
       }
       // La sentinella è un blocco inventato: quando il server la rifiuta, ha letto tutti i comandi.
       for (let i = 0; i < 60 && !dopo.some((r) => r.includes(SENTINELLA)); i++) await attesa(250);
       // Le prove degli script girano nei tick del gioco: si aspetta la loro riga finale (massimo 60 s).
-      if (aspettaProve) for (let i = 0; i < 240 && !dopo.some((r) => r.includes(FINE_PROVE)); i++) await attesa(250);
+      if (aspettaProve) for (let i = 0; i < (idMod ? 480 : 240) && !dopo.some((r) => r.includes(FINE_PROVE)); i++) await attesa(250);
+      if (dopoLeAltre) srv.stdin.write(PROVE_GIOCATORE + "\n");
       // Prove da giocatore: si aspetta la loro riga finale (massimo 360 s: il tutorial ne chiede fino a 40, la Rocca del Drago fino a 90 e la sua ricostruzione altri 90), poi Saltato se non è arrivata.
       if (aspettaProveGiocatore) for (let i = 0; i < 1440 && !dopo.some((r) => r.includes(FINE_PROVE_GIOCATORE)); i++) await attesa(250);
       spegni();
@@ -389,7 +400,7 @@ const conProve = pack.filter((p) => p.tipo === "behavior").some((p) =>
 const comandi = elenco.map((c) => c.comando);
 if (provaGiocatoreAttiva) comandi.push("tickingarea add 32 100 0 47 110 15 coop_prove_giocatore");
 if (conProve) comandi.push(ZONA_PROVE, "scriptevent coop:autotest");
-if (provaGiocatoreAttiva) comandi.push("scriptevent coop:prove_giocatore");
+if (provaGiocatoreAttiva) comandi.push(PROVE_GIOCATORE);
 const esito = await avviaServer(comandi, conProve, provaGiocatoreAttiva);
 
 mkdirSync(join(root, "out"), { recursive: true });

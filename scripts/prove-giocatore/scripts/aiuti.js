@@ -26,7 +26,8 @@ export async function aspettaFinche(condizione, massimoTick = 100) {
 export const ZONA = { x: 32, y: 100, z: 0 };
 export const pos = (x, y, z) => ({ x: ZONA.x + x, y: ZONA.y + y, z: ZONA.z + z });
 export const prove = [];
-export function prova(nome, funzione) { prove.push({ nome, funzione }); }
+// mod: solo per le prove di una mod provata da sola (npm run prova-server -- --mod <id>), altrimenti niente.
+export function prova(nome, funzione, mod = "") { prove.push({ nome, funzione, mod }); }
 
 export function pulisci(dim) {
   dim.runCommand(`fill ${ZONA.x} ${ZONA.y} ${ZONA.z} ${ZONA.x + 15} ${ZONA.y + 10} ${ZONA.z + 15} air`);

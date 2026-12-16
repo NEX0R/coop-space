@@ -12,6 +12,7 @@ import "./scavo.js";
 import "./sangue.js";
 import "./tubi.js";
 import "./compattatore.js";
+import "./deathmatch.js";
 // Per ultima: il tutorial di Sangue Immortale sposta il giocatore e costruisce piazza e villaggi.
 import "./tutorial.js";
 
@@ -29,7 +30,8 @@ system.afterEvents.scriptEventReceive.subscribe(async (evento) => {
     return;
   }
   try {
-    for (const { nome } of prove) {
+    for (const { nome, mod } of prove) {
+      if (mod !== evento.message) continue; // messaggio vuoto = add-on completo; altrimenti la mod provata da sola
       try {
         // Le funzioni registrate sono eseguite sotto, per passare gli strumenti comuni.
         await esegui(nome, dim);

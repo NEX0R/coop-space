@@ -3,13 +3,14 @@
 // nell'Equipaggiamento, Machete, armatura militare. La logica pura sta in stati.js e mappe.js.
 import { world, system, ItemStack, GameMode, InputPermissionCategory, EntityComponentTypes, EquipmentSlot, ItemLockMode } from "@minecraft/server";
 import { ActionFormData, ModalFormData, MessageFormData, FormCancelationReason } from "@minecraft/server-ui";
-import { STATO, MODALITA, SQUADRE, puoAvviare, assegnaSquadre, sonoAlleati, punteggi, inTesta, vincitoreCongelato, dopoUscita, dopoRientro, sceltaRinascita, tempo, colpoNellaHub, armiDelKit, armaBianca, STILI_ARMI, STILI_VITA, RICARICA_VITA, MODI_MIRA, MENU_VARIANTI, BENDE, GRANATE, PRIMARIE_REALISTICHE, SECONDARIE_REALISTICHE } from "./stati.js";
+import { STATO, MODALITA, SQUADRE, puoAvviare, assegnaSquadre, sonoAlleati, punteggi, inTesta, vincitoreCongelato, dopoUscita, dopoRientro, sceltaRinascita, tempo, colpoNellaHub, armiDelKit, armaBianca, STILI_ARMI, STILI_VITA, RICARICA_VITA, MODI_MIRA, MENU_VARIANTI, BOT, BENDE, GRANATE, PRIMARIE_REALISTICHE, SECONDARIE_REALISTICHE } from "./stati.js";
 import { barra, impostaVita } from "./hud.js";
 import { impostaRicarica } from "./vita.js";
 import { dentro, puntiRinascita } from "./mappe.js";
 import { leggiMappe, leggiMappa, vaiAllaHub, posizioneHub, cittaPronta, costruisciCitta, statoCitta, aggiornaCartello } from "./arena.js";
 import { impostaRegole, ricaricaTutto, statoArma } from "./armi.js";
 import { ricaricaRealistiche, tieneRealistica, tipoRealistica, armaRealistica, impostaMira } from "./realistiche.js";
+import { TIPO_BOT, creaBot, preparaArena, togliBot } from "./bot.js";
 import { daiBacchetta, togliBacchetta } from "./editor.js";
 import { colonne, inizializzaStatistiche, mostraBarra, aggiornaBarra, chiudiBarra, registraPartita, salvaUltimaPartita, testoStatistiche, aggiornaTabellone } from "./statistiche.js";
 
@@ -29,7 +30,8 @@ const OBIETTIVI = [5, 10, 15, 20, 30, 50];
 const CONFIG_BASE = Object.freeze({ modalita: "squadre", durata: 300, obiettivo: 20, respawn: 3, mappa: "citta", armi: "classiche", vita: "cuori", ricarica: "lenta", bende: true, granate: true, mira: "shift" });
 
 let config = { ...CONFIG_BASE };
-let partita; // { stato, mappa, modalita, obiettivo, durata, respawn, giocatori: [{ id, nome, team, kills }], fine, timer }
+// "Prova con un bot" (prova: true): in giocatori c'è anche il bot, { id: "bot", bot: true, entita (id dell'entità viva), rinasceAl }.
+let partita; // { stato, mappa, modalita, obiettivo, durata, respawn, giocatori: [{ id, nome, team, kills }], fine, timer, prova }
 const coda = new Set();
 const costruttori = new Set(); // chi sta costruendo mappe (in Creativa)
 const protettiFino = new Map(); // id -> tick fino a cui non prende danni
@@ -38,8 +40,11 @@ const ultimoDentro = new Map();
 const rinatoAl = new Map(); // id -> tick dell'ultimo kit ricevuto (cambio armi subito nei primi secondi)
 const SECONDI_CAMBIO_SUBITO = 6;
 
-const giocatore = (id) => world.getEntity(id);
+const giocatore = (id) => (membro(id)?.bot ? undefined : world.getEntity(id)); // il bot non ha schermo, messaggi né inventario
 const membro = (id) => partita?.giocatori.find((g) => g.id === id);
+const membroDi = (e) => (e?.typeId === TIPO_BOT ? partita?.giocatori.find((g) => g.bot && g.entita === e.id) : e?.typeId === "minecraft:player" ? membro(e.id) : undefined);
+const corpo = (g) => (g.bot ? g.entita && sicuro(() => world.getEntity(g.entita)) : giocatore(g.id));
+const nemiciDi = (g, ctx = partita) => ctx.giocatori.filter((n) => n.id !== g.id && n.presente !== false && !sonoAlleati(n.team, g.team));
 const inGioco = (id) => partita?.stato === STATO.ACTIVE_MATCH && membro(id)?.presente !== false && Boolean(membro(id));
 
 // Toglie ogni segno per-giocatore: chi esce o finisce una partita non deve portarsi dietro attese e protezioni.
@@ -189,6 +194,7 @@ async function menuHub(player) {
   const voci = [];
   if (costruisce) voci.push({ testo: "§6Esci dalla costruzione", fai: () => esciCostruzione(player) });
   else voci.push({ testo: coda.has(player.id) ? "§cEsci dalla coda" : "§aEntra in coda", fai: () => cambiaCoda(player) });
+  if (!partita && !costruisce) voci.push({ testo: "§bProva con un bot\n§8parte subito, anche da solo", fai: () => provaConBot(player) });
   if (coda.size >= 2 && !partita) voci.push({ testo: `§2Avvia ora (${coda.size} in coda)`, fai: () => provaAvvio(true) });
   if (!partita) {
     const altra = config.modalita === "squadre" ? "tutti" : "squadre";
@@ -389,15 +395,55 @@ function scegliMappa() {
   return mappe.find((m) => m.id === config.mappa) ?? mappe[0];
 }
 
-function avvia(players) {
+// Prova con un bot: una partita vera (mappa, armi e regole delle Impostazioni) contro un nemico comandato dal gioco.
+// Non conta per la classifica né per "Ultima partita".
+function provaConBot(player) {
+  if (partita) return player.sendMessage("§eC'è già una partita in corso.");
+  if (membro(player.id) || costruttori.has(player.id)) return;
+  avvia([player], true);
+}
+
+async function menuProva(player) {
+  const f = new ActionFormData().title("Prova con un bot").body("§7La prova non conta per la classifica.").button("Cambia armi").button("§cTermina la prova");
+  const r = await mostra(player, f);
+  if (r.canceled || !membro(player.id)) return;
+  if (r.selection === 0) return menuEquip(player);
+  if (partita?.prova) fermaProva(partita);
+}
+function fermaProva(ctx) {
+  if (ctx.stato === STATO.ACTIVE_MATCH) return concludi(ctx, "Prova terminata.");
+  if (ctx.stato === STATO.PREPARATION) annulla(ctx, "§eProva terminata.");
+}
+
+// Il bot nasce (e rinasce) nel punto più lontano dal giocatore; se la zona non è ancora caricata si riprova al giro dopo.
+function curaBot(ctx) {
+  for (const g of ctx.giocatori) {
+    if (!g.bot || system.currentTick < g.rinasceAl || corpo(g)) continue;
+    const punto = () => sceltaRinascita(puntiRinascita(ctx.mappa, ctx.modalita, g.team), nemiciDi(g, ctx).map((n) => corpo(n)?.location).filter(Boolean));
+    const e = creaBot(punto(), {
+      stile: config.armi,
+      attivo: () => partita === ctx && ctx.stato === STATO.ACTIVE_MATCH && !ctx.fineCongelata,
+      bersagli: () => nemiciDi(g, ctx).filter((n) => !inAttesa.has(n.id)).map(corpo).filter(Boolean),
+      sblocca: punto,
+    });
+    if (!e) continue;
+    g.entita = e.id;
+    protettiFino.set(g.id, system.currentTick + PROTEZIONE);
+  }
+}
+
+function avvia(players, prova = false) {
   const mappa = scegliMappa();
   if (!mappa) {
     for (const p of players) p.sendMessage("§cNessuna mappa pronta: la città si sta ancora costruendo, oppure costruitene una con \"Costruisci mappe\".");
     return;
   }
   const mescolati = [...players].sort(() => Math.random() - 0.5);
-  const giocatori = assegnaSquadre(mescolati.map((p) => ({ id: p.id, nome: p.name, kills: 0 })), config.modalita);
-  partita = { stato: STATO.PREPARATION, mappa, modalita: config.modalita, obiettivo: config.obiettivo, durata: config.durata, respawn: config.respawn, giocatori, fine: 0, timer: undefined };
+  const elenco = mescolati.map((p) => ({ id: p.id, nome: p.name, kills: 0 }));
+  if (prova) elenco.push({ id: "bot", nome: BOT.nome, kills: 0, bot: true, entita: undefined, rinasceAl: 0 });
+  const giocatori = assegnaSquadre(elenco, config.modalita);
+  partita = { stato: STATO.PREPARATION, mappa, modalita: config.modalita, obiettivo: config.obiettivo, durata: config.durata, respawn: config.respawn, giocatori, fine: 0, timer: undefined, prova };
+  if (prova) preparaArena(mappa.area);
   coda.clear();
   const presi = [];
   for (const g of giocatori) {
@@ -418,7 +464,7 @@ function avvia(players) {
   const righe = partita.modalita === "squadre" ? Object.values(SQUADRE).map((s) => [`${s.colore}${s.nome}`, 0]) : giocatori.map((g) => [g.nome, 0]);
   mostraBarra(`${MODALITA[partita.modalita].breve} · ${partita.obiettivo}`, righe);
   // Conto vero da 8 secondi: l'8 si vede subito, poi 7, 6… e a 8 secondi dal via si parte.
-  let s = PREPARAZIONE;
+  let s = prova ? BOT.preparazione : PREPARAZIONE;
   const ctx = partita;
   const mostraConto = () => {
     for (const g of ctx.giocatori) giocatore(g.id)?.onScreenDisplay.setTitle(s > 0 ? `§e${s}` : "§aVia!", { subtitle: s > 0 ? "Preparati" : "", fadeInDuration: 0, stayDuration: 25, fadeOutDuration: 5 });
@@ -452,6 +498,7 @@ function inizia(ctx) {
     rinatoAl.set(g.id, system.currentTick);
     p.sendMessage("§7Per cambiare armi usa il Menù Deathmatch (ultimo posto della barra): subito nei primi secondi dopo la rinascita, altrimenti alla prossima.");
   }
+  if (ctx.prova) for (const g of ctx.giocatori) if (!g.bot) giocatore(g.id)?.sendMessage("§bProva con un bot: §7per finire apri il Menù Deathmatch → Termina la prova.");
   ctx.timer = system.runInterval(() => giro(ctx), 5);
 }
 
@@ -461,6 +508,7 @@ function giro(ctx) {
   if (ctx.fine && system.currentTick >= ctx.fine) return concludi(ctx, "Tempo scaduto.");
   const rimasti = ctx.fine ? Math.ceil((ctx.fine - system.currentTick) / 20) : undefined;
   const p = punteggi(ctx.giocatori, ctx.modalita);
+  curaBot(ctx);
   if (realistiche() && rimasti !== undefined) aggiornaBarra("§7Secondi rimasti", rimasti); // la barra in basso è delle armi
   for (const g of ctx.giocatori) {
     const pl = giocatore(g.id);
@@ -488,13 +536,15 @@ function giro(ctx) {
 // ---------- Eliminazioni e rinascita ----------
 
 world.afterEvents.entityDie.subscribe(({ deadEntity, damageSource }) => {
-  if (deadEntity?.typeId !== "minecraft:player" || !inGioco(deadEntity.id)) return;
+  const morto = membroDi(deadEntity);
+  if (!morto || !inGioco(morto.id)) return;
   const ctx = partita;
   if (ctx.fineCongelata) return; // obiettivo già raggiunto: le eliminazioni dopo non contano più
-  const morto = membro(deadEntity.id);
-  inAttesa.add(morto.id);
-  const k = damageSource?.damagingEntity;
-  const killer = k?.typeId === "minecraft:player" ? membro(k.id) : undefined;
+  if (morto.bot) {
+    morto.entita = undefined;
+    morto.rinasceAl = system.currentTick + Math.max(1, ctx.respawn * 20);
+  } else inAttesa.add(morto.id);
+  const killer = membroDi(damageSource?.damagingEntity);
   if (killer && killer.id !== morto.id && !sonoAlleati(killer.team, morto.team)) {
     killer.kills++;
     if (ctx.modalita === "squadre") aggiornaBarra(`${SQUADRE[killer.team].colore}${SQUADRE[killer.team].nome}`, punteggi(ctx.giocatori, "squadre").get(killer.team));
@@ -526,7 +576,7 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
   system.runTimeout(() => {
     if (partita !== ctx || ctx.stato !== STATO.ACTIVE_MATCH || !player.isValid || !inAttesa.has(g.id) || membro(g.id)?.presente === false) return;
     // Si rinasce nel punto più lontano dal nemico più vicino.
-    const nemici = ctx.giocatori.filter((n) => n.id !== g.id && !sonoAlleati(n.team, g.team)).map((n) => giocatore(n.id)?.location).filter(Boolean);
+    const nemici = nemiciDi(g, ctx).map((n) => corpo(n)?.location).filter(Boolean);
     const punto = sceltaRinascita(puntiRinascita(ctx.mappa, ctx.modalita, g.team), nemici);
     player.teleport(centro(punto), { dimension: world.getDimension("overworld") });
     daiKit(player);
@@ -544,6 +594,7 @@ function concludi(ctx, motivo, vincitoreImposto) {
   if (partita !== ctx || ctx.stato === STATO.MATCH_END) return;
   ctx.stato = STATO.MATCH_END;
   system.clearRun(ctx.timer);
+  if (ctx.prova) togliBot();
   const testa = vincitoreImposto ?? ctx.vincitoreFinale ?? inTesta(ctx.giocatori, ctx.modalita);
   const risultato = testa === "pareggio" ? "Pareggio" : `Vince ${nomeTeam(testa).replace(/§./g, "")}`;
   const p = punteggi(ctx.giocatori, ctx.modalita);
@@ -559,8 +610,8 @@ function concludi(ctx, motivo, vincitoreImposto) {
     pl.sendMessage(`§l${risultato}§r · ${motivo}\n${tabella}`);
     sicuro(() => pl.inputPermissions.setPermissionCategory(InputPermissionCategory.Movement, false));
   }
-  registraPartita(ctx.giocatori.map((g) => ({ player: giocatore(g.id), kills: g.kills, esito: testa === "pareggio" ? "pareggio" : g.team === testa ? "vittoria" : "sconfitta" })));
-  salvaUltimaPartita({ modalita: MODALITA[ctx.modalita].breve, mappa: ctx.mappa.nome, righe: ctx.giocatori.map((g) => ({ nome: g.nome, team: g.team, kills: g.kills })), risultato });
+  if (!ctx.prova) registraPartita(ctx.giocatori.map((g) => ({ player: giocatore(g.id), kills: g.kills, esito: testa === "pareggio" ? "pareggio" : g.team === testa ? "vittoria" : "sconfitta" })));
+  if (!ctx.prova) salvaUltimaPartita({ modalita: MODALITA[ctx.modalita].breve, mappa: ctx.mappa.nome, righe: ctx.giocatori.map((g) => ({ nome: g.nome, team: g.team, kills: g.kills })), risultato });
   system.runTimeout(() => {
     for (const g of ctx.giocatori) {
       pulisciGiocatore(g.id);
@@ -592,25 +643,31 @@ world.afterEvents.playerLeave.subscribe(({ playerId }) => {
     return;
   }
   if (ctx.stato === STATO.ACTIVE_MATCH) return concludi(ctx, "Gli avversari sono usciti.", esito.vincitore);
+  annulla(ctx, "§eQualcuno è uscito: partita annullata.");
+});
+
+// Partita fermata prima del via: tutti nella hub, niente risultato.
+function annulla(ctx, messaggio) {
   system.clearRun(ctx.timer);
+  if (ctx.prova) togliBot();
   for (const g of ctx.giocatori) {
     pulisciGiocatore(g.id);
     const pl = giocatore(g.id);
     if (!pl) continue;
     inHub(pl);
     vaiAllaHub(pl);
-    pl.sendMessage("§eQualcuno è uscito: partita annullata.");
+    pl.sendMessage(messaggio);
   }
   chiudiBarra();
   partita = undefined;
   provaAvvio(false);
-});
+}
 
 // ---------- Regole: danni, blocchi, oggetti ----------
 
 export function puoFerire(attaccante, vittima) {
-  if (vittima?.typeId !== "minecraft:player") return true;
-  const a = membro(attaccante?.id), v = membro(vittima.id);
+  if (vittima?.typeId !== "minecraft:player" && vittima?.typeId !== TIPO_BOT) return true;
+  const a = membroDi(attaccante), v = membroDi(vittima);
   if (!a || !v || partita.stato !== STATO.ACTIVE_MATCH || partita.fineCongelata) return false;
   if (sonoAlleati(a.team, v.team)) return false;
   return !((protettiFino.get(v.id) ?? 0) > system.currentTick);
@@ -623,6 +680,12 @@ impostaRegole({
 
 world.beforeEvents.entityHurt.subscribe((ev) => {
   const v = ev.hurtEntity;
+  if (v?.typeId === TIPO_BOT) {
+    // Il bot: solo danni dagli avversari in partita, o dall'ambiente (cadute) come per i giocatori.
+    const chi = ev.damageSource?.damagingEntity;
+    if (chi ? !puoFerire(chi, v) : partita?.stato !== STATO.ACTIVE_MATCH || (protettiFino.get(membroDi(v)?.id) ?? 0) > system.currentTick) ev.cancel = true;
+    return;
+  }
   if (v?.typeId !== "minecraft:player") return;
   // Nella hub solo colpi corpo a corpo tra giocatori della hub, e mai a chi ha il menu aperto;
   // in partita niente fuoco amico e niente danni subito dopo la rinascita.
@@ -632,7 +695,7 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
     if (!colpoNellaHub(ev.damageSource?.cause, chi(a), chi(v))) ev.cancel = true;
     return;
   }
-  if (a?.typeId === "minecraft:player") {
+  if (a?.typeId === "minecraft:player" || a?.typeId === TIPO_BOT) {
     if (!puoFerire(a, v)) ev.cancel = true;
   } else if (partita.stato !== STATO.ACTIVE_MATCH || partita.fineCongelata || (protettiFino.get(v.id) ?? 0) > system.currentTick) ev.cancel = true;
 });
@@ -645,8 +708,15 @@ world.beforeEvents.playerBreakBlock.subscribe((ev) => {
 
 world.afterEvents.itemUse.subscribe(({ source, itemStack }) => {
   if (!MENU_VARIANTI.includes(itemStack?.typeId) || source?.typeId !== "minecraft:player") return;
-  if (membro(source.id)) menuEquip(source); // in partita il menù serve a cambiare le armi
+  if (membro(source.id)) partita.prova ? menuProva(source) : menuEquip(source); // in partita il menù serve a cambiare le armi
   else menuHub(source);
+});
+
+// La prova col bot anche da comando (la usano le prove automatiche): /scriptevent coop:dm_prova_bot, e con "fine" si ferma.
+system.afterEvents.scriptEventReceive.subscribe(({ id, message, sourceEntity: p }) => {
+  if (id !== "coop:dm_prova_bot" || p?.typeId !== "minecraft:player") return;
+  if (message !== "fine") provaConBot(p);
+  else if (partita?.prova && membro(p.id)) fermaProva(partita);
 });
 
 // Chi passa in Creativa da solo (per esempio con un comando) costruisce: non conta per la coda.
@@ -712,7 +782,7 @@ function rientroInPartita(player, g) {
   sicuro(() => player.setGameMode(GameMode.Adventure));
   daiKit(player);
   sicuro(() => (player.nameTag = ""));
-  const nemici = ctx.giocatori.filter((n) => n.id !== g.id && n.presente !== false && !sonoAlleati(n.team, g.team)).map((n) => giocatore(n.id)?.location).filter(Boolean);
+  const nemici = nemiciDi(g, ctx).map((n) => corpo(n)?.location).filter(Boolean);
   const punto = ctx.stato === STATO.PREPARATION && ctx.mappa.attesa ? ctx.mappa.attesa : sceltaRinascita(puntiRinascita(ctx.mappa, ctx.modalita, g.team), nemici);
   player.teleport(centro(punto), { dimension: world.getDimension("overworld") });
   sicuro(() => player.inputPermissions.setPermissionCategory(InputPermissionCategory.Movement, ctx.stato === STATO.ACTIVE_MATCH));

@@ -4,6 +4,7 @@ import "./hud.js";
 import "./realistiche.js";
 import "./coltello.js";
 import "./vita.js";
+import "./bot.js";
 import "./granate.js";
 import "./editor.js";
 import "./partita.js";

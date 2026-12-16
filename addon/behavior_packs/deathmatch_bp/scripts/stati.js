@@ -98,6 +98,14 @@ export function dopoRientro(giocatori, id) {
   return giocatori.map((g) => (g.id === id ? { ...g, presente: true } : g));
 }
 
+// ---------- Bot della "Prova con un bot" (bot.js) ----------
+// Tick: 20 = 1 secondo. danno di ogni colpo (20 = vita piena, prima dell'armatura); sparsa = gradi di errore della mira;
+// portata = da dove comincia a sparare (intanto si avvicina); vicino = da dove smette di avanzare e si sposta di lato;
+// pausa tra una raffica e l'altra [minimo, massimo]; caricatore = raffiche prima di ricaricare; reazione = attesa quando ti vede.
+export const BOT = Object.freeze({ nome: "Bot", danno: 6, raffica: 3, ogni: 3, pausa: [24, 44], reazione: 12, sparsa: 3, portata: 30, vicino: 14, caricatore: 8, ricarica: 50, preparazione: 3 });
+/** "combatti" (si sposta di lato) se vede il nemico da vicino, altrimenti "insegui" (avanza). Se lo vede a tiro spara in tutti e due i modi. */
+export const modoBot = (vede, distanza) => (vede && distanza <= BOT.vicino ? "combatti" : "insegui");
+
 // Punto di rinascita: tra i punti possibili quello più lontano dal nemico più vicino (come negli sparatutto).
 // punti: [{x,y,z}], nemici: [{x,y,z}]. Senza nemici, il primo punto.
 export function sceltaRinascita(punti, nemici) {

@@ -5,6 +5,7 @@
 // La granata lanciata è un'entità (coop:dm_*_lanciata) che vola, cade e scoppia dopo la miccia.
 import { world, system, ItemStack, EntityComponentTypes, EntityDamageCause, InputMode, EntitySwingSource } from "@minecraft/server";
 import { puoFerire, puoSparare } from "./armi.js";
+import { TIPO_BOT, accecaBot } from "./bot.js";
 import { GRANATE, granataDi, dannoBomba, durataFlash, lancioRapido, spintaLancio } from "./stati.js";
 
 const sicuro = (f, d) => {
@@ -76,12 +77,14 @@ function scoppiaFlash(dim, dove) {
   suono(dim, "firework.blast", dove, 3, 1.8);
   suono(dim, "random.explode", dove, 1, 2);
   sicuro(() => dim.spawnParticle("minecraft:large_explosion", dove));
-  for (const p of sicuro(() => dim.getPlayers({ location: dove, maxDistance: GRANATE.flashbang.raggio }), [])) {
+  const area = { location: dove, maxDistance: GRANATE.flashbang.raggio };
+  for (const p of [...sicuro(() => dim.getPlayers(area), []), ...sicuro(() => dim.getEntities({ ...area, type: TIPO_BOT }), [])]) {
     const o = p.getHeadLocation(), v = { x: dove.x - o.x, y: dove.y - o.y, z: dove.z - o.z }, d = Math.hypot(v.x, v.y, v.z) || 0.01;
     const dir = { x: v.x / d, y: v.y / d, z: v.z / d }, guardo = p.getViewDirection();
     const muro = d > 0.6 && sicuro(() => dim.getBlockFromRay(o, dir, { maxDistance: d - 0.3, includeLiquidBlocks: false, includePassableBlocks: false }));
     const secondi = durataFlash(d, guardo.x * dir.x + guardo.y * dir.y + guardo.z * dir.z, !muro);
-    if (secondi > 0) sicuro(() => p.runCommand(`camera @s fade time 0.05 ${secondi} 1.2 color 255 255 255`));
+    if (secondi > 0 && p.typeId === TIPO_BOT) accecaBot(p, secondi);
+    else if (secondi > 0) sicuro(() => p.runCommand(`camera @s fade time 0.05 ${secondi} 1.2 color 255 255 255`));
   }
 }
 
