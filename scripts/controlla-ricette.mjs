@@ -4,6 +4,7 @@
 // Non controlla se un "tag" esiste: non c'è un elenco completo.
 import { readdirSync, readFileSync, statSync, existsSync } from "node:fs";
 import { join, relative } from "node:path";
+import * as datiMojang from "@minecraft/vanilla-data";
 
 const elenca = (dir) =>
   !existsSync(dir) ? [] : readdirSync(dir).flatMap((n) => {
@@ -105,9 +106,8 @@ export function controllaRicette(cartella, { vanilla, nostri }) {
 }
 
 /** Id Mojang (oggetti e blocchi) dal pacchetto vanilla-data, più gli id definiti nei nostri pack. */
-export async function idNoti(cartella) {
-  const v = await import("@minecraft/vanilla-data");
-  const d = v.default ?? v;
+export function idNoti(cartella) {
+  const d = datiMojang.default ?? datiMojang;
   const vanilla = new Set([...VECCHI_NOMI.map((n) => `minecraft:${n}`), ...Object.values(d.MinecraftItemTypes), ...Object.values(d.MinecraftBlockTypes)]);
   const nostri = new Set();
   for (const f of elenca(cartella).filter((x) => /[\\/](items|blocks)[\\/]/.test(x))) {

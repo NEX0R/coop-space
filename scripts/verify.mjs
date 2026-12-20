@@ -164,7 +164,7 @@ console.log(`  ${contenuti} contenuti controllati, ${projectErrors} problemi.`);
 console.log("3/5 Ricette...");
 let recipeErrors = 0;
 const { controllaRicette, idNoti } = await importa("./controlla-ricette.mjs");
-const ricette = controllaRicette(bpRoot, await idNoti(bpRoot));
+const ricette = controllaRicette(bpRoot, idNoti(bpRoot));
 for (const e of ricette.errori) {
   recipeErrors++;
   failed = true;
