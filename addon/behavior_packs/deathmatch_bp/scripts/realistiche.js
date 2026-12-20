@@ -9,7 +9,7 @@
 // Le animazioni capiscono cosa succede dalla DURATA dell'attesa (cooldown) dell'oggetto: vedi attesaDopoColpo in stati.js.
 import { world, system, ItemStack, InputMode, EntitySwingSource, EntityDamageCause } from "@minecraft/server";
 import { puoSparare, puoFerire } from "./armi.js";
-import { REALISTICHE, ATTESA, attesaDopoColpo, dispersione, segnaleDestro, destroLasciato, MODI_MIRA, miraAttiva, MENU_VARIANTI, menuDi, CALCIO, calcioParte } from "./stati.js";
+import { REALISTICHE, COLPI_A_CLIC, prossimaRaffica, ATTESA, attesaDopoColpo, dispersione, segnaleDestro, destroLasciato, MODI_MIRA, miraAttiva, MENU_VARIANTI, menuDi, CALCIO, calcioParte } from "./stati.js";
 import { barra } from "./hud.js";
 
 const sicuro = (f, d) => {
@@ -283,8 +283,8 @@ world.afterEvents.itemStartUse.subscribe(({ source: p, itemStack }) => {
 });
 for (const fine of [world.afterEvents.itemStopUse, world.afterEvents.itemReleaseUse]) fine.subscribe(({ source: p }) => usando.delete(p?.id));
 // Attacco (tasto sinistro, RT): spara. Minecraft non dice agli add-on quando il tasto sinistro viene lasciato (si sa solo
-// quando si preme), quindi "tieni premuto per sparare" non si può fare: il Fucile d'assalto spara 3 colpi a ogni clic.
-const COLPI_A_CLIC = 3;
+// quando si preme), quindi "tieni premuto per sparare" non si può fare: il Fucile d'assalto spara 3 colpi a ogni clic,
+// poi mezzo secondo di pausa (stati.js: COLPI_A_CLIC, PAUSA_RAFFICA).
 // Con la mira a Shift spara il destro (itemUse) e il sinistro colpisce soltanto, col calcio dell'arma.
 world.afterEvents.playerSwingStart.subscribe(({ player: p, swingSource }) => {
   if (swingSource !== EntitySwingSource.Attack && swingSource !== EntitySwingSource.Mine) return;
@@ -316,9 +316,10 @@ function lasciata(p) {
 }
 function grilletto(p, s) {
   if (!REALISTICHE[s.arma].raffica) return spara(p);
-  if (s.raffica === Infinity) return;
-  if (!s.raffica && spara(p)) s.raffica = COLPI_A_CLIC - 1;
-  else s.raffica = Math.max(s.raffica, COLPI_A_CLIC); // clic durante la raffica: continua
+  const ora = system.currentTick;
+  if (s.raffica || ora < (s.pausa ?? 0) || !spara(p)) return;
+  s.raffica = COLPI_A_CLIC - 1;
+  s.pausa = prossimaRaffica(ora, REALISTICHE[s.arma].ogni);
 }
 
 system.runInterval(() => {

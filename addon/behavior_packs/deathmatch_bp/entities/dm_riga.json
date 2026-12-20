@@ -261,6 +261,7 @@
       },
       "minecraft:fire_immune": {},
       "minecraft:persistent": {},
+      "minecraft:renders_when_invisible": {},
       "minecraft:health": {
         "value": 20,
         "max": 20

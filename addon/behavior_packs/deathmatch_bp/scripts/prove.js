@@ -44,6 +44,7 @@ prova("citta", async () => {
     preparaTabellone();
     uguale(dim.getEntities({ type: "coop:dm_tabellone" }).length, 3, "pannelli (senza doppioni)");
     uguale(dim.getEntities({ type: "coop:dm_riga" }).length, 27, "righe (senza doppioni)");
+    for (const type of ["coop:dm_tabellone", "coop:dm_riga"]) uguale(dim.getEntities({ type }).every((e) => Boolean(e.getEffect("invisibility"))), true, `${type} senza ombra`);
     aggiornaCartello(0, "§l§ePROVA\n§cCittà 10");
     await new Promise((ok) => system.runTimeout(ok, 2)); // le proprietà cambiate si leggono dal tick dopo
     const riga = (k) => dim.getEntities({ type: "coop:dm_riga", tags: [`dm_riga_0_${k}`] })[0];

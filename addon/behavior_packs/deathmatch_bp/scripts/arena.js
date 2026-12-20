@@ -239,6 +239,12 @@ function sicuroRiga(fai) {
   }
 }
 
+// Toglie l'ombra tonda sotto il tabellone: Minecraft non la disegna per le entità invisibili, e il componente
+// minecraft:renders_when_invisible fa vedere lo stesso pannello e scritte. Vale anche per i tabelloni già nei mondi.
+function senzaOmbra(e) {
+  if (!e.getEffect("invisibility")) e.addEffect("invisibility", 20000000, { showParticles: false });
+}
+
 // Mette pannelli e righe che mancano (solo dove la zona è caricata) e toglie i doppioni. Dà quanti pannelli ci sono.
 export function preparaTabellone() {
   const s = statoCitta();
@@ -266,11 +272,13 @@ export function preparaTabellone() {
     for (const [tipo, tag, dove] of pezzi) {
       const presenti = trova(tipo, tag);
       for (const doppio of presenti.slice(1)) doppio.remove();
-      const e = presenti[0];
+      let e = presenti[0];
       if (!e) {
-        d.spawnEntity(tipo, dove).addTag(tag);
+        e = d.spawnEntity(tipo, dove);
+        e.addTag(tag);
         nuove = true;
       } else if (Math.abs(e.location.x - dove.x) + Math.abs(e.location.y - dove.y) + Math.abs(e.location.z - dove.z) > 0.02) e.teleport(dove);
+      sicuroRiga(() => senzaOmbra(e));
     }
     if (nuove) scriviPannello(i);
     pronti++;

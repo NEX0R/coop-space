@@ -222,6 +222,7 @@ const entitaBp = (id, famiglia, nome, properties) => ({
       "minecraft:knockback_resistance": { value: 1 },
       "minecraft:fire_immune": {},
       "minecraft:persistent": {},
+      "minecraft:renders_when_invisible": {}, // invisibili (arena.js, senzaOmbra) ma disegnate: così non hanno ombra
       "minecraft:health": { value: 20, max: 20 },
       ...(nome ? { "minecraft:nameable": { always_show: true, allow_name_tag_renaming: false } } : {}),
       "minecraft:type_family": { family: ["inanimate", famiglia] },

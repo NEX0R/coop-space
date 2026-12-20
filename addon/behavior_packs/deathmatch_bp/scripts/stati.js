@@ -158,6 +158,11 @@ export const REALISTICHE = Object.freeze({
     suoni: [[9, "random.click", 0.7, 1.1], [17, "random.anvil_land", 0.1, 1.7], [29, "random.click", 0.9, 0.7], [40, "random.door_open", 0.5, 1.8], [45, "random.door_close", 0.7, 1.8]],
   },
 });
+// Da PC e controller il Fucile d'assalto spara una raffica a ogni clic; i clic durante la raffica e nella pausa dopo non contano
+// (altrimenti cliccando di continuo sparava come una mitragliatrice). Dà il tick da cui può partire la raffica dopo.
+export const COLPI_A_CLIC = 3;
+export const PAUSA_RAFFICA = 10; // tick tra l'ultimo colpo e la raffica dopo: mezzo secondo
+export const prossimaRaffica = (ora, ogni) => ora + (COLPI_A_CLIC - 1) * ogni + PAUSA_RAFFICA;
 // Dispersione dei colpi: sparsa = [gradi senza mirare, gradi mirando]. Il colpo parte in un cono attorno alla direzione dello
 // sguardo, largo "gradi" (r1 e r2 sono due numeri a caso tra 0 e 1). Restituisce la direzione nuova, lunga 1.
 export function dispersione(d, gradi, r1, r2) {
