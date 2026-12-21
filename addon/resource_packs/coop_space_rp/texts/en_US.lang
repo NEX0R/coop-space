@@ -14,3 +14,4 @@ tile.coop:compattatore_parte.name=Compactor
 entity.coop:compattatore.name=Compactor
 entity.coop:progetto_compattatore.name=Compactor Blueprint
 item.coop:libretto_compattatore.name=Blueprint Book: Compactor
+item.coop:falce_maledetta.name=Cursed Scythe
