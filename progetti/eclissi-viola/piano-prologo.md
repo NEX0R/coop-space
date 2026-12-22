@@ -31,7 +31,25 @@ Scheda del compito (AGENTS.md, Metodo 1). Storia e decisioni: `documento-di-gioc
 
 16. **Boss** (aggiunta il 07/12, cambiata il 09/12): il Boia degli Scarti aspetta davanti al portale. Compare quando un giocatore arriva in fondo al vicolo: 60 di vita **più 30 per ogni altro giocatore nel prologo** (al massimo 150), 5 di danno, lento, barra del boss. Uno solo per tutti. Torna a vita piena **solo se muoiono tutti** quelli del prologo. Morendo lascia a terra una **Mannaia del Boia** (`coop:mannaia_boia`, Executioner's Cleaver: 9 di danno, non si consuma, non cade alla morte) per ogni giocatore nel vicolo. Il portale si accende solo quando il Boia è morto; prima dice *"Il portale è spento: il Boia lo sorveglia"*.
 
-**Nomi (it / en)**: Discarica degli Scarti / Dump of the Discarded; Boia degli Scarti / Executioner of the Discarded; Mutato / Mutant; Braccio-spada / Arm Blade; Mannaia del Boia / Executioner's Cleaver; Ammasso di carne / Flesh Heap; Mucchio d'ossa / Bone Heap; Cadavere mutato / Mutant Corpse; Portale della Discarica / Dump Portal; Rifugio / Refuge.
+**Aggiunte del 23/12** (chieste da Nexor il 20/12, approvate il 23/12: le armi sono arti, non attrezzi):
+
+17. **Boia con il braccio-mannaia**: nel modello del Boia l'avambraccio destro *diventa* la mannaia (osso e tendini che si allargano in una lama, niente manico). Morendo lascia il **Braccio-mannaia**: stesso identificativo `coop:mannaia_boia` (così non si rompe niente in chi l'ha già), nomi nuovi *Braccio-mannaia / Cleaver Arm*, icona nuova (avambraccio strappato con la lama).
+18. **Armi attaccate al corpo**: Braccio-spada e Braccio-mannaia hanno un modello 3D in mano (attachable legato all'osso `rightitem`): una guaina di carne copre mano e avambraccio e la lama esce dalle nocche, in prima e in terza persona. Cambiando casella torna la mano normale. Il modello del giocatore non si tocca (niente `player.entity`), così va d'accordo con le altre mod.
+19. **Tecniche** (tasto Usa: tasto destro sul PC, tenere premuto sul telefono; con Shift = accovacciato). Solo i Mutati e i demoni prendono danno, mai i giocatori né i cadaveri. Ogni tecnica ha una ricarica che si vede sull'oggetto.
+    - Braccio-spada, **Affondo**: scatto in avanti di circa 5 blocchi; 7 di danno a chi incontra. Ricarica 3 s.
+    - Braccio-spada + Shift, **Turbine**: 5 di danno e una spinta a tutti nel raggio di 3,5 blocchi. Ricarica 6 s.
+    - Braccio-mannaia, **Schianto**: onda a terra lunga 7 blocchi davanti: 6 di danno, lancia in alto e indietro. Ricarica 5 s.
+    - Braccio-mannaia + Shift, **Esecuzione**: carica di mezzo secondo (si rallenta), poi un colpo al nemico davanti entro 4 blocchi: 12 di danno, il triplo se ha meno di un terzo della vita. Ricarica 8 s.
+    Prove automatiche: regole pure in `logica.js` (danno dell'Esecuzione, chi è un bersaglio, ricariche) in `scripts/prove.js`; prova da giocatore: l'Affondo sposta il giocatore e ferisce un Mutato, il Turbine non ferisce un altro giocatore.
+20. **Livello più lungo** (circa 400 blocchi invece di 200), un sentiero che gira e sale e scende, in cinque zone:
+    1. **Radura del risveglio** (come ora).
+    2. **Vicolo delle ossa**: stretto e tortuoso, poi sale sui cumuli.
+    3. **Fossa di scarico**: una fossa rotonda; si scende lungo una rampa a spirale sulla parete fino al fondo.
+    4. **Gola delle costole**: le costole di un demone gigante fanno da archi sopra il sentiero; un tratto è un ponte d'ossa sul vuoto (chi cade torna al punto di ripresa); un **bivio** porta a un angolo nascosto con un premio (2 mele d'oro, una volta per giocatore).
+    5. **Macello del Boia**: arena rotonda con pilastri di sbarre, cerchio di pietra crepata e il portale in fondo.
+    Il sentiero è una linea di punti (`SENTIERO` in `discarica_dati.js`): pavimento, muri, punti di ripresa e gruppi di Mutati si calcolano dalla distanza lungo il sentiero, non più dalla z. Mutati: sempre 20, in 6 gruppi distribuiti sulle zone 2-4; un punto di ripresa per gruppo.
+
+**Nomi (it / en)**: Discarica degli Scarti / Dump of the Discarded; Boia degli Scarti / Executioner of the Discarded; Mutato / Mutant; Braccio-spada / Arm Blade; Braccio-mannaia / Cleaver Arm (prima Mannaia del Boia); Ammasso di carne / Flesh Heap; Mucchio d'ossa / Bone Heap; Cadavere mutato / Mutant Corpse; Portale della Discarica / Dump Portal; Rifugio / Refuge.
 
 **Ricette**: nessuna in questa fase.
 

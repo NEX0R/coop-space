@@ -27,7 +27,7 @@ Le dimensioni personalizzate sono nelle API stabili (`system.beforeEvents.startu
 2. Lo Scarto si sveglia sopra un cumulo di Mutati non riusciti nella **Discarica**.
 3. Arriva il **Boia degli Scarti**, il demone che finisce i sopravvissuti.
 4. Da uno dei cadaveri lo Scarto strappa un **braccio-spada**: è la sua prima arma (non c'è nessuna spada spezzata). Scritta: *"OBIETTIVO: uccidi tutti i demoni e scappa"*.
-5. Un **vicolo** tra i cumuli, con gruppi di Mutati che dormono finché non ti avvicini, porta al **portale** verso il Rifugio (la prima volta si arriva così, a piedi). Davanti al portale c'è il **Boia** come boss: morendo lascia la **Mannaia del Boia**.
+5. Un **vicolo** tra i cumuli, con gruppi di Mutati che dormono finché non ti avvicini, porta al **portale** verso il Rifugio (la prima volta si arriva così, a piedi). Davanti al portale c'è il **Boia** come boss: il suo avambraccio è una mannaia, e morendo lascia il **Braccio-mannaia**. Il vicolo è lungo circa 400 blocchi in cinque zone (Radura, Vicolo delle ossa, Fossa di scarico, Gola delle costole, Macello del Boia: `piano-prologo.md`, regola 20).
 6. Si muore davvero: si riparte accanto al compagno vivo o dall'ultimo punto di ripresa (cambiato il 07/12 e il 09/12, dettagli in `piano-prologo.md`).
 7. Dall'altra parte, la **Custode** (anziana umana) e il **Rifugio** nella Crepa, un buco della Prigione che i demoni non vedono.
 
@@ -43,11 +43,11 @@ Rifugio → scegli una zona → la combatti → torni col sangue → ti potenzi 
 
 ## Le armi
 
-Le armi sono **arti strappati ai Mutati e ai capi**: solo lo Scarto, "mezzo demone", riesce a usarli. Ogni capo lascia il suo arto, la **fucina** del Rifugio lo trasforma in arma col sangue, ogni arma si migliora da +1 a +5. **Nessuna arma si consuma.**
+Le armi sono **arti strappati ai Mutati e ai capi**: solo lo Scarto, "mezzo demone", riesce a usarli. Ogni capo lascia il suo arto, la **fucina** del Rifugio lo trasforma in arma col sangue, ogni arma si migliora da +1 a +5. **Nessuna arma si consuma.** In mano l'arma si vede attaccata al braccio dello Scarto. Ogni arma ha due **tecniche**: tasto Usa, e Shift + tasto Usa (deciso il 20/12: un'arma per casella della barra, niente oggetto unico che le contiene tutte).
 
 | Zona della Prigione | Capo | Arma |
 | --- | --- | --- |
-| Prologo (Discarica) | Boia degli Scarti | Braccio-spada (trovato in un cadavere) e Mannaia del Boia (lasciata dal Boia) |
+| Prologo (Discarica) | Boia degli Scarti | Braccio-spada (trovato in un cadavere) e Braccio-mannaia (strappato al Boia) |
 | 1. I Recinti | il Sorvegliante | Braccio-ascia: lenta, colpisce tutt'intorno |
 | 2. Il Mattatoio | il Macellaio | Gambe-falce: velocissime, fanno sanguinare |
 | 3. I Pozzi del Prelievo (sedia del prelievo di Jowa, copiata con credito) | la Sanguisuga Madre | Lancia-siringa: ruba sangue a distanza |
