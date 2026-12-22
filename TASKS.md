@@ -15,7 +15,7 @@ Fatti: basta che almeno una persona oltre a Nexor abbia fatto ogni passo. Chi ar
 
 **B. Assistenti collegati**
 - [x] Ognuno fa l'accoglienza con il proprio assistente ("Inizia qui" nel README: scrive "Ciao, sono <soprannome>, sono nuovo")
-  - Fatta da Jowa (proposta #68, fusa). ReverendoLupo, Lepsy e Voltex la fanno quando iniziano.
+  - Fatta da Jowa (proposta #68, fusa) e da Lepsy (proposta #87). ReverendoLupo e Voltex la fanno quando iniziano.
 
 **C. Prova nel gioco**
 - [x] Provare `coop-space.mcaddon` sul telefono: importarlo, attivarlo in un mondo, piazzare il "Blocco di prova Coop" e controllare che compaia il messaggio in chat
