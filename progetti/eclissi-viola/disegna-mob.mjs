@@ -26,7 +26,7 @@ const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 // Disegna un mob: cubi = [nome, osso, origine, misura, pittore]; ossa = { nome: { parent, pivot } }.
 // geometrie = [{ id, radice, rotazioni }]: la stessa texture può servire più modelli (es. il mob vivo e il
 // suo cadavere sdraiato, che ha un osso "radice" ruotato e le braccia in un'altra posa).
-function disegnaMob({ nome, cubi, ossa, limiti, geometrie }) {
+function disegnaMob({ nome, cubi, ossa, limiti, geometrie, cartella = "entity" }) {
   // UV a scatola: ogni cubo occupa 2*(p+l) x (p+a). Disposti a scaffali su una tela larga 128.
   const LARGO = 128;
   let ux = 0, uy = 0, riga = 0;
@@ -59,7 +59,7 @@ function disegnaMob({ nome, cubi, ossa, limiti, geometrie }) {
     return null;
   }
 
-  png(join(rp, `textures/entity/${nome}.png`), LARGO, ALTO, (x, y) => {
+  png(join(rp, `textures/${cartella}/${nome}.png`), LARGO, ALTO, (x, y) => {
     const t = faccia(x, y);
     if (!t) return [0, 0, 0, 0];
     return [...t.c[4](x, y, t.f, t.lx, t.ly, t.a ?? 0), 255];
@@ -69,6 +69,7 @@ function disegnaMob({ nome, cubi, ossa, limiti, geometrie }) {
     const bones = Object.entries(ossa).map(([name, o]) => ({
       name,
       ...(o.parent ? { parent: o.parent } : radice ? { parent: "radice" } : {}),
+      ...(o.binding ? { binding: o.binding } : {}),
       pivot: o.pivot,
       ...(rotazioni[name] ? { rotation: rotazioni[name] } : {}),
       cubes: cubi.filter((c) => c[1] === name).map((c) => ({ origin: c[2], size: c[3], uv: c.uv })),
@@ -76,8 +77,8 @@ function disegnaMob({ nome, cubi, ossa, limiti, geometrie }) {
     if (radice) bones.unshift({ name: "radice", pivot: radice.pivot, rotation: radice.rotation });
     return { description: { identifier: id, texture_width: LARGO, texture_height: ALTO, ...limiti }, bones };
   });
-  mkdirSync(join(rp, "models/entity"), { recursive: true });
-  writeFileSync(join(rp, `models/entity/${nome}.geo.json`), JSON.stringify({ format_version: "1.12.0", "minecraft:geometry": modelli }, null, 2) + "\n");
+  mkdirSync(join(rp, `models/${cartella}`), { recursive: true });
+  writeFileSync(join(rp, `models/${cartella}/${nome}.geo.json`), JSON.stringify({ format_version: "1.12.0", "minecraft:geometry": modelli }, null, 2) + "\n");
   console.log(`${nome}: texture ${LARGO}x${ALTO}, ${cubi.length} cubi, ${modelli.length} modelli.`);
 }
 
@@ -330,3 +331,36 @@ png(join(rp, "textures/environment/sun.png"), 32, 32, (x, y) => {
   return [Math.round(200 * t), Math.round(110 * t), Math.round(255 * t), 255];
 });
 console.log("Sole eclissato scritto.");
+
+// ---------------------------------------------------------------------------------------------
+// Le armi in mano (regola 18): modelli degli attachable, legati all'osso della mano (`rightitem`). Il punto
+// (0, 24, 0) è la mano; il braccio del giocatore va da y 21 a y 33, con z da -3 a 1; avanti è -z.
+// Una guaina di carne copre mano e avambraccio, e la lama esce dalle nocche: l'arma sembra parte del braccio.
+// ---------------------------------------------------------------------------------------------
+const MANO = { arma: { pivot: [0, 24, 0], binding: "q.item_slot_to_bone_name(c.item_slot)" } };
+const LIMITI_ARMA = { visible_bounds_width: 3, visible_bounds_height: 3, visible_bounds_offset: [0, 1, 0] };
+disegnaMob({
+  nome: "braccio_spada_mano",
+  cubi: [
+    ["guaina", "arma", [-2.4, 20.6, -3.4], [4.8, 8, 4.8], muscolo],
+    ["nocche", "arma", [-1.5, 21.5, -5.2], [3, 3, 2], attaccatura],
+    ["filo", "arma", [-0.5, 22, -16], [1, 3, 11], lamaOsso],
+    ["punta", "arma", [-0.5, 23, -19], [1, 1, 3], lamaOsso],
+  ],
+  ossa: MANO,
+  limiti: LIMITI_ARMA,
+  geometrie: [{ id: "geometry.coop.braccio_spada_mano" }],
+});
+disegnaMob({
+  nome: "mannaia_mano",
+  cubi: [
+    ["guaina", "arma", [-2.4, 20.6, -3.4], [4.8, 8, 4.8], tendini],
+    ["polso", "arma", [-1.5, 21, -6], [3, 4, 3], lamaNera],
+    ["lama", "arma", [-0.75, 18, -17], [1.5, 9, 11], lamaNera],
+    ["spina_1", "arma", [-0.5, 27, -10], [1, 1.5, 1.5], lamaNera],
+    ["spina_2", "arma", [-0.5, 27, -14.5], [1, 1.5, 1.5], lamaNera],
+  ],
+  ossa: MANO,
+  limiti: LIMITI_ARMA,
+  geometrie: [{ id: "geometry.coop.mannaia_mano" }],
+});

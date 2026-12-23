@@ -1,0 +1,12 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:attachable": {
+    "description": {
+      "identifier": "coop:mannaia_boia",
+      "materials": { "default": "entity_alphatest" },
+      "textures": { "default": "textures/entity/mannaia_mano" },
+      "geometry": { "default": "geometry.coop.mannaia_mano" },
+      "render_controllers": ["controller.render.item_default"]
+    }
+  }
+}
