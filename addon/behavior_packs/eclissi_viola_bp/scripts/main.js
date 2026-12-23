@@ -7,12 +7,14 @@ import { accendiNebbia, chunkCostruito, controllaDiscarica, DISCARICA, spegniNeb
 import { fineRisveglio, inizioRisveglio, inScena, PROLOGO, ridaiBraccio, riprendiPrologo } from "./prologo.js";
 import { azzeraRipresa, puntoDiRipresa, rimettiMutati } from "./mutati.js";
 import { azzeraFine, PRIGIONE, togliBoss, vaiAlRifugio } from "./portale.js";
+import { registraTecniche } from "./tecniche.js";
 
 // Sostituito da npm run package con la versione del pacchetto.
 const VERSIONE = "__VERSIONE_COOP__";
 
 // Le dimensioni si registrano solo qui, all'avvio del mondo. Nascono vuote: tutto lo mette il codice.
 system.beforeEvents.startup.subscribe((evento) => {
+  registraTecniche(evento);
   for (const id of [DISCARICA, PRIGIONE]) {
     try {
       evento.dimensionRegistry.registerCustomDimension(id);

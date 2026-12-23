@@ -31,3 +31,26 @@ export function giocatoriBoss(quanti) {
   return Math.max(1, Math.min(4, Math.floor(Number(quanti) || 1)));
 }
 export const vitaBoss = (quanti) => 60 + 30 * (giocatoriBoss(quanti) - 1);
+
+// Regola 19 (23/12): due tecniche per arma, tasto Usa e Shift + tasto Usa. La ricarica è dell'arma: dopo una
+// tecnica, tutte e due aspettano (si vede la barra sull'oggetto). Tempi in tick (20 al secondo).
+export const TECNICHE = {
+  "coop:braccio_spada": { normale: { nome: "affondo", ricarica: 60 }, shift: { nome: "turbine", ricarica: 120 } },
+  "coop:mannaia_boia": { normale: { nome: "schianto", ricarica: 100 }, shift: { nome: "esecuzione", ricarica: 160 } },
+};
+export function tecnicaPer(idArma, accovacciato) {
+  const t = TECNICHE[idArma];
+  return t ? (accovacciato ? t.shift : t.normale) : undefined;
+}
+// Categoria della ricarica (la stessa di "minecraft:cooldown" nel file dell'oggetto).
+export const categoriaRicarica = (idArma) => idArma.replace(":", "_");
+
+// Chi prende danno dalle tecniche: mai i giocatori, gli oggetti a terra, i cadaveri, i proiettili.
+const MAI_BERSAGLIO = new Set(["minecraft:player", "minecraft:item", "minecraft:xp_orb", "minecraft:arrow", "coop:cadavere_braccio"]);
+export const eBersaglio = (idTipo) => typeof idTipo === "string" && !MAI_BERSAGLIO.has(idTipo);
+
+export const DANNO = { affondo: 7, turbine: 5, schianto: 6, esecuzione: 12 };
+// Esecuzione: il triplo su chi ha meno di un terzo della vita.
+export function dannoEsecuzione(vita, vitaMassima) {
+  return vitaMassima > 0 && vita < vitaMassima / 3 ? DANNO.esecuzione * 3 : DANNO.esecuzione;
+}
