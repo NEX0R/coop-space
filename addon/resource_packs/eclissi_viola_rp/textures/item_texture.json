@@ -7,6 +7,9 @@
     },
     "coop_mannaia_boia": {
       "textures": "textures/items/mannaia_boia"
+    },
+    "coop_grumo_sangue": {
+      "textures": "textures/items/grumo_sangue"
     }
   }
 }

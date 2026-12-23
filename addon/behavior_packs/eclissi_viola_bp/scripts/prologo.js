@@ -195,12 +195,14 @@ system.runInterval(() => {
   }
 }, 8);
 
-function haBraccio(player) {
+function haOggetto(player, id) {
   const inv = player.getComponent(EntityComponentTypes.Inventory)?.container;
   if (!inv) return false;
-  for (let i = 0; i < inv.size; i++) if (inv.getItem(i)?.typeId === BRACCIO) return true;
+  for (let i = 0; i < inv.size; i++) if (inv.getItem(i)?.typeId === id) return true;
   return false;
 }
+const haBraccio = (player) => haOggetto(player, BRACCIO);
+const GRUMO = "coop:grumo_sangue"; // regola 29: si paga Sangue per rigenerare la vita
 
 // Dà il Braccio-spada se non ce l'ha (non cade mai alla morte: regola 13). La prima volta, l'OBIETTIVO.
 export function prendiBraccio(player) {
@@ -208,6 +210,12 @@ export function prendiBraccio(player) {
     const braccio = new ItemStack(BRACCIO);
     braccio.keepOnDeath = true;
     player.getComponent(EntityComponentTypes.Inventory)?.container?.addItem(braccio);
+  }
+  // Insieme al Braccio-spada arriva il Grumo di sangue (anche lui non cade alla morte).
+  if (!haOggetto(player, GRUMO)) {
+    const grumo = new ItemStack(GRUMO);
+    grumo.keepOnDeath = true;
+    player.getComponent(EntityComponentTypes.Inventory)?.container?.addItem(grumo);
   }
   if (player.getDynamicProperty(HA_BRACCIO)) return;
   player.setDynamicProperty(HA_BRACCIO, true);

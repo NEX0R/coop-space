@@ -141,3 +141,16 @@ export const DISTANZA_SVEGLIA_ACCOVACCIATO = 4;
 export const DISTANZA_SENTINELLA = 8;
 export const distanzaSveglia = (accovacciato, sentinella = false) => (sentinella ? DISTANZA_SENTINELLA : accovacciato ? DISTANZA_SVEGLIA_ACCOVACCIATO : DISTANZA_SVEGLIA);
 export const MOLTIPLICATORE_SILENZIOSO = 3;
+
+// Regola 29 (23/12 sera): con il Grumo di sangue (tasto Usa) si paga Sangue per rigenerare la vita: 3 Sangue
+// = 6 di vita (3 cuori), una volta ogni 2 secondi. Non si paga se la vita è già piena.
+export const COSTO_CURA = 3;
+export const CURA = 6;
+export const RICARICA_CURA = 40;
+export function cura(stato, vita, vitaMassima) {
+  const s = statoPulito(stato);
+  if (vita >= vitaMassima) return { errore: "pieno" };
+  if (s.sangue < COSTO_CURA) return { errore: "poco" };
+  s.sangue -= COSTO_CURA;
+  return { stato: s, vita: Math.min(vitaMassima, vita + CURA) };
+}

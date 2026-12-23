@@ -7,7 +7,7 @@
 //   e il menu per comprare i livelli. Le statistiche valgono ovunque.
 import { EntityDamageCause, Player, system, world } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
-import { allaMorte, amplificatoreVigore, compra, costoLivello, dannoForza, DISTANZA_MACCHIA, fattoreVelocita, livelliPresi, NOMI_STATISTICHE, SANGUE_DA, STATISTICHE, TECNICHE, VELOCITA_BASE } from "./logica.js";
+import { allaMorte, amplificatoreVigore, compra, COSTO_CURA, CURA, cura, RICARICA_CURA, costoLivello, dannoForza, DISTANZA_MACCHIA, fattoreVelocita, livelliPresi, NOMI_STATISTICHE, SANGUE_DA, STATISTICHE, TECNICHE, VELOCITA_BASE } from "./logica.js";
 import { progresso } from "./discarica_dati.js";
 import { DISCARICA } from "./discarica.js";
 import { leggiStato, salvaStato } from "./statistiche.js";
@@ -245,7 +245,35 @@ export function usaAltare(player, dove) {
   menu(player);
 }
 
+// Regola 29: il Grumo di sangue. Tasto Usa: 3 Sangue = 3 cuori.
+const prontoCura = new Map();
+function usaGrumo(player) {
+  if (system.currentTick < (prontoCura.get(player.id) ?? 0)) return;
+  const salute = player.getComponent("minecraft:health");
+  if (!salute) return;
+  const r = cura(leggiStato(player), salute.currentValue, salute.effectiveMax);
+  if (r.errore) {
+    player.onScreenDisplay.setActionBar({ rawtext: [{ text: "§7" }, { translate: `coop.ev.grumo_${r.errore}`, with: [String(COSTO_CURA)] }] });
+    return;
+  }
+  prontoCura.set(player.id, system.currentTick + RICARICA_CURA);
+  salvaStato(player, r.stato);
+  salute.setCurrentValue(r.vita);
+  player.playSound("random.drink", { pitch: 0.6 });
+  player.onScreenDisplay.setActionBar({ rawtext: [{ text: "§c" }, { translate: "coop.ev.grumo_cura", with: [String(COSTO_CURA), String(CURA / 2)] }] });
+  try {
+    for (let k = 0; k < 6; k++) player.dimension.spawnParticle("minecraft:heart_particle", { x: player.location.x - 0.5 + Math.random(), y: player.location.y + 1 + Math.random(), z: player.location.z - 0.5 + Math.random() });
+  } catch {
+    // chunk non caricato
+  }
+}
+
 export function registraAltare(evento) {
+  evento.itemComponentRegistry.registerCustomComponent("coop:grumo", {
+    onUse: ({ source }) => {
+      if (source instanceof Player) usaGrumo(source);
+    },
+  });
   evento.blockComponentRegistry.registerCustomComponent("coop:altare", {
     onPlayerInteract: ({ player, block }) => {
       if (player) system.run(() => usaAltare(player, block.location));

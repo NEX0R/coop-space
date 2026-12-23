@@ -43,3 +43,7 @@ coop.ev.stat.rapidita=Swiftness (faster)
 coop.ev.stat.concentrazione=Focus (shorter cooldown)
 coop.ev.segreto=In the secret corner: 1 mutation point! Spend it at a Flesh Altar.
 coop.ev.boia_furia=The Executioner is enraged!
+item.coop:grumo_sangue.name=Blood Clot
+coop.ev.grumo_cura=-%s Blood: +%s hearts
+coop.ev.grumo_pieno=Your health is already full.
+coop.ev.grumo_poco=You need %s Blood to heal.

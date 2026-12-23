@@ -182,6 +182,19 @@ prova("discarica", async () => {
     giocatore.runCommand("scriptevent coop:ev_sangue 4");
     giocatore.runCommand("scriptevent coop:ev_compra rapidita");
     if (!(await aspettaFinche(() => Math.abs(movimento() - 0.13) < 0.002, 40))) throw new Error(`con Rapidità 1 la velocità doveva essere 0,13, è ${movimento()}`);
+    // Regola 29: con il Braccio-spada arriva il Grumo di sangue; usandolo, 3 Sangue = 3 cuori.
+    const inv = giocatore.getComponent("minecraft:inventory")?.container;
+    let casella = -1;
+    for (let i = 0; i < (inv?.size ?? 0); i++) if (inv?.getItem(i)?.typeId === "coop:grumo_sangue") casella = i;
+    if (casella < 0) throw new Error(`con il Braccio-spada doveva arrivare il Grumo di sangue; inventario: ${oggetti(giocatore).join(", ")}`);
+    const vitaOra = () => giocatore.getComponent("minecraft:health")?.currentValue ?? 0;
+    giocatore.applyDamage(8);
+    await attesa(5);
+    const ferito = vitaOra();
+    giocatore.runCommand("scriptevent coop:ev_sangue 3");
+    await attesa(5);
+    giocatore.useItemInSlot(casella);
+    if (!(await aspettaFinche(() => vitaOra() >= Math.min(20, ferito + 6), 40))) throw new Error(`usando il Grumo con 3 Sangue la vita doveva salire di 6 (da ${ferito}), è ${vitaOra()}`);
     // Si muore: come ai falò, i gruppi lontani da tutti tornano al loro posto (regola 24).
     giocatore.kill();
     await attesa(20);
@@ -276,7 +289,7 @@ prova("discarica", async () => {
     if (!(await aspettaFinche(() => tipo(prigione, 0, 64, 0) === "minecraft:stone_bricks" && tipo(prigione, 0, 65, 2) === "minecraft:standing_sign", 100))) throw new Error(`il Rifugio non è costruito (pavimento: ${tipo(prigione, 0, 64, 0)}, cartello: ${tipo(prigione, 0, 65, 2)})`);
     for (let y = 65; y <= 69; y++) if (tipo(prigione, 0, y, 0) !== "minecraft:air") throw new Error(`nel Rifugio manca l'aria a y ${y}: ${tipo(prigione, 0, y, 0)}`);
     if (giocatore.getGameMode() !== GameMode.Survival) throw new Error(`nel Rifugio attesa la sopravvivenza, è ${giocatore.getGameMode()}`);
-    return `${daSolo ? "entrato da solo (mondo nuovo)" : "entrato con /scriptevent coop:ev_prologo"}, inventario svuotato, scena del Boia (fermo, nessun danno, poi libero), 12 cadaveri e uno solo con le Braccia-spada, colpo e uso del cadavere giusto, tempo fermo, gruppi di Mutati già nel vicolo che dormono e si svegliano avvicinandosi, accovacciati non si svegliano, corpo del Mutato assorbito, Rapidità 1 (velocità 0,13), morte con i gruppi lontani rimessi come ai falò, punti di ripresa lungo il sentiero, vicolo rialzato di 6 blocchi, ritorno dal vuoto, 2 mele d'oro una volta sola nell'angolo del bivio, in due: compagno che non rimette il vicolo, Boia da 160, rinascita accanto al compagno senza ricaricare il Boia, da solo Boia a vita piena, Braccio-mannaia a terra, portale verso il Rifugio (stanza, cartello, sopravvivenza)`;
+    return `${daSolo ? "entrato da solo (mondo nuovo)" : "entrato con /scriptevent coop:ev_prologo"}, inventario svuotato, scena del Boia (fermo, nessun danno, poi libero), 12 cadaveri e uno solo con le Braccia-spada, colpo e uso del cadavere giusto, tempo fermo, gruppi di Mutati già nel vicolo che dormono e si svegliano avvicinandosi, accovacciati non si svegliano, corpo del Mutato assorbito, Rapidità 1 (velocità 0,13), Grumo di sangue (+3 cuori), morte con i gruppi lontani rimessi come ai falò, punti di ripresa lungo il sentiero, vicolo rialzato di 6 blocchi, ritorno dal vuoto, 2 mele d'oro una volta sola nell'angolo del bivio, in due: compagno che non rimette il vicolo, Boia da 160, rinascita accanto al compagno senza ricaricare il Boia, da solo Boia a vita piena, Braccio-mannaia a terra, portale verso il Rifugio (stanza, cartello, sopravvivenza)`;
   } finally {
     giocatore.remove();
     world.tickingAreaManager.removeAllTickingAreas();

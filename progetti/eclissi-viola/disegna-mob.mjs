@@ -291,6 +291,32 @@ png(join(rp, "textures/items/braccio_spada.png"), 16, 16, (x, y) => {
 });
 console.log("Icona del Braccio-spada scritta.");
 
+// Icona del Grumo di sangue (regola 29): un grumo rosso scuro che pulsa, con un riflesso e una vena viola.
+const GRUMO = [
+  "                ",
+  "                ",
+  "      dddd      ",
+  "    ddrrrrdd    ",
+  "   drrrrrrrrd   ",
+  "   drrbbrrrrd   ",
+  "  drrbbrrrrrrd  ",
+  "  drrrrrrvrrrd  ",
+  "  drrrrrvrrrrd  ",
+  "  drrrrvrrrrrd  ",
+  "   drrrvrrrrd   ",
+  "   drrrrrrrrd   ",
+  "    ddrrrrdd    ",
+  "      dddd      ",
+  "                ",
+  "                ",
+];
+const COLORI_GRUMO = { d: [70, 6, 16], r: [150, 20, 34], b: [235, 120, 130], v: [130, 60, 180] };
+png(join(rp, "textures/items/grumo_sangue.png"), 16, 16, (x, y) => {
+  const ch = GRUMO[y][x];
+  return ch === " " ? [0, 0, 0, 0] : [...COLORI_GRUMO[ch], 255];
+});
+console.log("Icona del Grumo di sangue scritta.");
+
 // ---------------------------------------------------------------------------------------------
 // Icona del Braccio-mannaia (16x16, regola 17): l'avambraccio strappato (in basso, carne con i tendini e lo
 // strappo scuro) che si allarga in una lama d'osso annerito, con il filo chiaro a sinistra e le vene viola.
@@ -345,47 +371,6 @@ png(join(rp, "textures/environment/sun.png"), 32, 32, (x, y) => {
 });
 console.log("Sole eclissato scritto.");
 
-// ---------------------------------------------------------------------------------------------
-// Le armi in mano (regola 21, rifatta il 23/12): modelli degli attachable, legati all'osso della mano
-// (`rightitem`). Le coordinate PARTONO DALLA MANO, come l'anello di Sangue Immortale che nel gioco si vede
-// bene: il braccio del giocatore va da y -3 (nocche) a y 9 (spalla), x da -2 a 2, z da -3 a 1; avanti è -z.
-// (La prima versione partiva da y 24 e l'arma finiva nel busto.) Due parti, mostrate dal render controller:
-// "terza" (guaina sull'avambraccio, lama che esce dalle nocche verso il basso) e "prima", piccola, per la
-// prima persona (come la parte "anello_fp": vicino all'origine, alta circa 10).
-// ---------------------------------------------------------------------------------------------
-const MANO = {
-  arma: { pivot: [0, 0, 0], binding: "q.item_slot_to_bone_name(c.item_slot)" },
-  terza: { parent: "arma", pivot: [0, 0, 0] },
-  prima: { parent: "arma", pivot: [0, 0, 0] },
-};
-const LIMITI_ARMA = { visible_bounds_width: 3, visible_bounds_height: 3, visible_bounds_offset: [0, 0, 0] };
-disegnaMob({
-  nome: "braccio_spada_mano",
-  cubi: [
-    ["guaina", "terza", [-2.4, -3.4, -3.4], [4.8, 8, 4.8], muscolo],
-    ["nocche", "terza", [-1.5, -5.4, -2.5], [3, 2, 3], attaccatura],
-    ["filo", "terza", [-0.5, -16.4, -2.5], [1, 11, 3], lamaOsso],
-    ["punta", "terza", [-0.5, -19.4, -1.5], [1, 3, 1], lamaOsso],
-    ["guaina_fp", "prima", [-1.5, -3, -1.5], [3, 3, 3], muscolo],
-    ["filo_fp", "prima", [-0.5, 0, -1], [1, 7, 2], lamaOsso],
-    ["punta_fp", "prima", [-0.5, 7, -0.5], [1, 2, 1], lamaOsso],
-  ],
-  ossa: MANO,
-  limiti: LIMITI_ARMA,
-  geometrie: [{ id: "geometry.coop.braccio_spada_mano" }],
-});
-disegnaMob({
-  nome: "mannaia_mano",
-  cubi: [
-    ["guaina", "terza", [-2.4, -3.4, -3.4], [4.8, 8, 4.8], tendini],
-    ["polso", "terza", [-1.5, -6.4, -2.5], [3, 3, 3], lamaNera],
-    ["lama", "terza", [-0.75, -16.4, -8], [1.5, 10, 7], lamaNera],
-    ["spina_1", "terza", [-0.5, -10, -1], [1, 1.5, 1.5], lamaNera],
-    ["spina_2", "terza", [-0.5, -14.5, -1], [1, 1.5, 1.5], lamaNera],
-    ["guaina_fp", "prima", [-1.5, -3, -1.5], [3, 3, 3], tendini],
-    ["lama_fp", "prima", [-0.5, 0, -3], [1, 7, 4], lamaNera],
-  ],
-  ossa: MANO,
-  limiti: LIMITI_ARMA,
-  geometrie: [{ id: "geometry.coop.mannaia_mano" }],
-});
+// Le armi in mano: i modelli 3D (attachable) sono stati tolti due volte, il 23/12 (nel busto, poi impugnatura
+// sbagliata). Si usa il disegno piatto dell'icona, come una spada normale, che nel gioco si vede bene. Prima di
+// rifarli serve un modo per guardarli nel gioco con Nexor (vedi la memoria "Armi 3D in mano").

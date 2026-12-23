@@ -43,3 +43,7 @@ coop.ev.stat.rapidita=Rapidità (più veloce)
 coop.ev.stat.concentrazione=Concentrazione (ricarica più breve)
 coop.ev.segreto=Nell'angolo segreto: 1 punto mutazione! Spendilo a un Altare di carne.
 coop.ev.boia_furia=Il Boia è furioso!
+item.coop:grumo_sangue.name=Grumo di sangue
+coop.ev.grumo_cura=-%s Sangue: +%s cuori
+coop.ev.grumo_pieno=Hai già tutta la vita.
+coop.ev.grumo_poco=Ti servono %s Sangue per rigenerarti.

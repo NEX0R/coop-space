@@ -179,6 +179,14 @@ prova("macchia di sangue: morendo il Sangue resta a terra, a zero non lascia nie
   assert.deepEqual(macchia, { x: 1, y: 61, z: 2, q: 9 });
   assert.equal(L.allaMorte({ sangue: 0 }, { x: 0, y: 0, z: 0 }).macchia, null);
 });
+prova("Grumo di sangue: 3 Sangue = 3 cuori, non con la vita piena né senza Sangue", () => {
+  const r = L.cura({ sangue: 4 }, 10, 20);
+  assert.equal(r.vita, 16);
+  assert.equal(r.stato.sangue, 1);
+  assert.equal(L.cura({ sangue: 4 }, 18, 20).vita, 20);
+  assert.deepEqual(L.cura({ sangue: 9 }, 20, 20), { errore: "pieno" });
+  assert.deepEqual(L.cura({ sangue: 2 }, 5, 20), { errore: "poco" });
+});
 prova("stealth e Boia: accovacciati 4 blocchi, sentinelle 8, colpo silenzioso triplo; Boia 120 + 40 a giocatore", () => {
   assert.equal(L.distanzaSveglia(false), 10);
   assert.equal(L.distanzaSveglia(true), 4);
