@@ -45,16 +45,44 @@ function suono(player, id, dove = player.location) {
   }
 }
 
-// Affondo: scatto in avanti di circa 5 blocchi; per 6 tick chi si trova vicino al giocatore prende 7 di danno
-// (una volta sola a testa).
+// Affondo: scatto in avanti di circa 5 blocchi (0,8 a tick per 6 tick, con piccoli teletrasporti: la spinta
+// applyKnockback non sposta tutti i giocatori allo stesso modo). Si ferma contro un muro e sale i gradini di un
+// blocco. Chi si trova vicino al giocatore durante lo scatto prende 7 di danno (una volta sola a testa).
+const passabile = (dim, p) => {
+  try {
+    const b = dim.getBlock({ x: Math.floor(p.x), y: Math.floor(p.y), z: Math.floor(p.z) });
+    return !!b && (b.isAir || b.isLiquid);
+  } catch {
+    return false;
+  }
+};
+function passoAvanti(player, dir, lungo) {
+  const dim = player.dimension;
+  const l = player.location;
+  const dove = { x: l.x + dir.x * lungo, y: l.y, z: l.z + dir.z * lungo };
+  const libero = (y) => passabile(dim, { x: dove.x, y, z: dove.z }) && passabile(dim, { x: dove.x, y: y + 1, z: dove.z });
+  if (!libero(dove.y)) {
+    if (!libero(dove.y + 1)) return false; // muro
+    dove.y = Math.floor(dove.y) + 1; // gradino
+  }
+  player.teleport(dove, { keepVelocity: false });
+  return true;
+}
 function affondo(player) {
   const dir = orizzontale(player.getViewDirection());
-  player.applyKnockback({ x: dir.x * 2.2, z: dir.z * 2.2 }, 0.12);
   suono(player, "item.trident.throw");
   const colpiti = new Set();
   let tick = 0;
+  let fermo = false;
   const giro = system.runInterval(() => {
     if (!player.isValid || ++tick > 6) return system.clearRun(giro);
+    if (!fermo) {
+      try {
+        fermo = !passoAvanti(player, dir, 0.8);
+      } catch {
+        fermo = true;
+      }
+    }
     effetto(player, "minecraft:critical_hit_emitter", { ...player.location, y: player.location.y + 1 });
     for (const e of bersagliVicino(player, player.location, 1.8)) {
       if (colpiti.has(e.id)) continue;
@@ -128,6 +156,7 @@ function esecuzione(player) {
 }
 
 const AZIONI = { affondo, turbine, schianto, esecuzione };
+const pronto = new Map(); // "giocatore|categoria" -> tick in cui l'arma è di nuovo pronta
 
 // Componente "coop:tecnica" negli oggetti delle armi: si registra in system.beforeEvents.startup (main.js).
 export function registraTecniche(evento) {
@@ -136,8 +165,12 @@ export function registraTecniche(evento) {
       if (!player || !itemStack) return;
       const tecnica = tecnicaPer(itemStack.typeId, player.isSneaking);
       if (!tecnica) return;
+      // La ricarica la conta il codice: "minecraft:cooldown" la fa partire da solo prima di onUse, quindi
+      // getItemCooldown qui sarebbe sempre già in corso. La barra sull'oggetto si allinea con startItemCooldown.
       const categoria = categoriaRicarica(itemStack.typeId);
-      if (player.getItemCooldown(categoria) > 0) return;
+      const chiave = `${player.id}|${categoria}`;
+      if (system.currentTick < (pronto.get(chiave) ?? 0)) return;
+      pronto.set(chiave, system.currentTick + tecnica.ricarica);
       player.startItemCooldown(categoria, tecnica.ricarica);
       AZIONI[tecnica.nome](player);
     },

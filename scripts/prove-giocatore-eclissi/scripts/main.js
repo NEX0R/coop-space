@@ -2,7 +2,7 @@
 // Solo nel mondo usa-e-getta di `npm run prova-server -- --mod eclissi_viola` (Gametest è beta:
 // questo pack non va mai in addon/). Stesso formato di scripts/prove-giocatore: ogni prova scrive
 // "COOP-GIOCATORE <nome> OK|FALLITO|SALTATO ...", alla fine "COOP-GIOCATORE FINE".
-import { GameMode, InputPermissionCategory, ItemStack, system, world } from "@minecraft/server";
+import { BlockVolume, GameMode, InputPermissionCategory, ItemStack, system, world } from "@minecraft/server";
 import { spawnSimulatedPlayer } from "@minecraft/server-gametest";
 
 const DISCARICA = "coop:discarica";
@@ -224,6 +224,87 @@ prova("discarica", async () => {
     return `${daSolo ? "entrato da solo (mondo nuovo)" : "entrato con /scriptevent coop:ev_prologo"}, inventario svuotato, scena del Boia (fermo, nessun danno, poi libero), 12 cadaveri e uno solo con le Braccia-spada, colpo e uso del cadavere giusto, tempo fermo, gruppi di Mutati già nel vicolo che dormono e si svegliano avvicinandosi, morte senza Mutati rimessi né persi, punti di ripresa ogni 30 blocchi, ritorno dal vuoto, in due: compagno che non rimette il vicolo, Boia da 90, rinascita accanto al compagno senza ricaricare il Boia, da solo Boia a vita piena, Braccio-mannaia a terra, portale verso il Rifugio (stanza, cartello, sopravvivenza)`;
   } finally {
     giocatore.remove();
+    world.tickingAreaManager.removeAllTickingAreas();
+  }
+});
+
+// Regola 19: le tecniche delle armi. Su una piattaforma di pietra nell'overworld, lontano dalla Discarica:
+// l'Affondo sposta il giocatore in avanti e ferisce il Mutato davanti; il Turbine (accovacciato) ferisce i Mutati
+// intorno ma non un altro giocatore.
+prova("tecniche", async () => {
+  const mondo = world.getDimension("overworld");
+  const C = { x: 300, y: 100, z: 0 };
+  await caricaZona("ev_tecniche", { x: C.x - 12, y: C.y, z: C.z - 12 }, { x: C.x + 12, y: C.y, z: C.z + 12 }, "overworld");
+  mondo.fillBlocks(new BlockVolume({ x: C.x - 10, y: C.y, z: C.z - 10 }, { x: C.x + 10, y: C.y, z: C.z + 10 }), "minecraft:stone");
+  mondo.fillBlocks(new BlockVolume({ x: C.x - 10, y: C.y + 1, z: C.z - 10 }, { x: C.x + 10, y: C.y + 6, z: C.z + 10 }), "minecraft:air");
+  const giocatore = spawnSimulatedPlayer({ dimension: mondo, x: C.x + 0.5, y: C.y + 1, z: C.z - 5.5 }, "Prova Tecniche", GameMode.Survival);
+  const compagno = spawnSimulatedPlayer({ dimension: mondo, x: C.x + 2.5, y: C.y + 1, z: C.z + 4.5 }, "Prova Compagno", GameMode.Survival);
+  const mutati = [];
+  try {
+    // In un mondo nuovo chi entra finisce nel prologo (regola 4): finita la scena, li si manda al Rifugio
+    // (prologo fatto, sopravvivenza) e poi sulla piattaforma.
+    for (const p of [giocatore, compagno]) {
+      if (!(await aspettaFinche(() => p.dimension.id !== DISCARICA || p.inputPermissions.isPermissionCategoryEnabled(InputPermissionCategory.Movement), 900))) throw new Error(`${p.name}: la scena d'apertura non è finita`);
+      p.runCommand("scriptevent coop:ev_rifugio");
+    }
+    for (const p of [giocatore, compagno]) {
+      if (!(await aspettaFinche(() => p.dimension.id === "coop:prigione", 200))) throw new Error(`${p.name} doveva arrivare al Rifugio, è in ${p.dimension.id}`);
+    }
+    await attesa(40);
+    for (const [p, dz] of [[giocatore, -5.5], [compagno, 4.5]]) {
+      const ok = await aspettaFinche(() => {
+        if (p.dimension.id === "minecraft:overworld" && Math.abs(p.location.x - C.x) < 10) return true;
+        p.teleport({ x: C.x + 0.5, y: C.y + 1, z: C.z + dz }, { dimension: mondo });
+        return false;
+      }, 200);
+      if (!ok) throw new Error(`${p.name} non arriva sulla piattaforma: è in ${p.dimension.id} a ${testo(p.location)}`);
+    }
+    await attesa(20);
+    const inv = giocatore.getComponent("minecraft:inventory")?.container;
+    inv?.clearAll();
+    inv?.setItem(0, new ItemStack("coop:braccio_spada"));
+    giocatore.selectedSlotIndex = 0;
+    const vita = (e) => e.getComponent("minecraft:health")?.currentValue ?? 0;
+    const mutato = (x, z) => {
+      const m = mondo.spawnEntity("coop:mutato", { x: C.x + x, y: C.y + 1, z: C.z + z }, { spawnEvent: "coop:dorme" });
+      mutati.push(m);
+      return m;
+    };
+    // Affondo: il Mutato è 4 blocchi avanti; il giocatore guarda verso di lui (+z).
+    const primo = mutato(0.5, -1.5);
+    giocatore.teleport({ x: C.x + 0.5, y: C.y + 1, z: C.z - 5.5 }, { facingLocation: { x: C.x + 0.5, y: C.y + 1.6, z: C.z + 5 } });
+    await attesa(10);
+    const zPrima = giocatore.location.z;
+    const usato = giocatore.useItemInSlot(0);
+    if (!(await aspettaFinche(() => vita(primo) < 14, 40))) throw new Error(`l'Affondo doveva ferire il Mutato davanti (vita ${vita(primo)}, uso riuscito: ${usato}, ricarica ${giocatore.getItemCooldown("coop_braccio_spada")}, giocatore a ${testo(giocatore.location)})`);
+    const avanti = giocatore.location.z - zPrima;
+    if (avanti < 2) throw new Error(`l'Affondo doveva spostare il giocatore in avanti di qualche blocco, si è mosso di ${avanti.toFixed(1)}`);
+    const ricarica = giocatore.getItemCooldown("coop_braccio_spada");
+    if (ricarica <= 0) throw new Error("dopo l'Affondo il Braccio-spada doveva essere in ricarica");
+    // Durante la ricarica non parte niente.
+    const vitaDopo = vita(primo);
+    giocatore.isSneaking = true;
+    giocatore.useItemInSlot(0);
+    await attesa(10);
+    if (vita(primo) < vitaDopo) throw new Error("durante la ricarica il Turbine non doveva partire");
+    // Turbine: dopo la ricarica (3 secondi), accovacciato, in mezzo a un Mutato e al compagno.
+    await attesa(Math.max(0, ricarica) + 10);
+    const secondo = mutato(-1.5, 2.5);
+    giocatore.teleport({ x: C.x + 0.5, y: C.y + 1, z: C.z + 2.5 });
+    compagno.teleport({ x: C.x + 2.5, y: C.y + 1, z: C.z + 2.5 });
+    await attesa(10);
+    giocatore.isSneaking = true;
+    const vitaSecondo = vita(secondo);
+    const vitaCompagno = vita(compagno);
+    giocatore.useItemInSlot(0);
+    if (!(await aspettaFinche(() => vita(secondo) < vitaSecondo, 40))) throw new Error(`il Turbine doveva ferire il Mutato a 2 blocchi (vita ${vita(secondo)}); accovacciato: ${giocatore.isSneaking}`);
+    await attesa(10);
+    if (vita(compagno) < vitaCompagno) throw new Error(`il Turbine non doveva ferire l'altro giocatore (vita da ${vitaCompagno} a ${vita(compagno)})`);
+    return `Affondo: avanti di ${avanti.toFixed(1)} blocchi e Mutato ferito, ricarica di ${ricarica} tick che blocca; Turbine: Mutato ferito, compagno no`;
+  } finally {
+    for (const m of mutati) if (m.isValid) m.remove();
+    giocatore.remove();
+    compagno.remove();
     world.tickingAreaManager.removeAllTickingAreas();
   }
 });
