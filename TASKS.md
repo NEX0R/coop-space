@@ -47,6 +47,8 @@ Diviso per add-on. I lavori già iniziati si vedono nel sito, tra le proposte e 
 
 ## In corso
 
+- [ ] Eclissi Viola, prima zona da Souls: armi 3D in mano rifatte, assorbimento dei nemici (Sangue), altari di carne con statistiche (Vigore, Forza, Rapidità fino a 4 volte, Concentrazione), zona più grande con bivi, stealth, Bruto e Sentinella, Boia più aggressivo. **Chi:** Nexor
+
 
 ## Fatto
 - [x] Eclissi Viola, prologo più ricco: il Boia ha l'avambraccio-mannaia e lascia il Braccio-mannaia; Braccio-spada e Braccio-mannaia si vedono attaccati al braccio; due tecniche per arma (tasto Usa: Affondo e Schianto; Shift + Usa: Turbine ed Esecuzione, con ricarica); livello di circa 370 blocchi in cinque zone (radura, vicolo delle ossa che sale, fossa con la rampa a spirale, gola delle costole con il ponte sul vuoto e il bivio delle 2 mele d'oro, Macello del Boia). **Chi:** Nexor

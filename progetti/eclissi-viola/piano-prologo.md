@@ -50,6 +50,22 @@ Scheda del compito (AGENTS.md, Metodo 1). Storia e decisioni: `documento-di-gioc
     Il sentiero è una linea di punti (`SENTIERO` in `discarica_dati.js`): pavimento, muri, punti di ripresa e gruppi di Mutati si calcolano dalla distanza lungo il sentiero, non più dalla z. Mutati: sempre 20, in 6 gruppi distribuiti sulle zone 2-4; un punto di ripresa per gruppo.
     **Fatto 23/12** (regole 17-20): livello di 345 blocchi di sentiero più la radura; il segno "chunk costruito" ora sta a FONDO-40 e ogni colonna si svuota prima di riempirla (i mondi con la pianta vecchia si ricostruiscono da soli). L'Affondo sposta il giocatore con piccoli teletrasporti (applyKnockback non sposta il giocatore simulato) e la ricarica la conta il codice (`minecraft:cooldown` parte da sola prima di onUse). Prove: `prove-logica.mjs` (10) e prove da giocatore `discarica` e `tecniche`.
 
+**Aggiunte del 23/12 pomeriggio** (richieste di Nexor dopo la prova, approvate con "procedi"; la moneta si chiama **Sangue** come nel documento di gioco, e le statistiche usano i suoi nomi):
+
+21. **Armi in mano rifatte**: il modello 3D della regola 18 (tolto il 23/12 perché stava nel busto e copriva la prima persona) torna con lo schema dell'anello di Sangue Immortale: coordinate che partono dalla mano, una parte per la terza persona (guaina sull'avambraccio, lama dalle nocche) e una più piccola per la prima persona, in basso a destra. Vale per Braccio-spada e Braccio-mannaia.
+22. **Assorbimento**: un Mutato ucciso lascia il suo corpo per 60 secondi (`coop:corpo_mutato`); con il tasto Usa lo si assorbe: particelle viola e **Sangue** +1 (Bruto +3, Boia +15). Anche i **12 cadaveri dell'inizio** si assorbono, una volta per giocatore (+1 ciascuno): restano a terra ma per quel giocatore sono svuotati (messaggio "già assorbito").
+23. **Punti mutazione** (come nei Souls): il Sangue si accumula; all'altare si spende, 5 per il primo punto, 6 per il secondo, poi +1 ogni volta. Morendo, il Sangue non speso resta a terra come una **macchia di sangue** dove si è morti: toccandola si riprende; morendo di nuovo prima, è perso. I punti spesi non si perdono.
+24. **Altari di carne**: a ogni punto di ripresa un altare di ossa e carne viola. Usandolo (blocco `coop:altare_carne`) si apre il menu delle statistiche, si torna a vita piena, diventa il punto di ripresa e **i nemici del percorso ricompaiono** (come i falò; chi muore ricompare all'ultimo altare usato o punto di ripresa raggiunto, i nemici ricompaiono anche alla morte). Statistiche, un punto per livello, salvate sul giocatore:
+    - **Vigore**: +2 di vita (1 cuore) a livello, 10 livelli.
+    - **Forza**: +1 di danno con le armi della mod a livello, 5 livelli.
+    - **Rapidità**: velocità ×(1 + 0,3 a livello), 10 livelli: al 10 è **4 volte** la normale.
+    - **Concentrazione**: ricarica delle tecniche −6% a livello, 10 livelli (−60%).
+25. **L'angolo delle 2 mele d'oro resta identico.**
+26. **Prima zona più grande e meno lineare**: circa 650 blocchi di sentiero, 2-3 bivi veri che si ricongiungono (strada alta e strada bassa), angoli nascosti in più nello stile delle mele (uno con 1 punto mutazione, una volta per giocatore). Circa 40 nemici; alcuni gruppi fuori dalla strada, evitabili. Nemici nuovi (modello del Mutato, altro colore): **Bruto** (più grosso e lento, 40 di vita, 6 di danno) e **Sentinella** (cammina avanti e indietro e, se ti vede a 8 blocchi, sveglia il gruppo vicino).
+27. **Stealth**: accovacciati, i Mutati che dormono si svegliano solo entro 4 blocchi (invece di 10). Un colpo da accovacciati a un Mutato che dorme fa **danno triplo** (esecuzione silenziosa) e non sveglia il gruppo.
+28. **Boia più aggressivo**: vita 120 + 40 per ogni altro giocatore (al massimo 4), danno 8, più veloce; **carica** in avanti e **colpo a terra** con danno intorno; sotto metà vita diventa più veloce. Solo chi è bravo lo batte senza potenziamenti.
+    Prove: regole pure (costi, statistiche, Sangue perso e ripreso, sveglia da accovacciati, vita del Boia, percorso camminabile su tutti i bivi) in `prove-logica.mjs`; prove da giocatore per assorbimento, altare e stealth.
+
 **Nomi (it / en)**: Discarica degli Scarti / Dump of the Discarded; Boia degli Scarti / Executioner of the Discarded; Mutato / Mutant; Braccio-spada / Arm Blade; Braccio-mannaia / Cleaver Arm (prima Mannaia del Boia); Ammasso di carne / Flesh Heap; Mucchio d'ossa / Bone Heap; Cadavere mutato / Mutant Corpse; Portale della Discarica / Dump Portal; Rifugio / Refuge.
 
 **Ricette**: nessuna in questa fase.
