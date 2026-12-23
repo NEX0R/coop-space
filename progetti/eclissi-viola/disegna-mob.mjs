@@ -26,7 +26,7 @@ const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 // Disegna un mob: cubi = [nome, osso, origine, misura, pittore]; ossa = { nome: { parent, pivot } }.
 // geometrie = [{ id, radice, rotazioni }]: la stessa texture può servire più modelli (es. il mob vivo e il
 // suo cadavere sdraiato, che ha un osso "radice" ruotato e le braccia in un'altra posa).
-function disegnaMob({ nome, cubi, ossa, limiti, geometrie, cartella = "entity" }) {
+function disegnaMob({ nome, cubi, ossa, limiti, geometrie, cartella = "entity", tinte = {} }) {
   // UV a scatola: ogni cubo occupa 2*(p+l) x (p+a). Disposti a scaffali su una tela larga 128.
   const LARGO = 128;
   let ux = 0, uy = 0, riga = 0;
@@ -64,6 +64,14 @@ function disegnaMob({ nome, cubi, ossa, limiti, geometrie, cartella = "entity" }
     if (!t) return [0, 0, 0, 0];
     return [...t.c[4](x, y, t.f, t.lx, t.ly, t.a ?? 0), 255];
   });
+  // Varianti di colore della stessa texture (es. Bruto e Sentinella del Mutato, regola 26).
+  for (const [suffisso, tinta] of Object.entries(tinte)) {
+    png(join(rp, `textures/${cartella}/${nome}_${suffisso}.png`), LARGO, ALTO, (x, y) => {
+      const t = faccia(x, y);
+      if (!t) return [0, 0, 0, 0];
+      return [...tinta(t.c[4](x, y, t.f, t.lx, t.ly, t.a ?? 0), t.c[0]), 255];
+    });
+  }
 
   const modelli = geometrie.map(({ id, radice, rotazioni = {} }) => {
     const bones = Object.entries(ossa).map(([name, o]) => ({
@@ -220,6 +228,11 @@ const ossaMutato = {
 };
 disegnaMob({
   nome: "mutato",
+  // Regola 26: il Bruto è più rosso e scuro (carne gonfia), la Sentinella pallida e giallastra.
+  tinte: {
+    bruto: ([r, g, b]) => [Math.min(255, Math.round(r * 1.1 + 30)), Math.round(g * 0.6), Math.round(b * 0.6)],
+    sentinella: ([r, g, b]) => [Math.round((r + 190) / 2), Math.round((g + 176) / 2), Math.round((b + 110) / 2)],
+  },
   cubi: [
     ["testa", "head", [-3.5, 25, -5], [7, 7, 7], testaM],
     ["busto", "body", [-4, 13, -2], [8, 12, 4], bustoM],

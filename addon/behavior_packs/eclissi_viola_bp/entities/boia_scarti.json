@@ -32,7 +32,7 @@
         },
         "minecraft:behavior.melee_attack": {
           "priority": 3,
-          "speed_multiplier": 1.1,
+          "speed_multiplier": 1.25,
           "track_target": true
         },
         "minecraft:behavior.random_stroll": {
@@ -56,35 +56,49 @@
       },
       "coop:boss": {
         "minecraft:attack": {
-          "damage": 5
+          "damage": 8
         },
         "minecraft:boss": {
           "hud_range": 40,
           "should_darken_sky": false
+        },
+        "minecraft:movement": {
+          "value": 0.24
+        },
+        "minecraft:knockback_resistance": {
+          "value": 0.9
         }
       },
       "coop:vita_1": {
-        "minecraft:health": {
-          "value": 60,
-          "max": 60
-        }
-      },
-      "coop:vita_2": {
-        "minecraft:health": {
-          "value": 90,
-          "max": 90
-        }
-      },
-      "coop:vita_3": {
         "minecraft:health": {
           "value": 120,
           "max": 120
         }
       },
+      "coop:vita_2": {
+        "minecraft:health": {
+          "value": 160,
+          "max": 160
+        }
+      },
+      "coop:vita_3": {
+        "minecraft:health": {
+          "value": 200,
+          "max": 200
+        }
+      },
       "coop:vita_4": {
         "minecraft:health": {
-          "value": 150,
-          "max": 150
+          "value": 240,
+          "max": 240
+        }
+      },
+      "coop:furia": {
+        "minecraft:movement": {
+          "value": 0.32
+        },
+        "minecraft:attack": {
+          "damage": 10
         }
       }
     },
@@ -197,6 +211,13 @@
             "coop:combatte",
             "coop:boss",
             "coop:vita_4"
+          ]
+        }
+      },
+      "coop:furia": {
+        "add": {
+          "component_groups": [
+            "coop:furia"
           ]
         }
       }

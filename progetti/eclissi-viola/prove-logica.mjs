@@ -31,26 +31,34 @@ prova("Esecuzione: 12 di danno, il triplo sotto un terzo della vita", () => {
 
 // Regola 20: il livello lungo il sentiero.
 const pavimento = (x, z) => D.cima(x, z) - 1;
-prova("livello: circa 350 blocchi di sentiero dalla radura all'arena, in cinque zone in ordine", () => {
-  assert.ok(D.LUNGHEZZA > 330 && D.LUNGHEZZA < 420, `lunghezza ${D.LUNGHEZZA}`);
+prova("livello: circa 520 blocchi di sentiero dalla radura all'arena, zone in ordine, più le strade alternative", () => {
+  assert.ok(D.LUNGHEZZA > 480 && D.LUNGHEZZA < 560, `lunghezza ${D.LUNGHEZZA}`);
+  const vie = D.VARIANTI.map((_, i) => D.lunghezzaVia(i));
+  assert.ok(vie[0] > 100 && vie[1] > 60, `strade alternative: ${vie}`);
   const ordine = [];
   for (let s = 0; s <= D.LUNGHEZZA; s += 1) {
     const z = D.puntoA(s).zona;
     if (ordine.at(-1) !== z) ordine.push(z);
   }
-  assert.deepEqual(ordine, ["vicolo", "fossa", "gola", "macello"]);
+  assert.deepEqual(ordine, ["vicolo", "fossa", "gola", "cunicoli", "cimitero", "macello"]);
   assert.equal(D.zona(0, -10), "radura");
 });
-prova("livello: lungo il sentiero si cammina sempre, a gradini di un blocco al massimo", () => {
+prova("livello: lungo il sentiero e le strade alternative si cammina sempre, a gradini di un blocco al massimo", () => {
+  const strade = [[D.LUNGHEZZA, (s) => D.puntoA(s)], ...D.VARIANTI.map((_, i) => [D.lunghezzaVia(i), (s) => D.puntoSu(i, s)])];
+  for (const [lunga, punto] of strade) {
   let prima = null;
-  for (let s = 0; s <= D.LUNGHEZZA; s += 0.5) {
-    const p = D.puntoA(s);
+  for (let s = 0; s <= lunga; s += 0.5) {
+    const p = punto(s);
     const x = Math.floor(p.x);
     const z = Math.floor(p.z);
     assert.ok(D.eAperta(x, z), `a s ${s} (${x}, ${z}) il sentiero non è aperto: ${D.zona(x, z)}`);
     const h = pavimento(x, z);
     if (prima !== null) assert.ok(Math.abs(h - prima) <= 1, `a s ${s} (${x}, ${z}) salto di ${h - prima} blocchi`);
     prima = h;
+    // Nei cunicoli il tetto lascia 3 blocchi d'aria (anche per il Bruto, alto 2,7).
+    const tetto = D.colonna(x, z).pezzi.find((q) => q.tetto);
+    if (tetto) assert.ok(tetto.da - (h + 1) >= 3, `a s ${s} (${x}, ${z}) il tetto è troppo basso`);
+  }
   }
 });
 prova("livello: dalla partenza al portale si arriva camminando (gradini di un blocco, niente salti nel vuoto)", () => {
@@ -66,7 +74,7 @@ prova("livello: dalla partenza al portale si arriva camminando (gradini di un bl
       const nx = x + dx;
       const nz = z + dz;
       const k = chiave(nx, nz);
-      if (visti.has(k) || nx < -40 || nx > 90 || nz < -20 || nz > 240) continue;
+      if (visti.has(k) || nx < -40 || nx > 110 || nz < -20 || nz > 400) continue;
       if (!D.eAperta(nx, nz) || D.colonna(nx, nz).pezzi.length === 0) continue;
       if (Math.abs(pavimento(nx, nz) - h) > 1) continue;
       visti.add(k);
@@ -76,6 +84,9 @@ prova("livello: dalla partenza al portale si arriva camminando (gradini di un bl
   }
   assert.ok(trovato, "il portale non si raggiunge a piedi");
   assert.ok(visti.has(chiave(Math.floor(D.PREMIO.x) + 1, Math.floor(D.PREMIO.z))), "l'angolo del premio non si raggiunge a piedi");
+  assert.ok(visti.has(chiave(Math.floor(D.SEGRETO.x) + 1, Math.floor(D.SEGRETO.z))), "l'angolo segreto non si raggiunge a piedi");
+  assert.ok(visti.has(chiave(84, 256)), "la cima dell'altura non si raggiunge a piedi");
+  for (const a of D.ALTARI) assert.ok(visti.has(chiave(a.x, a.z)), `l'altare a ${a.s} non si raggiunge`);
 });
 prova("livello: vicolo e gola larghi 5 blocchi con i muri ai lati; il ponte largo 3 sul vuoto", () => {
   for (let i = 0; i < D.SENTIERO.length - 1; i++) {
@@ -89,7 +100,10 @@ prova("livello: vicolo e gola larghi 5 blocchi con i muri ai lati; il ponte larg
     for (const t of [-(a.w + 2), a.w + 2]) {
       const z = D.zona(...lato(t));
       // L'ultimo tratto del vicolo costeggia la rampa della fossa: lì di lato c'è la rampa, non il muro.
+      // Dove una strada alternativa lascia o ritrova il sentiero, di lato c'è lei.
+      const giunzione = D.VARIANTI.some((v) => [v[0], v.at(-1)].some((q) => (q.x === a.x && q.z === a.z) || (q.x === b.x && q.z === b.z)));
       const atteso = a.ponte ? ["vuoto"] : b.zona === "fossa" ? ["muro", "fossa"] : ["muro"];
+      if (giunzione) atteso.push(a.zona, "altura");
       assert.ok(atteso.includes(z), `tratto ${i}: a ${t} dal centro (${lato(t)}) atteso ${atteso.join(" o ")}, è ${z}`);
     }
     if (a.ponte) {
@@ -99,28 +113,85 @@ prova("livello: vicolo e gola larghi 5 blocchi con i muri ai lati; il ponte larg
     }
   }
 });
-prova("livello: 20 Mutati in 6 gruppi, tutti sul sentiero tra vicolo, fossa e gola", () => {
-  assert.equal(L.GRUPPI.length, 6);
-  assert.equal(L.GRUPPI.reduce((n, g) => n + g.mutati, 0), 20);
+prova("livello: 46 nemici in 13 gruppi; 3 gruppi fuori dal sentiero; 5 bruti e 3 sentinelle", () => {
+  assert.equal(L.GRUPPI.length, 13);
+  assert.equal(L.GRUPPI.reduce((n, g) => n + g.mutati, 0), 46);
+  assert.equal(L.GRUPPI.filter((g) => g.via !== undefined).length, 3);
   const zone = new Set();
+  const tipi = { mutato: 0, bruto: 0, sentinella: 0 };
   for (const g of L.GRUPPI) {
     for (let k = 0; k < g.mutati; k++) {
-      const m = D.postoMutato(g.s, k);
+      const m = D.postoMutato(g.s, k, g.via);
       const z = D.zona(Math.floor(m.x), Math.floor(m.z));
-      assert.ok(["vicolo", "fossa", "gola"].includes(z), `gruppo ${g.s}, Mutato ${k}: ${z}`);
-      assert.ok(!D.puntoA(g.s + 14).ponte, `gruppo ${g.s} sul ponte`);
+      assert.ok(["vicolo", "fossa", "gola", "cunicoli", "cimitero", "altura"].includes(z), `gruppo ${g.s}, Mutato ${k}: ${z}`);
+      if (g.via === undefined) assert.ok(!D.puntoA(g.s + 14).ponte, `gruppo ${g.s} sul ponte`);
       zone.add(z);
+      tipi[L.tipoNelGruppo(g, k)]++;
     }
   }
-  assert.deepEqual([...zone].sort(), ["fossa", "gola", "vicolo"]);
+  assert.deepEqual([...zone].sort(), ["altura", "cimitero", "cunicoli", "fossa", "gola", "vicolo"]);
+  assert.deepEqual(tipi, { mutato: 38, bruto: 5, sentinella: 3 });
   assert.equal(L.sRipresa(10), null);
   assert.equal(L.sRipresa(30), 30);
   assert.equal(L.sRipresa(270), 228);
+  assert.equal(L.sRipresa(500), 452);
   assert.ok(D.puntoA(250).ponte === false && D.puntoA(260).ponte === true, "il ponte comincia dopo il quinto gruppo");
+});
+prova("altari: uno per punto di ripresa, dentro il sentiero, mai sul ponte", () => {
+  assert.equal(D.ALTARI.length, 10);
+  for (const a of D.ALTARI) {
+    assert.ok(D.eAperta(a.x, a.z), `altare a ${a.s}: ${D.zona(a.x, a.z)}`);
+    assert.ok(!D.progresso(a.x, a.z).ponte);
+    assert.ok(D.colonna(a.x, a.z).pezzi.some((q) => q.blocco === D.ALTARE), `altare a ${a.s} non costruito`);
+  }
+});
+prova("Sangue e livelli: 5, 6, 7... punti liberi prima del Sangue, massimi", () => {
+  assert.equal(L.costoLivello(0), 5);
+  assert.equal(L.costoLivello(3), 8);
+  let st = L.statoPulito({ sangue: 11 });
+  st = L.compra(st, "rapidita");
+  assert.equal(st.sangue, 6);
+  st = L.compra(st, "forza");
+  assert.equal(st.sangue, 0);
+  assert.deepEqual(L.compra(st, "vigore"), { errore: "sangue" });
+  st = L.compra({ ...st, punti: 1 }, "vigore");
+  assert.equal(st.punti, 0);
+  assert.equal(st.livelli.vigore, 1);
+  assert.deepEqual(L.compra({ sangue: 999, livelli: { forza: 5 } }, "forza"), { errore: "massimo" });
+  assert.deepEqual(L.compra(st, "volo"), { errore: "nome" });
+  assert.equal(L.SANGUE_DA.bruto, 3);
+});
+prova("statistiche: Rapidità fino a 4 volte, Concentrazione fino a −60%, Vigore +10 cuori, Forza +5", () => {
+  assert.equal(L.fattoreVelocita(0), 1);
+  assert.equal(L.fattoreVelocita(10), 4);
+  assert.equal(L.fattoreVelocita(99), 4);
+  assert.equal(L.ricaricaCon(100, 0), 100);
+  assert.equal(L.ricaricaCon(100, 10), 40);
+  assert.equal(L.ricaricaCon(100, 50), 40);
+  assert.equal(L.amplificatoreVigore(0), -1);
+  assert.equal(L.amplificatoreVigore(5), 4); // Salute aumentata V = +20 di vita = +10 cuori
+  assert.equal(L.dannoForza(7), 5);
+});
+prova("macchia di sangue: morendo il Sangue resta a terra, a zero non lascia niente", () => {
+  const { stato, macchia } = L.allaMorte({ sangue: 9, livelli: { forza: 2 } }, { x: 1, y: 61, z: 2 });
+  assert.equal(stato.sangue, 0);
+  assert.equal(stato.livelli.forza, 2);
+  assert.deepEqual(macchia, { x: 1, y: 61, z: 2, q: 9 });
+  assert.equal(L.allaMorte({ sangue: 0 }, { x: 0, y: 0, z: 0 }).macchia, null);
+});
+prova("stealth e Boia: accovacciati 4 blocchi, sentinelle 8, colpo silenzioso triplo; Boia 120 + 40 a giocatore", () => {
+  assert.equal(L.distanzaSveglia(false), 10);
+  assert.equal(L.distanzaSveglia(true), 4);
+  assert.equal(L.distanzaSveglia(true, true), 8);
+  assert.equal(L.MOLTIPLICATORE_SILENZIOSO, 3);
+  assert.equal(L.vitaBoss(1), 120);
+  assert.equal(L.vitaBoss(4), 240);
+  assert.equal(L.vitaBoss(9), 240);
+  assert.ok(L.arrabbiato(60, 120) && !L.arrabbiato(61, 120));
 });
 prova("livello: costole sopra la gola, sbarre e cerchio crepato nell'arena, portale in fondo", () => {
   let costole = 0;
-  for (let x = 20; x < 70; x++) for (let z = 110; z < 200; z++) if (D.colonna(x, z).singoli.some((q) => q.blocco === D.OSSA && q.y >= D.FONDO + 8)) costole++;
+  for (let x = 20; x < 70; x++) for (let z = 110; z < 215; z++) if (D.colonna(x, z).singoli.some((q) => q.blocco === D.OSSA && q.y >= D.FONDO + 8)) costole++;
   assert.ok(costole >= 30, `costole: ${costole} colonne`);
   let sbarre = 0;
   let crepate = 0;
@@ -138,6 +209,13 @@ prova("livello: costole sopra la gola, sbarre e cerchio crepato nell'arena, port
   assert.ok(D.nelPortale({ x: D.PORTALE.x + 0.5, y: D.FONDO + 1, z: D.PORTALE.z + 0.5 }));
   assert.ok(!D.nelPortale({ x: 0.5, y: D.FONDO + 1, z: D.PORTALE.z + 0.5 }));
   assert.ok(D.alPremio(D.PREMIO) && !D.alPremio({ x: D.PREMIO.x + 4, y: D.PREMIO.y, z: D.PREMIO.z }));
+  assert.ok(D.alSegreto(D.SEGRETO) && !D.alSegreto(D.PREMIO));
+  let tetti = 0;
+  let lapidi = 0;
+  for (let x = 40; x < 70; x++) for (let z = 210; z < 300; z++) if (D.colonna(x, z).pezzi.some((q) => q.tetto)) tetti++;
+  for (let x = D.CIMITERO.x - 15; x <= D.CIMITERO.x + 15; x++) for (let z = D.CIMITERO.z - 15; z <= D.CIMITERO.z + 15; z++) if (D.zona(x, z) === "cimitero" && D.colonna(x, z).pezzi.some((q) => q.blocco === D.OSSA && q.da === D.FONDO + 1)) lapidi++;
+  assert.ok(tetti >= 200, `cunicoli coperti: ${tetti} colonne`);
+  assert.ok(lapidi >= 20, `lapidi nel cimitero: ${lapidi}`);
 });
 
 let falliti = 0;

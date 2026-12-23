@@ -23,6 +23,7 @@
   ],
   "dependencies": [
     { "uuid": "6ed2c8ad-4c3f-490d-a9a1-83d344db3413", "version": [0, 1, 0] },
-    { "module_name": "@minecraft/server", "version": [2, 11, 0] }
+    { "module_name": "@minecraft/server", "version": [2, 11, 0] },
+    { "module_name": "@minecraft/server-ui", "version": [2, 3, 0] }
   ]
 }

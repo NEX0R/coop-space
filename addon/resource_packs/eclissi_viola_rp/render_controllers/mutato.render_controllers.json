@@ -1,0 +1,13 @@
+{
+  "format_version": "1.10.0",
+  "render_controllers": {
+    "controller.render.coop.mutato": {
+      "arrays": {
+        "textures": { "Array.pelle": ["Texture.default", "Texture.bruto", "Texture.sentinella"] }
+      },
+      "geometry": "Geometry.default",
+      "materials": [{ "*": "Material.default" }],
+      "textures": ["Array.pelle[q.variant]"]
+    }
+  }
+}

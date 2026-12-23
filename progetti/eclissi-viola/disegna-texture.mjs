@@ -68,4 +68,21 @@ png("cadavere_mutato.png", 32, 32, (x, y) => {
   }
   return rgba(c);
 });
+// Altare di carne (regola 24): lati di carne pulsante con costole d'ossa, sopra una conca con un cuore viola.
+png("altare_carne_lato.png", 16, 16, (x, y) => {
+  const n = hash(x, y, 20);
+  let c = mix([92, 14, 30], [140, 34, 52], n);
+  if (x % 5 === 2 && y > 2 && y < 14) c = mix([206, 198, 178], [232, 226, 210], n); // costole
+  if (y <= 1 || y >= 14) c = mix([60, 40, 48], [84, 60, 66], n); // bordi d'osso scuro
+  if (Math.abs(Math.sin(x * 0.7) * 3 + 8 - y) < 0.6 && x % 5 !== 2) c = [130, 60, 170]; // vena viola
+  return rgba(c);
+});
+png("altare_carne_sopra.png", 16, 16, (x, y) => {
+  const d = Math.hypot(x - 7.5, y - 7.5), n = hash(x, y, 21);
+  let c = mix([206, 198, 178], [232, 226, 210], n); // anello d'ossa
+  if (d < 6) c = mix([70, 10, 24], [110, 22, 40], n); // conca di carne
+  if (d < 3.2) c = mix([150, 70, 210], [196, 120, 250], n); // il cuore viola
+  if (d < 1.4) c = [240, 200, 255];
+  return rgba(c);
+});
 console.log("ok");

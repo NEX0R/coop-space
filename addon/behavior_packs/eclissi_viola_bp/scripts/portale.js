@@ -8,7 +8,7 @@ import { BOIA, PROLOGO } from "./prologo.js";
 
 export const PRIGIONE = "coop:prigione";
 const BATTUTO = "coop:ev_battuto"; // true quando il Boia boss è morto con il giocatore nel vicolo
-const BOSS = "coop:ev_boss"; // sul Boia boss: true
+export const BOSS = "coop:ev_boss"; // sul Boia boss: true
 const ARRIVO_ARENA = ARENA.r + 10; // a questa distanza dal centro dell'arena il Boia si fa vedere
 const INGRESSO = SENTIERO[SENTIERO.length - 2]; // da dove si entra nell'arena: il Boia guarda lì
 const distanza = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -20,7 +20,7 @@ const CARTELLO = { x: 0, y: RIFUGIO.y + 1, z: 2 };
 const nelPrologo = (p) => p.isValid && p.dimension.id === DISCARICA && p.getDynamicProperty(PROLOGO) === "discarica";
 const vivo = (p) => (p.getComponent("minecraft:health")?.currentValue ?? 0) > 0;
 
-function bossVivi() {
+export function bossVivi() {
   try {
     return world.getDimension(DISCARICA).getEntities({ type: BOIA }).filter((b) => b.getDynamicProperty(BOSS) === true);
   } catch {
@@ -43,7 +43,7 @@ export const azzeraFine = (player) => player.setDynamicProperty(BATTUTO, undefin
 
 function chiamaBoss(player) {
   const dim = player.dimension;
-  // Regola 16: 60 di vita, 30 in più per ogni altro giocatore nel prologo (eventi coop:boss_1 ... coop:boss_4).
+  // Regola 28: 120 di vita, 40 in più per ogni altro giocatore nel prologo (eventi coop:boss_1 ... coop:boss_4).
   const quanti = giocatoriBoss(world.getPlayers().filter(nelPrologo).length);
   try {
     const boss = dim.spawnEntity(BOIA, ARENA_BOIA, { spawnEvent: `coop:boss_${quanti}` });

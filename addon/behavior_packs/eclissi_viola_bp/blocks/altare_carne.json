@@ -1,0 +1,21 @@
+{
+  "format_version": "1.26.60",
+  "minecraft:block": {
+    "description": {
+      "identifier": "coop:altare_carne",
+      "menu_category": { "category": "items" }
+    },
+    "components": {
+      "minecraft:geometry": { "identifier": "minecraft:geometry.full_block" },
+      "minecraft:destructible_by_mining": false,
+      "minecraft:destructible_by_explosion": false,
+      "minecraft:light_emission": 7,
+      "minecraft:map_color": "#8C2840",
+      "minecraft:material_instances": {
+        "*": { "texture": "coop_altare_carne_lato", "render_method": "opaque" },
+        "up": { "texture": "coop_altare_carne_sopra", "render_method": "opaque" }
+      },
+      "coop:altare": {}
+    }
+  }
+}

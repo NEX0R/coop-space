@@ -8,6 +8,8 @@ import { fineRisveglio, inizioRisveglio, inScena, PROLOGO, ridaiBraccio, riprend
 import { azzeraRipresa, puntoDiRipresa, rimettiMutati } from "./mutati.js";
 import { azzeraFine, PRIGIONE, togliBoss, vaiAlRifugio } from "./portale.js";
 import { registraTecniche } from "./tecniche.js";
+import { aggiungiSangue, azzeraAssorbiti, azzeraMacchia, compraLivello, registraAltare } from "./potenziamenti.js";
+import "./boia.js";
 
 // Sostituito da npm run package con la versione del pacchetto.
 const VERSIONE = "__VERSIONE_COOP__";
@@ -15,6 +17,7 @@ const VERSIONE = "__VERSIONE_COOP__";
 // Le dimensioni si registrano solo qui, all'avvio del mondo. Nascono vuote: tutto lo mette il codice.
 system.beforeEvents.startup.subscribe((evento) => {
   registraTecniche(evento);
+  registraAltare(evento);
   for (const id of [DISCARICA, PRIGIONE]) {
     try {
       evento.dimensionRegistry.registerCustomDimension(id);
@@ -90,6 +93,8 @@ function entraNellaDiscarica(player) {
   accendiNebbia(player);
   azzeraRipresa(player);
   azzeraFine(player);
+  azzeraAssorbiti(player);
+  azzeraMacchia(player);
   inizioRisveglio(player);
   aspettaChunk(player, PARTENZA, () => fineRisveglio(player));
 }
@@ -133,8 +138,11 @@ system.runInterval(() => {
 }, 10);
 
 // Comandi di prova (servono i trucchi): /scriptevent coop:ev_prologo e /scriptevent coop:ev_rifugio.
-system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
+// Per le prove (servono i trucchi): /scriptevent coop:ev_sangue <quanto> e /scriptevent coop:ev_compra <statistica>.
+system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity, message }) => {
   if (!(sourceEntity instanceof Player)) return;
   if (id === "coop:ev_prologo") entraNellaDiscarica(sourceEntity);
   else if (id === "coop:ev_rifugio") vaiAlRifugio(sourceEntity);
+  else if (id === "coop:ev_sangue") aggiungiSangue(sourceEntity, Math.max(0, Math.min(1000, Math.floor(Number(message) || 0))));
+  else if (id === "coop:ev_compra") compraLivello(sourceEntity, message.trim());
 });

@@ -1,7 +1,8 @@
 // Eclissi Viola: com'è fatta la Discarica, colonna per colonna. Regole pure (senza @minecraft/server),
 // così le prove automatiche le controllano da sole. Stesso punto = sempre la stessa colonna (seme fisso).
 //
-// Regola 20 (23/12): un livello di circa 400 blocchi lungo un sentiero che gira, sale e scende, in cinque zone:
+// Regola 26 (23/12 pomeriggio): circa 520 blocchi di sentiero più le strade alternative (altura, vicolo laterale,
+// crepa verso l'angolo segreto), i cunicoli coperti e il cimitero. Prima (regola 20): un livello di circa 400 blocchi lungo un sentiero che gira, sale e scende, in cinque zone:
 //   1. radura del risveglio  |x| <= 8, -16 <= z <= 6  (si apre solo sul vicolo)
 //   2. vicolo delle ossa     stretto e tortuoso, sale fino a 6 blocchi sopra il fondo
 //   3. fossa di scarico      fossa rotonda (centro FOSSA): si scende lungo una rampa a spirale sulla parete
@@ -10,18 +11,22 @@
 // Tutto sta in SENTIERO (una linea di punti): per ogni colonna conta la distanza dal sentiero e da radura,
 // fossa, arena e angolo del premio. Intorno: muri di cumuli alti 7-9 sopra il sentiero; oltre, cumuli a perdita
 // d'occhio; intorno al ponte, il vuoto.
+import { GRUPPI } from "./logica.js";
 
 export const SEME = 412; // l'anno dell'Eclissi
 export const FONDO = 60; // il pavimento più basso: sotto c'è il vuoto
-export const Y_SEGNO = FONDO - 40; // dove sta il segno "chunk costruito": lontano, giù nel vuoto
+export const Y_SEGNO = FONDO - 41; // dove sta il segno "chunk costruito": lontano, giù nel vuoto (cambiato il 23/12 sera: la pianta nuova si ricostruisce)
 export const RAGGIO_CHUNK = 3; // quanti chunk intorno al giocatore si costruiscono
 export const MARGINE_MURO = 4; // quanto sono spessi i muri intorno alle zone aperte
 export const VUOTO_PONTE = 10; // intorno al ponte, per tanti blocchi, niente
 export const FOSSA = { x: 10, z: 135, r: 14, bordo: 6 }; // bordo = altezza dei muri e dell'ingresso
-export const ARENA = { x: 30, z: 212, r: 14 };
+export const ARENA = { x: 18, z: 378, r: 14 };
+export const CIMITERO = { x: 44, z: 334, r: 15 }; // regola 26: spiazzo aperto con lapidi d'ossa, si gira dove si vuole
+export const ANGOLO_SEGRETO = { x: 40, z: 100, r: 3 }; // regola 26: in fondo al vicolo laterale, 1 punto mutazione
 export const ANGOLO_PREMIO = { x: 64, z: 128, r: 3 };
 export const PREMIO = { x: 64.5, y: FONDO + 1, z: 128.5 }; // il piedistallo: 2 mele d'oro, una volta per giocatore
-export const PORTALE = { x: 30, y: FONDO + 1, z: 224 };
+export const SEGRETO = { x: 40.5, y: FONDO + 3, z: 100.5 }; // il piedistallo dell'angolo segreto (sopra l'altezza del vicolo laterale)
+export const PORTALE = { x: ARENA.x, y: FONDO + 1, z: ARENA.z + 12 };
 export const PARTENZA = { x: 0.5, y: FONDO + 3, z: -9.5 }; // in piedi sul cumulo del risveglio
 export const CENTRO_RADURA = { x: 0.5, y: FONDO + 1, z: -5.5 };
 export const ARRIVO_BOIA = { x: 0.5, y: FONDO + 1, z: 4.5 }; // dove compare il Boia della scena, all'imbocco del vicolo
@@ -58,7 +63,17 @@ export const SENTIERO = [
   { x: 46, z: 170, e: 0, w: 2.5, zona: "gola" },
   { x: 58, z: 182, e: 0, w: 2.5, zona: "gola" },
   { x: 52, z: 198, e: 0, w: 2.5, zona: "gola" },
-  { x: 36, z: 200, e: 0, w: 2.5, zona: "macello" },
+  // Regola 26: i cunicoli, coperti e bui (la strada bassa, da fare in silenzio).
+  { x: 60, z: 212, e: 0, w: 2, zona: "cunicoli" },
+  { x: 60, z: 240, e: 0, w: 2, zona: "cunicoli" },
+  { x: 48, z: 256, e: 0, w: 2, zona: "cunicoli" },
+  { x: 48, z: 280, e: 0, w: 2, zona: "cunicoli" },
+  { x: 62, z: 296, e: 0, w: 2, zona: "cunicoli" },
+  // Il cimitero dei giganti: lo spiazzo CIMITERO.
+  { x: 62, z: 312, e: 0, w: 2.5, zona: "cimitero" },
+  { x: 50, z: 330, e: 0, w: 2.5, zona: "cimitero" },
+  { x: 34, z: 346, e: 0, w: 2.5, zona: "cimitero" },
+  { x: 24, z: 360, e: 0, w: 2.5, zona: "macello" },
   { x: ARENA.x, z: ARENA.z, e: 0, w: 2.5, zona: "macello" },
 ];
 // Il bivio della gola: un passaggio stretto fino all'angolo del premio (non conta nel progresso).
@@ -66,6 +81,34 @@ export const RAMO = [
   { x: 46, z: 138, e: 0, w: 1.5, zona: "gola" },
   { x: 58, z: 136, e: 0, w: 1.5, zona: "gola" },
   { x: ANGOLO_PREMIO.x, z: ANGOLO_PREMIO.z, e: 0, w: 1.5, zona: "gola" },
+];
+
+// Regola 26: strade alternative che lasciano il sentiero e lo ritrovano più avanti (non contano nel progresso).
+// 0. L'altura: sopra i cunicoli, all'aperto, sale fino a 8 blocchi; ci girano le Sentinelle.
+// 1. Il vicolo laterale: a destra del vicolo delle ossa, con una crepa verso l'angolo segreto.
+// 2. La crepa: stretta, dal vicolo laterale all'angolo segreto.
+export const VARIANTI = [
+  [
+    { x: 60, z: 212, e: 0, w: 2, zona: "altura" },
+    { x: 72, z: 220, e: 0, w: 2, zona: "altura" },
+    { x: 80, z: 232, e: 6, w: 2, zona: "altura" },
+    { x: 84, z: 256, e: 8, w: 2, zona: "altura" },
+    { x: 80, z: 280, e: 8, w: 2, zona: "altura" },
+    { x: 76, z: 298, e: 4, w: 2, zona: "altura" },
+    { x: 62, z: 312, e: 0, w: 2, zona: "altura" },
+  ],
+  [
+    { x: 7, z: 58, e: 1, w: 2, zona: "vicolo" },
+    { x: 20, z: 72, e: 2, w: 2, zona: "vicolo" },
+    { x: 22, z: 92, e: 2, w: 2, zona: "vicolo" },
+    { x: 14, z: 108, e: 6, w: 2, zona: "vicolo" },
+    { x: 0, z: 118, e: 6, w: 2, zona: "vicolo" },
+  ],
+  [
+    { x: 22, z: 92, e: 2, w: 1, zona: "vicolo" },
+    { x: 34, z: 94, e: 2, w: 1, zona: "vicolo" },
+    { x: ANGOLO_SEGRETO.x, z: ANGOLO_SEGRETO.z, e: 2, w: 1, zona: "vicolo" },
+  ],
 ];
 
 // Lunghezza di ogni tratto e progresso (s) all'inizio di ogni punto.
@@ -105,6 +148,22 @@ function vicinoA(punti, inizio, x, z) {
   return meglio;
 }
 const S_RAMO = misura(RAMO);
+const S_VARIANTI = VARIANTI.map(misura);
+
+// Il punto della strada alternativa `via` al suo progresso s (per i gruppi fuori dal sentiero).
+export function puntoSu(via, s) {
+  const punti = VARIANTI[via];
+  const inizio = S_VARIANTI[via];
+  const ss = Math.max(0, Math.min(inizio[inizio.length - 1], Number(s) || 0));
+  let i = 0;
+  while (i < punti.length - 2 && inizio[i + 1] < ss) i++;
+  const a = punti[i];
+  const b = punti[i + 1];
+  const l = inizio[i + 1] - inizio[i] || 1;
+  const f = (ss - inizio[i]) / l;
+  return { x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f, e: a.e + (b.e - a.e) * f, w: a.w, dx: (b.x - a.x) / l, dz: (b.z - a.z) / l, zona: a.zona };
+}
+export const lunghezzaVia = (via) => S_VARIANTI[via][S_VARIANTI[via].length - 1];
 
 // Dove si trova (x, z) rispetto al sentiero: s = progresso (blocchi dall'imbocco del vicolo), d = distanza dalla
 // linea, w = mezza larghezza lì, e = altezza del pavimento lì, zona, ponte.
@@ -134,12 +193,25 @@ function piuVicina(x, z) {
   candidati.push({ nome: "sentiero", dist: p.d - p.w, base: Math.round(p.e), ponte: p.ponte, p });
   const r = vicinoA(RAMO, S_RAMO, x, z);
   candidati.push({ nome: "ramo", dist: r.d - r.w, base: 0, p: r });
+  VARIANTI.forEach((punti, i) => {
+    const v = vicinoA(punti, S_VARIANTI[i], x, z);
+    candidati.push({ nome: "ramo", dist: v.d - v.w, base: Math.round(v.e), p: v });
+  });
+  candidati.push({ nome: "cimitero", dist: dentroDisco(CIMITERO, x, z), base: 0 });
+  candidati.push({ nome: "segreto", dist: dentroDisco(ANGOLO_SEGRETO, x, z), base: 2 });
   candidati.push({ nome: "fossa", dist: dentroDisco(FOSSA, x, z), base: FOSSA.bordo });
   candidati.push({ nome: "arena", dist: dentroDisco(ARENA, x, z), base: 0 });
   candidati.push({ nome: "premio", dist: dentroDisco(ANGOLO_PREMIO, x, z), base: 0 });
-  // Dentro più zone: vince il sentiero (la rampa sta dentro la fossa, l'ingresso dentro l'arena).
+  // Dentro più zone: vince il sentiero (la rampa sta dentro la fossa, l'ingresso dentro l'arena), poi le
+  // strade più alte (dove l'altura riscende sul sentiero), poi il resto.
   const dentro = candidati.filter((c) => c.dist <= 0);
-  if (dentro.length) return dentro.find((c) => c.nome === "sentiero" || c.nome === "ramo") ?? dentro[0];
+  if (dentro.length) {
+    const sent = dentro.find((c) => c.nome === "sentiero");
+    if (sent) return sent;
+    const rami = dentro.filter((c) => c.nome === "ramo");
+    if (rami.length) return rami.reduce((m, c) => (c.p.e > m.p.e ? c : m));
+    return dentro[0];
+  }
   return candidati.reduce((m, c) => (c.dist < m.dist ? c : m));
 }
 
@@ -150,7 +222,10 @@ export function zona(x, z) {
   const c = piuVicina(x, z);
   if (c.dist <= 0) {
     if (c.nome === "sentiero") return c.p.zona;
-    if (c.nome === "ramo" || c.nome === "premio") return "gola";
+    if (c.nome === "ramo") return c.p.zona;
+    if (c.nome === "premio") return "gola";
+    if (c.nome === "cimitero") return "cimitero";
+    if (c.nome === "segreto") return "vicolo";
     if (c.nome === "fossa") return "fossa";
     if (c.nome === "arena") return "macello";
     return "radura";
@@ -160,7 +235,7 @@ export function zona(x, z) {
   return "fuori";
 }
 
-const APERTE = new Set(["radura", "vicolo", "fossa", "gola", "macello"]);
+const APERTE = new Set(["radura", "vicolo", "fossa", "gola", "macello", "cunicoli", "altura", "cimitero"]);
 export const eAperta = (x, z) => APERTE.has(zona(x, z));
 
 export const CARNE = "coop:ammasso_carne";
@@ -205,6 +280,20 @@ const materiale = (x, z) => (rumore(x, z, 7, 3) > 0.68 ? OSSA : CARNE);
 export const SBARRE = "minecraft:iron_bars";
 export const PIETRA_CREPATA = "minecraft:cracked_polished_blackstone_bricks";
 export const PIEDISTALLO = "minecraft:gilded_blackstone";
+export const ALTARE = "coop:altare_carne";
+
+// Regola 24: un Altare di carne a ogni punto di ripresa (i gruppi sul sentiero), sul bordo destro del sentiero.
+export const ALTARI = GRUPPI.filter((g) => g.via === undefined).map((g) => {
+  const p = puntoA(g.s);
+  // Sul bordo destro; se lì c'è già il muro (in curva), sul bordo sinistro, se no più verso il centro.
+  for (const lato of [-(p.w - 0.7), p.w - 0.7, -(p.w - 1.2), p.w - 1.2]) {
+    const x = Math.floor(p.x - p.dz * lato);
+    const z = Math.floor(p.z + p.dx * lato);
+    if (eAperta(x, z) && progresso(x, z).d <= p.w) return { s: g.s, x, z };
+  }
+  return { s: g.s, x: Math.floor(p.x), z: Math.floor(p.z) };
+});
+const DOVE_ALTARI = new Set(ALTARI.map((a) => `${a.x},${a.z}`));
 
 // Una colonna: `pezzi` da riempire ({ da, a, blocco }, y compresi), `singoli` da mettere dopo
 // ({ y, blocco, stati? }) e `aria` ({ da, a } o null) da svuotare prima.
@@ -229,7 +318,7 @@ export function colonna(x, z) {
   }
   // Zone aperte: pavimento di terra battuta all'altezza del sentiero (sotto, carne), aria sopra.
   const sentiero = c.nome === "sentiero" || c.nome === "ramo" ? c.p : null;
-  const e = sentiero ? Math.round(sentiero.e) : 0;
+  const e = sentiero ? Math.round(sentiero.e) : c.nome === "segreto" ? 2 : 0;
   const aria = { da: FONDO + e + 1, a: FONDO + e + ARIA_LIBERA };
   const singoli = [];
   // Il ponte d'ossa sul vuoto: solo il piano di calpestio.
@@ -251,8 +340,21 @@ export function colonna(x, z) {
   if (z0 === "gola" && c.nome === "sentiero" && modulo(Math.round(sentiero.s), 8) === 0) {
     singoli.push({ y: FONDO + e + (Math.abs(sentiero.t) < 1.5 ? 9 : 8), blocco: OSSA });
   }
-  // L'angolo del premio: un piedistallo d'oro e pietra nera in mezzo.
+  // L'angolo del premio: un piedistallo d'oro e pietra nera in mezzo. L'angolo segreto: uguale, con la luce.
   if (Math.floor(PREMIO.x) === x && Math.floor(PREMIO.z) === z) pezzi.push({ da: FONDO + 1, a: FONDO + 1, blocco: PIEDISTALLO });
+  if (Math.floor(SEGRETO.x) === x && Math.floor(SEGRETO.z) === z) pezzi.push({ da: FONDO + e + 1, a: FONDO + e + 1, blocco: PIEDISTALLO });
+  if (c.nome === "segreto" && Math.abs(x - Math.floor(SEGRETO.x)) === 2 && Math.abs(z - Math.floor(SEGRETO.z)) === 2) pezzi.push({ da: FONDO + e + 1, a: FONDO + e + 1, blocco: LUCE });
+  // Regola 24: l'Altare di carne.
+  if (DOVE_ALTARI.has(`${x},${z}`)) pezzi.push({ da: FONDO + e + 1, a: FONDO + e + 1, blocco: ALTARE });
+  // Regola 26: i cunicoli hanno il tetto (3 blocchi d'aria), con una luce ogni 6 blocchi.
+  if (z0 === "cunicoli" && c.nome === "sentiero") {
+    const luce = modulo(Math.round(sentiero.s), 6) === 0 && Math.abs(sentiero.t) < 0.6;
+    pezzi.push({ da: FONDO + e + 4, a: FONDO + e + 5, blocco: luce ? LUCE : CARNE, tetto: true });
+  }
+  // Il cimitero: lapidi d'ossa alte 2-3 sparse fuori dal sentiero, per nascondersi.
+  if (z0 === "cimitero" && (c.nome !== "sentiero" || c.p.d > c.p.w + 0.5) && caso(x, z, 11) < 0.07) {
+    pezzi.push({ da: FONDO + 1, a: FONDO + 2 + Math.floor(caso(x, z, 12) * 2), blocco: OSSA });
+  }
   if (z0 === "macello") {
     const r = Math.hypot(x + 0.5 - ARENA.x - 0.5, z + 0.5 - ARENA.z - 0.5);
     // Il cerchio di pietra crepata.
@@ -282,7 +384,7 @@ export function puntoSicuro(s) {
 
 // Dove si sta in piedi nella colonna (x, z): un blocco sopra il pezzo più alto.
 export function cima(x, z) {
-  const pezzi = colonna(Math.floor(x), Math.floor(z)).pezzi;
+  const pezzi = colonna(Math.floor(x), Math.floor(z)).pezzi.filter((p) => !p.tetto);
   return pezzi.length ? Math.max(...pezzi.map((p) => p.a)) + 1 : FONDO + 1;
 }
 
@@ -308,9 +410,9 @@ export function nelPortale({ x, y, z }) {
 }
 
 // Dove dorme il Mutato numero `k` del gruppo con il punto di ripresa al progresso `sGruppo`: 14 blocchi più
-// avanti sul sentiero, a file di tre di traverso.
-export function postoMutato(sGruppo, k) {
-  const p = puntoA(sGruppo + 14 + Math.floor(k / 3) * 2);
+// avanti sul sentiero, a file di tre di traverso. Con `via`, sulla strada alternativa (senza i 14 blocchi).
+export function postoMutato(sGruppo, k, via) {
+  const p = via === undefined ? puntoA(sGruppo + 14 + Math.floor(k / 3) * 2) : puntoSu(via, sGruppo + Math.floor(k / 3) * 2);
   const lato = ((k % 3) - 1) * Math.min(1.5, p.w - 0.8);
   const x = p.x - p.dz * lato;
   const z = p.z + p.dx * lato;
@@ -319,3 +421,4 @@ export function postoMutato(sGruppo, k) {
 
 // Vicino al premio (l'angolo nascosto del bivio)?
 export const alPremio = ({ x, y, z }) => Math.hypot(x - PREMIO.x, z - PREMIO.z) <= 2 && Math.abs(y - PREMIO.y) <= 2;
+export const alSegreto = ({ x, y, z }) => Math.hypot(x - SEGRETO.x, z - SEGRETO.z) <= 2 && Math.abs(y - SEGRETO.y) <= 2;

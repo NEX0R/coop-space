@@ -2,7 +2,12 @@
 // accovacciato (Shift) = la seconda. Le regole (danni, ricariche, chi è un bersaglio) stanno in logica.js.
 // Solo API stabili di @minecraft/server 2.11.0.
 import { EntityDamageCause, system } from "@minecraft/server";
-import { DANNO, categoriaRicarica, dannoEsecuzione, eBersaglio, tecnicaPer } from "./logica.js";
+import { DANNO, categoriaRicarica, dannoEsecuzione, eBersaglio, ricaricaCon, tecnicaPer } from "./logica.js";
+import { livello } from "./statistiche.js";
+
+// Chi è stato colpito da una tecnica e quando (tick): l'esecuzione silenziosa (regola 27) vale solo per i
+// colpi normali, non per le tecniche.
+export const colpiDaTecnica = new Map();
 
 const orizzontale = (v) => {
   const l = Math.hypot(v.x, v.z) || 1;
@@ -17,6 +22,7 @@ function bersagliVicino(player, centro, raggio) {
   }
 }
 function ferisci(player, e, danno) {
+  colpiDaTecnica.set(e.id, system.currentTick);
   try {
     e.applyDamage(danno, { cause: EntityDamageCause.entityAttack, damagingEntity: player });
   } catch {
@@ -170,8 +176,10 @@ export function registraTecniche(evento) {
       const categoria = categoriaRicarica(itemStack.typeId);
       const chiave = `${player.id}|${categoria}`;
       if (system.currentTick < (pronto.get(chiave) ?? 0)) return;
-      pronto.set(chiave, system.currentTick + tecnica.ricarica);
-      player.startItemCooldown(categoria, tecnica.ricarica);
+      // Regola 24: Concentrazione accorcia la ricarica (−6% a livello).
+      const ricarica = ricaricaCon(tecnica.ricarica, livello(player, "concentrazione"));
+      pronto.set(chiave, system.currentTick + ricarica);
+      player.startItemCooldown(categoria, ricarica);
       AZIONI[tecnica.nome](player);
     },
   });
