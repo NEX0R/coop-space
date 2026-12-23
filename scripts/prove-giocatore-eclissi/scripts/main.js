@@ -205,12 +205,12 @@ prova("discarica", async () => {
       giocatore.respawn();
       if (!(await aspettaFinche(() => giocatore.dimension.id === DISCARICA && Math.abs(giocatore.location.z - 180.5) < 1.5, 300))) throw new Error(`morto da solo contro il Boia, doveva ripartire dal punto di ripresa (z 180.5); è in ${giocatore.dimension.id} a ${testo(giocatore.location)}`);
       if (vitaBoss() !== boss.getComponent("minecraft:health")?.effectiveMax) throw new Error(`morti tutti, il Boia doveva tornare a vita piena, ha ${vitaBoss()}`);
-      // Morto il Boia: cade la Mannaia del Boia, il portale si accende e porta al Rifugio, in sopravvivenza.
+      // Morto il Boia: cade il Braccio-mannaia, il portale si accende e porta al Rifugio, in sopravvivenza.
       giocatore.teleport({ x: 0.5, y: FONDO + 1, z: 200.5 }, { dimension: dim });
       await attesa(10);
       boss.kill();
       const mannaie = () => dim.getEntities({ type: "minecraft:item" }).filter((i) => i.getComponent("minecraft:item")?.itemStack.typeId === "coop:mannaia_boia");
-      if (!(await aspettaFinche(() => mannaie().length === 1, 60))) throw new Error(`morto il Boia doveva cadere una Mannaia del Boia (una per il giocatore rimasto), ce ne sono ${mannaie().length}`);
+      if (!(await aspettaFinche(() => mannaie().length === 1, 60))) throw new Error(`morto il Boia doveva cadere un Braccio-mannaia (una per il giocatore rimasto), ce ne sono ${mannaie().length}`);
     } finally {
       if (compagno.isValid) compagno.remove();
     }
@@ -221,7 +221,7 @@ prova("discarica", async () => {
     if (!(await aspettaFinche(() => tipo(prigione, 0, 64, 0) === "minecraft:stone_bricks" && tipo(prigione, 0, 65, 2) === "minecraft:standing_sign", 100))) throw new Error(`il Rifugio non è costruito (pavimento: ${tipo(prigione, 0, 64, 0)}, cartello: ${tipo(prigione, 0, 65, 2)})`);
     for (let y = 65; y <= 69; y++) if (tipo(prigione, 0, y, 0) !== "minecraft:air") throw new Error(`nel Rifugio manca l'aria a y ${y}: ${tipo(prigione, 0, y, 0)}`);
     if (giocatore.getGameMode() !== GameMode.Survival) throw new Error(`nel Rifugio attesa la sopravvivenza, è ${giocatore.getGameMode()}`);
-    return `${daSolo ? "entrato da solo (mondo nuovo)" : "entrato con /scriptevent coop:ev_prologo"}, inventario svuotato, scena del Boia (fermo, nessun danno, poi libero), 12 cadaveri e uno solo con le Braccia-spada, colpo e uso del cadavere giusto, tempo fermo, gruppi di Mutati già nel vicolo che dormono e si svegliano avvicinandosi, morte senza Mutati rimessi né persi, punti di ripresa ogni 30 blocchi, ritorno dal vuoto, in due: compagno che non rimette il vicolo, Boia da 90, rinascita accanto al compagno senza ricaricare il Boia, da solo Boia a vita piena, Mannaia del Boia a terra, portale verso il Rifugio (stanza, cartello, sopravvivenza)`;
+    return `${daSolo ? "entrato da solo (mondo nuovo)" : "entrato con /scriptevent coop:ev_prologo"}, inventario svuotato, scena del Boia (fermo, nessun danno, poi libero), 12 cadaveri e uno solo con le Braccia-spada, colpo e uso del cadavere giusto, tempo fermo, gruppi di Mutati già nel vicolo che dormono e si svegliano avvicinandosi, morte senza Mutati rimessi né persi, punti di ripresa ogni 30 blocchi, ritorno dal vuoto, in due: compagno che non rimette il vicolo, Boia da 90, rinascita accanto al compagno senza ricaricare il Boia, da solo Boia a vita piena, Braccio-mannaia a terra, portale verso il Rifugio (stanza, cartello, sopravvivenza)`;
   } finally {
     giocatore.remove();
     world.tickingAreaManager.removeAllTickingAreas();
