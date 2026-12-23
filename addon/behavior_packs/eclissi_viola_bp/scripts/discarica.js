@@ -2,19 +2,21 @@
 // Com'è fatta ogni colonna lo decide discarica_dati.js; qui si mettono i blocchi, un chunk alla volta,
 // dentro system.runJob così il gioco non si blocca. Solo API stabili di @minecraft/server 2.11.0.
 import { BlockPermutation, BlockVolume, system, world } from "@minecraft/server";
-import { colonna, FONDO, RAGGIO_CHUNK } from "./discarica_dati.js";
+import { ARIA_LIBERA, colonna, FONDO, FOSSA, RAGGIO_CHUNK, Y_SEGNO } from "./discarica_dati.js";
 
 export const DISCARICA = "coop:discarica";
-// Segno "chunk costruito": bedrock sotto il pavimento nell'angolo del chunk. Messo per ultimo.
+// Segno "chunk costruito": bedrock nell'angolo del chunk, giù nel vuoto (Y_SEGNO). Messo per ultimo. Dal 23/12
+// (regola 20) sta più in basso: i pezzi costruiti con la pianta vecchia si ricostruiscono da soli.
 const SEGNO = "minecraft:bedrock";
 const NEBBIA = "coop:nebbia_discarica";
+const ALTO = FONDO + FOSSA.bordo + ARIA_LIBERA; // il blocco più alto che la Discarica può mettere
 
 const fatti = new Set(); // chunk già costruiti ("cx,cz"), solo in memoria: il segno nel mondo vale di più
 let coda = []; // chunk da costruire, i più vicini ai giocatori per primi
 let lavoro = false;
 
 const chiave = (cx, cz) => `${cx},${cz}`;
-const angolo = (cx, cz) => ({ x: cx * 16, y: FONDO - 1, z: cz * 16 });
+const angolo = (cx, cz) => ({ x: cx * 16, y: Y_SEGNO, z: cz * 16 });
 
 // Vero se il chunk che contiene (x, z) è caricato e già costruito.
 export function chunkCostruito(dim, x, z) {
@@ -37,7 +39,8 @@ function* costruisciChunk(dim, cx, cz) {
       const x = cx * 16 + dx;
       const z = cz * 16 + dz;
       const c = colonna(x, z);
-      if (c.aria) dim.fillBlocks(new BlockVolume({ x, y: c.aria.da, z }, { x, y: c.aria.a, z }), "minecraft:air");
+      // Prima si svuota tutta la colonna (anche i pezzi rimasti di una pianta vecchia), poi si riempie.
+      dim.fillBlocks(new BlockVolume({ x, y: FONDO, z }, { x, y: ALTO, z }), "minecraft:air");
       for (const p of c.pezzi) dim.fillBlocks(new BlockVolume({ x, y: p.da, z }, { x, y: p.a, z }), p.blocco);
       for (const s of c.singoli) {
         if ("stati" in s) dim.setBlockPermutation({ x, y: s.y, z }, BlockPermutation.resolve(s.blocco, s.stati));

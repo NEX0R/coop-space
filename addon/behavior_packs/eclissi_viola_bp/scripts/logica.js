@@ -6,23 +6,26 @@ export function eMondoNuovo(tempoAssoluto) {
   return typeof tempoAssoluto === "number" && tempoAssoluto >= 0 && tempoAssoluto < TICK_MONDO_NUOVO;
 }
 
-// Regola 12 (cambiata il 09/12): lungo il vicolo 6 gruppi di Mutati già al loro posto, che dormono finché un
+// Regola 12 (cambiata il 09/12): lungo il sentiero 6 gruppi di Mutati già al loro posto, che dormono finché un
 // giocatore non arriva a DISTANZA_SVEGLIA blocchi o li colpisce. In tutto 20 (prima le ondate erano 33).
+// Regola 20 (23/12): s = progresso lungo il sentiero (discarica_dati.js), non più la z. Due gruppi nel vicolo
+// delle ossa, uno in cima al vicolo, uno sulla rampa della fossa, due nella gola delle costole (prima e dopo
+// il ponte: chi cade dal ponte riparte da quello prima).
 export const GRUPPI = [
-  { z: 30, mutati: 2 },
-  { z: 60, mutati: 3 },
-  { z: 90, mutati: 3 },
-  { z: 120, mutati: 4 },
-  { z: 150, mutati: 4 },
-  { z: 180, mutati: 4 },
+  { s: 30, mutati: 2 },
+  { s: 68, mutati: 3 },
+  { s: 112, mutati: 3 },
+  { s: 160, mutati: 4 },
+  { s: 228, mutati: 4 },
+  { s: 285, mutati: 4 },
 ];
 export const DISTANZA_SVEGLIA = 10;
 
-// Punti di ripresa: uno ogni 30 blocchi di vicolo (le z dei gruppi). Dove riprende chi è arrivato fino a `z`
+// Punti di ripresa: uno per gruppo (al suo progresso). Dove riprende chi è arrivato fino al progresso `s`
 // (null = il cumulo della partenza).
-export function zRipresa(z) {
+export function sRipresa(s) {
   let r = null;
-  for (const g of GRUPPI) if (Number(z) >= g.z) r = g.z;
+  for (const g of GRUPPI) if (Number(s) >= g.s) r = g.s;
   return r;
 }
 

@@ -2,9 +2,9 @@
 // I Mutati sono già al loro posto: ogni gruppo compare una sola volta, quando la Discarica costruisce il suo
 // pezzo di vicolo (oltre la nebbia), e dorme finché un giocatore non arriva vicino o lo colpisce. Sono gli
 // stessi per tutti i giocatori: non spariscono da soli e non ricompaiono quando si muore.
-import { system, world } from "@minecraft/server";
-import { DISTANZA_SVEGLIA, GRUPPI, zRipresa } from "./logica.js";
-import { PARTENZA, postoMutato, puntoSicuro } from "./discarica_dati.js";
+import { ItemStack, system, world } from "@minecraft/server";
+import { DISTANZA_SVEGLIA, GRUPPI, sRipresa } from "./logica.js";
+import { alPremio, PARTENZA, postoMutato, progresso, puntoSicuro } from "./discarica_dati.js";
 import { chunkCostruito, DISCARICA } from "./discarica.js";
 
 const MUTATO = "coop:mutato";
@@ -13,15 +13,16 @@ const GIRO = "coop:ev_giro"; // mondo: quante volte il vicolo è stato rimesso d
 const GRUPPO = "coop:ev_gruppo"; // sul Mutato: il numero del suo gruppo
 const DEL_GIRO = "coop:ev_del_giro"; // sul Mutato: il giro in cui è stato messo (uno vecchio si toglie)
 const SVEGLIO = "coop:ev_sveglio"; // sul Mutato: true quando si è svegliato
-const RIPRESA = "coop:ev_ripresa"; // sul giocatore: la z dell'ultimo punto di ripresa raggiunto
+const RIPRESA = "coop:ev_ripresa_s"; // sul giocatore: il progresso dell'ultimo punto di ripresa raggiunto (regola 20)
+const PREMIO_PRESO = "coop:ev_premio"; // sul giocatore: true quando ha preso le mele d'oro del bivio
 
 const nelPrologo = (p) => p.isValid && p.dimension.id === DISCARICA && p.getDynamicProperty("coop:ev_prologo") === "discarica";
 const giro = () => Number(world.getDynamicProperty(GIRO)) || 0;
 
-// Dove riprende il giocatore: sul vicolo all'ultimo punto raggiunto, o sul cumulo della partenza.
+// Dove riprende il giocatore: sul sentiero all'ultimo punto raggiunto, o sul cumulo della partenza.
 export function puntoDiRipresa(player) {
-  const z = player.getDynamicProperty(RIPRESA);
-  return typeof z === "number" ? puntoSicuro(z) : PARTENZA;
+  const s = player.getDynamicProperty(RIPRESA);
+  return typeof s === "number" ? puntoSicuro(s) : PARTENZA;
 }
 export const azzeraRipresa = (player) => player.setDynamicProperty(RIPRESA, undefined);
 
@@ -42,12 +43,12 @@ function piazzaGruppi(dim) {
   let fatti = Number(world.getDynamicProperty(PIAZZATI)) || 0;
   GRUPPI.forEach((g, i) => {
     if (fatti & (1 << i)) return;
-    const primo = postoMutato(g.z, 0);
-    const ultimo = postoMutato(g.z, g.mutati - 1);
+    const primo = postoMutato(g.s, 0);
+    const ultimo = postoMutato(g.s, g.mutati - 1);
     try {
       if (![primo, ultimo].every((p) => dim.isChunkLoaded(p) && chunkCostruito(dim, p.x, p.z))) return;
       for (let k = 0; k < g.mutati; k++) {
-        const m = dim.spawnEntity(MUTATO, postoMutato(g.z, k), { spawnEvent: "coop:dorme", initialRotation: 180 + (Math.random() - 0.5) * 80 });
+        const m = dim.spawnEntity(MUTATO, postoMutato(g.s, k), { spawnEvent: "coop:dorme", initialRotation: 180 + (Math.random() - 0.5) * 80 });
         m.setDynamicProperty(GRUPPO, i);
         m.setDynamicProperty(DEL_GIRO, giro());
       }
@@ -89,15 +90,27 @@ system.runInterval(() => {
     const { x, y, z } = m.location;
     if (vivi.some((p) => (p.location.x - x) ** 2 + (p.location.y - y) ** 2 + (p.location.z - z) ** 2 <= DISTANZA_SVEGLIA ** 2)) sveglia(m);
   }
-  // Punti di ripresa: ogni 30 blocchi di vicolo raggiunti.
+  // Punti di ripresa: uno per gruppo, contati solo stando sul sentiero (non nel fondo della fossa).
   for (const p of vivi) {
-    const r = zRipresa(p.location.z);
+    premio(p);
+    const dove = progresso(p.location.x, p.location.z);
+    if (dove.d > dove.w + 1) continue;
+    const r = sRipresa(dove.s);
     const prima = p.getDynamicProperty(RIPRESA);
     if (r === null || (typeof prima === "number" && prima >= r)) continue;
     p.setDynamicProperty(RIPRESA, r);
     p.onScreenDisplay.setActionBar("§aPunto di ripresa: §7se muori o esci, riparti da qui.");
   }
 }, 10);
+
+// Regola 20: nell'angolo nascosto del bivio, 2 mele d'oro una volta per giocatore.
+function premio(p) {
+  if (p.getDynamicProperty(PREMIO_PRESO) === true || !alPremio(p.location)) return;
+  p.setDynamicProperty(PREMIO_PRESO, true);
+  p.getComponent("minecraft:inventory")?.container?.addItem(new ItemStack("minecraft:golden_apple", 2));
+  p.playSound("random.orb", { pitch: 0.8 });
+  p.onScreenDisplay.setActionBar({ rawtext: [{ text: "§6" }, { translate: "coop.ev.premio" }] });
+}
 
 // Colpito mentre dorme, si sveglia con tutto il suo gruppo.
 world.afterEvents.entityHurt.subscribe(

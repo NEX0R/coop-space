@@ -2,14 +2,16 @@
 // Discarica; il portale si accende quando il Boia è morto e porta al Rifugio provvisorio nella Prigione.
 import { BlockPermutation, BlockVolume, GameMode, ItemStack, MolangVariableMap, Player, system, world } from "@minecraft/server";
 import { GRUPPI, giocatoriBoss } from "./logica.js";
-import { ARENA_BOIA, FONDO, PORTALE, nelPortale } from "./discarica_dati.js";
+import { ARENA, ARENA_BOIA, FONDO, PORTALE, nelPortale, progresso, SENTIERO } from "./discarica_dati.js";
 import { DISCARICA, spegniNebbia } from "./discarica.js";
 import { BOIA, PROLOGO } from "./prologo.js";
 
 export const PRIGIONE = "coop:prigione";
 const BATTUTO = "coop:ev_battuto"; // true quando il Boia boss è morto con il giocatore nel vicolo
 const BOSS = "coop:ev_boss"; // sul Boia boss: true
-const ARRIVO_ARENA = ARENA_BOIA.z - 20; // da qui il Boia si fa vedere
+const ARRIVO_ARENA = ARENA.r + 10; // a questa distanza dal centro dell'arena il Boia si fa vedere
+const INGRESSO = SENTIERO[SENTIERO.length - 2]; // da dove si entra nell'arena: il Boia guarda lì
+const distanza = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const MANNAIA = "coop:mannaia_boia";
 const RIFUGIO = { x: 0, y: 64, z: 0 }; // centro del pavimento del Rifugio provvisorio
 const NEL_RIFUGIO = { x: 0.5, y: RIFUGIO.y + 1, z: -1.5 };
@@ -29,7 +31,7 @@ function bossVivi() {
 // Il boss torna davanti al portale a vita piena (chi muore lo ritrova così).
 function rimettiBoss(boss) {
   boss.getComponent("minecraft:health")?.resetToMaxValue();
-  boss.teleport(ARENA_BOIA, { facingLocation: { x: 0.5, y: ARENA_BOIA.y, z: 0 } });
+  boss.teleport(ARENA_BOIA, { facingLocation: { x: INGRESSO.x + 0.5, y: ARENA_BOIA.y, z: INGRESSO.z + 0.5 } });
 }
 
 // Via il Boia boss (il vicolo ricomincia da capo).
@@ -62,10 +64,10 @@ system.runInterval(() => {
   for (const player of world.getPlayers()) {
     if (!nelPrologo(player) || !vivo(player)) continue;
     const battuto = player.getDynamicProperty(BATTUTO) === true;
-    // Regola 16: in fondo al vicolo arriva il Boia (uno solo per tutti).
-    if (!battuto && boss.length === 0 && player.location.z >= ARRIVO_ARENA) chiamaBoss(player);
+    // Regola 16: nel Macello (regola 20) arriva il Boia (uno solo per tutti).
+    if (!battuto && boss.length === 0 && distanza(player.location, ARENA_BOIA) <= ARRIVO_ARENA) chiamaBoss(player);
     // Il portale acceso: particelle nel varco.
-    if (battuto && Math.abs(player.location.z - PORTALE.z) < 48) {
+    if (battuto && distanza(player.location, PORTALE) < 48) {
       for (let k = 0; k < 4; k++) {
         try {
           // La particella vanilla legge variable.direction: senza, ogni particella scrive errori Molang
@@ -108,7 +110,7 @@ world.afterEvents.entityDie.subscribe(({ deadEntity }) => {
   }
   // Il boss è morto: il portale si accende per tutti quelli nel vicolo, e cade una Mannaia per ognuno.
   for (const p of world.getPlayers()) {
-    if (!nelPrologo(p) || p.location.z < GRUPPI[0].z) continue;
+    if (!nelPrologo(p) || progresso(p.location.x, p.location.z).s < GRUPPI[0].s) continue;
     p.setDynamicProperty(BATTUTO, true);
     try {
       const mannaia = new ItemStack(MANNAIA);

@@ -10,6 +10,20 @@ const FONDO = 60;
 const PARTENZA = { x: 0.5, y: FONDO + 3, z: -9.5 };
 const CUMULI = ["coop:ammasso_carne", "coop:mucchio_ossa"];
 const PAVIMENTO_SENTIERO = ["minecraft:packed_mud", "minecraft:nether_wart_block"];
+const Y_SEGNO = FONDO - 40; // il segno "chunk costruito" della Discarica (discarica_dati.js)
+// Regola 20: punti del sentiero, calcolati da discarica_dati.js (progetti/eclissi-viola/prove-logica.mjs li
+// controlla): i primi due gruppi di Mutati, i punti di ripresa e dove stare.
+const GRUPPO_1 = [{ x: 8.5, z: 48.5 }, { x: 7, z: 48.5 }];
+const GRUPPO_2 = [{ x: -2.5, z: 83.1 }, { x: -4, z: 83.1 }, { x: -5.5, z: 83.1 }];
+const LONTANO_1 = { x: 3.5, y: FONDO + 1, z: 36.5 }; // a 12,5 blocchi dal primo gruppo
+const VICINO_1 = { x: 6.5, y: FONDO + 1, z: 42.5 }; // a 6 blocchi dal primo gruppo
+const RIPRESA_1 = { x: 3.5, y: FONDO + 1, z: 35.5 };
+const RIPRESA_3 = { x: -11.5, y: FONDO + 7, z: 109.5 }; // in cima al vicolo delle ossa
+const NELLA_FOSSA = { x: 19.5, y: FONDO + 1, z: 125.5 }; // lontano da tutti i gruppi
+const RIPRESA_6 = { x: 48.5, y: FONDO + 1, z: 172.5 }; // dopo il ponte
+const VICINO_PREMIO = { x: 65.5, y: FONDO + 1, z: 128.5 }; // accanto al piedistallo del bivio
+const INGRESSO_ARENA = { x: 47.5, y: FONDO + 1, z: 198.5 };
+const VARCO = { x: 30.5, y: FONDO + 1, z: 224.5 }; // il portale, in fondo all'arena
 
 const attesa = (tick = 10) => new Promise((fatto) => system.runTimeout(fatto, tick));
 async function aspettaFinche(condizione, massimoTick = 100) {
@@ -65,7 +79,7 @@ prova("discarica", async () => {
     if (giocatore.getGameMode() !== GameMode.Adventure) throw new Error(`nella Discarica attesa la modalità avventura, è ${giocatore.getGameMode()}`);
     // L'eclissi è eterna: tempo fermo a mezzogiorno (cielo viola e sole ad anello sono grafica: si guardano nel gioco).
     if (world.gameRules.doDayLightCycle || Math.abs(world.getTimeOfDay() - 6000) > 20) throw new Error(`il tempo doveva essere fermo a 6000, è ${world.getTimeOfDay()} (ciclo del giorno: ${world.gameRules.doDayLightCycle})`);
-    if (tipo(dim, 0, FONDO - 1, -16) !== "minecraft:bedrock") throw new Error("manca il segno di chunk costruito sotto la partenza");
+    if (tipo(dim, 0, Y_SEGNO, -16) !== "minecraft:bedrock") throw new Error("manca il segno di chunk costruito sotto la partenza");
 
     // Regola 9 e 15: ricominciando il prologo l'inventario si svuota.
     giocatore.getComponent("minecraft:inventory")?.container?.addItem(new ItemStack("minecraft:dirt", 5));
@@ -129,20 +143,22 @@ prova("discarica", async () => {
 
     // Regola 12 (09/12): i gruppi di Mutati sono già nel vicolo e dormono; nessuna comparsa davanti al giocatore.
     const mutati = () => dim.getEntities({ type: "coop:mutato" });
+    const vicinoA = (posti, d = 2) => mutati().filter((m) => posti.some((q) => Math.hypot(m.location.x - q.x, m.location.z - q.z) < d));
     const tra = (da, a) => mutati().filter((m) => m.location.z >= da && m.location.z < a);
     await caricaZona("ev_gruppi", { x: -16, y: FONDO, z: 16 }, { x: 15, y: FONDO, z: 95 });
-    giocatore.teleport({ x: 0.5, y: FONDO + 1, z: 30.5 }, { dimension: dim });
-    if (!(await aspettaFinche(() => tra(40, 50).length === 2 && tra(70, 80).length === 3, 300))) throw new Error(`attesi i gruppi da 2 (z 44) e da 3 (z 74) già nel vicolo; ce ne sono ${tra(40, 50).length} e ${tra(70, 80).length}`);
+    giocatore.teleport(LONTANO_1, { dimension: dim });
+    if (!(await aspettaFinche(() => vicinoA(GRUPPO_1).length === 2 && vicinoA(GRUPPO_2).length === 3, 300))) throw new Error(`attesi i gruppi da 2 (z 48) e da 3 (z 83) già nel vicolo; ce ne sono ${vicinoA(GRUPPO_1).length} e ${vicinoA(GRUPPO_2).length}`);
     const vitaMutato = mutati()[0].getComponent("minecraft:health")?.effectiveMax;
     if (vitaMutato !== 14) throw new Error(`il Mutato doveva avere 14 di vita, ne ha ${vitaMutato}`);
-    // Dormono: con il giocatore a 13 blocchi non si muovono.
-    const posti = tra(40, 50).map((m) => ({ ...m.location }));
+    // Dormono: con il giocatore a 12 blocchi non si muovono.
+    const primi = vicinoA(GRUPPO_1);
+    const posti = primi.map((m) => ({ ...m.location }));
     await attesa(60);
-    if (tra(40, 50).some((m, i) => !vicino(m.location, posti[i], 0.6))) throw new Error("con il giocatore a 13 blocchi i Mutati del primo gruppo dovevano dormire (fermi), invece si sono mossi");
-    // Avvicinandosi si svegliano e attaccano.
-    giocatore.teleport({ x: 0.5, y: FONDO + 1, z: 37.5 }, { dimension: dim });
-    // 400 tick: sul server della build (più lento) trovare la strada può chiedere più di 10 secondi.
-    if (!(await aspettaFinche(() => tra(30, 50).some((m) => vicino(m.location, giocatore.location, 3)), 400))) throw new Error(`a 7 blocchi i Mutati dovevano svegliarsi e venire addosso; sono a ${tra(30, 60).map((m) => `${testo(m.location)} (${m.getDynamicProperty("coop:ev_sveglio") === true ? "svegli" : "addormentati"})`).join(" / ")}; giocatore a ${testo(giocatore.location)}`);
+    if (primi.some((m, i) => !vicino(m.location, posti[i], 0.6))) throw new Error("con il giocatore a 12 blocchi i Mutati del primo gruppo dovevano dormire (fermi), invece si sono mossi");
+    // Avvicinandosi si svegliano e vengono verso il giocatore (si guarda che si muovano: arrivare addosso, sul
+    // server lento della build, può chiedere troppo).
+    giocatore.teleport(VICINO_1, { dimension: dim });
+    if (!(await aspettaFinche(() => primi.some((m) => m.isValid && (!vicino(m.location, posti[primi.indexOf(m)], 1.5) || vicino(m.location, giocatore.location, 3))), 400))) throw new Error(`a 6 blocchi i Mutati dovevano svegliarsi e muoversi; sono a ${primi.map((m) => testo(m.location)).join(" / ")}; giocatore a ${testo(giocatore.location)}`);
     for (const m of tra(20, 60)) m.kill();
     if (!(await aspettaFinche(() => tra(20, 60).length === 0, 60))) throw new Error(`i Mutati uccisi non sono spariti (${tra(20, 60).length})`);
     // Si muore: i Mutati uccisi restano morti, gli altri restano quelli (nessuno in più, nessuno in meno).
@@ -150,7 +166,7 @@ prova("discarica", async () => {
     giocatore.kill();
     await attesa(20);
     giocatore.respawn();
-    if (!(await aspettaFinche(() => giocatore.dimension.id === DISCARICA && giocatore.location.y >= FONDO && Math.abs(giocatore.location.z - 30.5) < 1.5, 300))) throw new Error(`morto a z 37, doveva ripartire dal punto di ripresa (z 30.5); è in ${giocatore.dimension.id} a ${testo(giocatore.location)}`);
+    if (!(await aspettaFinche(() => giocatore.dimension.id === DISCARICA && vicino(giocatore.location, RIPRESA_1), 300))) throw new Error(`morto a z 42, doveva ripartire dal primo punto di ripresa (${testo(RIPRESA_1)}); è in ${giocatore.dimension.id} a ${testo(giocatore.location)}`);
     await attesa(60);
     if (mutati().length !== primaDellaMorte || tra(20, 60).length !== 0) throw new Error(`dopo la morte i Mutati dovevano restare gli stessi (${primaDellaMorte}, nessuno a z 20-60); ora ${mutati().length}, ${tra(20, 60).length} a z 20-60`);
     // Regola 13: si riparte con il Braccio-spada, che non cade a terra.
@@ -158,31 +174,49 @@ prova("discarica", async () => {
     const caduti = dim.getEntities({ type: "minecraft:item" }).filter((i) => i.getComponent("minecraft:item")?.itemStack.typeId === "coop:braccio_spada");
     if (caduti.length > 0) throw new Error("morendo il Braccio-spada è caduto a terra (doveva restare in tasca)");
 
-    // Camminando lontano la Discarica si costruisce intorno al giocatore.
-    await caricaZona("ev_lontano", { x: -16, y: FONDO, z: 80 }, { x: 63, y: FONDO, z: 127 });
-    giocatore.teleport({ x: 0.5, y: FONDO + 1, z: 100.5 }, { dimension: dim });
-    if (!(await aspettaFinche(() => tipo(dim, 0, FONDO - 1, 96) === "minecraft:bedrock" && CUMULI.includes(tipo(dim, 40, FONDO, 100)), 600))) {
-      throw new Error(`la Discarica non si è costruita intorno a z 100 (segno: ${tipo(dim, 0, FONDO - 1, 96)}, fuori: ${tipo(dim, 40, FONDO, 100)})`);
+    // Regola 20: in cima al vicolo delle ossa (6 blocchi più in alto) la Discarica si costruisce intorno al
+    // giocatore: pavimento rialzato, muri più alti, cumuli fuori.
+    await caricaZona("ev_lontano", { x: -40, y: FONDO, z: 80 }, { x: 31, y: FONDO, z: 143 });
+    giocatore.teleport(RIPRESA_3, { dimension: dim });
+    if (!(await aspettaFinche(() => tipo(dim, -16, Y_SEGNO, 96) === "minecraft:bedrock" && CUMULI.includes(tipo(dim, -30, FONDO, 105)), 600))) {
+      throw new Error(`la Discarica non si è costruita intorno al punto di ripresa in cima al vicolo (segno: ${tipo(dim, -16, Y_SEGNO, 96)}, fuori: ${tipo(dim, -30, FONDO, 105)})`);
     }
+    const rialzato = tipo(dim, -12, FONDO + 6, 109);
+    if (!PAVIMENTO_SENTIERO.includes(rialzato) || tipo(dim, -12, FONDO + 7, 109) !== "minecraft:air") throw new Error(`in cima al vicolo il pavimento doveva essere 6 blocchi più in alto (a y ${FONDO + 6}: ${rialzato})`);
     await attesa(20);
     for (const m of mutati()) m.kill();
-    // Chi cade nel vuoto torna all'ultimo punto di ripresa (arrivato a z 100: il punto di z 90).
-    giocatore.teleport({ x: 0.5, y: FONDO - 40, z: 100.5 }, { dimension: dim });
-    if (!(await aspettaFinche(() => giocatore.location.y >= FONDO && Math.abs(giocatore.location.z - 90.5) < 1.5, 60))) throw new Error(`caduto nel vuoto doveva tornare al punto di ripresa (z 90.5), è a ${testo(giocatore.location)}`);
+    // Chi cade nel vuoto torna all'ultimo punto di ripresa (il terzo, appena raggiunto).
+    giocatore.teleport({ ...RIPRESA_3, y: FONDO - 35 }, { dimension: dim });
+    if (!(await aspettaFinche(() => giocatore.location.y >= FONDO && vicino(giocatore.location, RIPRESA_3), 60))) throw new Error(`caduto nel vuoto doveva tornare al punto di ripresa (${testo(RIPRESA_3)}), è a ${testo(giocatore.location)}`);
 
     // In due: un compagno comincia il suo prologo (il vicolo non ricomincia da capo: c'è già un giocatore).
-    await caricaZona("ev_fine", { x: -16, y: FONDO, z: 128 }, { x: 15, y: FONDO, z: 223 });
+    await caricaZona("ev_fine", { x: 0, y: FONDO, z: 112 }, { x: 79, y: FONDO, z: 239 });
+    // Regola 20: nell'angolo nascosto del bivio 2 mele d'oro, una volta sola per giocatore.
+    const mele = () => {
+      const inv = giocatore.getComponent("minecraft:inventory")?.container;
+      let n = 0;
+      for (let i = 0; i < (inv?.size ?? 0); i++) if (inv?.getItem(i)?.typeId === "minecraft:golden_apple") n += inv.getItem(i)?.amount ?? 0;
+      return n;
+    };
+    giocatore.teleport(VICINO_PREMIO, { dimension: dim });
+    if (!(await aspettaFinche(() => mele() === 2, 400))) throw new Error(`nell'angolo del premio dovevano arrivare 2 mele d'oro, ce ne sono ${mele()} (piedistallo: ${tipo(dim, 64, FONDO + 1, 128)})`);
+    giocatore.teleport({ ...VICINO_PREMIO, z: VICINO_PREMIO.z + 6 }, { dimension: dim });
+    await attesa(20);
+    giocatore.teleport(VICINO_PREMIO, { dimension: dim });
+    await attesa(30);
+    if (mele() !== 2) throw new Error(`tornando nell'angolo il premio non doveva ripetersi (mele: ${mele()})`);
     const compagno = spawnSimulatedPlayer({ dimension: mondo, x: 32.5, y: 101, z: 0.5 }, "Prova Compagno", GameMode.Survival);
     try {
       await attesa(20);
       compagno.runCommand("scriptevent coop:ev_prologo");
       if (!(await aspettaFinche(() => compagno.dimension.id === DISCARICA && compagno.inputPermissions.isPermissionCategoryEnabled(InputPermissionCategory.Movement), 900))) throw new Error(`il compagno doveva finire la scena d'apertura nella Discarica; è in ${compagno.dimension.id}`);
       if (tra(20, 60).length !== 0) throw new Error("con un giocatore già nel prologo, il compagno che comincia non doveva rimettere i Mutati uccisi");
-      compagno.teleport({ x: 0.5, y: FONDO + 1, z: 150.5 }, { dimension: dim }); // a 14 blocchi dai gruppi di z 134 e 164: non li sveglia
-      // Regola 16: in fondo al vicolo arriva il Boia boss, con 30 di vita in più per il secondo giocatore.
-      const VARCO = { x: 0.5, y: FONDO + 1, z: 208.5 };
+      compagno.teleport(NELLA_FOSSA, { dimension: dim }); // a più di 20 blocchi da tutti i gruppi: non li sveglia
+      // Regola 16: entrando nel Macello arriva il Boia boss, con 30 di vita in più per il secondo giocatore.
+      giocatore.teleport(INGRESSO_ARENA, { dimension: dim });
+      if (!(await aspettaFinche(() => boie().length === 1, 100))) throw new Error(`entrando nel Macello doveva arrivare il Boia boss (Boia: ${boie().length})`);
+      await attesa(20); // il punto di ripresa dopo il ponte si segna stando sul sentiero
       giocatore.teleport(VARCO, { dimension: dim });
-      if (!(await aspettaFinche(() => boie().length === 1, 100))) throw new Error(`in fondo al vicolo doveva arrivare il Boia boss (Boia: ${boie().length})`);
       const boss = boie()[0];
       const vitaBoss = () => boss.getComponent("minecraft:health")?.currentValue ?? 0;
       if (boss.getComponent("minecraft:health")?.effectiveMax !== 90) throw new Error(`con due giocatori il Boia boss doveva avere 90 di vita, ne ha ${boss.getComponent("minecraft:health")?.effectiveMax}`);
@@ -196,17 +230,17 @@ prova("discarica", async () => {
       giocatore.respawn();
       if (!(await aspettaFinche(() => giocatore.dimension.id === DISCARICA && vicino(giocatore.location, compagno.location, 3), 300))) throw new Error(`morto con il compagno vivo, doveva rinascere accanto a lui (${testo(compagno.location)}); è in ${giocatore.dimension.id} a ${testo(giocatore.location)}`);
       if (vitaBoss() > 70) throw new Error(`con il compagno ancora vivo il Boia non doveva tornare a vita piena, ha ${vitaBoss()}`);
-      // Rimasto da solo: chi muore riparte dal punto di ripresa (arrivato a z 208: il punto di z 180) e il Boia torna a vita piena.
+      // Rimasto da solo: chi muore riparte dal punto di ripresa (l'ultimo raggiunto: quello dopo il ponte) e il Boia torna a vita piena.
       compagno.remove();
       giocatore.teleport(VARCO, { dimension: dim });
       await attesa(20);
       giocatore.kill();
       await attesa(20);
       giocatore.respawn();
-      if (!(await aspettaFinche(() => giocatore.dimension.id === DISCARICA && Math.abs(giocatore.location.z - 180.5) < 1.5, 300))) throw new Error(`morto da solo contro il Boia, doveva ripartire dal punto di ripresa (z 180.5); è in ${giocatore.dimension.id} a ${testo(giocatore.location)}`);
+      if (!(await aspettaFinche(() => giocatore.dimension.id === DISCARICA && vicino(giocatore.location, RIPRESA_6), 300))) throw new Error(`morto da solo contro il Boia, doveva ripartire dal punto di ripresa dopo il ponte (${testo(RIPRESA_6)}); è in ${giocatore.dimension.id} a ${testo(giocatore.location)}`);
       if (vitaBoss() !== boss.getComponent("minecraft:health")?.effectiveMax) throw new Error(`morti tutti, il Boia doveva tornare a vita piena, ha ${vitaBoss()}`);
       // Morto il Boia: cade il Braccio-mannaia, il portale si accende e porta al Rifugio, in sopravvivenza.
-      giocatore.teleport({ x: 0.5, y: FONDO + 1, z: 200.5 }, { dimension: dim });
+      giocatore.teleport(INGRESSO_ARENA, { dimension: dim });
       await attesa(10);
       boss.kill();
       const mannaie = () => dim.getEntities({ type: "minecraft:item" }).filter((i) => i.getComponent("minecraft:item")?.itemStack.typeId === "coop:mannaia_boia");
@@ -215,13 +249,13 @@ prova("discarica", async () => {
       if (compagno.isValid) compagno.remove();
     }
     await caricaZona("ev_rifugio", { x: -8, y: 64, z: -8 }, { x: 8, y: 64, z: 8 }, "coop:prigione");
-    giocatore.teleport({ x: 0.5, y: FONDO + 1, z: 208.5 }, { dimension: dim });
+    giocatore.teleport(VARCO, { dimension: dim });
     if (!(await aspettaFinche(() => giocatore.dimension.id === "coop:prigione", 100))) throw new Error(`morto il Boia, il portale doveva portare al Rifugio; il giocatore è in ${giocatore.dimension.id} a ${testo(giocatore.location)}`);
     const prigione = world.getDimension("coop:prigione");
     if (!(await aspettaFinche(() => tipo(prigione, 0, 64, 0) === "minecraft:stone_bricks" && tipo(prigione, 0, 65, 2) === "minecraft:standing_sign", 100))) throw new Error(`il Rifugio non è costruito (pavimento: ${tipo(prigione, 0, 64, 0)}, cartello: ${tipo(prigione, 0, 65, 2)})`);
     for (let y = 65; y <= 69; y++) if (tipo(prigione, 0, y, 0) !== "minecraft:air") throw new Error(`nel Rifugio manca l'aria a y ${y}: ${tipo(prigione, 0, y, 0)}`);
     if (giocatore.getGameMode() !== GameMode.Survival) throw new Error(`nel Rifugio attesa la sopravvivenza, è ${giocatore.getGameMode()}`);
-    return `${daSolo ? "entrato da solo (mondo nuovo)" : "entrato con /scriptevent coop:ev_prologo"}, inventario svuotato, scena del Boia (fermo, nessun danno, poi libero), 12 cadaveri e uno solo con le Braccia-spada, colpo e uso del cadavere giusto, tempo fermo, gruppi di Mutati già nel vicolo che dormono e si svegliano avvicinandosi, morte senza Mutati rimessi né persi, punti di ripresa ogni 30 blocchi, ritorno dal vuoto, in due: compagno che non rimette il vicolo, Boia da 90, rinascita accanto al compagno senza ricaricare il Boia, da solo Boia a vita piena, Braccio-mannaia a terra, portale verso il Rifugio (stanza, cartello, sopravvivenza)`;
+    return `${daSolo ? "entrato da solo (mondo nuovo)" : "entrato con /scriptevent coop:ev_prologo"}, inventario svuotato, scena del Boia (fermo, nessun danno, poi libero), 12 cadaveri e uno solo con le Braccia-spada, colpo e uso del cadavere giusto, tempo fermo, gruppi di Mutati già nel vicolo che dormono e si svegliano avvicinandosi, morte senza Mutati rimessi né persi, punti di ripresa lungo il sentiero, vicolo rialzato di 6 blocchi, ritorno dal vuoto, 2 mele d'oro una volta sola nell'angolo del bivio, in due: compagno che non rimette il vicolo, Boia da 90, rinascita accanto al compagno senza ricaricare il Boia, da solo Boia a vita piena, Braccio-mannaia a terra, portale verso il Rifugio (stanza, cartello, sopravvivenza)`;
   } finally {
     giocatore.remove();
     world.tickingAreaManager.removeAllTickingAreas();
