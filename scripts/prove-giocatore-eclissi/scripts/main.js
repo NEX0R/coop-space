@@ -79,7 +79,8 @@ prova("discarica", async () => {
     if (giocatore.getGameMode() !== GameMode.Adventure) throw new Error(`nella Discarica attesa la modalità avventura, è ${giocatore.getGameMode()}`);
     // L'eclissi è eterna: tempo fermo a mezzogiorno (cielo viola e sole ad anello sono grafica: si guardano nel gioco).
     if (world.gameRules.doDayLightCycle || Math.abs(world.getTimeOfDay() - 6000) > 20) throw new Error(`il tempo doveva essere fermo a 6000, è ${world.getTimeOfDay()} (ciclo del giorno: ${world.gameRules.doDayLightCycle})`);
-    if (tipo(dim, 0, Y_SEGNO, -16) !== "minecraft:bedrock") throw new Error("manca il segno di chunk costruito sotto la partenza");
+    // Il segno si mette per ultimo, quando il pezzo è finito: sul server lento della build può arrivare dopo.
+    if (!(await aspettaFinche(() => tipo(dim, 0, Y_SEGNO, -16) === "minecraft:bedrock", 200))) throw new Error(`manca il segno di chunk costruito sotto la partenza (a y ${Y_SEGNO}: ${tipo(dim, 0, Y_SEGNO, -16)})`);
 
     // Regola 9 e 15: ricominciando il prologo l'inventario si svuota.
     giocatore.getComponent("minecraft:inventory")?.container?.addItem(new ItemStack("minecraft:dirt", 5));
