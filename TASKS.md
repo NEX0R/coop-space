@@ -47,9 +47,9 @@ Diviso per add-on. I lavori già iniziati si vedono nel sito, tra le proposte e 
 
 ## In corso
 
-- [ ] Eclissi Viola, prologo più ricco: il Boia ha l'avambraccio-mannaia e lascia il Braccio-mannaia; le armi si vedono attaccate al braccio; due tecniche per arma (tasto Usa e Shift + Usa); livello di circa 400 blocchi in cinque zone. **Chi:** Nexor
 
 ## Fatto
+- [x] Eclissi Viola, prologo più ricco: il Boia ha l'avambraccio-mannaia e lascia il Braccio-mannaia; Braccio-spada e Braccio-mannaia si vedono attaccati al braccio; due tecniche per arma (tasto Usa: Affondo e Schianto; Shift + Usa: Turbine ed Esecuzione, con ricarica); livello di circa 370 blocchi in cinque zone (radura, vicolo delle ossa che sale, fossa con la rampa a spirale, gola delle costole con il ponte sul vuoto e il bivio delle 2 mele d'oro, Macello del Boia). **Chi:** Nexor
 
 - [x] Eclissi Viola, mod separata dei demoni, fase 1: il prologo. Nei mondi nuovi si parte nella Discarica degli Scarti (cielo viola, sole ad anello, nebbia, cumuli all'infinito): una scena in cui il Boia degli Scarti uccide il protagonista, il risveglio tra 12 cadaveri di Mutati (uno solo ha il Braccio-spada), un vicolo con 20 Mutati già al loro posto che dormono finché non ti avvicini e non ricompaiono, punti di ripresa (si muore davvero; in due si rinasce accanto al compagno), il Boia come boss davanti al Portale della Discarica (più forte in due, lascia il Braccio-mannaia) e, battuto lui, il Rifugio provvisorio. Comandi di prova `/scriptevent coop:ev_prologo` e `coop:ev_rifugio`. Piano in `progetti/eclissi-viola/`. **Chi:** Nexor
 - [x] `npm run verify` trova anche le ricette rotte (disegno, oggetti che non esistono, campi mancanti) e i comandi Mojang che non esistono negli script. Provato con 65 errori messi apposta: 60 trovati, prima 2. Circa 3 secondi in più. Balestra e bara di Sangue Immortale sono segnate "già note" e le corregge Jowa. **Chi:** Nexor
