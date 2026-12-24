@@ -36,6 +36,16 @@ Il 13/12 e il 23/12 un aggiornamento ha rovinato armi che nel gioco si vedevano 
 
 La lancia come base per una falce **non è ancora stata provata nel gioco**: la prima volta va guardata come ogni modello.
 
+## Le immagini: sempre, prima di dire "fatto"
+
+Ogni volta che un'arma nasce o cambia aspetto si guardano le sue foto **nel gioco vero**: prima persona, da dietro e da davanti, accanto alla spada di Minecraft. Regola voluta da Nexor (24/12): non è facoltativa.
+
+- `npm run foto-armi -- <parte del nome>` (Windows, Minecraft chiuso): crea un mondo a parte, apre il gioco, scatta, esce e chiude. I fogli sono in `out/foto-armi/`. Per le armi di un'altra cartella di lavoro: `--da <cartella>`.
+- Guarda il foglio: l'impugnatura sta nella mano? La punta va dove va quella della spada? In prima persona copre la visuale? L'arma entra nel corpo?
+- Mostra il foglio alla persona **insieme** al lavoro. Le foto non sostituiscono la conferma: quella la dà lei.
+- Se le foto non si possono fare (telefono, cloud, Minecraft aperto), scrivilo in chiaro: "non l'ho visto nel gioco".
+- Le foto sono con l'arma ferma: il colpo e la mira vanno ancora guardati giocando.
+
 ## Il controllo automatico
 
 `npm run verify` (e quindi la build) si ferma se:
