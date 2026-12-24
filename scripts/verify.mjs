@@ -160,7 +160,10 @@ for (const rp of rpDirs) {
   if (deps.some((d) => uuidBp.has(d.uuid))) problema(`il resource pack ${rp.slice(addonDir.length + 1)} dipende dal behavior pack: dipendenza circolare. Togli quella dipendenza (deve dipendere solo il behavior pack dal resource pack).`);
 }
 // Standard delle armi in mano (guide/armi-in-mano.md): un aggiornamento non deve spostare un'arma che si vedeva bene.
-const { controllaArmi, COME_CONFERMARE } = await importa("./armi-in-mano.mjs");
+// Sul PC le armi nuove con la presa di Minecraft entrano da sole nel registro; nella build di GitHub no (non può salvarlo).
+const { controllaArmi, registraPrese, COME_CONFERMARE } = await importa("./armi-in-mano.mjs");
+const registrate = process.env.CI ? [] : registraPrese(addonDir);
+if (registrate.length) console.log(`  Armi nuove aggiunte a scripts/armi-in-mano.json (va caricato con il lavoro): ${registrate.join(", ")}`);
 const armi = controllaArmi(addonDir);
 for (const e of armi.errori) problema(e);
 if (armi.errori.length) console.error(`  ${COME_CONFERMARE}`);

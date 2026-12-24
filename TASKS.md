@@ -50,6 +50,7 @@ Diviso per add-on. I lavori già iniziati si vedono nel sito, tra le proposte e 
 
 ## Fatto
 
+- [x] Standard delle armi in mano, seconda parte: le armi nuove entrano da sole nel registro, così anche nei rami in lavorazione un modello 3D mai guardato nel gioco ferma `npm run verify`. Nella guida: quale presa per spade, falci e armi da fuoco. **Chi:** Nexor
 - [x] `npm run verify` trova anche le ricette rotte (disegno, oggetti che non esistono, campi mancanti) e i comandi Mojang che non esistono negli script. Provato con 65 errori messi apposta: 60 trovati, prima 2. Circa 3 secondi in più. Balestra e bara di Sangue Immortale sono segnate "già note" e le corregge Jowa. **Chi:** Nexor
 - [x] Sito: i prototipi si aprono nel visore con il loro modello 3D vero (gli stessi file `.geo.json` del gioco, letti dal ramo della proposta), anche le creature; i blocchi con più texture (es. il coperchio del barile di petrolio) le mostrano faccia per faccia, anche nella versione stabile. Prima i blocchi dei prototipi comparivano come cubi. **Chi:** Nexor
 - [x] Compiti divisi per add-on (Coop Space, Sangue Immortale, Strumenti e sito) e preamboli chiusi: basta che una persona oltre a Nexor li abbia fatti (Jowa). **Chi:** Nexor
