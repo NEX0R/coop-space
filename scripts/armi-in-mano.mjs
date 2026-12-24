@@ -147,12 +147,26 @@ export function controllaArmi(addonDir, registro = leggiJson(REGISTRO) ?? {}) {
       if (!a.impugnata) errori.push(`l'arma ${a.id} non ha "minecraft:hand_equipped": true: in mano si vedrebbe piatta come un oggetto qualsiasi, non impugnata.`);
       if (a.diagonale !== undefined && a.diagonale < DIAGONALE_MINIMA) errori.push(`il disegno di ${a.id} non è in diagonale (${a.diagonale.toFixed(2)}, minimo ${DIAGONALE_MINIMA}): in mano sta storto. Impugnatura in basso a sinistra, punta in alto a destra, come le spade di Minecraft.`);
       if (noto?.presa === "modello") errori.push(`${a.id} aveva un modello 3D confermato nel gioco e ora non c'è più: rimettilo, o conferma la presa nuova dopo averla guardata.`);
-    } else if (noto?.presa === "gioco") errori.push(`${a.id} nel gioco si vede bene con la presa di Minecraft e ora ha un modello 3D (attachable) mai confermato: toglilo, o guardalo prima nel gioco.`);
+    } else if (noto?.presa === "gioco") errori.push(`${a.id} usa la presa di Minecraft e ora ha un modello 3D (attachable) mai confermato: toglilo, o guardalo prima nel gioco.`);
     else if (noto && noto.impronta !== a.impronta) errori.push(`è cambiata la presa di ${a.id}, confermata nel gioco il ${noto.confermata}: rimetti modello e animazioni com'erano, o riguardala nel gioco.`);
     else if (!noto) note.push(`${a.id} ha un modello 3D in mano non ancora confermato nel gioco.`);
     if (!noto && a.presa === "gioco") note.push(`${a.id} non è nel registro delle armi.`);
   }
   return { armi, errori, note };
+}
+const scriviRegistro = (registro, file = REGISTRO) => {
+  const righe = Object.keys(registro).sort().map((k) => `  ${JSON.stringify(k)}: ${JSON.stringify(registro[k])}`);
+  writeFileSync(file, `{\n${righe.join(",\n")}\n}\n`);
+};
+// Ogni arma nuova con la presa di Minecraft entra da sola nel registro: da quel momento un modello 3D aggiunto dopo
+// ferma verify. Senza, le armi dei rami in lavorazione (come il Braccio-spada del 23/12) restavano scoperte.
+// Non serve una persona: la mette in mano il gioco. I modelli 3D invece si registrano solo con --conferma.
+export function registraPrese(addonDir, file = REGISTRO) {
+  const registro = leggiJson(file) ?? {};
+  const nuove = guardaArmi(addonDir).filter((a) => !registro[a.id] && a.presa === "gioco" && a.impugnata && !(a.diagonale < DIAGONALE_MINIMA));
+  for (const a of nuove) registro[a.id] = { presa: "gioco", registrata: new Date().toISOString().slice(0, 10) };
+  if (nuove.length) scriviRegistro(registro, file);
+  return nuove.map((a) => a.id);
 }
 export const COME_CONFERMARE = "Regole in guide/armi-in-mano.md. Si conferma solo dopo che una persona l'ha vista nel gioco: npm run armi -- --conferma <id> <soprannome>";
 
@@ -167,13 +181,12 @@ function principale() {
       process.exit(1);
     }
     registro[id] = { presa: a.presa, ...(a.impronta ? { impronta: a.impronta } : {}), confermata: new Date().toISOString().slice(0, 10), da: chi };
-    const righe = Object.keys(registro).sort().map((k) => `  ${JSON.stringify(k)}: ${JSON.stringify(registro[k])}`);
-    writeFileSync(REGISTRO, `{\n${righe.join(",\n")}\n}\n`);
+    scriviRegistro(registro);
     console.log(`Confermata la presa di ${id} (${a.presa}).`);
     return;
   }
   const { armi, errori, note } = controllaArmi(addonDir, registro);
-  for (const a of armi) console.log(`${a.id.padEnd(34)} ${a.presa.padEnd(8)} ${a.diagonale !== undefined ? `diagonale ${a.diagonale.toFixed(2)}` : (a.impronta ?? "")}  ${registro[a.id] ? `confermata ${registro[a.id].confermata} (${registro[a.id].da})` : "non confermata"}`);
+  for (const a of armi) console.log(`${a.id.padEnd(34)} ${a.presa.padEnd(8)} ${a.diagonale !== undefined ? `diagonale ${a.diagonale.toFixed(2)}` : (a.impronta ?? "")}  ${registro[a.id]?.confermata ? `confermata ${registro[a.id].confermata} (${registro[a.id].da})` : registro[a.id] ? `registrata ${registro[a.id].registrata}` : "non confermata"}`);
   for (const n of note) console.log(`Nota: ${n}`);
   for (const e of errori) console.error(`ERRORE: ${e}`);
   if (errori.length) console.error(COME_CONFERMARE);

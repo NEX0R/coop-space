@@ -20,11 +20,27 @@ Il 13/12 e il 23/12 un aggiornamento ha rovinato armi che nel gioco si vedevano 
 2. la persona la guarda nel gioco in prima persona, con F5 davanti e dietro, ferma e mentre colpisce;
 3. solo se dice che va bene: `npm run armi -- --conferma <id> <soprannome>`. Il registro ne salva l'**impronta** (modello, animazioni, posizioni; non i colori).
 
+## Quale presa per quale arma
+
+| Arma | Presa |
+| --- | --- |
+| Spade di ogni tipo (anche demoniache), pugnali, asce, mazze, machete | `gioco`: disegno 16×16 in diagonale. Sta esattamente dove sta la spada di Minecraft |
+| Falci, lance, bastoni lunghi | prima `gioco`, con il manico lungo la diagonale. Se alla persona sembra corta, si parte dalla **lancia di Mojang** (sotto) |
+| Armi da fuoco | `modello`: Minecraft non ha una presa adatta. Si copia un'arma già confermata, non si riparte da zero |
+
+**Se serve un modello, si copia da Mojang, non si inventano i numeri.** Nel repository ufficiale `Mojang/bedrock-samples`, cartella `resource_pack`:
+
+- `models/entity/spear.geo.json`: la lancia. Non è fatta di cubi: è un disegno 32×32 a cui il gioco dà spessore (`texture_meshes`), agganciato alla mano con `"binding": "q.item_slot_to_bone_name(c.item_slot)"`;
+- `animations/spear.animation.json`: le posizioni in prima (`held_first_person`) e terza persona (`held_third_person`). Le parti con `c.owning_entity->v.…melee_spear…` servono solo all'affondo della lancia: per un'altra arma si tolgono;
+- `models/entity/trident.geo.json` e `bow.geo.json`: gli altri esempi.
+
+La lancia come base per una falce **non è ancora stata provata nel gioco**: la prima volta va guardata come ogni modello.
+
 ## Il controllo automatico
 
 `npm run verify` (e quindi la build) si ferma se:
 
-- un'arma con la presa di Minecraft riceve un modello 3D mai confermato;
+- un'arma con la presa di Minecraft riceve un modello 3D mai confermato (le armi nuove entrano nel registro da sole al primo `npm run verify` sul PC: carica anche `scripts/armi-in-mano.json`);
 - cambia anche un solo numero della presa di un'arma con modello confermato;
 - sparisce il modello di un'arma confermata;
 - un'arma non ha `hand_equipped`, o il suo disegno non è in diagonale (minimo 0,60; quelle che si vedono bene stanno tra 0,80 e 0,99).
