@@ -39,6 +39,11 @@ function pulisci() {
 }
 
 export function entraOnde(player) {
+  // Dentro non c'è nessun altro: si riparte dalla prima ondata, anche rientrando appena usciti.
+  if (!dentro().some((p) => p.id !== player.id && vivo(p))) {
+    if (partita) pulisci();
+    partita = null;
+  }
   player.setDynamicProperty(IN_ONDE, true);
   accendiNebbia(player);
   mettiAvventura(player);

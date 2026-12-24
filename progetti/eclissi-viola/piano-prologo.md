@@ -89,7 +89,9 @@ Scheda del compito (AGENTS.md, Metodo 1). Storia e decisioni: `documento-di-gioc
 
     Comandi di prova in più (trucchi): `/scriptevent coop:ev_onde`, `coop:ev_potenzia <arma>` (es. `braccio_spada`), `coop:ev_ricordi` (li dà tutti). Prove: `prove-logica.mjs` e prove da giocatore `discarica`, `tecniche`, `rifugio`, `onde`.
 
-**Nomi (it / en)**: Discarica degli Scarti / Dump of the Discarded; Boia degli Scarti / Executioner of the Discarded; Mutato / Mutant; Braccio-spada / Arm Blade; Braccio-mannaia / Cleaver Arm (prima Mannaia del Boia); Ammasso di carne / Flesh Heap; Mucchio d'ossa / Bone Heap; Cadavere mutato / Mutant Corpse; Portale della Discarica / Dump Portal; Rifugio / Refuge.
+    Note tecniche (24/12): un proiettile sparato da un mostro va scritto con `format_version` recente e `"anchor": "eye_height"`; con il formato 1.21.0 l'anchor a parole è ignorato e il colpo parte da terra. `"isolated_physics": false` aggiunge una seconda gravità e un secondo rallentamento: senza, valgono i numeri scritti. `collision_box` dei blocchi è un **elenco** `[{…}]`: scritto senza parentesi quadre il blocco viene scartato, e con lui si fermano i pezzi di Discarica che lo contengono. Il server di prova è pacifico: per provare i danni dei mostri la prova `onde` mette la difficoltà normale e poi la rimette com'era.
+
+**Nomi (it / en)**: Discarica degli Scarti / Dump of the Discarded; Boia degli Scarti / Executioner of the Discarded; Mutato / Mutant; Braccio-spada / Arm Blade; Braccio-mannaia / Cleaver Arm (prima Mannaia del Boia); Ammasso di carne / Flesh Heap; Mucchio d'ossa / Bone Heap; Cadavere mutato / Mutant Corpse; Portale della Discarica / Dump Portal; Rifugio / Refuge; Custode / Keeper; Sputatore / Spitter; Strisciante / Crawler; Fucina di carne / Flesh Forge; Ricordo degli Scarti / Memory of the Discarded; Manichino / Training Dummy.
 
 **Ricette**: nessuna in questa fase.
 
@@ -111,4 +113,4 @@ Scheda del compito (AGENTS.md, Metodo 1). Storia e decisioni: `documento-di-gioc
 
 ## Dopo questa fase
 
-Fase 2: il Rifugio vero (Custode, sangue, statistiche, Frenesia). Fase 3: I Recinti (Sorvegliante, Braccio-ascia, fucina).
+Fase 2: il Rifugio vero (Custode, sangue, statistiche, Frenesia): **fatta il 24/12**, regole 30-41. Fase 3: I Recinti (Sorvegliante, Braccio-ascia, fucina).
