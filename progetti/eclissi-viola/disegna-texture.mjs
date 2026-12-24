@@ -85,4 +85,25 @@ png("altare_carne_sopra.png", 16, 16, (x, y) => {
   if (d < 1.4) c = [240, 200, 255];
   return rgba(c);
 });
+// Fucina di carne (regola 37): pietra nera con una bocca di brace, sopra la carne che ribolle su una griglia d'osso.
+png("fucina_carne_lato.png", 16, 16, (x, y) => {
+  const n = hash(x, y, 30), bocca = Math.hypot((x - 7.5) / 5, (y - 10) / 4);
+  if (bocca < 0.55) return rgba(mix([255, 150, 40], [255, 214, 110], n));
+  if (bocca < 0.85) return rgba(mix([176, 44, 20], [220, 84, 28], n));
+  if (bocca < 1.15) return rgba(mix([206, 198, 178], [232, 226, 210], n)); // denti d'osso intorno alla bocca
+  if (y < 3) return rgba(mix([110, 22, 40], [150, 40, 56], n));
+  return rgba(y % 5 === 2 || (x + (y > 7 ? 4 : 0)) % 8 === 0 ? [26, 22, 30] : mix([44, 38, 48], [62, 54, 66], n));
+});
+png("fucina_carne_sopra.png", 16, 16, (x, y) => {
+  const n = hash(x, y, 31), bordo = Math.min(x, y, 15 - x, 15 - y);
+  if (bordo < 2) return rgba(mix([44, 38, 48], [62, 54, 66], n));
+  if (x % 4 === 0 || y % 4 === 0) return rgba(mix([190, 182, 160], [226, 218, 196], n)); // griglia
+  return rgba(n > 0.6 ? [255, 160, 60] : mix([170, 36, 24], [214, 78, 34], n));
+});
+// Ricordo degli Scarti (regola 38): a sinistra osso per lo zoccolo, a destra cristallo viola.
+png("ricordo.png", 16, 16, (x, y) => {
+  const n = hash(x, y, 32);
+  if (x < 9) return rgba(n > 0.85 ? [150, 138, 112] : mix([204, 194, 168], [232, 226, 210], n));
+  return rgba(x - y === 9 || n > 0.85 ? [244, 220, 255] : mix([140, 70, 210], [196, 130, 250], n));
+});
 console.log("ok");

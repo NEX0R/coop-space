@@ -1,0 +1,28 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "coop:custode",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/custode"
+      },
+      "geometry": {
+        "default": "geometry.coop.custode"
+      },
+      "animations": {
+        "guarda": "animation.coop.custode.guarda"
+      },
+      "scripts": {
+        "animate": [
+          "guarda"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.default"
+      ]
+    }
+  }
+}

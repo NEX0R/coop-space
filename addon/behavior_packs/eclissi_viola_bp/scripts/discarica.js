@@ -110,3 +110,31 @@ export function accendiNebbia(player) {
 export function spegniNebbia(player) {
   comando(player, "fog @s remove ev");
 }
+
+// Tiene il giocatore fermo in aria sopra `punto` finché il chunk lì sotto non è costruito, poi ce lo posa
+// e chiama `poi`.
+// Una sola attesa per giocatore: una nuova (per esempio ricominciando il prologo) sostituisce quella di prima.
+const attese = new Map();
+export function aspettaChunk(player, punto, poi) {
+  const dim = world.getDimension(DISCARICA);
+  if (attese.has(player.id)) system.clearRun(attese.get(player.id));
+  let giri = 0;
+  const id = system.runInterval(() => {
+    giri++;
+    if (!player.isValid) return system.clearRun(id);
+    if (chunkCostruito(dim, punto.x, punto.z)) {
+      system.clearRun(id);
+      player.teleport(punto, { dimension: dim });
+      poi?.();
+      return;
+    }
+    if (giri > 600) {
+      system.clearRun(id);
+      player.sendMessage("§cEclissi Viola: la Discarica non si è caricata.");
+      return;
+    }
+    player.teleport({ ...punto, y: punto.y + 1 }, { dimension: dim });
+    if (giri === 2) controllaDiscarica(); // subito, senza aspettare il controllo di ogni secondo
+  }, 1);
+  attese.set(player.id, id);
+}

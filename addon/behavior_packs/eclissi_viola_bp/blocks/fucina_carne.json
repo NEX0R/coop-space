@@ -1,0 +1,31 @@
+{
+  "format_version": "1.26.60",
+  "minecraft:block": {
+    "description": {
+      "identifier": "coop:fucina_carne",
+      "menu_category": {
+        "category": "items"
+      }
+    },
+    "components": {
+      "minecraft:geometry": {
+        "identifier": "minecraft:geometry.full_block"
+      },
+      "minecraft:destructible_by_mining": false,
+      "minecraft:destructible_by_explosion": false,
+      "minecraft:light_emission": 10,
+      "minecraft:map_color": "#B0481E",
+      "minecraft:material_instances": {
+        "*": {
+          "texture": "coop_fucina_carne_lato",
+          "render_method": "opaque"
+        },
+        "up": {
+          "texture": "coop_fucina_carne_sopra",
+          "render_method": "opaque"
+        }
+      },
+      "coop:fucina": {}
+    }
+  }
+}

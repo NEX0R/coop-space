@@ -5,16 +5,18 @@
 // - Morendo nel prologo il Sangue non speso resta a terra come macchia: toccandola si riprende.
 // - L'Altare di carne (coop:altare_carne): vita piena, punto di ripresa, nemici lontani di nuovo al loro posto
 //   e il menu per comprare i livelli. Le statistiche valgono ovunque.
-import { EntityDamageCause, Player, system, world } from "@minecraft/server";
+import { Player, system, world } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
-import { allaMorte, amplificatoreVigore, compra, COSTO_CURA, CURA, cura, RICARICA_CURA, costoLivello, dannoForza, DISTANZA_MACCHIA, fattoreVelocita, livelliPresi, NOMI_STATISTICHE, SANGUE_DA, STATISTICHE, TECNICHE, VELOCITA_BASE } from "./logica.js";
+import { allaMorte, amplificatoreVigore, bottino, compra, COSTO_CURA, CURA, cura, RICARICA_CURA, costoLivello, DISTANZA_MACCHIA, fattoreVelocita, livelliPresi, NOMI_STATISTICHE, SANGUE_DA, STATISTICHE, VELOCITA_BASE } from "./logica.js";
 import { progresso } from "./discarica_dati.js";
 import { DISCARICA } from "./discarica.js";
 import { leggiStato, salvaStato } from "./statistiche.js";
 import { fissaRipresa, rimettiGruppiLontani } from "./mutati.js";
+import { MUTATI, tipoDemone } from "./demoni.js";
+import { inFrenesia } from "./frenesia.js";
+import { avvisa } from "./barra.js";
 
 const CORPO = "coop:corpo_mutato";
-const MUTATO = "coop:mutato";
 const SANGUE_CORPO = "coop:ev_sangue_corpo"; // sul corpo: quanto Sangue dà
 const ASSORBITI = "coop:ev_assorbiti"; // sul giocatore: gli id dei cadaveri della radura già assorbiti
 const MACCHIA = "coop:ev_macchia"; // sul giocatore: { x, y, z, q } dove ha lasciato il Sangue morendo
@@ -29,7 +31,7 @@ export function aggiungiSangue(player, quanto, da) {
   stato.sangue += quanto;
   salvaStato(player, stato);
   player.playSound("random.orb", { pitch: 0.5 });
-  player.onScreenDisplay.setActionBar({ rawtext: [{ text: "§5" }, { translate: "coop.ev.sangue_preso", with: [String(quanto), String(stato.sangue)] }] });
+  avvisa(player, { rawtext: [{ text: "§5" }, { translate: "coop.ev.sangue_preso", with: [String(quanto), String(stato.sangue)] }] });
   if (!da) return;
   // Una scia di particelle viola dal corpo al giocatore.
   const a = da;
@@ -43,6 +45,15 @@ export function aggiungiSangue(player, quanto, da) {
   }
 }
 
+// Il Sangue di un corpo: l'Avidità lo aumenta, la Frenesia lo raddoppia (regole 32 e 33).
+function prendiBottino(player, base, da) {
+  const stato = leggiStato(player);
+  const b = bottino(base, stato.livelli.avidita, stato.resto, inFrenesia(player));
+  stato.resto = b.resto;
+  salvaStato(player, stato);
+  aggiungiSangue(player, b.quanto, da);
+}
+
 // Un cadavere della radura: una volta per giocatore.
 export function assorbiCadavere(player, cadavere) {
   let presi = [];
@@ -52,12 +63,12 @@ export function assorbiCadavere(player, cadavere) {
     presi = [];
   }
   if (presi.includes(cadavere.id)) {
-    player.onScreenDisplay.setActionBar(testo("coop.ev.gia_assorbito"));
+    avvisa(player, testo("coop.ev.gia_assorbito"));
     return;
   }
   presi.push(cadavere.id);
   player.setDynamicProperty(ASSORBITI, JSON.stringify(presi.slice(-40)));
-  aggiungiSangue(player, SANGUE_DA.cadavere, cadavere.location);
+  prendiBottino(player, SANGUE_DA.cadavere, cadavere.location);
 }
 // Ricominciando il prologo i cadaveri sono nuovi: si possono riassorbire.
 export const azzeraAssorbiti = (player) => player.setDynamicProperty(ASSORBITI, undefined);
@@ -67,7 +78,7 @@ function assorbiCorpo(corpo, player) {
   const quanto = Number(corpo.getDynamicProperty(SANGUE_CORPO)) || SANGUE_DA.mutato;
   const dove = corpo.location;
   corpo.remove();
-  aggiungiSangue(player, quanto, dove);
+  prendiBottino(player, quanto, dove);
 }
 
 // Un Mutato muore: resta il suo corpo (60 secondi, poi sparisce da solo: minecraft:timer nel suo file).
@@ -75,16 +86,16 @@ world.afterEvents.entityDie.subscribe(
   ({ deadEntity }) => {
     try {
       if (deadEntity.dimension.id !== DISCARICA) return;
-      const variante = deadEntity.getComponent("minecraft:variant")?.value ?? 0;
-      const quanto = variante === 1 ? SANGUE_DA.bruto : variante === 2 ? SANGUE_DA.sentinella : SANGUE_DA.mutato;
-      const opzioni = { initialRotation: deadEntity.getRotation().y, ...(variante === 1 ? { spawnEvent: "coop:grande" } : {}) };
+      const tipo = tipoDemone(deadEntity);
+      const quanto = SANGUE_DA[tipo];
+      const opzioni = { initialRotation: deadEntity.getRotation().y, ...(tipo === "bruto" ? { spawnEvent: "coop:grande" } : {}) };
       const corpo = deadEntity.dimension.spawnEntity(CORPO, deadEntity.location, opzioni);
       corpo.setDynamicProperty(SANGUE_CORPO, quanto);
     } catch {
       // entità già sparita o zona non caricata
     }
   },
-  { entityTypes: [MUTATO] },
+  { entityTypes: MUTATI },
 );
 // Usare il corpo (azione coop:usato, come il cadavere della radura: è il giocatore più vicino) o colpirlo.
 world.afterEvents.dataDrivenEntityTrigger.subscribe(
@@ -169,21 +180,6 @@ system.runInterval(() => {
 }, 20);
 world.afterEvents.playerSpawn.subscribe(({ player }) => system.runTimeout(() => player.isValid && applicaStatistiche(player), 5));
 
-// Forza: +1 di danno a livello con le armi della mod (colpi normali e tecniche).
-world.afterEvents.entityHurt.subscribe(({ hurtEntity, damageSource }) => {
-  const chi = damageSource.damagingEntity;
-  if (!(chi instanceof Player) || damageSource.cause !== EntityDamageCause.entityAttack || !hurtEntity.isValid) return;
-  const arma = chi.getComponent("minecraft:equippable")?.getEquipment("Mainhand")?.typeId;
-  if (!arma || !(arma in TECNICHE)) return;
-  const bonus = dannoForza(leggiStato(chi).livelli.forza);
-  if (bonus <= 0 || !vivo(hurtEntity)) return;
-  try {
-    hurtEntity.applyDamage(bonus, { cause: EntityDamageCause.magic });
-  } catch {
-    // già morto
-  }
-});
-
 // ---------------------------------------------------------------- Altare di carne (regola 24)
 // Compra un livello (dal menu dell'altare, o con /scriptevent coop:ev_compra per le prove). true se è andata.
 export function compraLivello(player, nome) {
@@ -233,7 +229,7 @@ export function usaAltare(player, dove) {
     fissaRipresa(player, progresso(dove.x, dove.z).s);
     rimettiGruppiLontani();
   }
-  player.onScreenDisplay.setActionBar({ rawtext: [{ text: "§d" }, { translate: "coop.ev.altare.riposo" }] });
+  avvisa(player, { rawtext: [{ text: "§d" }, { translate: "coop.ev.altare.riposo" }] });
   player.playSound("mob.wither.ambient", { pitch: 1.6, volume: 0.4 });
   for (let k = 0; k < 10; k++) {
     try {
@@ -253,14 +249,14 @@ function usaGrumo(player) {
   if (!salute) return;
   const r = cura(leggiStato(player), salute.currentValue, salute.effectiveMax);
   if (r.errore) {
-    player.onScreenDisplay.setActionBar({ rawtext: [{ text: "§7" }, { translate: `coop.ev.grumo_${r.errore}`, with: [String(COSTO_CURA)] }] });
+    avvisa(player, { rawtext: [{ text: "§7" }, { translate: `coop.ev.grumo_${r.errore}`, with: [String(COSTO_CURA)] }] });
     return;
   }
   prontoCura.set(player.id, system.currentTick + RICARICA_CURA);
   salvaStato(player, r.stato);
   salute.setCurrentValue(r.vita);
   player.playSound("random.drink", { pitch: 0.6 });
-  player.onScreenDisplay.setActionBar({ rawtext: [{ text: "§c" }, { translate: "coop.ev.grumo_cura", with: [String(COSTO_CURA), String(CURA / 2)] }] });
+  avvisa(player, { rawtext: [{ text: "§c" }, { translate: "coop.ev.grumo_cura", with: [String(COSTO_CURA), String(CURA / 2)] }] });
   try {
     for (let k = 0; k < 6; k++) player.dimension.spawnParticle("minecraft:heart_particle", { x: player.location.x - 0.5 + Math.random(), y: player.location.y + 1 + Math.random(), z: player.location.z - 0.5 + Math.random() });
   } catch {

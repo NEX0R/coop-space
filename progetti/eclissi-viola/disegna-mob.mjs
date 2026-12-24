@@ -333,26 +333,19 @@ const TAVOLOZZA_MANNAIA = {
   r: SANGUE[0],
   s: [40, 8, 16], // lo strappo
 };
-const ICONA_MANNAIA = [
-  "     oooooooo",
-  "    ofBBbBBBBo",
-  "    ofBvBBbBBo",
-  "    ofBBvBBBBo",
-  "    ofbBBvBBbo",
-  "    ofBBBBvBBo",
-  "    ofBbBBBvBo",
-  "    ofBBBBBBbo",
-  "     ooBtBtoo",
-  "      oRtRro",
-  "      orRvRo",
-  "      oRrvro",
-  "      orRvRo",
-  "      oRrRro",
-  "      osssso",
-  "       oooo",
-].map((r) => r.padEnd(16));
+// In diagonale come tutte le armi (guide/armi-in-mano.md): u = quanto si è avanti dall'impugnatura (in basso a
+// sinistra) alla punta (in alto a destra), v = di lato (negativo = verso il filo, in alto a sinistra). Fino al 24/12
+// era disegnata dritta, e in mano stava storta di 45 gradi.
+const pezzoMannaia = (x, y) => {
+  const u = (x + 15 - y) / 2;
+  const v = (x - (15 - y)) / 2;
+  if (u >= 7.5 && u <= 13 && v >= -3.5 && v <= 1.5 && u - v <= 15.5) return v <= -3 ? "f" : Math.abs(v + 1 - Math.sin(u * 1.1)) < 0.4 ? "v" : hash(x, y, 51) > 0.6 ? "b" : "B"; // la lama
+  if (u >= 1 && u < 7.5 && Math.abs(v) <= 1.5) return u < 2 ? "s" : u >= 6 && (x + y) % 2 ? "t" : Math.abs(v) < 0.3 && u < 5 ? "v" : hash(x, y, 52) > 0.45 ? "R" : "r"; // l'avambraccio
+  return " ";
+};
 png(join(rp, "textures/items/mannaia_boia.png"), 16, 16, (x, y) => {
-  const ch = ICONA_MANNAIA[y][x];
+  let ch = pezzoMannaia(x, y);
+  if (ch === " " && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => pezzoMannaia(x + a, y + b) !== " ")) ch = "o"; // contorno
   return ch === " " ? [0, 0, 0, 0] : [...TAVOLOZZA_MANNAIA[ch], 255];
 });
 console.log("Icona del Braccio-mannaia scritta.");
@@ -371,6 +364,126 @@ png(join(rp, "textures/environment/sun.png"), 32, 32, (x, y) => {
 });
 console.log("Sole eclissato scritto.");
 
-// Le armi in mano: i modelli 3D (attachable) sono stati tolti due volte, il 23/12 (nel busto, poi impugnatura
-// sbagliata). Si usa il disegno piatto dell'icona, come una spada normale, che nel gioco si vede bene. Prima di
-// rifarli serve un modo per guardarli nel gioco con Nexor (vedi la memoria "Armi 3D in mano").
+// ---------------------------------------------------------------------------------------------
+// 24/12 (regole 36, 39 e 41): Sputatore, Strisciante, Custode, manichino e scheggia d'osso.
+// ---------------------------------------------------------------------------------------------
+// Sputatore: gonfio e verdastro, gola a sacca piena di schegge, bocca spalancata, braccia sottili.
+const PELLE_S = [[104, 112, 84], [136, 142, 104]];
+const pelleS = (x, y) => (hash(x, y >> 1, 62) > 0.9 ? TAVOLOZZA.v : hash(x >> 1, y >> 1, 63) > 0.92 ? [92, 60, 48] : mix(...PELLE_S, hash(x, y, 61)));
+const testaS = (x, y, faccia, lx, ly) => {
+  if (faccia === "fronte") {
+    if (ly === 1 && (lx === 1 || lx === 6)) return [214, 235, 120]; // occhi
+    if (ly >= 3 && lx >= 1 && lx <= 6) return ly === 3 || ly === 7 ? (lx % 2 ? TAVOLOZZA.l : TAVOLOZZA.s) : [30, 8, 16]; // la bocca
+  }
+  return pelleS(x, y);
+};
+const sacca = (x, y, faccia, lx, ly) => (hash(x, y, 64) > 0.8 ? TAVOLOZZA.l : (lx + ly) % 4 === 0 ? [150, 60, 70] : mix([176, 104, 96], [204, 140, 118], hash(x, y, 65)));
+disegnaMob({
+  nome: "sputatore",
+  cubi: [
+    ["testa", "head", [-4, 24, -6], [8, 8, 8], testaS],
+    ["sacca", "head", [-3, 20, -6], [6, 4, 5], sacca],
+    ["busto", "body", [-5, 12, -3], [10, 12, 7], pelleS],
+    ["pancia", "body", [-4, 12, -5], [8, 7, 2], sacca],
+    ["spine_1", "body", [-3, 18, 4], [1, 5, 3], spina],
+    ["spine_2", "body", [2, 16, 4], [1, 6, 3], spina],
+    ["braccio_d", "rightArm", [-7, 11, -1], [2, 12, 2], pelleS],
+    ["braccio_s", "leftArm", [5, 11, -1], [2, 12, 2], pelleS],
+    ["gamba_d", "rightLeg", [-4.5, 0, -2], [4, 12, 4], pelleS],
+    ["gamba_s", "leftLeg", [0.5, 0, -2], [4, 12, 4], pelleS],
+  ],
+  ossa: { ...OSSA_UMANOIDE(24, 6, 2.5) },
+  limiti: { visible_bounds_width: 3, visible_bounds_height: 3, visible_bounds_offset: [0, 1.25, 0] },
+  geometrie: [{ id: "geometry.coop.sputatore" }],
+});
+// Strisciante: mezzo corpo che si trascina sulle braccia-lama, con le budella dietro.
+disegnaMob({
+  nome: "strisciante",
+  cubi: [
+    ["testa", "head", [-3, 4, -11], [6, 6, 6], (x, y, faccia, lx, ly) => testaM(x, y, faccia, lx, ly)],
+    ["busto", "body", [-4, 2, -5], [8, 5, 10], (x, y, faccia, lx, ly) => (faccia === "sopra" && ly % 3 === 1 && lx >= 1 && lx <= 6 ? mix(...OSSO, hash(x, y, 71)) : pelleM(x, y))],
+    ["strappo", "body", [-3, 2, 5], [6, 4, 2], muscolo],
+    ["budella_1", "budella", [-2, 0, 7], [2, 2, 7], muscolo],
+    ["budella_2", "budella", [1, 0, 7], [1, 1, 5], muscolo],
+    ["omero_d", "rightArm", [-7, 1, -6], [3, 4, 4], pelleM],
+    ["omero_s", "leftArm", [4, 1, -6], [3, 4, 4], pelleM],
+    ["lama_d", "rightArm", [-6, 0, -15], [1, 3, 9], lamaOsso],
+    ["lama_s", "leftArm", [5, 0, -15], [1, 3, 9], lamaOsso],
+  ],
+  ossa: {
+    body: { pivot: [0, 4, 0] },
+    head: { parent: "body", pivot: [0, 6, -5] },
+    rightArm: { parent: "body", pivot: [-5.5, 4, -4] },
+    leftArm: { parent: "body", pivot: [5.5, 4, -4] },
+    budella: { parent: "body", pivot: [0, 1, 7] },
+  },
+  limiti: { visible_bounds_width: 3, visible_bounds_height: 1.5, visible_bounds_offset: [0, 0.5, 0] },
+  geometrie: [{ id: "geometry.coop.strisciante" }],
+});
+// La Custode: anziana, veste viola scuro lunga fino a terra, capelli grigi raccolti, lanterna viola in mano.
+const VESTE = [[54, 38, 70], [74, 54, 92]];
+const veste = (x, y, faccia, lx, ly, a) => (ly >= a - 1 ? [120, 92, 60] : hash(lx, 3, 81) > 0.7 ? mix(VESTE[0], [30, 20, 42], 0.6) : mix(...VESTE, hash(x, y, 82)));
+const scialle = (x, y, faccia, lx, ly) => ((lx + ly) % 3 === 0 ? [126, 112, 96] : mix([98, 86, 74], [112, 98, 84], hash(x, y, 83)));
+const PELLE_C = [[196, 158, 132], [210, 172, 146]];
+const pelleC = (x, y) => mix(...PELLE_C, hash(x, y, 84));
+const capelli = (x, y) => mix([158, 154, 158], [196, 192, 196], hash(x, y >> 1, 85));
+const testaC = (x, y, faccia, lx, ly) => {
+  if (faccia === "sopra" || faccia === "retro" || ly < 2) return capelli(x, y);
+  if (faccia !== "fronte") return lx < 4 === (faccia === "sinistra") && ly > 2 ? pelleC(x, y) : capelli(x, y);
+  if (lx === 0 || lx === 7) return capelli(x, y);
+  if (ly === 3 && (lx === 2 || lx === 5)) return [240, 236, 230];
+  if (ly === 3 && (lx === 1 || lx === 6)) return [92, 60, 130]; // iride viola
+  if (ly === 4 && (lx === 2 || lx === 5)) return [172, 132, 112]; // rughe
+  if (ly === 6 && lx >= 3 && lx <= 4) return [150, 92, 84];
+  return pelleC(x, y);
+};
+disegnaMob({
+  nome: "custode",
+  cubi: [
+    ["testa", "head", [-4, 23, -4.5], [8, 8, 8], testaC],
+    ["crocchia", "head", [-2, 27, 3.5], [4, 4, 3], capelli],
+    ["naso", "head", [-0.5, 25, -5.5], [1, 2, 1], pelleC],
+    ["busto", "body", [-4, 12, -2.5], [8, 11, 5], veste],
+    ["scialle", "body", [-5, 18, -3], [10, 5, 6], scialle],
+    ["gonna", "body", [-5, 0, -3.5], [10, 12, 7], veste],
+    ["braccio_d", "rightArm", [-7, 12, -1.5], [3, 9, 3], veste],
+    ["mano_d", "rightArm", [-6.5, 10, -1], [2, 2, 2], pelleC],
+    ["manico", "rightArm", [-6, 8, -0.5], [1, 2, 1], (x, y) => mix([70, 62, 70], [96, 86, 96], hash(x, y, 86))],
+    ["lanterna", "rightArm", [-7, 4, -1.5], [3, 4, 3], (x, y, faccia, lx, ly) => (ly === 0 || ly === 3 || faccia === "sopra" || faccia === "sotto" ? [58, 50, 60] : lx === 1 ? [240, 200, 255] : [176, 96, 236])],
+    ["braccio_s", "leftArm", [4, 12, -1.5], [3, 9, 3], veste],
+    ["mano_s", "leftArm", [4.5, 10, -1], [2, 2, 2], pelleC],
+  ],
+  ossa: { body: { pivot: [0, 0, 0] }, head: { parent: "body", pivot: [0, 23, 0] }, rightArm: { parent: "body", pivot: [-5.5, 20, 0] }, leftArm: { parent: "body", pivot: [5.5, 20, 0] } },
+  limiti: { visible_bounds_width: 2, visible_bounds_height: 2.5, visible_bounds_offset: [0, 1.25, 0] },
+  geometrie: [{ id: "geometry.coop.custode" }],
+});
+// Manichino: palo, sacco di paglia cucito e una maschera da Mutato dipinta.
+const legno = (x, y) => mix([96, 70, 44], [124, 94, 60], hash(x >> 1, y, 91));
+const sacco = (x, y, faccia, lx, ly) => (ly % 5 === 4 ? [92, 70, 44] : hash(x, y, 92) > 0.9 ? [222, 190, 96] : mix([176, 146, 92], [196, 166, 108], hash(x, y, 93)));
+disegnaMob({
+  nome: "manichino",
+  cubi: [
+    ["base", "base", [-5, 0, -5], [10, 2, 10], legno],
+    ["asta", "palo", [-1, 2, -1], [2, 10, 2], legno],
+    ["busto", "palo", [-4, 10, -3], [8, 12, 6], sacco],
+    ["traversa", "palo", [-9, 18, -1], [18, 2, 2], legno],
+    ["testa", "palo", [-3.5, 22, -3.5], [7, 7, 7], (x, y, faccia, lx, ly) => (faccia === "fronte" && ((ly === 2 && (lx === 1 || lx === 5)) || (ly === 5 && lx >= 1 && lx <= 5)) ? [120, 40, 170] : sacco(x, y, faccia, lx, ly))],
+  ],
+  ossa: { base: { pivot: [0, 0, 0] }, palo: { pivot: [0, 2, 0] } },
+  limiti: { visible_bounds_width: 2, visible_bounds_height: 2.5, visible_bounds_offset: [0, 1, 0] },
+  geometrie: [{ id: "geometry.coop.manichino" }],
+});
+disegnaMob({
+  nome: "scheggia_ossa",
+  cubi: [
+    ["corpo", "scheggia", [-1, 1, -3], [2, 2, 6], lamaOsso],
+    ["punta", "scheggia", [-0.5, 1.5, -6], [1, 1, 3], lamaOsso],
+  ],
+  ossa: { scheggia: { pivot: [0, 2, 0] } },
+  limiti: { visible_bounds_width: 1, visible_bounds_height: 1, visible_bounds_offset: [0, 0, 0] },
+  geometrie: [{ id: "geometry.coop.scheggia_ossa" }],
+});
+
+// Le armi in mano: presa di Minecraft con il disegno in diagonale (guide/armi-in-mano.md). I modelli 3D (attachable)
+// sono stati tolti due volte, il 23/12 (nel busto, poi impugnatura sbagliata): si rifanno solo guardandoli nel gioco
+// con Nexor.

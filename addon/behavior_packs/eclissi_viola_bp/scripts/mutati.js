@@ -5,14 +5,15 @@
 // Le Sentinelle camminano intorno al loro posto e vedono a 8 blocchi; i Bruti sono grossi e lenti.
 // Stealth: accovacciati si sveglia solo chi è entro 4 blocchi; un colpo da accovacciati a uno che dorme fa
 // danno triplo e il gruppo non si sveglia.
-import { EntityDamageCause, ItemStack, Player, system, world } from "@minecraft/server";
-import { distanzaSveglia, GRUPPI, MOLTIPLICATORE_SILENZIOSO, sRipresa, tipoNelGruppo } from "./logica.js";
+import { ItemStack, system, world } from "@minecraft/server";
+import { distanzaSveglia, GRUPPI, sRipresa, tipoNelGruppo } from "./logica.js";
 import { alPremio, alSegreto, PARTENZA, postoMutato, progresso, puntoSicuro } from "./discarica_dati.js";
 import { chunkCostruito, DISCARICA } from "./discarica.js";
-import { colpiDaTecnica } from "./tecniche.js";
+import { colpoSilenzioso } from "./danni.js";
+import { entitaDi, MUTATI } from "./demoni.js";
 import { leggiStato, salvaStato } from "./statistiche.js";
+import { avvisa } from "./barra.js";
 
-const MUTATO = "coop:mutato";
 const PIAZZATI = "coop:ev_piazzati"; // mondo: un bit per ogni gruppo già messo
 const GIRI = "coop:ev_giri"; // mondo: per ogni gruppo, quante volte è stato rimesso da capo (JSON)
 const GRUPPO = "coop:ev_gruppo"; // sul Mutato: il numero del suo gruppo
@@ -60,7 +61,7 @@ function rimetti(quali) {
   world.setDynamicProperty(GIRI, JSON.stringify(g));
   world.setDynamicProperty(PIAZZATI, fatti);
   try {
-    for (const m of world.getDimension(DISCARICA).getEntities({ type: MUTATO })) if (quali.includes(m.getDynamicProperty(GRUPPO))) m.remove();
+    for (const m of world.getDimension(DISCARICA).getEntities({ families: ["coop_mutato"] })) if (quali.includes(m.getDynamicProperty(GRUPPO))) m.remove();
   } catch {
     // Discarica non caricata
   }
@@ -91,7 +92,7 @@ function piazzaGruppi(dim) {
       if (!posti.every((p) => dim.isChunkLoaded(p) && chunkCostruito(dim, Math.floor(p.x), Math.floor(p.z)))) return;
       posti.forEach((posto, k) => {
         const tipo = tipoNelGruppo(g, k);
-        const m = dim.spawnEntity(MUTATO, posto, { spawnEvent: tipo === "sentinella" ? "coop:pattuglia" : "coop:dorme", initialRotation: 180 + (Math.random() - 0.5) * 80 });
+        const m = dim.spawnEntity(entitaDi(tipo), posto, { spawnEvent: tipo === "sentinella" ? "coop:pattuglia" : "coop:dorme", initialRotation: 180 + (Math.random() - 0.5) * 80 });
         if (tipo === "bruto") m.triggerEvent("coop:bruto");
         m.setDynamicProperty(GRUPPO, i);
         m.setDynamicProperty(DEL_GIRO, g0[i]);
@@ -114,11 +115,11 @@ function svegliaUno(m) {
 function sveglia(m) {
   const gruppo = m.getDynamicProperty(GRUPPO);
   const dim = m.dimension;
-  for (const altro of dim.getEntities({ type: MUTATO, location: m.location, maxDistance: 20 })) {
+  for (const altro of dim.getEntities({ families: ["coop_mutato"], location: m.location, maxDistance: 20 })) {
     if (altro.getDynamicProperty(GRUPPO) === gruppo) svegliaUno(altro);
   }
   for (const p of dim.getPlayers({ location: m.location, maxDistance: 24 })) {
-    p.onScreenDisplay.setActionBar("§cI Mutati ti hanno sentito!");
+    avvisa(p, "§cI Mutati ti hanno sentito!");
     p.playSound("mob.zombie.say", { pitch: 0.5 });
   }
 }
@@ -130,7 +131,7 @@ system.runInterval(() => {
   piazzaGruppi(dim);
   const g0 = giri();
   const vivi = giocatori.filter((p) => vivo(p) && p.getDynamicProperty("coop:ev_scena") !== true);
-  for (const m of dim.getEntities({ type: MUTATO })) {
+  for (const m of dim.getEntities({ families: ["coop_mutato"] })) {
     const gruppo = m.getDynamicProperty(GRUPPO);
     if (typeof gruppo === "number" && m.getDynamicProperty(DEL_GIRO) !== g0[gruppo]) {
       m.remove(); // di un giro vecchio, rimasto in un pezzo che non era caricato
@@ -151,7 +152,7 @@ system.runInterval(() => {
     const prima = p.getDynamicProperty(RIPRESA);
     if (r === null || (typeof prima === "number" && prima >= r)) continue;
     p.setDynamicProperty(RIPRESA, r);
-    p.onScreenDisplay.setActionBar("§aPunto di ripresa: §7se muori o esci, riparti da qui.");
+    avvisa(p, "§aPunto di ripresa: §7se muori o esci, riparti da qui.");
   }
 }, 10);
 
@@ -161,7 +162,7 @@ function premio(p) {
   p.setDynamicProperty(PREMIO_PRESO, true);
   p.getComponent("minecraft:inventory")?.container?.addItem(new ItemStack("minecraft:golden_apple", 2));
   p.playSound("random.orb", { pitch: 0.8 });
-  p.onScreenDisplay.setActionBar({ rawtext: [{ text: "§6" }, { translate: "coop.ev.premio" }] });
+  avvisa(p, { rawtext: [{ text: "§6" }, { translate: "coop.ev.premio" }] });
 }
 // Regola 26: nell'angolo segreto del vicolo laterale, 1 punto mutazione una volta per giocatore.
 function segreto(p) {
@@ -171,33 +172,21 @@ function segreto(p) {
   stato.punti++;
   salvaStato(p, stato);
   p.playSound("random.levelup", { pitch: 1.4 });
-  p.onScreenDisplay.setActionBar({ rawtext: [{ text: "§d" }, { translate: "coop.ev.segreto" }] });
+  avvisa(p, { rawtext: [{ text: "§d" }, { translate: "coop.ev.segreto" }] });
 }
 
-// Colpito mentre dorme, si sveglia con tutto il suo gruppo. Regola 27: un colpo normale da accovacciati fa
-// danno triplo (esecuzione silenziosa) e sveglia solo lui, se resta vivo.
-const extra = new Set(); // i Mutati che stanno prendendo il danno in più dell'esecuzione silenziosa
+// Colpito mentre dorme, si sveglia con tutto il suo gruppo. Regola 27: un colpo normale da accovacciati fa danno
+// triplo (danni.js) e sveglia solo lui, se resta vivo.
 world.afterEvents.entityHurt.subscribe(
-  ({ hurtEntity, damage, damageSource }) => {
-    if (!hurtEntity.isValid || hurtEntity.getDynamicProperty(GRUPPO) === undefined) return;
-    if (extra.has(hurtEntity.id)) return extra.delete(hurtEntity.id);
-    if (hurtEntity.getDynamicProperty(SVEGLIO) === true) return;
+  ({ hurtEntity, damageSource }) => {
+    if (!hurtEntity.isValid || hurtEntity.getDynamicProperty(GRUPPO) === undefined || hurtEntity.getDynamicProperty(SVEGLIO) === true) return;
     const chi = damageSource.damagingEntity;
-    // Il danno in più della Forza (magia, senza chi colpisce) non sveglia nessuno: l'ha già fatto il colpo.
-    if (!chi && damageSource.cause === EntityDamageCause.magic) return;
-    const tecnica = (colpiDaTecnica.get(hurtEntity.id) ?? -10) >= system.currentTick - 1;
-    if (chi instanceof Player && chi.isSneaking && damageSource.cause === EntityDamageCause.entityAttack && !tecnica) {
-      extra.add(hurtEntity.id);
+    if (colpoSilenzioso(chi, hurtEntity, damageSource.cause)) {
       chi.playSound("mob.player.hurt_on_fire", { pitch: 0.5, volume: 0.3 });
-      try {
-        hurtEntity.applyDamage(damage * (MOLTIPLICATORE_SILENZIOSO - 1), { cause: EntityDamageCause.magic });
-      } catch {
-        extra.delete(hurtEntity.id);
-      }
-      if (hurtEntity.isValid && vivo(hurtEntity)) svegliaUno(hurtEntity);
+      if (vivo(hurtEntity)) svegliaUno(hurtEntity);
       return;
     }
     sveglia(hurtEntity);
   },
-  { entityTypes: [MUTATO] },
+  { entityTypes: MUTATI },
 );

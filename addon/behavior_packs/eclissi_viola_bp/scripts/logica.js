@@ -13,27 +13,29 @@ export function eMondoNuovo(tempoAssoluto) {
 // il ponte: chi cade dal ponte riparte da quello prima).
 // Regola 26 (23/12 pomeriggio): 46 nemici. Sul sentiero altri 4 gruppi (cunicoli e cimitero); 3 gruppi stanno
 // sulle strade alternative (`via`: 0 = altura, 1 = vicolo laterale) e si possono evitare. `mutati` = quanti in
-// tutto nel gruppo; di questi `sentinelle` (camminano e vedono a 8 blocchi) e `bruti` (grossi, 40 di vita).
+// tutto nel gruppo (53 dal 24/12, regola 39); di questi `sentinelle` (camminano e vedono a 8 blocchi) e `bruti` (grossi, 40 di vita).
 export const GRUPPI = [
   { s: 30, mutati: 2 },
   { s: 68, mutati: 3 },
   { s: 112, mutati: 3 },
   { s: 160, mutati: 4 },
   { s: 228, mutati: 4 },
-  { s: 285, mutati: 4 },
-  { s: 340, mutati: 4, bruti: 1 },
-  { s: 385, mutati: 4 },
-  { s: 425, mutati: 4, bruti: 1 },
-  { s: 452, mutati: 5, bruti: 1, sentinelle: 1 },
+  { s: 285, mutati: 5, striscianti: 2 },
+  { s: 340, mutati: 6, bruti: 1, striscianti: 3 },
+  { s: 385, mutati: 5, sputatori: 1 },
+  { s: 425, mutati: 5, bruti: 1, sputatori: 1 },
+  { s: 452, mutati: 6, bruti: 1, sentinelle: 1, sputatori: 1 },
   { s: 30, mutati: 3, bruti: 1, via: 1 },
   { s: 40, mutati: 3, sentinelle: 1, via: 0 },
-  { s: 80, mutati: 3, bruti: 1, sentinelle: 1, via: 0 },
+  { s: 80, mutati: 4, bruti: 1, sentinelle: 1, sputatori: 1, via: 0 },
 ];
-// Che tipo è il Mutato numero k del gruppo: prima le sentinelle, poi i bruti, poi i Mutati normali.
+// Che tipo è il nemico numero k del gruppo: sentinelle, bruti, sputatori, striscianti, poi i Mutati normali.
 export function tipoNelGruppo(g, k) {
-  const sent = g.sentinelle ?? 0;
-  if (k < sent) return "sentinella";
-  if (k < sent + (g.bruti ?? 0)) return "bruto";
+  let fino = 0;
+  for (const [quanti, tipo] of [[g.sentinelle, "sentinella"], [g.bruti, "bruto"], [g.sputatori, "sputatore"], [g.striscianti, "strisciante"]]) {
+    fino += quanti ?? 0;
+    if (k < fino) return tipo;
+  }
   return "mutato";
 }
 export const DISTANZA_SVEGLIA = 10;
@@ -69,7 +71,7 @@ export function tecnicaPer(idArma, accovacciato) {
 export const categoriaRicarica = (idArma) => idArma.replace(":", "_");
 
 // Chi prende danno dalle tecniche: mai i giocatori, gli oggetti a terra, i cadaveri, i proiettili.
-const MAI_BERSAGLIO = new Set(["minecraft:player", "minecraft:item", "minecraft:xp_orb", "minecraft:arrow", "coop:cadavere_braccio", "coop:corpo_mutato"]);
+const MAI_BERSAGLIO = new Set(["minecraft:player", "minecraft:item", "minecraft:xp_orb", "minecraft:arrow", "coop:cadavere_braccio", "coop:corpo_mutato", "coop:custode", "coop:scheggia_ossa"]);
 export const eBersaglio = (idTipo) => typeof idTipo === "string" && !MAI_BERSAGLIO.has(idTipo);
 
 export const DANNO = { affondo: 7, turbine: 5, schianto: 6, esecuzione: 12 };
@@ -83,12 +85,15 @@ export function dannoEsecuzione(vita, vitaMassima) {
 // ---------------------------------------------------------------------------------------------
 const limita = (n, min, max) => Math.max(min, Math.min(max, Math.floor(Number(n) || 0)));
 
+export const LIVELLO_ARMA_MAX = 5; // regola 37
+export const NUM_RICORDI = 8; // regola 38
+
 // Quanto Sangue dà ogni corpo assorbito.
-export const SANGUE_DA = { mutato: 1, bruto: 3, sentinella: 1, cadavere: 1, boia: 15 };
+export const SANGUE_DA = { mutato: 1, bruto: 3, sentinella: 1, sputatore: 2, strisciante: 1, cadavere: 1, boia: 15 };
 
 // Le statistiche e il loro livello massimo. Vigore: +2 cuori a livello (l'effetto Salute aumentata va a passi
 // di 2 cuori: niente API stabile per la vita massima), 5 livelli = +10 cuori.
-export const STATISTICHE = { vigore: 5, forza: 5, rapidita: 10, concentrazione: 10 };
+export const STATISTICHE = { vigore: 5, forza: 5, rapidita: 10, concentrazione: 10, sete: 5, avidita: 5 };
 export const NOMI_STATISTICHE = Object.keys(STATISTICHE);
 
 // Il prossimo livello costa 5 Sangue, poi 6, 7... (contano tutti i livelli già presi).
@@ -103,11 +108,16 @@ export const ricaricaCon = (tick, l) => Math.max(1, Math.round(tick * (1 - 0.06 
 export const dannoForza = (l) => limita(l, 0, STATISTICHE.forza);
 export const amplificatoreVigore = (l) => limita(l, 0, STATISTICHE.vigore) - 1;
 
-// Stato di un giocatore: { sangue, punti (liberi, dagli angoli nascosti), livelli: { vigore, ... } }.
+// Stato di un giocatore: { sangue, resto (decimi di Sangue dell'Avidità), punti (liberi, dagli angoli nascosti),
+// livelli: { vigore, ... }, armi: { id: livello alla Fucina }, ricordi: [numeri trovati] }.
 export function statoPulito(s) {
   const livelli = {};
   for (const n of NOMI_STATISTICHE) livelli[n] = limita(s?.livelli?.[n], 0, STATISTICHE[n]);
-  return { sangue: limita(s?.sangue, 0, 1e9), punti: limita(s?.punti, 0, 1000), livelli };
+  const armi = {};
+  for (const id of Object.keys(TECNICHE)) if (limita(s?.armi?.[id], 0, LIVELLO_ARMA_MAX) > 0) armi[id] = limita(s.armi[id], 0, LIVELLO_ARMA_MAX);
+  const resto = Number(s?.resto) > 0 && Number(s.resto) < 1 ? Math.round(Number(s.resto) * 10) / 10 : 0;
+  const ricordi = Array.isArray(s?.ricordi) ? [...new Set(s.ricordi.filter((n) => Number.isInteger(n) && n >= 0 && n < NUM_RICORDI))].sort((a, b) => a - b) : [];
+  return { sangue: limita(s?.sangue, 0, 1e9), resto, punti: limita(s?.punti, 0, 1000), livelli, armi, ricordi };
 }
 
 // Compra un livello di `nome`: prima con un punto libero, se no con il Sangue. Restituisce il nuovo stato, o
@@ -154,3 +164,66 @@ export function cura(stato, vita, vitaMassima) {
   s.sangue -= COSTO_CURA;
   return { stato: s, vita: Math.min(vitaMassima, vita + CURA) };
 }
+
+// Regola 31: tutto il danno in più sta nel colpo stesso (arma + Forza + livello dell'arma), il triplo se silenzioso.
+export const dannoFinale = (base, forza, arma, silenzioso) => (base + dannoForza(forza) + limita(arma, 0, LIVELLO_ARMA_MAX)) * (silenzioso ? MOLTIPLICATORE_SILENZIOSO : 1);
+// Regola 33. Sete: vita ripresa a ogni colpo. Avidità: +20% di Sangue dai corpi a livello; `resto` = i decimi.
+export const curaSete = (l) => 0.5 * limita(l, 0, STATISTICHE.sete);
+export function bottino(quanto, l, resto = 0, frenesia = false) {
+  const decimi = Math.round(quanto * (frenesia ? 2 : 1) * (10 + 2 * limita(l, 0, STATISTICHE.avidita)) + resto * 10);
+  return { quanto: Math.floor(decimi / 10), resto: (decimi % 10) / 10 };
+}
+
+// Regola 37: la Fucina porta un'arma al livello dopo: 10 Sangue, poi 15, 20, 25, 30.
+export const costoArma = (l) => 10 + 5 * limita(l, 0, LIVELLO_ARMA_MAX);
+export function potenzia(stato, id) {
+  const s = statoPulito(stato);
+  if (!(id in TECNICHE)) return { errore: "arma" };
+  const l = s.armi[id] ?? 0;
+  if (l >= LIVELLO_ARMA_MAX) return { errore: "massimo" };
+  if (s.sangue < costoArma(l)) return { errore: "sangue" };
+  s.sangue -= costoArma(l);
+  s.armi[id] = l + 1;
+  return s;
+}
+
+// Regola 38: un Ricordo trovato: 2 Sangue; con l'ultimo, 3 punti liberi. null = l'aveva già.
+export const SANGUE_RICORDO = 2;
+export const PUNTI_RICORDI = 3;
+export function trovaRicordo(stato, n) {
+  const s = statoPulito(stato);
+  if (s.ricordi.includes(n)) return null;
+  const nuovo = statoPulito({ ...s, sangue: s.sangue + SANGUE_RICORDO, ricordi: [...s.ricordi, n] });
+  if (nuovo.ricordi.length === s.ricordi.length) return null; // numero che non esiste
+  const tutti = nuovo.ricordi.length === NUM_RICORDI;
+  if (tutti) nuovo.punti += PUNTI_RICORDI;
+  return { stato: nuovo, tutti };
+}
+
+// Regola 32: la Frenesia. Stato: { q: carica 0-99, ultima: tick dell'ultima uccisione, finoA: tick in cui finisce }.
+export const CARICA_FRENESIA = { mutato: 20, sentinella: 20, sputatore: 20, strisciante: 12, bruto: 40, boia: 100 };
+export const DURATA_FRENESIA = 200;
+const ATTESA_FRENESIA = 100; // senza uccidere per tanti tick, la barra comincia a svuotarsi
+export const attiva = (f, ora) => (f?.finoA ?? 0) > ora;
+export function dopoUccisione(f, tipo, ora) {
+  if (attiva(f, ora)) return { q: 0, ultima: ora, finoA: Math.min(ora + DURATA_FRENESIA, f.finoA + 20) };
+  const q = (f?.q ?? 0) + (CARICA_FRENESIA[tipo] ?? 0);
+  return q >= 100 ? { q: 0, ultima: ora, finoA: ora + DURATA_FRENESIA } : { q, ultima: ora, finoA: 0 };
+}
+// Ogni mezzo secondo.
+export const colTempo = (f, ora) => (attiva(f, ora) || ora - f.ultima <= ATTESA_FRENESIA ? f : { ...f, q: Math.max(0, f.q - 4) });
+
+// Regola 40: chi c'è nell'ondata n della Discarica senza fine (massimo 12 nemici, 14 in più giocatori).
+export function ondata(n, giocatori = 1) {
+  const altri = Math.max(0, Math.min(3, Math.floor(giocatori) - 1));
+  const quanti = Math.min(altri ? 14 : 12, 3 + n + altri * 2);
+  const lista = n % 5 === 0 ? ["boia"] : [];
+  for (let k = 0; lista.length < quanti; k++) {
+    if (n >= 3 && k % 5 === 4) lista.push("bruto");
+    else if (n >= 2 && k % 4 === 1) lista.push("strisciante");
+    else if (n >= 2 && k % 4 === 3) lista.push("sputatore");
+    else lista.push("mutato");
+  }
+  return lista;
+}
+export const PAUSA_ONDE = 100;

@@ -10,7 +10,7 @@ const FONDO = 60;
 const PARTENZA = { x: 0.5, y: FONDO + 3, z: -9.5 };
 const CUMULI = ["coop:ammasso_carne", "coop:mucchio_ossa"];
 const PAVIMENTO_SENTIERO = ["minecraft:packed_mud", "minecraft:nether_wart_block"];
-const Y_SEGNO = FONDO - 41; // il segno "chunk costruito" della Discarica (discarica_dati.js)
+const Y_SEGNO = FONDO - 42; // il segno "chunk costruito" della Discarica (discarica_dati.js)
 // Regola 20: punti del sentiero, calcolati da discarica_dati.js (progetti/eclissi-viola/prove-logica.mjs li
 // controlla): i primi due gruppi di Mutati, i punti di ripresa e dove stare.
 const GRUPPO_1 = [{ x: 8.5, z: 48.5 }, { x: 7, z: 48.5 }];
@@ -45,11 +45,15 @@ const oggetti = (giocatore) => {
   for (let i = 0; i < (inv?.size ?? 0); i++) if (inv?.getItem(i)) tipi.push(inv.getItem(i)?.typeId);
   return tipi;
 };
+const ARRIVO_RIFUGIO = { x: 0.5, y: 65, z: -12.5 }; // rifugio_dati.js
+const rifugioPronto = (dim) => tipo(dim, 0, 64, 0) === "minecraft:stone_bricks" && tipo(dim, 0, 65, 4) === "coop:altare_carne" && tipo(dim, -11, 65, 0) === "coop:fucina_carne" && tipo(dim, 3, 65, 12) === "minecraft:standing_sign";
+const inventario = (p) => p.getComponent("minecraft:inventory")?.container;
 const testo = (p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)} ${p.z.toFixed(1)}`;
 
 // I giocatori simulati non caricano i chunk intorno a sé (quelli veri sì): la prova tiene caricate
 // con aree di tick le zone che controlla. Solo qui, nel server di prova.
 async function caricaZona(nome, from, to, dimensione = DISCARICA) {
+  if (world.tickingAreaManager.hasTickingArea(nome)) return; // già caricata (due giocatori nella stessa prova)
   const dim = world.getDimension(dimensione);
   const pronta = world.tickingAreaManager.createTickingArea(nome, { dimension: dim, from, to });
   let fatta = false;
@@ -161,6 +165,21 @@ prova("discarica", async () => {
     giocatore.teleport(VICINO_1, { dimension: dim });
     await attesa(60);
     if (primi.some((m, i) => !vicino(m.location, posti[i], 0.6))) throw new Error("accovacciato a 6 blocchi, i Mutati dovevano continuare a dormire");
+    // Regola 31: un colpo da accovacciati a uno che dorme fa il triplo (a mani nude 1 → 3) e sveglia solo lui.
+    const silenziosi = [];
+    const ascolta = world.afterEvents.entityHurt.subscribe(({ hurtEntity, damage }) => {
+      if (hurtEntity.typeId === "coop:mutato") silenziosi.push(damage);
+    });
+    const vuota = [0, 1, 2, 3, 4, 5, 6, 7, 8].find((i) => !inventario(giocatore)?.getItem(i)); // a mani nude
+    giocatore.selectedSlotIndex = vuota ?? 8;
+    giocatore.teleport({ x: primi[0].location.x, y: primi[0].location.y, z: primi[0].location.z - 1.8 }, { dimension: dim });
+    giocatore.lookAtEntity(primi[0]);
+    await attesa(3);
+    giocatore.attackEntity(primi[0]);
+    const colpitoPiano = await aspettaFinche(() => silenziosi.length > 0, 20);
+    world.afterEvents.entityHurt.unsubscribe(ascolta);
+    if (!colpitoPiano || silenziosi[0] < 3 || silenziosi[0] % 3 !== 0) throw new Error(`il colpo silenzioso a mani nude doveva fare il triplo (3), ha fatto ${silenziosi[0]}`);
+    if (primi[1].getDynamicProperty("coop:ev_sveglio") === true) throw new Error("il colpo silenzioso non doveva svegliare il compagno di gruppo");
     giocatore.isSneaking = false;
     giocatore.teleport(LONTANO_1, { dimension: dim });
     await attesa(5);
@@ -282,14 +301,14 @@ prova("discarica", async () => {
     } finally {
       if (compagno.isValid) compagno.remove();
     }
-    await caricaZona("ev_rifugio", { x: -8, y: 64, z: -8 }, { x: 8, y: 64, z: 8 }, "coop:prigione");
+    await caricaZona("ev_rifugio", { x: -24, y: 64, z: -24 }, { x: 24, y: 64, z: 24 }, "coop:prigione");
     giocatore.teleport(VARCO, { dimension: dim });
     if (!(await aspettaFinche(() => giocatore.dimension.id === "coop:prigione", 100))) throw new Error(`morto il Boia, il portale doveva portare al Rifugio; il giocatore è in ${giocatore.dimension.id} a ${testo(giocatore.location)}`);
     const prigione = world.getDimension("coop:prigione");
-    if (!(await aspettaFinche(() => tipo(prigione, 0, 64, 0) === "minecraft:stone_bricks" && tipo(prigione, 0, 65, 2) === "minecraft:standing_sign", 100))) throw new Error(`il Rifugio non è costruito (pavimento: ${tipo(prigione, 0, 64, 0)}, cartello: ${tipo(prigione, 0, 65, 2)})`);
-    for (let y = 65; y <= 69; y++) if (tipo(prigione, 0, y, 0) !== "minecraft:air") throw new Error(`nel Rifugio manca l'aria a y ${y}: ${tipo(prigione, 0, y, 0)}`);
-    if (giocatore.getGameMode() !== GameMode.Survival) throw new Error(`nel Rifugio attesa la sopravvivenza, è ${giocatore.getGameMode()}`);
-    return `${daSolo ? "entrato da solo (mondo nuovo)" : "entrato con /scriptevent coop:ev_prologo"}, inventario svuotato, scena del Boia (fermo, nessun danno, poi libero), 12 cadaveri e uno solo con le Braccia-spada, colpo e uso del cadavere giusto, tempo fermo, gruppi di Mutati già nel vicolo che dormono e si svegliano avvicinandosi, accovacciati non si svegliano, corpo del Mutato assorbito, Rapidità 1 (velocità 0,13), Grumo di sangue (+3 cuori), morte con i gruppi lontani rimessi come ai falò, punti di ripresa lungo il sentiero, vicolo rialzato di 6 blocchi, ritorno dal vuoto, 2 mele d'oro una volta sola nell'angolo del bivio, in due: compagno che non rimette il vicolo, Boia da 160, rinascita accanto al compagno senza ricaricare il Boia, da solo Boia a vita piena, Braccio-mannaia a terra, portale verso il Rifugio (stanza, cartello, sopravvivenza)`;
+    if (!(await aspettaFinche(() => rifugioPronto(prigione), 600))) throw new Error(`il Rifugio non è costruito (pavimento: ${tipo(prigione, 0, 64, 0)}, altare: ${tipo(prigione, 0, 65, 4)}, cartello: ${tipo(prigione, 3, 65, 12)})`);
+    if (!(await aspettaFinche(() => vicino(giocatore.location, ARRIVO_RIFUGIO), 60))) throw new Error(`nel Rifugio doveva stare all'ingresso (${testo(ARRIVO_RIFUGIO)}), è a ${testo(giocatore.location)}`);
+    if (giocatore.getGameMode() !== GameMode.Adventure) throw new Error(`nel Rifugio attesa l'avventura, è ${giocatore.getGameMode()}`);
+    return `${daSolo ? "entrato da solo (mondo nuovo)" : "entrato con /scriptevent coop:ev_prologo"}, inventario svuotato, scena del Boia (fermo, nessun danno, poi libero), 12 cadaveri e uno solo con le Braccia-spada, colpo e uso del cadavere giusto, tempo fermo, gruppi di Mutati già nel vicolo che dormono e si svegliano avvicinandosi, accovacciati non si svegliano, corpo del Mutato assorbito, Rapidità 1 (velocità 0,13), Grumo di sangue (+3 cuori), morte con i gruppi lontani rimessi come ai falò, punti di ripresa lungo il sentiero, vicolo rialzato di 6 blocchi, ritorno dal vuoto, 2 mele d'oro una volta sola nell'angolo del bivio, in due: compagno che non rimette il vicolo, Boia da 160, rinascita accanto al compagno senza ricaricare il Boia, da solo Boia a vita piena, Braccio-mannaia a terra, portale verso il Rifugio (caverna, cartello, avventura)`;
   } finally {
     giocatore.remove();
     world.tickingAreaManager.removeAllTickingAreas();
@@ -311,13 +330,7 @@ prova("tecniche", async () => {
   try {
     // In un mondo nuovo chi entra finisce nel prologo (regola 4): finita la scena, li si manda al Rifugio
     // (prologo fatto, sopravvivenza) e poi sulla piattaforma.
-    for (const p of [giocatore, compagno]) {
-      if (!(await aspettaFinche(() => p.dimension.id !== DISCARICA || p.inputPermissions.isPermissionCategoryEnabled(InputPermissionCategory.Movement), 900))) throw new Error(`${p.name}: la scena d'apertura non è finita`);
-      p.runCommand("scriptevent coop:ev_rifugio");
-    }
-    for (const p of [giocatore, compagno]) {
-      if (!(await aspettaFinche(() => p.dimension.id === "coop:prigione", 200))) throw new Error(`${p.name} doveva arrivare al Rifugio, è in ${p.dimension.id}`);
-    }
+    for (const p of [giocatore, compagno]) await alRifugio(p);
     await attesa(40);
     for (const [p, dz] of [[giocatore, -5.5], [compagno, 4.5]]) {
       const ok = await aspettaFinche(() => {
@@ -373,6 +386,153 @@ prova("tecniche", async () => {
     for (const m of mutati) if (m.isValid) m.remove();
     giocatore.remove();
     compagno.remove();
+    world.tickingAreaManager.removeAllTickingAreas();
+  }
+});
+
+// Manda un giocatore simulato al Rifugio, finita la scena d'apertura del mondo nuovo.
+async function alRifugio(p) {
+  if (!(await aspettaFinche(() => p.dimension.id !== DISCARICA || p.inputPermissions.isPermissionCategoryEnabled(InputPermissionCategory.Movement), 900))) throw new Error(`${p.name}: la scena d'apertura non è finita`);
+  await caricaZona("ev_rifugio", { x: -24, y: 64, z: -24 }, { x: 24, y: 64, z: 24 }, "coop:prigione");
+  p.runCommand("scriptevent coop:ev_rifugio");
+  const prigione = world.getDimension("coop:prigione");
+  if (!(await aspettaFinche(() => p.dimension.id === "coop:prigione" && rifugioPronto(prigione) && vicino(p.location, ARRIVO_RIFUGIO), 900))) throw new Error(`${p.name} non è nel Rifugio costruito: è in ${p.dimension.id} a ${testo(p.location)}`);
+  return prigione;
+}
+
+// Regole 31, 35-38 e 41: Rifugio, Custode, manichino, Fucina, Forza, colpo silenzioso, Sete, Ricordi.
+prova("rifugio", async () => {
+  const mondo = world.getDimension("overworld");
+  const giocatore = spawnSimulatedPlayer({ dimension: mondo, x: 32.5, y: 101, z: 0.5 }, "Prova Rifugio", GameMode.Survival);
+  const colpi = [];
+  const ascolta = world.afterEvents.entityHurt.subscribe(({ hurtEntity, damage, damageSource }) => {
+    if (damageSource.damagingEntity?.id === giocatore.id) colpi.push({ tipo: hurtEntity.typeId, damage });
+  });
+  try {
+    await attesa(20);
+    const dim = await alRifugio(giocatore);
+    const uno = (tipoEntita) => dim.getEntities({ type: tipoEntita });
+    if (!(await aspettaFinche(() => uno("coop:custode").length === 1 && uno("coop:manichino").length === 2, 200))) throw new Error(`attesi una Custode e 2 manichini, ce ne sono ${uno("coop:custode").length} e ${uno("coop:manichino").length}`);
+    await attesa(100);
+    if (uno("coop:custode").length !== 1 || uno("coop:manichino").length !== 2) throw new Error("Custode o manichini si sono moltiplicati");
+    const inv = giocatore.getComponent("minecraft:inventory")?.container;
+    inv?.clearAll();
+    inv?.setItem(0, new ItemStack("coop:braccio_spada"));
+    giocatore.selectedSlotIndex = 0;
+    const colpisci = async (vittima) => {
+      const prima = colpi.length;
+      giocatore.teleport({ x: vittima.location.x, y: vittima.location.y, z: vittima.location.z - 1.8 }, { dimension: vittima.dimension });
+      await attesa(15);
+      giocatore.lookAtEntity(vittima);
+      await attesa(2);
+      giocatore.attackEntity(vittima);
+      await aspettaFinche(() => colpi.length > prima, 20);
+      return colpi[prima]?.damage;
+    };
+    const custode = uno("coop:custode")[0];
+    if ((await colpisci(custode)) !== undefined || !custode.isValid) throw new Error("la Custode non si deve ferire");
+    const manichino = uno("coop:manichino")[0];
+    const base = await colpisci(manichino);
+    if (!(base >= 7)) throw new Error(`il Braccio-spada sul manichino doveva fare almeno 7 di danno, ha fatto ${base}`);
+    // Fucina +1 (10 Sangue) e Forza 1 (5 Sangue): 2 di danno in più nello stesso colpo; la scritta sull'arma.
+    giocatore.runCommand("scriptevent coop:ev_sangue 21");
+    giocatore.runCommand("scriptevent coop:ev_potenzia braccio_spada");
+    giocatore.runCommand("scriptevent coop:ev_compra forza");
+    giocatore.runCommand("scriptevent coop:ev_compra sete");
+    if (!(await aspettaFinche(() => (inv?.getItem(0)?.getRawLore?.() ?? inv?.getItem(0)?.getLore() ?? []).length === 1, 40))) throw new Error("la Fucina doveva scrivere il livello sotto il nome dell'arma");
+    const forte = await colpisci(manichino);
+    if (Math.abs(forte - base - 2) > 0.01) throw new Error(`con +1 e Forza 1 il danno doveva salire di 2 (da ${base}), è ${forte}`);
+    if (manichino.getComponent("minecraft:health")?.currentValue !== 1000) throw new Error("il manichino doveva tornare come nuovo dopo il colpo");
+    // Sete 1: un colpo a un demone ridà mezzo punto di vita.
+    const vita = () => giocatore.getComponent("minecraft:health")?.currentValue ?? 0;
+    const bruto = dim.spawnEntity("coop:mutato", { x: 5.5, y: 65, z: -5.5 }, { spawnEvent: "coop:dorme" });
+    bruto.triggerEvent("coop:bruto");
+    giocatore.applyDamage(6);
+    await attesa(15);
+    const ferito = vita();
+    await colpisci(bruto);
+    // (Sul server pacifico la vita risale anche da sola, ma a punti interi: il mezzo punto è della Sete.)
+    if (!(await aspettaFinche(() => Math.abs(((vita() - ferito) % 1) - 0.5) < 0.01, 20))) throw new Error(`con Sete 1 un colpo doveva ridare 0,5 di vita (da ${ferito}), è ${vita()}`);
+    bruto.remove();
+    // Ricordi: tutti e 8, i punti liberi si spendono (una Forza in più senza Sangue).
+    giocatore.runCommand("scriptevent coop:ev_ricordi");
+    await attesa(5);
+    for (let k = 0; k < 3; k++) giocatore.runCommand("scriptevent coop:ev_compra forza");
+    await attesa(5);
+    const conRicordi = await colpisci(manichino);
+    if (Math.abs(conRicordi - forte - 3) > 0.01) throw new Error(`coi 3 punti dei Ricordi la Forza doveva salire di 3 (da ${forte}), il danno è ${conRicordi}`);
+    // Chi muore nel Rifugio rinasce nel Rifugio.
+    giocatore.kill();
+    await attesa(20);
+    giocatore.respawn();
+    if (!(await aspettaFinche(() => giocatore.dimension.id === "coop:prigione" && vicino(giocatore.location, ARRIVO_RIFUGIO), 300))) throw new Error(`morto nel Rifugio doveva rinascere lì; è in ${giocatore.dimension.id} a ${testo(giocatore.location)}`);
+    return `una Custode e 2 manichini, Custode intoccabile, danno ${base} → ${forte} con Fucina +1 e Forza 1 → ${conRicordi} coi punti dei Ricordi, scritta sull'arma, Sete +0,5, rinascita nel Rifugio`;
+  } finally {
+    world.afterEvents.entityHurt.unsubscribe(ascolta);
+    giocatore.remove();
+    world.tickingAreaManager.removeAllTickingAreas();
+  }
+});
+
+// Regola 40: la Discarica senza fine.
+prova("onde", async () => {
+  const mondo = world.getDimension("overworld");
+  const giocatore = spawnSimulatedPlayer({ dimension: mondo, x: 32.5, y: 101, z: 0.5 }, "Prova Onde", GameMode.Survival);
+  try {
+    await attesa(20);
+    await alRifugio(giocatore);
+    const dim = world.getDimension(DISCARICA);
+    await caricaZona("ev_onde", { x: 272, y: FONDO, z: 32 }, { x: 327, y: FONDO, z: 95 });
+    // Dal varco del Rifugio.
+    giocatore.teleport({ x: 13.5, y: 65, z: 0.5 });
+    if (!(await aspettaFinche(() => giocatore.dimension.id === DISCARICA && vicino(giocatore.location, { x: 300.5, y: FONDO + 1, z: 60.5 }, 3), 900))) throw new Error(`il varco doveva portare nell'arena; è in ${giocatore.dimension.id} a ${testo(giocatore.location)}`);
+    giocatore.addEffect("resistance", 20000, { amplifier: 4, showParticles: false });
+    const nemici = () => ["coop:mutato", "coop:sputatore", "coop:strisciante", "coop:boia_scarti"].flatMap((t) => dim.getEntities({ type: t, location: { x: 300, y: FONDO, z: 60 }, maxDistance: 40 }));
+    const conta = () => nemici().map((e) => e.typeId.slice(5)).sort().join(" ");
+    if (!(await aspettaFinche(() => nemici().length === 4, 900))) throw new Error(`alla prima ondata attesi 4 nemici, ce ne sono ${nemici().length}`);
+    const posti = nemici().map((e) => ({ e, dove: { ...e.location } }));
+    if (!(await aspettaFinche(() => posti.some(({ e, dove }) => e.isValid && !vicino(e.location, dove, 1.5)), 200))) throw new Error("i nemici dell'ondata dovevano essere svegli e muoversi");
+    const uccidi = () => nemici().forEach((e) => e.kill());
+    uccidi();
+    if (!(await aspettaFinche(() => nemici().length === 5, 400))) throw new Error(`alla seconda ondata attesi 5 nemici, ce ne sono ${nemici().length}`);
+    const seconda = conta();
+    if (!seconda.includes("sputatore") || !seconda.includes("strisciante")) throw new Error(`nella seconda ondata mancano Sputatori o Striscianti: ${seconda}`);
+    // Lo Sputatore spara la sua scheggia, e fa male. Nel server di prova pacifico i mostri non attaccano i
+    // giocatori: solo per questo pezzo la difficoltà è normale.
+    nemici().filter((e) => e.typeId !== "coop:sputatore").forEach((e) => e.kill());
+    giocatore.removeEffect("resistance");
+    const ferite = [];
+    const ascolta = world.afterEvents.entityHurt.subscribe(({ hurtEntity, damage, damageSource }) => {
+      if (hurtEntity.id === giocatore.id) ferite.push(`${damage} da ${damageSource.damagingEntity?.typeId ?? "?"} con ${damageSource.damagingProjectile?.typeId ?? "?"}`);
+    });
+    dim.runCommand("difficulty normal");
+    let scheggia = false;
+    const colpito = await aspettaFinche(() => {
+      scheggia ||= dim.getEntities({ type: "coop:scheggia_ossa" }).length > 0;
+      return ferite.length > 0;
+    }, 600);
+    dim.runCommand("difficulty peaceful");
+    world.afterEvents.entityHurt.unsubscribe(ascolta);
+    if (!colpito || !ferite[0].includes("coop:scheggia_ossa")) throw new Error(`lo Sputatore doveva colpire con la scheggia in 30 secondi (scheggia vista: ${scheggia}; ferite: ${ferite.join(", ") || "nessuna"}; sputatori: ${nemici().map((e) => testo(e.location)).join(" / ")}; giocatore ${testo(giocatore.location)})`);
+    giocatore.addEffect("resistance", 20000, { amplifier: 4, showParticles: false });
+    uccidi();
+    if (!(await aspettaFinche(() => nemici().length === 0, 60))) throw new Error("i nemici uccisi non sono spariti");
+    // Dal varco dell'arena si torna al Rifugio; l'arena si svuota.
+    giocatore.teleport({ x: 300.5, y: FONDO + 1, z: 75.5 });
+    if (!(await aspettaFinche(() => giocatore.dimension.id === "coop:prigione" && vicino(giocatore.location, ARRIVO_RIFUGIO), 300))) throw new Error(`dal varco dell'arena doveva tornare al Rifugio; è in ${giocatore.dimension.id}`);
+    // Morendo nell'arena si torna al Rifugio.
+    giocatore.removeEffect("resistance");
+    giocatore.runCommand("scriptevent coop:ev_onde");
+    if (!(await aspettaFinche(() => nemici().length === 4, 900))) throw new Error(`rientrando si doveva ripartire dalla prima ondata (4 nemici), ce ne sono ${nemici().length}`);
+    giocatore.kill();
+    await attesa(20);
+    giocatore.respawn();
+    if (!(await aspettaFinche(() => giocatore.dimension.id === "coop:prigione" && vicino(giocatore.location, ARRIVO_RIFUGIO), 300))) throw new Error(`morto nell'arena doveva rinascere nel Rifugio; è in ${giocatore.dimension.id} a ${testo(giocatore.location)}`);
+    if (!(await aspettaFinche(() => nemici().length === 0, 100))) throw new Error(`arena vuota, i nemici dovevano sparire: ${conta()}`);
+    return `varco del Rifugio, prima ondata da 4 svegli, seconda da 5 (${seconda}), scheggia dello Sputatore a segno (${ferite[0]}), uscita dal varco, morte con ritorno al Rifugio e arena svuotata`;
+  } finally {
+    world.getDimension("overworld").runCommand("difficulty peaceful");
+    giocatore.remove();
     world.tickingAreaManager.removeAllTickingAreas();
   }
 });

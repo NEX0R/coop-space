@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 const L = await import("../../addon/behavior_packs/eclissi_viola_bp/scripts/logica.js");
 const D = await import("../../addon/behavior_packs/eclissi_viola_bp/scripts/discarica_dati.js");
+const R = await import("../../addon/behavior_packs/eclissi_viola_bp/scripts/rifugio_dati.js");
 
 const prove = [];
 const prova = (nome, f) => prove.push([nome, f]);
@@ -113,12 +114,12 @@ prova("livello: vicolo e gola larghi 5 blocchi con i muri ai lati; il ponte larg
     }
   }
 });
-prova("livello: 46 nemici in 13 gruppi; 3 gruppi fuori dal sentiero; 5 bruti e 3 sentinelle", () => {
+prova("livello: 53 nemici in 13 gruppi; 3 gruppi fuori dal sentiero; 5 bruti, 3 sentinelle, 4 sputatori, 5 striscianti", () => {
   assert.equal(L.GRUPPI.length, 13);
-  assert.equal(L.GRUPPI.reduce((n, g) => n + g.mutati, 0), 46);
+  assert.equal(L.GRUPPI.reduce((n, g) => n + g.mutati, 0), 53);
   assert.equal(L.GRUPPI.filter((g) => g.via !== undefined).length, 3);
   const zone = new Set();
-  const tipi = { mutato: 0, bruto: 0, sentinella: 0 };
+  const tipi = { mutato: 0, bruto: 0, sentinella: 0, sputatore: 0, strisciante: 0 };
   for (const g of L.GRUPPI) {
     for (let k = 0; k < g.mutati; k++) {
       const m = D.postoMutato(g.s, k, g.via);
@@ -130,7 +131,7 @@ prova("livello: 46 nemici in 13 gruppi; 3 gruppi fuori dal sentiero; 5 bruti e 3
     }
   }
   assert.deepEqual([...zone].sort(), ["altura", "cimitero", "cunicoli", "fossa", "gola", "vicolo"]);
-  assert.deepEqual(tipi, { mutato: 38, bruto: 5, sentinella: 3 });
+  assert.deepEqual(tipi, { mutato: 36, bruto: 5, sentinella: 3, sputatore: 4, strisciante: 5 });
   assert.equal(L.sRipresa(10), null);
   assert.equal(L.sRipresa(30), 30);
   assert.equal(L.sRipresa(270), 228);
@@ -224,6 +225,131 @@ prova("livello: costole sopra la gola, sbarre e cerchio crepato nell'arena, port
   for (let x = D.CIMITERO.x - 15; x <= D.CIMITERO.x + 15; x++) for (let z = D.CIMITERO.z - 15; z <= D.CIMITERO.z + 15; z++) if (D.zona(x, z) === "cimitero" && D.colonna(x, z).pezzi.some((q) => q.blocco === D.OSSA && q.da === D.FONDO + 1)) lapidi++;
   assert.ok(tetti >= 200, `cunicoli coperti: ${tetti} colonne`);
   assert.ok(lapidi >= 20, `lapidi nel cimitero: ${lapidi}`);
+});
+
+// ---------------------------------------------------------------- 24/12 (regole 31-41)
+prova("Ricordi: 8, raggiungibili accanto al sentiero, mai su un altare né sul ponte, uno alla volta", () => {
+  assert.equal(D.RICORDI.length, L.NUM_RICORDI);
+  assert.equal(new Set(D.RICORDI.map((q) => `${q.x},${q.z}`)).size, 8);
+  D.RICORDI.forEach((q, n) => {
+    assert.ok(D.eAperta(q.x, q.z), `ricordo ${n + 1}: ${D.zona(q.x, q.z)}`);
+    assert.ok(D.colonna(q.x, q.z).pezzi.some((p) => p.blocco === D.RICORDO), `ricordo ${n + 1} non costruito`);
+    assert.ok(!D.ALTARI.some((a) => Math.hypot(a.x - q.x, a.z - q.z) < 3), `ricordo ${n + 1} attaccato a un altare`);
+    // Dal centro della strada si arriva abbastanza vicino da prenderlo, e il numero è quello giusto.
+    const c = q.via === undefined ? D.puntoA(q.s) : D.puntoSu(q.via, q.s);
+    const passi = Array.from({ length: 11 }, (_, k) => ({ x: c.x + ((q.x + 0.5 - c.x) * k) / 10, z: c.z + ((q.z + 0.5 - c.z) * k) / 10 }));
+    assert.ok(passi.some((p) => !(Math.floor(p.x) === q.x && Math.floor(p.z) === q.z) && D.alRicordo({ ...p, y: D.cima(p.x, p.z) }) === n), `ricordo ${n + 1} non si prende dalla strada`);
+  });
+  let st = L.statoPulito({});
+  for (let n = 0; n < 8; n++) {
+    const t = L.trovaRicordo(st, n);
+    assert.equal(t.tutti, n === 7);
+    st = t.stato;
+  }
+  assert.equal(st.sangue, 16);
+  assert.equal(st.punti, 3);
+  assert.equal(L.trovaRicordo(st, 3), null);
+  assert.equal(L.trovaRicordo({}, 8), null);
+});
+prova("danni: arma + Forza + livello dell'arma nel colpo stesso, il triplo se silenzioso", () => {
+  assert.equal(L.dannoFinale(7, 0, 0, false), 7);
+  assert.equal(L.dannoFinale(7, 2, 3, false), 12);
+  assert.equal(L.dannoFinale(7, 2, 3, true), 36);
+  assert.equal(L.dannoFinale(9, 99, 99, false), 19);
+});
+prova("Fucina: 10, 15, 20, 25, 30 Sangue fino a +5; il livello resta comprando altro, morendo e curandosi", () => {
+  let st = L.statoPulito({ sangue: 100 });
+  for (let l = 0; l < 5; l++) st = L.potenzia(st, "coop:braccio_spada");
+  assert.equal(st.sangue, 0);
+  assert.equal(st.armi["coop:braccio_spada"], 5);
+  assert.deepEqual(L.potenzia({ ...st, sangue: 99 }, "coop:braccio_spada"), { errore: "massimo" });
+  assert.deepEqual(L.potenzia({ sangue: 9 }, "coop:mannaia_boia"), { errore: "sangue" });
+  assert.deepEqual(L.potenzia({ sangue: 99 }, "minecraft:iron_sword"), { errore: "arma" });
+  const dopo = L.allaMorte(L.compra({ ...st, sangue: 50, ricordi: [2], resto: 0.4 }, "sete"), { x: 0, y: 0, z: 0 }).stato;
+  assert.equal(dopo.armi["coop:braccio_spada"], 5);
+  assert.deepEqual(dopo.ricordi, [2]);
+  assert.equal(dopo.resto, 0.4);
+  assert.deepEqual(L.statoPulito(JSON.parse(JSON.stringify(dopo))), dopo);
+});
+prova("Sete e Avidità: mezzo punto di vita a colpo; +20% a livello con i decimi conservati; Frenesia raddoppia", () => {
+  assert.equal(L.curaSete(0), 0);
+  assert.equal(L.curaSete(5), 2.5);
+  let resto = 0;
+  let tot = 0;
+  for (let k = 0; k < 5; k++) {
+    const b = L.bottino(1, 1, resto);
+    tot += b.quanto;
+    resto = b.resto;
+  }
+  assert.equal(tot, 6); // cinque corpi da 1 con +20% = 6, senza perdere niente
+  assert.equal(resto, 0);
+  assert.deepEqual(L.bottino(3, 5, 0, true), { quanto: 12, resto: 0 });
+  assert.deepEqual(L.bottino(1, 0, 0), { quanto: 1, resto: 0 });
+});
+prova("Frenesia: cinque Mutati la riempiono, dura 10 secondi, le uccisioni la allungano, da fermi si svuota", () => {
+  let f;
+  for (let k = 0; k < 4; k++) f = L.dopoUccisione(f, "mutato", 100 + k);
+  assert.ok(!L.attiva(f, 104) && f.q === 80);
+  f = L.dopoUccisione(f, "mutato", 110);
+  assert.ok(L.attiva(f, 111) && L.attiva(f, 309) && !L.attiva(f, 310));
+  assert.equal(L.dopoUccisione(f, "bruto", 300).finoA, 330);
+  assert.equal(L.dopoUccisione(f, "bruto", 111).finoA, 311); // mai più di 10 secondi avanti
+  const g = { q: 10, ultima: 0, finoA: 0 };
+  assert.equal(L.colTempo(g, 100).q, 10);
+  assert.equal(L.colTempo(g, 101).q, 6);
+  assert.equal(L.colTempo({ ...g, q: 2 }, 101).q, 0);
+  assert.ok(L.attiva(L.dopoUccisione(undefined, "boia", 5), 6));
+});
+prova("Discarica senza fine: 4 nemici alla prima, +1 a ondata fino a 12 (14 in più giocatori), Boia ogni 5", () => {
+  assert.deepEqual(L.ondata(1), ["mutato", "mutato", "mutato", "mutato"]);
+  for (let n = 1; n <= 40; n++) for (let g = 1; g <= 4; g++) {
+    const o = L.ondata(n, g);
+    assert.ok(o.length <= (g > 1 ? 14 : 12), `ondata ${n} in ${g}: ${o.length}`);
+    assert.equal(o.filter((t) => t === "boia").length, n % 5 === 0 ? 1 : 0);
+  }
+  assert.equal(L.ondata(9).length, 12);
+  for (const t of ["bruto", "strisciante", "sputatore", "mutato"]) assert.ok(L.ondata(9).includes(t), t);
+  assert.equal(L.ondata(1, 2).length, 6);
+});
+prova("arena delle ondate: lontana dal sentiero, chiusa dai muri, nemici in piedi su terra libera, varco raggiungibile", () => {
+  assert.equal(D.zona(D.ONDE.x, D.ONDE.z), "onde");
+  assert.ok(D.progresso(D.ONDE.x, D.ONDE.z).d > 100);
+  for (let g = 0; g < 72; g++) {
+    const a = (g / 72) * Math.PI * 2;
+    const q = [Math.round(D.ONDE.x + (D.ONDE.r + 2) * Math.cos(a)), Math.round(D.ONDE.z + (D.ONDE.r + 2) * Math.sin(a))];
+    assert.equal(D.zona(...q), "muro");
+    assert.ok(pavimento(...q) >= D.FONDO + 7);
+  }
+  for (let quanti = 4; quanti <= 14; quanti++) for (let k = 0; k < quanti; k++) for (const giro of [0, 0.3, 0.7]) {
+    const p = D.postoOnda(k, quanti, giro);
+    assert.equal(pavimento(p.x, p.z), D.FONDO, `posto ${k} di ${quanti} occupato`);
+  }
+  assert.ok(D.nelPortale({ x: D.PORTA_ONDE.x + 0.5, y: D.FONDO + 1, z: D.PORTA_ONDE.z + 0.5 }, D.PORTA_ONDE));
+  assert.ok(!D.nelPortale(D.CENTRO_ONDE, D.PORTA_ONDE));
+  for (let z = D.ONDE.z; z <= D.PORTA_ONDE.z; z++) assert.equal(pavimento(D.ONDE.x, z), D.FONDO);
+});
+prova("Rifugio: si arriva a piedi a Custode, altare, Fucina, varco, manichini e cancello; il guscio è chiuso", () => {
+  const visti = new Set(["0,-13"]);
+  const coda = [[0, -13]];
+  assert.ok(R.libera(Math.floor(R.ARRIVO.x), Math.floor(R.ARRIVO.z)));
+  while (coda.length) {
+    const [x, z] = coda.shift();
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const k = `${x + dx},${z + dz}`;
+      if (visti.has(k) || !R.libera(x + dx, z + dz)) continue;
+      visti.add(k);
+      coda.push([x + dx, z + dz]);
+    }
+  }
+  const accanto = (x, z) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => visti.has(`${x + a},${z + b}`));
+  const f = Math.floor;
+  for (const [n, p] of Object.entries({ custode: R.POSTO_CUSTODE, altare: R.ALTARE, fucina: R.FUCINA, manichino1: R.POSTI_MANICHINI[0], manichino2: R.POSTI_MANICHINI[1], cartello: R.CARTELLO })) assert.ok(accanto(f(p.x), f(p.z)), `${n} non raggiungibile`);
+  assert.ok(visti.has(`${R.VARCO.x},0`), "il varco non si raggiunge");
+  assert.ok(accanto(0, R.CANCELLO.z), "il cancello non si raggiunge");
+  assert.ok(R.nelVarcoOnde({ x: R.VARCO.x + 0.5, y: R.PIANO + 1, z: 0.5 }) && !R.nelVarcoOnde(R.ARRIVO));
+  for (const k of visti) assert.ok(Math.hypot(...k.split(",").map(Number)) <= R.RAGGIO, `si esce dal guscio a ${k}`);
+  for (const p of [R.POSTO_CUSTODE, ...R.POSTI_MANICHINI]) assert.ok(R.libera(f(p.x), f(p.z)));
+  for (let x = -R.GUSCIO; x <= R.GUSCIO; x++) for (let z = -R.GUSCIO; z <= R.GUSCIO; z++) for (const p of R.colonnaRifugio(x, z)?.pezzi ?? []) assert.ok(p.da <= p.a, `pezzo rovesciato a ${x},${z}`);
 });
 
 let falliti = 0;

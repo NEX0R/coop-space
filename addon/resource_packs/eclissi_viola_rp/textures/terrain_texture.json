@@ -18,6 +18,15 @@
     },
     "coop_altare_carne_sopra": {
       "textures": "textures/blocks/altare_carne_sopra"
+    },
+    "coop_fucina_carne_lato": {
+      "textures": "textures/blocks/fucina_carne_lato"
+    },
+    "coop_fucina_carne_sopra": {
+      "textures": "textures/blocks/fucina_carne_sopra"
+    },
+    "coop_ricordo": {
+      "textures": "textures/blocks/ricordo"
     }
   }
 }

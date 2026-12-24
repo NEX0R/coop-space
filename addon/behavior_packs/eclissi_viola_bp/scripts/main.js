@@ -1,15 +1,23 @@
 // Eclissi Viola: script principale. Solo API stabili di @minecraft/server 2.11.0.
 // Storia e regole: progetti/eclissi-viola/documento-di-gioco.md e piano-prologo.md.
-import { GameMode, Player, system, world } from "@minecraft/server";
+import { Player, system, world } from "@minecraft/server";
 import { eMondoNuovo } from "./logica.js";
-import { FONDO, PARTENZA } from "./discarica_dati.js";
-import { accendiNebbia, chunkCostruito, controllaDiscarica, DISCARICA, spegniNebbia } from "./discarica.js";
+import { CENTRO_ONDE, FONDO, PARTENZA } from "./discarica_dati.js";
+import { accendiNebbia, aspettaChunk, DISCARICA } from "./discarica.js";
 import { fineRisveglio, inizioRisveglio, inScena, PROLOGO, ridaiBraccio, riprendiPrologo } from "./prologo.js";
 import { azzeraRipresa, puntoDiRipresa, rimettiMutati } from "./mutati.js";
-import { azzeraFine, PRIGIONE, togliBoss, vaiAlRifugio } from "./portale.js";
+import { azzeraFine, togliBoss } from "./portale.js";
+import { deveTornare, IN_ONDE, mettiAvventura, PRIGIONE, vaiAlRifugio } from "./rifugio.js";
+import { potenziaArma, registraFucina } from "./fucina.js";
+import { daiTuttiIRicordi } from "./ricordi.js";
+import { entraOnde } from "./onde.js";
 import { registraTecniche } from "./tecniche.js";
 import { aggiungiSangue, azzeraAssorbiti, azzeraMacchia, compraLivello, registraAltare } from "./potenziamenti.js";
 import "./boia.js";
+import "./danni.js";
+import "./frenesia.js";
+import "./custode.js";
+import { avvisa } from "./barra.js";
 
 // Sostituito da npm run package con la versione del pacchetto.
 const VERSIONE = "__VERSIONE_COOP__";
@@ -18,6 +26,7 @@ const VERSIONE = "__VERSIONE_COOP__";
 system.beforeEvents.startup.subscribe((evento) => {
   registraTecniche(evento);
   registraAltare(evento);
+  registraFucina(evento);
   for (const id of [DISCARICA, PRIGIONE]) {
     try {
       evento.dimensionRegistry.registerCustomDimension(id);
@@ -51,34 +60,6 @@ world.afterEvents.worldLoad.subscribe(() => {
   fermaEclissi();
 });
 
-// Tiene il giocatore fermo in aria sopra `punto` finché il chunk lì sotto non è costruito, poi ce lo posa
-// e chiama `poi`.
-// Una sola attesa per giocatore: una nuova (per esempio ricominciando il prologo) sostituisce quella di prima.
-const attese = new Map();
-function aspettaChunk(player, punto, poi) {
-  const dim = world.getDimension(DISCARICA);
-  if (attese.has(player.id)) system.clearRun(attese.get(player.id));
-  let giri = 0;
-  const id = system.runInterval(() => {
-    giri++;
-    if (!player.isValid) return system.clearRun(id);
-    if (chunkCostruito(dim, punto.x, punto.z)) {
-      system.clearRun(id);
-      player.teleport(punto, { dimension: dim });
-      poi?.();
-      return;
-    }
-    if (giri > 600) {
-      system.clearRun(id);
-      player.sendMessage("§cEclissi Viola: la Discarica non si è caricata.");
-      return;
-    }
-    player.teleport({ ...punto, y: punto.y + 1 }, { dimension: dim });
-    if (giri === 2) controllaDiscarica(); // subito, senza aspettare il controllo di ogni secondo
-  }, 1);
-  attese.set(player.id, id);
-}
-
 // Gli altri giocatori che stanno facendo il prologo nella Discarica.
 const compagni = (player) => world.getPlayers().filter((p) => p.id !== player.id && p.dimension.id === DISCARICA && p.getDynamicProperty(PROLOGO) === "discarica");
 
@@ -89,7 +70,8 @@ function entraNellaDiscarica(player) {
     togliBoss();
   }
   player.setDynamicProperty(PROLOGO, "discarica");
-  if (player.getGameMode() === GameMode.Survival) player.setGameMode(GameMode.Adventure);
+  player.setDynamicProperty(IN_ONDE, undefined);
+  mettiAvventura(player);
   accendiNebbia(player);
   azzeraRipresa(player);
   azzeraFine(player);
@@ -107,7 +89,7 @@ function riparti(player) {
   const compagno = compagni(player).find((p) => (p.getComponent("minecraft:health")?.currentValue ?? 0) > 0 && !inScena(p) && p.location.y >= FONDO);
   if (compagno) {
     player.teleport(compagno.location, { dimension: compagno.dimension });
-    player.onScreenDisplay.setActionBar(`§7Riparti accanto a §f${compagno.name}`);
+    avvisa(player, `§7Riparti accanto a §f${compagno.name}`);
     return;
   }
   aspettaChunk(player, puntoDiRipresa(player), () => accendiNebbia(player));
@@ -116,10 +98,12 @@ function riparti(player) {
 world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
   if (!initialSpawn) {
     if (player.getDynamicProperty(PROLOGO) === "discarica") riparti(player);
+    else if (deveTornare(player)) vaiAlRifugio(player);
     return;
   }
   player.sendMessage(`§5Eclissi Viola ${VERSIONE} attivo.`);
-  if (player.getDynamicProperty(PROLOGO) === undefined && statoMondo() === "nuovo") entraNellaDiscarica(player);
+  if (deveTornare(player)) vaiAlRifugio(player); // uscito dalla Discarica senza fine: riparte dal Rifugio
+  else if (player.getDynamicProperty(PROLOGO) === undefined && statoMondo() === "nuovo") entraNellaDiscarica(player);
   else if (player.dimension.id === DISCARICA) {
     accendiNebbia(player);
     // Regola 14: chi era uscito a metà riprende dall'ultimo punto di ripresa.
@@ -132,8 +116,8 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
 system.runInterval(() => {
   for (const player of world.getPlayers()) {
     if (player.dimension.id !== DISCARICA) continue;
-    if (player.getGameMode() === GameMode.Survival) player.setGameMode(GameMode.Adventure);
-    if (player.location.y < FONDO - 30) player.teleport(puntoDiRipresa(player));
+    mettiAvventura(player);
+    if (player.location.y < FONDO - 30) player.teleport(player.getDynamicProperty(IN_ONDE) === true ? CENTRO_ONDE : puntoDiRipresa(player));
   }
 }, 10);
 
@@ -145,4 +129,7 @@ system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity, message }) 
   else if (id === "coop:ev_rifugio") vaiAlRifugio(sourceEntity);
   else if (id === "coop:ev_sangue") aggiungiSangue(sourceEntity, Math.max(0, Math.min(1000, Math.floor(Number(message) || 0))));
   else if (id === "coop:ev_compra") compraLivello(sourceEntity, message.trim());
+  else if (id === "coop:ev_potenzia") potenziaArma(sourceEntity, `coop:${message.trim()}`);
+  else if (id === "coop:ev_ricordi") daiTuttiIRicordi(sourceEntity);
+  else if (id === "coop:ev_onde") entraOnde(sourceEntity);
 });

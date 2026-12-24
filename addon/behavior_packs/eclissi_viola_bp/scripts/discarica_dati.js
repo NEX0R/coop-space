@@ -15,7 +15,7 @@ import { GRUPPI } from "./logica.js";
 
 export const SEME = 412; // l'anno dell'Eclissi
 export const FONDO = 60; // il pavimento più basso: sotto c'è il vuoto
-export const Y_SEGNO = FONDO - 41; // dove sta il segno "chunk costruito": lontano, giù nel vuoto (cambiato il 23/12 sera: la pianta nuova si ricostruisce)
+export const Y_SEGNO = FONDO - 42; // dove sta il segno "chunk costruito": lontano, giù nel vuoto (cambiato il 24/12: la pianta nuova si ricostruisce)
 export const RAGGIO_CHUNK = 3; // quanti chunk intorno al giocatore si costruiscono
 export const MARGINE_MURO = 4; // quanto sono spessi i muri intorno alle zone aperte
 export const VUOTO_PONTE = 10; // intorno al ponte, per tanti blocchi, niente
@@ -27,6 +27,10 @@ export const ANGOLO_PREMIO = { x: 64, z: 128, r: 3 };
 export const PREMIO = { x: 64.5, y: FONDO + 1, z: 128.5 }; // il piedistallo: 2 mele d'oro, una volta per giocatore
 export const SEGRETO = { x: 40.5, y: FONDO + 3, z: 100.5 }; // il piedistallo dell'angolo segreto (sopra l'altezza del vicolo laterale)
 export const PORTALE = { x: ARENA.x, y: FONDO + 1, z: ARENA.z + 12 };
+// Regola 40: l'arena della Discarica senza fine, lontana dal sentiero, con il suo varco per tornare al Rifugio.
+export const ONDE = { x: 300, z: 60, r: 18 };
+export const PORTA_ONDE = { x: ONDE.x, y: FONDO + 1, z: ONDE.z + 15 };
+export const CENTRO_ONDE = { x: ONDE.x + 0.5, y: FONDO + 1, z: ONDE.z + 0.5 };
 export const PARTENZA = { x: 0.5, y: FONDO + 3, z: -9.5 }; // in piedi sul cumulo del risveglio
 export const CENTRO_RADURA = { x: 0.5, y: FONDO + 1, z: -5.5 };
 export const ARRIVO_BOIA = { x: 0.5, y: FONDO + 1, z: 4.5 }; // dove compare il Boia della scena, all'imbocco del vicolo
@@ -201,6 +205,7 @@ function piuVicina(x, z) {
   candidati.push({ nome: "segreto", dist: dentroDisco(ANGOLO_SEGRETO, x, z), base: 2 });
   candidati.push({ nome: "fossa", dist: dentroDisco(FOSSA, x, z), base: FOSSA.bordo });
   candidati.push({ nome: "arena", dist: dentroDisco(ARENA, x, z), base: 0 });
+  candidati.push({ nome: "onde", dist: dentroDisco(ONDE, x, z), base: 0 });
   candidati.push({ nome: "premio", dist: dentroDisco(ANGOLO_PREMIO, x, z), base: 0 });
   // Dentro più zone: vince il sentiero (la rampa sta dentro la fossa, l'ingresso dentro l'arena), poi le
   // strade più alte (dove l'altura riscende sul sentiero), poi il resto.
@@ -228,6 +233,7 @@ export function zona(x, z) {
     if (c.nome === "segreto") return "vicolo";
     if (c.nome === "fossa") return "fossa";
     if (c.nome === "arena") return "macello";
+    if (c.nome === "onde") return "onde";
     return "radura";
   }
   if (c.ponte && c.dist <= VUOTO_PONTE) return "vuoto";
@@ -235,7 +241,7 @@ export function zona(x, z) {
   return "fuori";
 }
 
-const APERTE = new Set(["radura", "vicolo", "fossa", "gola", "macello", "cunicoli", "altura", "cimitero"]);
+const APERTE = new Set(["radura", "vicolo", "fossa", "gola", "macello", "cunicoli", "altura", "cimitero", "onde"]);
 export const eAperta = (x, z) => APERTE.has(zona(x, z));
 
 export const CARNE = "coop:ammasso_carne";
@@ -281,19 +287,38 @@ export const SBARRE = "minecraft:iron_bars";
 export const PIETRA_CREPATA = "minecraft:cracked_polished_blackstone_bricks";
 export const PIEDISTALLO = "minecraft:gilded_blackstone";
 export const ALTARE = "coop:altare_carne";
+export const RICORDO = "coop:ricordo";
 
 // Regola 24: un Altare di carne a ogni punto di ripresa (i gruppi sul sentiero), sul bordo destro del sentiero.
 export const ALTARI = GRUPPI.filter((g) => g.via === undefined).map((g) => {
   const p = puntoA(g.s);
   // Sul bordo destro; se lì c'è già il muro (in curva), sul bordo sinistro, se no più verso il centro.
-  for (const lato of [-(p.w - 0.7), p.w - 0.7, -(p.w - 1.2), p.w - 1.2]) {
+  return { s: g.s, ...sulBordo(p, [-(p.w - 0.7), p.w - 0.7, -(p.w - 1.2), p.w - 1.2]) };
+});
+function sulBordo(p, lati) {
+  for (const lato of lati) {
     const x = Math.floor(p.x - p.dz * lato);
     const z = Math.floor(p.z + p.dx * lato);
-    if (eAperta(x, z) && progresso(x, z).d <= p.w) return { s: g.s, x, z };
+    if (eAperta(x, z) && Math.hypot(x - p.x, z - p.z) <= p.w) return { x, z };
   }
-  return { s: g.s, x: Math.floor(p.x), z: Math.floor(p.z) };
+  return { x: Math.floor(p.x), z: Math.floor(p.z) };
+}
+// Regola 38: gli 8 Ricordi degli Scarti, sul bordo sinistro (gli altari stanno a destra), lontani dagli altari;
+// il quarto e il settimo sulle strade alternative.
+export const RICORDI = [{ s: 15 }, { s: 95 }, { s: 245 }, { s: 50, via: 1 }, { s: 360 }, { s: 400 }, { s: 60, via: 0 }, { s: 480 }].map((r) => {
+  const p = r.via === undefined ? puntoA(r.s) : puntoSu(r.via, r.s);
+  return { ...r, ...sulBordo(p, [p.w - 0.7, -(p.w - 0.7), p.w - 1.2, -(p.w - 1.2)]) };
 });
+const DOVE_RICORDI = new Set(RICORDI.map((r) => `${r.x},${r.z}`));
 const DOVE_ALTARI = new Set(ALTARI.map((a) => `${a.x},${a.z}`));
+
+// La cornice di un varco (larga 5, alta 6, varco 3x5) nella colonna (x, z), con la soglia che fa luce.
+function cornice(porta, x, z, pezzi, singoli) {
+  if (z !== porta.z || Math.abs(x - porta.x) > 2) return;
+  pezzi[pezzi.length - 1].blocco = LUCE;
+  if (Math.abs(x - porta.x) === 2) pezzi.push({ da: FONDO + 1, a: FONDO + 6, blocco: CORNICE });
+  else singoli.push({ y: FONDO + 6, blocco: CORNICE });
+}
 
 // Una colonna: `pezzi` da riempire ({ da, a, blocco }, y compresi), `singoli` da mettere dopo
 // ({ y, blocco, stati? }) e `aria` ({ da, a } o null) da svuotare prima.
@@ -346,6 +371,7 @@ export function colonna(x, z) {
   if (c.nome === "segreto" && Math.abs(x - Math.floor(SEGRETO.x)) === 2 && Math.abs(z - Math.floor(SEGRETO.z)) === 2) pezzi.push({ da: FONDO + e + 1, a: FONDO + e + 1, blocco: LUCE });
   // Regola 24: l'Altare di carne.
   if (DOVE_ALTARI.has(`${x},${z}`)) pezzi.push({ da: FONDO + e + 1, a: FONDO + e + 1, blocco: ALTARE });
+  if (DOVE_RICORDI.has(`${x},${z}`)) pezzi.push({ da: FONDO + e + 1, a: FONDO + e + 1, blocco: RICORDO });
   // Regola 26: i cunicoli hanno il tetto (3 blocchi d'aria), con una luce ogni 6 blocchi.
   if (z0 === "cunicoli" && c.nome === "sentiero") {
     const luce = modulo(Math.round(sentiero.s), 6) === 0 && Math.abs(sentiero.t) < 0.6;
@@ -365,11 +391,17 @@ export function colonna(x, z) {
       if (c.nome !== "sentiero" && Math.round(ARENA.x + 11 * Math.cos(a)) === x && Math.round(ARENA.z + 11 * Math.sin(a)) === z) pezzi.push({ da: FONDO + 1, a: FONDO + 5, blocco: SBARRE });
     }
     // Il Portale della Discarica: cornice di ossidiana larga 5 e alta 6, varco 3x5, soglia di ossidiana piangente.
-    if (z === PORTALE.z && Math.abs(x - PORTALE.x) <= 2) {
-      pezzi[pezzi.length - 1].blocco = LUCE;
-      if (Math.abs(x - PORTALE.x) === 2) pezzi.push({ da: FONDO + 1, a: FONDO + 6, blocco: CORNICE });
-      else singoli.push({ y: FONDO + 6, blocco: CORNICE });
+    cornice(PORTALE, x, z, pezzi, singoli);
+  }
+  if (z0 === "onde") {
+    const r = Math.hypot(x - ONDE.x, z - ONDE.z);
+    if (r >= 8 && r < 9) pezzi[pezzi.length - 1].blocco = PIETRA_CREPATA;
+    // Sei spuntoni d'ossa a 12 blocchi dal centro, per ripararsi dagli Sputatori.
+    for (let k = 0; k < 6; k++) {
+      const a = ((60 * k) * Math.PI) / 180;
+      if (Math.abs(x - Math.round(ONDE.x + 12 * Math.cos(a))) + Math.abs(z - Math.round(ONDE.z + 12 * Math.sin(a))) <= 1) pezzi.push({ da: FONDO + 1, a: FONDO + 3 + (k % 2), blocco: OSSA });
     }
+    cornice(PORTA_ONDE, x, z, pezzi, singoli);
   }
   return { pezzi, singoli, aria };
 }
@@ -405,8 +437,15 @@ export function postiCadaveri(rnd = Math.random) {
 }
 
 // Il giocatore è dentro il varco del portale?
-export function nelPortale({ x, y, z }) {
-  return Math.abs(x - PORTALE.x - 0.5) <= 1.6 && y >= FONDO + 0.5 && y <= FONDO + 6 && z >= PORTALE.z - 0.2 && z <= PORTALE.z + 1.2;
+export function nelPortale({ x, y, z }, porta = PORTALE) {
+  return Math.abs(x - porta.x - 0.5) <= 1.6 && y >= FONDO + 0.5 && y <= FONDO + 6 && z >= porta.z - 0.2 && z <= porta.z + 1.2;
+}
+// Vicino a un Ricordo? Restituisce il suo numero, o -1.
+export const alRicordo = ({ x, y, z }) => RICORDI.findIndex((r) => Math.hypot(x - r.x - 0.5, z - r.z - 0.5) <= 1.7 && Math.abs(y - cima(r.x, r.z)) <= 2);
+// Regola 40: dove compare il nemico k di `quanti` nell'arena: su un cerchio vicino al muro.
+export function postoOnda(k, quanti, giro = 0) {
+  const a = ((k + giro) / quanti) * Math.PI * 2;
+  return { x: ONDE.x + 0.5 + (ONDE.r - 4) * Math.cos(a), y: FONDO + 1, z: ONDE.z + 0.5 + (ONDE.r - 4) * Math.sin(a) };
 }
 
 // Dove dorme il Mutato numero `k` del gruppo con il punto di ripresa al progresso `sGruppo`: 14 blocchi più

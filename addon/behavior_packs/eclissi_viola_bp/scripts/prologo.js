@@ -4,6 +4,7 @@
 import { EntityComponentTypes, EquipmentSlot, InputPermissionCategory, ItemStack, Player, system, world } from "@minecraft/server";
 import { ARRIVO_BOIA, CAMERA_SCENA, CENTRO_RADURA, PARTENZA, cima, postiCadaveri } from "./discarica_dati.js";
 import { DISCARICA } from "./discarica.js";
+import { avvisa } from "./barra.js";
 
 export const PROLOGO = "coop:ev_prologo"; // proprietà del giocatore: assente, "discarica", "fatto"
 const HA_BRACCIO = "coop:ev_braccio"; // true quando ha preso il Braccio-spada dal cadavere
@@ -97,7 +98,7 @@ function scenaBoia(player, numero, tentativi = 20) {
   boia.playAnimation("animation.coop.boia.trascina", { controller: "coop_scena", stopExpression: "0" });
   dim.spawnParticle("minecraft:huge_explosion_emitter", ARRIVO_BOIA);
   player.playSound("mob.ravager.roar", { pitch: 0.6 });
-  player.onScreenDisplay.setActionBar("§7Qualcosa si trascina fuori dal vicolo...");
+  avvisa(player, "§7Qualcosa si trascina fuori dal vicolo...");
   inquadra(player, { location: CAMERA_SCENA, facingEntity: boia, easeOptions: { easeTime: 1 } });
   let giri = 0;
   const id = system.runInterval(() => {

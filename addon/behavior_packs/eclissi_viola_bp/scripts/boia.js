@@ -9,6 +9,7 @@ import { system, world } from "@minecraft/server";
 import { arrabbiato, DANNO_BOIA } from "./logica.js";
 import { ARENA } from "./discarica_dati.js";
 import { BOSS, bossVivi } from "./portale.js";
+import { avvisa } from "./barra.js";
 
 const FURIA = "coop:ev_furia";
 const prossima = new Map(); // id del boss → tick in cui può fare la prossima mossa
@@ -88,7 +89,7 @@ system.runInterval(() => {
       boss.setDynamicProperty(FURIA, true);
       boss.triggerEvent("coop:furia");
       boss.dimension.playSound("mob.enderdragon.growl", boss.location, { pitch: 0.6, volume: 3 });
-      for (const p of boss.dimension.getPlayers({ location: boss.location, maxDistance: 40 })) p.onScreenDisplay.setActionBar({ rawtext: [{ text: "§4" }, { translate: "coop.ev.boia_furia" }] });
+      for (const p of boss.dimension.getPlayers({ location: boss.location, maxDistance: 40 })) avvisa(p, { rawtext: [{ text: "§4" }, { translate: "coop.ev.boia_furia" }] });
     }
     if (system.currentTick < (prossima.get(boss.id) ?? 0)) continue;
     const p = bersaglio(boss);

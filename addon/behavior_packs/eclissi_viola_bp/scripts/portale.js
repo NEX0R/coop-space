@@ -1,21 +1,20 @@
 // Eclissi Viola: fine del prologo (regole 14 e 16). Il Boia degli Scarti, boss davanti al Portale della
-// Discarica; il portale si accende quando il Boia è morto e porta al Rifugio provvisorio nella Prigione.
-import { BlockPermutation, BlockVolume, GameMode, ItemStack, MolangVariableMap, Player, system, world } from "@minecraft/server";
-import { GRUPPI, giocatoriBoss } from "./logica.js";
+// Discarica; il portale si accende quando il Boia è morto e porta al Rifugio nella Prigione (rifugio.js).
+import { ItemStack, MolangVariableMap, Player, system, world } from "@minecraft/server";
+import { GRUPPI, giocatoriBoss, SANGUE_DA } from "./logica.js";
 import { ARENA, ARENA_BOIA, FONDO, PORTALE, nelPortale, progresso, SENTIERO } from "./discarica_dati.js";
-import { DISCARICA, spegniNebbia } from "./discarica.js";
+import { DISCARICA } from "./discarica.js";
+import { vaiAlRifugio } from "./rifugio.js";
+import { aggiungiSangue } from "./potenziamenti.js";
 import { BOIA, PROLOGO } from "./prologo.js";
+import { avvisa } from "./barra.js";
 
-export const PRIGIONE = "coop:prigione";
 const BATTUTO = "coop:ev_battuto"; // true quando il Boia boss è morto con il giocatore nel vicolo
 export const BOSS = "coop:ev_boss"; // sul Boia boss: true
 const ARRIVO_ARENA = ARENA.r + 10; // a questa distanza dal centro dell'arena il Boia si fa vedere
 const INGRESSO = SENTIERO[SENTIERO.length - 2]; // da dove si entra nell'arena: il Boia guarda lì
 const distanza = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const MANNAIA = "coop:mannaia_boia";
-const RIFUGIO = { x: 0, y: 64, z: 0 }; // centro del pavimento del Rifugio provvisorio
-const NEL_RIFUGIO = { x: 0.5, y: RIFUGIO.y + 1, z: -1.5 };
-const CARTELLO = { x: 0, y: RIFUGIO.y + 1, z: 2 };
 
 const nelPrologo = (p) => p.isValid && p.dimension.id === DISCARICA && p.getDynamicProperty(PROLOGO) === "discarica";
 const vivo = (p) => (p.getComponent("minecraft:health")?.currentValue ?? 0) > 0;
@@ -55,7 +54,7 @@ function chiamaBoss(player) {
   for (const p of world.getPlayers()) {
     if (!nelPrologo(p)) continue;
     p.playSound("mob.ravager.roar", { pitch: 0.5 });
-    p.onScreenDisplay.setActionBar({ rawtext: [{ text: "§c" }, { translate: "coop.ev.boss_arriva" }] });
+    avvisa(p, { rawtext: [{ text: "§c" }, { translate: "coop.ev.boss_arriva" }] });
   }
 }
 
@@ -82,7 +81,7 @@ system.runInterval(() => {
     }
     if (!nelPortale(player.location)) continue;
     if (battuto) vaiAlRifugio(player);
-    else player.onScreenDisplay.setActionBar({ rawtext: [{ text: "§7" }, { translate: "coop.ev.portale_spento" }] });
+    else avvisa(player, { rawtext: [{ text: "§7" }, { translate: "coop.ev.portale_spento" }] });
   }
 }, 5);
 
@@ -112,6 +111,7 @@ world.afterEvents.entityDie.subscribe(({ deadEntity }) => {
   for (const p of world.getPlayers()) {
     if (!nelPrologo(p) || progresso(p.location.x, p.location.z).s < GRUPPI[0].s) continue;
     p.setDynamicProperty(BATTUTO, true);
+    aggiungiSangue(p, SANGUE_DA.boia, dove); // regola 34
     try {
       const mannaia = new ItemStack(MANNAIA);
       mannaia.keepOnDeath = true;
@@ -125,39 +125,3 @@ world.afterEvents.entityDie.subscribe(({ deadEntity }) => {
   }
 });
 
-// Il Rifugio provvisorio: una stanza scavata nella roccia, con la luce e il cartello "Il Rifugio: in costruzione".
-function costruisciRifugio(dim) {
-  const { x, y, z } = RIFUGIO;
-  dim.fillBlocks(new BlockVolume({ x: x - 5, y: y - 1, z: z - 5 }, { x: x + 5, y: y + 7, z: z + 5 }), "minecraft:stone");
-  dim.fillBlocks(new BlockVolume({ x: x - 3, y, z: z - 3 }, { x: x + 3, y, z: z + 3 }), "minecraft:stone_bricks");
-  dim.fillBlocks(new BlockVolume({ x: x - 3, y: y + 1, z: z - 3 }, { x: x + 3, y: y + 5, z: z + 3 }), "minecraft:air");
-  dim.setBlockType({ x, y: y + 6, z }, "minecraft:shroomlight");
-  dim.setBlockPermutation(CARTELLO, BlockPermutation.resolve("minecraft:standing_sign", { ground_sign_direction: 8 }));
-  const cartello = dim.getBlock(CARTELLO)?.getComponent("minecraft:sign");
-  cartello?.setText({ translate: "coop.ev.rifugio_cartello" });
-  cartello?.setWaxed(true);
-}
-
-// Regola 14: il portale porta nel Rifugio provvisorio, in sopravvivenza; il prologo è fatto.
-export function vaiAlRifugio(player) {
-  const dim = world.getDimension(PRIGIONE);
-  player.setDynamicProperty(PROLOGO, "fatto");
-  if (player.getGameMode() === GameMode.Adventure) player.setGameMode(GameMode.Survival);
-  spegniNebbia(player);
-  const dentro = () => player.teleport(NEL_RIFUGIO, { dimension: dim, facingLocation: { x: CARTELLO.x + 0.5, y: CARTELLO.y + 0.5, z: CARTELLO.z + 0.5 } });
-  dentro();
-  let giri = 0;
-  const id = system.runInterval(() => {
-    giri++;
-    if (!player.isValid || giri > 200) return system.clearRun(id);
-    try {
-      if (!dim.getBlock(RIFUGIO)) return dentro(); // chunk non ancora caricato
-      costruisciRifugio(dim);
-    } catch {
-      return dentro();
-    }
-    system.clearRun(id);
-    dentro();
-    player.onScreenDisplay.setTitle({ rawtext: [{ text: "§5" }, { translate: "coop.ev.rifugio" }] }, { subtitle: { rawtext: [{ text: "§7" }, { translate: "coop.ev.rifugio_cartello" }] }, fadeInDuration: 10, stayDuration: 60, fadeOutDuration: 20 });
-  }, 1);
-}
