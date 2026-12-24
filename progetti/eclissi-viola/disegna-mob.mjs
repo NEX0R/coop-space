@@ -196,8 +196,9 @@ const attaccatura = (x, y) => (hash(x, y, 34) > 0.5 ? TAVOLOZZA.d : TAVOLOZZA.m)
 
 // ---------------------------------------------------------------------------------------------
 // Mutato: umanoide magro e curvo, pelle grigio-viola con vene, costole che sporgono, occhi viola, bocca
-// da cui escono denti; al posto delle mani due Braccia-spada puntate avanti. Il cadavere è lo stesso
-// modello sdraiato sulla schiena, con le lame verso l'alto (si vedono da lontano).
+// da cui escono denti; al posto delle mani due Braccia-spada puntate avanti. Il corpo a terra (chi si
+// uccide) è lo stesso modello caduto a faccia in giù, con le lame distese lungo i fianchi: non deve somigliare al
+// cadavere dell'inizio che dà il Braccio-spada (Nexor, 24/12).
 // ---------------------------------------------------------------------------------------------
 const PELLE_M = [[106, 98, 112], [134, 124, 134]];
 const pelleM = (x, y) => {
@@ -222,9 +223,11 @@ const spina = (x, y) => mix(...OSSO, hash(x, y, 46));
 
 const ossaMutato = {
   ...OSSA_UMANOIDE(25, 5.5, 2),
-  // Le Braccia-spada sono ossa a parte: sul cadavere spariscono quando si prendono.
   lama_d: { parent: "rightArm", pivot: [-5.5, 11, 0] },
   lama_s: { parent: "leftArm", pivot: [5.5, 11, 0] },
+  // Solo la parte d'osso: nel corpo a terra si piega e si distende.
+  filo_d: { parent: "lama_d", pivot: [-5.5, 12.5, 0] },
+  filo_s: { parent: "lama_s", pivot: [5.5, 12.5, 0] },
 };
 disegnaMob({
   nome: "mutato",
@@ -241,12 +244,12 @@ disegnaMob({
     ["omero_s", "leftArm", [4, 17, -1.5], [3, 7, 3], pelleM],
     ["avambraccio_d", "lama_d", [-7.5, 10, -2], [4, 7, 4], muscolo],
     ["avambraccio_s", "lama_s", [3.5, 10, -2], [4, 7, 4], muscolo],
-    ["attacco_d", "lama_d", [-6.5, 10.5, -5], [2, 3, 3], attaccatura],
-    ["attacco_s", "lama_s", [4.5, 10.5, -5], [2, 3, 3], attaccatura],
-    ["filo_d", "lama_d", [-6, 11, -16], [1, 3, 11], lamaOsso],
-    ["filo_s", "lama_s", [5, 11, -16], [1, 3, 11], lamaOsso],
-    ["punta_d", "lama_d", [-6, 12, -19], [1, 1, 3], lamaOsso],
-    ["punta_s", "lama_s", [5, 12, -19], [1, 1, 3], lamaOsso],
+    ["attacco_d", "filo_d", [-6.5, 10.5, -5], [2, 3, 3], attaccatura],
+    ["attacco_s", "filo_s", [4.5, 10.5, -5], [2, 3, 3], attaccatura],
+    ["filo_d", "filo_d", [-6, 11, -16], [1, 3, 11], lamaOsso],
+    ["filo_s", "filo_s", [5, 11, -16], [1, 3, 11], lamaOsso],
+    ["punta_d", "filo_d", [-6, 12, -19], [1, 1, 3], lamaOsso],
+    ["punta_s", "filo_s", [5, 12, -19], [1, 1, 3], lamaOsso],
     ["gamba_d", "rightLeg", [-3.5, 0, -1.5], [3, 13, 3], pelleM],
     ["gamba_s", "leftLeg", [0.5, 0, -1.5], [3, 13, 3], pelleM],
   ],
@@ -255,10 +258,10 @@ disegnaMob({
   geometrie: [
     { id: "geometry.coop.mutato" },
     {
-      // Sdraiato sulla schiena: tutto ruota intorno a un punto vicino a terra; braccia un po' aperte.
-      id: "geometry.coop.mutato_cadavere",
-      radice: { pivot: [0, 2, 0], rotation: [-90, 0, 0] },
-      rotazioni: { head: [0, 0, 15], rightArm: [0, 0, -25], leftArm: [0, 0, 20], rightLeg: [0, 0, -8], leftLeg: [0, 0, 6] },
+      // Caduto a faccia in giù: tutto ruota intorno a un punto vicino a terra, testa di lato, braccia aperte.
+      id: "geometry.coop.mutato_corpo",
+      radice: { pivot: [0, 2, 0], rotation: [90, 0, 0] },
+      rotazioni: { head: [0, 90, 0], rightArm: [0, 0, 35], leftArm: [0, 0, -55], filo_d: [90, 0, 0], filo_s: [90, 0, 0], rightLeg: [0, 0, 10], leftLeg: [0, 0, -14] },
     },
   ],
 });
@@ -394,7 +397,104 @@ disegnaMob({
   ],
   ossa: { ...OSSA_UMANOIDE(24, 6, 2.5) },
   limiti: { visible_bounds_width: 3, visible_bounds_height: 3, visible_bounds_offset: [0, 1.25, 0] },
-  geometrie: [{ id: "geometry.coop.sputatore" }],
+  geometrie: [
+    { id: "geometry.coop.sputatore" },
+    // Morto: sulla schiena, con la sacca all'aria e le spine piantate a terra.
+    { id: "geometry.coop.sputatore_corpo", radice: { pivot: [0, 3.5, 0], rotation: [-90, 0, 0] }, rotazioni: { head: [0, 0, 20], rightArm: [0, 0, 70], leftArm: [0, 0, -45], rightLeg: [0, 0, 12], leftLeg: [0, 0, -16] } },
+  ],
+});
+// ---------------------------------------------------------------------------------------------
+// Gli Scarti morti della radura (regole 10 e 43): umani di cui la trasformazione è riuscita a metà. Metà pelle umana
+// e capelli, vestiti da prigioniero a brandelli; l'altra metà grigio-viola come i Mutati, con le vene, un occhio
+// viola, le costole di fuori e il braccio gonfio con gli artigli. Tre aspetti (0-2) in tre pose; lo 0 può avere le
+// Braccia-spada al posto delle mani (ossa lama_* e mano_*: le accende il render controller), con le lame verso
+// l'alto, così si trova.
+// ---------------------------------------------------------------------------------------------
+const SCARTI = [
+  { pelle: [[198, 158, 130], [214, 176, 148]], capelli: [[58, 40, 28], [78, 56, 38]], meta: "sinistra", iride: [70, 110, 150] },
+  { pelle: [[140, 98, 74], [160, 116, 90]], capelli: [[24, 20, 22], [42, 36, 38]], meta: "destra", iride: [84, 56, 34] },
+  { pelle: [[186, 152, 134], [204, 170, 150]], capelli: [[140, 104, 60], [166, 126, 76]], meta: "sinistra", iride: [70, 120, 80] },
+];
+const STRACCI = [[104, 94, 78], [126, 114, 96]];
+SCARTI.forEach(({ pelle, capelli: chioma, meta, iride }, n) => {
+  const umana = (x, y) => (hash(x >> 1, y >> 1, 101 + n) > 0.94 ? mix(...SANGUE, hash(x, y, 102)) : mix(...pelle, hash(x, y, 103)));
+  // Il pixel sta nella metà trasformata? Confine irregolare in mezzo alle facce davanti, dietro, sopra e sotto.
+  const mutata = (faccia, lx, ly, largo) => {
+    if (faccia === "destra" || faccia === "sinistra") return faccia === meta;
+    const versoSinistra = faccia === "retro" ? largo - 1 - lx : lx;
+    const q = meta === "sinistra" ? versoSinistra : largo - 1 - versoSinistra;
+    return q + (hash(ly, 7, 104 + n) > 0.5 ? 1 : 0) >= largo / 2;
+  };
+  const testaU = (x, y, faccia, lx, ly) => {
+    const m = mutata(faccia, lx, ly, 8);
+    if (faccia === "fronte") {
+      if (ly === 4 && (lx === 1 || lx === 6)) return m ? [120, 40, 170] : [236, 232, 226];
+      if (ly === 4 && (lx === 2 || lx === 5)) return m ? [200, 120, 255] : iride;
+      if (ly === 6 && lx >= 2 && lx <= 5) return m ? (lx % 2 ? TAVOLOZZA.l : TAVOLOZZA.s) : [120, 60, 58];
+      if (ly < 2 && !m) return mix(...chioma, hash(x, y, 105));
+    } else if (!m && faccia !== "sotto" && (faccia !== "sopra" ? ly < 5 : true)) return mix(...chioma, hash(x, y >> 1, 105));
+    return m ? pelleM(x, y) : umana(x, y);
+  };
+  const bustoU = (x, y, faccia, lx, ly) => {
+    const m = mutata(faccia, lx, ly, 8);
+    if (m && faccia === "fronte" && ly % 2 === 1 && ly < 9) return mix(...OSSO, hash(x, y, 45)); // costole scoperte
+    if (hash(lx >> 1, ly >> 1, 106 + n) > (m ? 0.45 : 0.88)) return m ? pelleM(x, y) : umana(x, y); // strappi
+    return hash(x, y, 107) > 0.93 ? mix(...SANGUE, hash(x, y, 108)) : mix(...STRACCI, hash(x, y, 109));
+  };
+  const braccio = (lato) => (x, y, faccia, lx, ly) => (lato === meta ? pelleM(x, y) : ly < 3 ? mix(...STRACCI, hash(x, y, 110)) : umana(x, y));
+  const mano = (lato) => (lato === meta ? (x, y) => (hash(x, y >> 1, 111) > 0.75 ? TAVOLOZZA.v : mix(...PELLE_M, hash(x, y, 112))) : umana);
+  const gamba = (lato) => (x, y, faccia, lx, ly) => {
+    if (ly < 7 + Math.floor(hash(lx, 3, 113 + n) * 3)) return hash(x, y, 114) > 0.94 ? mix(...SANGUE, hash(x, y, 115)) : mix(...STRACCI, hash(x, y, 116) * 0.6);
+    return lato === meta ? pelleM(x, y) : umana(x, y);
+  };
+  const k = meta === "sinistra" ? 1 : -1; // da che parte sta la metà trasformata
+  const lato = k > 0 ? "s" : "d";
+  const dito = (i) => [`artiglio_${i}`, `mano_${lato}`, [(k > 0 ? 4.5 : -7.5) + i * 1.25, 9, -1], [0.75, 3, 1], lamaOsso];
+  const armato = n === 0 ? [
+    ["avambraccio_d", "lama_d", [-8, 11, -2], [4, 7, 4], muscolo],
+    ["avambraccio_s", "lama_s", [4, 11, -2], [4, 7, 4], muscolo],
+    ["attacco_d", "lama_d", [-7, 11.5, -5], [2, 3, 3], attaccatura],
+    ["attacco_s", "lama_s", [5, 11.5, -5], [2, 3, 3], attaccatura],
+    ["filo_d", "lama_d", [-6.5, 12, -16], [1, 3, 11], lamaOsso],
+    ["filo_s", "lama_s", [5.5, 12, -16], [1, 3, 11], lamaOsso],
+    ["punta_d", "lama_d", [-6.5, 13, -19], [1, 1, 3], lamaOsso],
+    ["punta_s", "lama_s", [5.5, 13, -19], [1, 1, 3], lamaOsso],
+  ] : [];
+  disegnaMob({
+    nome: `scarto_${n}`,
+    cubi: [
+      ["testa", "head", [-4, 24, -6], [8, 8, 8], testaU],
+      ["corno", "head", [k > 0 ? 1.5 : -3.5, 31, -4], [2, 3, 2], spina],
+      ["busto", "body", [-4, 12, -2], [8, 12, 4], bustoU],
+      ["costole", "body", [k > 0 ? 0.5 : -3.5, 16, -2.75], [3, 6, 1], (x, y, faccia, lx, ly) => (ly % 2 ? TAVOLOZZA.s : mix(...OSSO, hash(x, y, 117)))],
+      ["spalla", k > 0 ? "leftArm" : "rightArm", [k > 0 ? 3.5 : -8.5, 20, -2.5], [5, 5, 5], pelleM],
+      ["omero_d", "rightArm", [-8, 18, -2], [4, 6, 4], braccio("destra")],
+      ["omero_s", "leftArm", [4, 18, -2], [4, 6, 4], braccio("sinistra")],
+      ["mano_d", "mano_d", [-8, 12, -2], [4, 6, 4], mano("destra")],
+      ["mano_s", "mano_s", [4, 12, -2], [4, 6, 4], mano("sinistra")],
+      ...[0, 1, 2].map(dito),
+      ["gamba_d", "rightLeg", [-4, 0, -2], [4, 12, 4], gamba("destra")],
+      ["gamba_s", "leftLeg", [0, 0, -2], [4, 12, 4], gamba("sinistra")],
+      ...armato,
+    ],
+    ossa: {
+      ...OSSA_UMANOIDE(24, 6, 2),
+      mano_d: { parent: "rightArm", pivot: [-6, 18, 0] },
+      mano_s: { parent: "leftArm", pivot: [6, 18, 0] },
+      ...(n === 0 ? { lama_d: { parent: "rightArm", pivot: [-6, 18, 0] }, lama_s: { parent: "leftArm", pivot: [6, 18, 0] } } : {}),
+    },
+    limiti: { visible_bounds_width: 4, visible_bounds_height: 3, visible_bounds_offset: [0, 0.75, 0] },
+    geometrie: [
+      [
+        // sulla schiena, braccia un po' aperte
+        { radice: { pivot: [0, 2, 0], rotation: [-90, 0, 0] }, rotazioni: { head: [0, 0, 15], rightArm: [0, 0, 30], leftArm: [0, 0, -22], rightLeg: [0, 0, 9], leftLeg: [0, 0, -6] } },
+        // a faccia in giù, un braccio in avanti come se si trascinasse
+        { radice: { pivot: [0, 2, 0], rotation: [90, 0, 0] }, rotazioni: { head: [0, -90, 0], rightArm: [0, 0, 150], leftArm: [0, 0, -30], rightLeg: [0, 0, 14], leftLeg: [0, 0, -4] } },
+        // sulla schiena, scomposto
+        { radice: { pivot: [0, 2, 0], rotation: [-90, 0, 0] }, rotazioni: { head: [0, 0, -22], rightArm: [0, 0, 100], leftArm: [0, 0, -60], rightLeg: [0, 0, 20], leftLeg: [0, 0, -18] } },
+      ][n],
+    ].map((g) => ({ id: `geometry.coop.scarto_${n}`, ...g })),
+  });
 });
 // Strisciante: mezzo corpo che si trascina sulle braccia-lama, con le budella dietro.
 disegnaMob({
@@ -418,7 +518,11 @@ disegnaMob({
     budella: { parent: "body", pivot: [0, 1, 7] },
   },
   limiti: { visible_bounds_width: 3, visible_bounds_height: 1.5, visible_bounds_offset: [0, 0.5, 0] },
-  geometrie: [{ id: "geometry.coop.strisciante" }],
+  geometrie: [
+    { id: "geometry.coop.strisciante" },
+    // Morto: rovesciato sul dorso, con le braccia aperte.
+    { id: "geometry.coop.strisciante_corpo", radice: { pivot: [0, 3.5, 0], rotation: [0, 0, 172] }, rotazioni: { head: [0, 0, 18], rightArm: [0, 40, 0], leftArm: [0, -55, 0] } },
+  ],
 });
 // La Custode: anziana, veste viola scuro lunga fino a terra, capelli grigi raccolti, lanterna viola in mano.
 const VESTE = [[54, 38, 70], [74, 54, 92]];

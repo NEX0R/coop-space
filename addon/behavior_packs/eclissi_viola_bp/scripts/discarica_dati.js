@@ -33,7 +33,7 @@ export const PORTA_ONDE = { x: ONDE.x, y: FONDO + 1, z: ONDE.z + 15 };
 export const CENTRO_ONDE = { x: ONDE.x + 0.5, y: FONDO + 1, z: ONDE.z + 0.5 };
 export const PARTENZA = { x: 0.5, y: FONDO + 3, z: -9.5 }; // in piedi sul cumulo del risveglio
 export const CENTRO_RADURA = { x: 0.5, y: FONDO + 1, z: -5.5 };
-export const ARRIVO_BOIA = { x: 0.5, y: FONDO + 1, z: 4.5 }; // dove compare il Boia della scena, all'imbocco del vicolo
+export const IMBOCCO = { x: 0.5, y: FONDO + 1, z: 4.5 }; // l'imbocco del vicolo: lì guarda la telecamera della scena
 export const ARENA_BOIA = { x: ARENA.x + 0.5, y: FONDO + 1, z: ARENA.z + 0.5 }; // il Boia boss, in mezzo all'arena
 export const CAMERA_SCENA = { x: 2.5, y: FONDO + 5.5, z: -14.5 }; // la telecamera della scena d'apertura: alle spalle del giocatore, verso il vicolo
 export const NUM_CADAVERI = 12;
@@ -414,13 +414,25 @@ export function puntoSicuro(s) {
   return { x: x + 0.5, y: cima(x, z), z: z + 0.5 };
 }
 
+// Regola 42: il Boia della scena arriva a piedi dal vicolo. Parte al progresso S_BOIA_SCENA, dietro la curva e oltre
+// la nebbia (la telecamera non lo vede comparire), va svelto finché è nascosto, poi si trascina.
+export const S_BOIA_SCENA = 34;
+export const S_BOIA_VISIBILE = 4; // qui esce dalla nebbia: ruggito e telecamera su di lui
+export const passoBoiaScena = (s) => (s > 8 ? 0.25 : 0.12); // blocchi per tick
+export function stradaBoia(s) {
+  const p = puntoA(s);
+  const x = p.x + 0.5;
+  const z = p.z + 0.5;
+  return { x, y: cima(x, z), z };
+}
+
 // Dove si sta in piedi nella colonna (x, z): un blocco sopra il pezzo più alto.
 export function cima(x, z) {
   const pezzi = colonna(Math.floor(x), Math.floor(z)).pezzi.filter((p) => !p.tetto);
   return pezzi.length ? Math.max(...pezzi.map((p) => p.a)) + 1 : FONDO + 1;
 }
 
-// Regola 10: i cadaveri dei Mutati sparsi nella radura, girati a caso, e quale ha le Braccia-spada.
+// Regola 10: i cadaveri degli Scarti (mezzi umani) sparsi nella radura, girati a caso, e quale ha le Braccia-spada.
 // `rnd` dà numeri in [0, 1) (Math.random nel gioco). Mai sul cumulo del risveglio né sulla strada del Boia
 // della scena (x vicino a 0, verso il vicolo), sempre ad almeno 2,5 blocchi l'uno dall'altro.
 export function postiCadaveri(rnd = Math.random) {

@@ -91,7 +91,14 @@ Scheda del compito (AGENTS.md, Metodo 1). Storia e decisioni: `documento-di-gioc
 
     Note tecniche (24/12): un proiettile sparato da un mostro va scritto con `format_version` recente e `"anchor": "eye_height"`; con il formato 1.21.0 l'anchor a parole è ignorato e il colpo parte da terra. `"isolated_physics": false` aggiunge una seconda gravità e un secondo rallentamento: senza, valgono i numeri scritti. `collision_box` dei blocchi è un **elenco** `[{…}]`: scritto senza parentesi quadre il blocco viene scartato, e con lui si fermano i pezzi di Discarica che lo contengono. Il server di prova è pacifico: per provare i danni dei mostri la prova `onde` mette la difficoltà normale e poi la rimette com'era.
 
-**Nomi (it / en)**: Discarica degli Scarti / Dump of the Discarded; Boia degli Scarti / Executioner of the Discarded; Mutato / Mutant; Braccio-spada / Arm Blade; Braccio-mannaia / Cleaver Arm (prima Mannaia del Boia); Ammasso di carne / Flesh Heap; Mucchio d'ossa / Bone Heap; Cadavere mutato / Mutant Corpse; Portale della Discarica / Dump Portal; Rifugio / Refuge; Custode / Keeper; Sputatore / Spitter; Strisciante / Crawler; Fucina di carne / Flesh Forge; Ricordo degli Scarti / Memory of the Discarded; Manichino / Training Dummy.
+**Correzioni del 24/12 sera** (Nexor dopo la prova):
+
+42. **Scena d'apertura**: il Boia non compare più all'imbocco con la nuvola di fumo. Nasce in fondo al vicolo, dietro la curva e oltre la nebbia, e **arriva camminando dalla strada** che poi si percorre giocando (`stradaBoia` in `discarica_dati.js`).
+43. **Cadaveri dell'inizio = Scarti, mezzi umani**: metà uomo e metà Mutato, vestiti a brandelli, 3 aspetti in 3 pose (`scarto_0`, `_1`, `_2`). Solo quello con le Braccia-spada le ha verso l'alto. **Si assorbono tutti** (+1 Sangue, una volta per giocatore): la regola 22 lo diceva già ma il codice non era collegato.
+44. **Corpi di chi si uccide**: hanno l'aspetto di chi è morto (Mutato, Bruto, Sentinella, Sputatore, Strisciante), a terra, con le lame distese e mai verso l'alto.
+45. **I Ricordi sono dello Scarto**, cioè del protagonista (nome nuovo del blocco: Ricordo dello Scarto), e seguono la trama: ha mangiato la carne dei demoni, **non si è trasformato** (esperimento fallito) e l'hanno buttato nella Discarica. Nessun Ricordo dice che gli hanno messo una lama al posto della mano: il Braccio-spada lo strappa a un cadavere. I 12 cadaveri sono quelli che erano in fila con lui.
+
+**Nomi (it / en)**: Discarica degli Scarti / Dump of the Discarded; Boia degli Scarti / Executioner of the Discarded; Mutato / Mutant; Braccio-spada / Arm Blade; Braccio-mannaia / Cleaver Arm (prima Mannaia del Boia); Ammasso di carne / Flesh Heap; Mucchio d'ossa / Bone Heap; Cadavere mutato / Mutant Corpse; Portale della Discarica / Dump Portal; Rifugio / Refuge; Custode / Keeper; Sputatore / Spitter; Strisciante / Crawler; Fucina di carne / Flesh Forge; Ricordo dello Scarto / Memory of the Discarded One; Cadavere di uno Scarto / Corpse of a Discarded; Manichino / Training Dummy.
 
 **Ricette**: nessuna in questa fase.
 

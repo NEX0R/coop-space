@@ -17,7 +17,17 @@
         },
         "coop:armato": {
           "type": "bool",
-          "default": false
+          "default": false,
+          "client_sync": true
+        },
+        "coop:aspetto": {
+          "type": "int",
+          "range": [
+            0,
+            2
+          ],
+          "default": 0,
+          "client_sync": true
         }
       }
     },

@@ -3,10 +3,24 @@
   "minecraft:client_entity": {
     "description": {
       "identifier": "coop:corpo_mutato",
-      "materials": { "default": "entity_alphatest" },
-      "textures": { "default": "textures/entity/mutato" },
-      "geometry": { "default": "geometry.coop.mutato_cadavere" },
-      "render_controllers": ["controller.render.coop.cadavere_braccio"]
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/mutato",
+        "bruto": "textures/entity/mutato_bruto",
+        "sentinella": "textures/entity/mutato_sentinella",
+        "sputatore": "textures/entity/sputatore",
+        "strisciante": "textures/entity/strisciante"
+      },
+      "geometry": {
+        "default": "geometry.coop.mutato_corpo",
+        "sputatore": "geometry.coop.sputatore_corpo",
+        "strisciante": "geometry.coop.strisciante_corpo"
+      },
+      "render_controllers": [
+        "controller.render.coop.corpo_mutato"
+      ]
     }
   }
 }

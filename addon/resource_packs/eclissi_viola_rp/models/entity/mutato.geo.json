@@ -216,7 +216,45 @@
                 82,
                 0
               ]
-            },
+            }
+          ]
+        },
+        {
+          "name": "lama_s",
+          "parent": "leftArm",
+          "pivot": [
+            5.5,
+            11,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                3.5,
+                10,
+                -2
+              ],
+              "size": [
+                4,
+                7,
+                4
+              ],
+              "uv": [
+                98,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "name": "filo_d",
+          "parent": "lama_d",
+          "pivot": [
+            -5.5,
+            12.5,
+            0
+          ],
+          "cubes": [
             {
               "origin": [
                 -6.5,
@@ -268,30 +306,14 @@
           ]
         },
         {
-          "name": "lama_s",
-          "parent": "leftArm",
+          "name": "filo_s",
+          "parent": "lama_s",
           "pivot": [
             5.5,
-            11,
+            12.5,
             0
           ],
           "cubes": [
-            {
-              "origin": [
-                3.5,
-                10,
-                -2
-              ],
-              "size": [
-                4,
-                7,
-                4
-              ],
-              "uv": [
-                98,
-                0
-              ]
-            },
             {
               "origin": [
                 4.5,
@@ -346,7 +368,7 @@
     },
     {
       "description": {
-        "identifier": "geometry.coop.mutato_cadavere",
+        "identifier": "geometry.coop.mutato_corpo",
         "texture_width": 128,
         "texture_height": 32,
         "visible_bounds_width": 3,
@@ -366,7 +388,7 @@
             0
           ],
           "rotation": [
-            -90,
+            90,
             0,
             0
           ]
@@ -424,8 +446,8 @@
           ],
           "rotation": [
             0,
-            0,
-            15
+            90,
+            0
           ],
           "cubes": [
             {
@@ -457,7 +479,7 @@
           "rotation": [
             0,
             0,
-            -25
+            35
           ],
           "cubes": [
             {
@@ -489,7 +511,7 @@
           "rotation": [
             0,
             0,
-            20
+            -55
           ],
           "cubes": [
             {
@@ -521,7 +543,7 @@
           "rotation": [
             0,
             0,
-            -8
+            10
           ],
           "cubes": [
             {
@@ -553,7 +575,7 @@
           "rotation": [
             0,
             0,
-            6
+            -14
           ],
           "cubes": [
             {
@@ -598,7 +620,50 @@
                 82,
                 0
               ]
-            },
+            }
+          ]
+        },
+        {
+          "name": "lama_s",
+          "parent": "leftArm",
+          "pivot": [
+            5.5,
+            11,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                3.5,
+                10,
+                -2
+              ],
+              "size": [
+                4,
+                7,
+                4
+              ],
+              "uv": [
+                98,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "name": "filo_d",
+          "parent": "lama_d",
+          "pivot": [
+            -5.5,
+            12.5,
+            0
+          ],
+          "rotation": [
+            90,
+            0,
+            0
+          ],
+          "cubes": [
             {
               "origin": [
                 -6.5,
@@ -650,30 +715,19 @@
           ]
         },
         {
-          "name": "lama_s",
-          "parent": "leftArm",
+          "name": "filo_s",
+          "parent": "lama_s",
           "pivot": [
             5.5,
-            11,
+            12.5,
+            0
+          ],
+          "rotation": [
+            90,
+            0,
             0
           ],
           "cubes": [
-            {
-              "origin": [
-                3.5,
-                10,
-                -2
-              ],
-              "size": [
-                4,
-                7,
-                4
-              ],
-              "uv": [
-                98,
-                0
-              ]
-            },
             {
               "origin": [
                 4.5,

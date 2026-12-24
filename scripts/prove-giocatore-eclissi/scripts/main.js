@@ -99,7 +99,14 @@ prova("discarica", async () => {
     const boie = () => dim.getEntities({ type: "coop:boia_scarti" });
     if (!(await aspettaFinche(() => boie().length > 0, 300))) throw new Error("nella scena il Boia non è arrivato entro 15 secondi");
     if (boie().length !== 1) throw new Error(`nella scena atteso un solo Boia, ce ne sono ${boie().length}`);
-    if (!(await aspettaFinche(() => boie().length === 0, 600))) throw new Error(`il Boia della scena doveva colpire e andarsene; è a ${testo(boie()[0].location)}, il giocatore a ${testo(giocatore.location)}`);
+    // Regola 42: nasce in fondo al vicolo (z 39), non all'imbocco, e arriva camminando.
+    const zBoia = [boie()[0].location.z];
+    if (zBoia[0] < 30) throw new Error(`il Boia della scena doveva partire dal fondo del vicolo (z 39), è a z ${zBoia[0].toFixed(1)}`);
+    if (!(await aspettaFinche(() => {
+      if (boie().length) zBoia.push(boie()[0].location.z);
+      return boie().length === 0;
+    }, 700))) throw new Error(`il Boia della scena doveva colpire e andarsene; è a ${testo(boie()[0].location)}, il giocatore a ${testo(giocatore.location)}`);
+    if (zBoia.some((z, i) => i > 0 && Math.abs(z - zBoia[i - 1]) > 3) || zBoia[zBoia.length - 1] > -5) throw new Error(`il Boia della scena doveva camminare fino al giocatore senza salti: z ${zBoia.filter((_, i) => i % 10 === 0).map((z) => z.toFixed(1)).join(" ")}`);
     if (salute() < 20) throw new Error(`il colpo della scena non doveva togliere vita, il giocatore ha ${salute()}`);
     if (!(await aspettaFinche(() => permesso(InputPermissionCategory.Movement) && permesso(InputPermissionCategory.Camera), 60))) throw new Error("dopo la scena il giocatore doveva essere libero di muoversi e guardarsi intorno");
 
@@ -126,6 +133,21 @@ prova("discarica", async () => {
     await attesa(10);
     if (!altro.isValid) throw new Error(`colpito, un cadavere senza Braccia-spada è sparito (colpo riuscito: ${colpitoAltro})`);
     if (oggetti(giocatore).includes("coop:braccio_spada")) throw new Error("colpendo un cadavere senza Braccia-spada non doveva arrivare il Braccio-spada");
+    // Regola 22: i cadaveri dell'inizio si assorbono, una volta ciascuno: 4 diversi (il primo colpito due volte)
+    // danno 4 Sangue, che non basta per un livello (ne servono 5); il quinto è il corpo del Mutato, più avanti.
+    await attesa(10);
+    giocatore.attackEntity(altro);
+    for (const c of cadaveri().filter((q) => !q.getProperty("coop:armato") && q.id !== altro.id).slice(0, 3)) {
+      await attesa(10);
+      await davanti(c);
+      if (!giocatore.attackEntity(c)) throw new Error(`cadavere a ${testo(c.location)} non colpito`);
+    }
+    await attesa(10);
+    const veloce = () => giocatore.getComponent("minecraft:movement")?.currentValue ?? 0;
+    giocatore.runCommand("scriptevent coop:ev_compra rapidita");
+    await attesa(10);
+    if (veloce() > 0.11) throw new Error("4 cadaveri dovevano dare 4 Sangue: lo stesso cadavere è stato assorbito due volte");
+    if (new Set(cadaveri().map((c) => c.getProperty("coop:aspetto"))).size !== 3) throw new Error("i cadaveri dell'inizio dovevano avere i 3 aspetti degli Scarti");
     // Colpendo quello giusto arriva il Braccio-spada, il cadavere resta e perde una lama.
     await davanti(cadavere);
     const colpito = giocatore.attackEntity(cadavere);
@@ -196,9 +218,8 @@ prova("discarica", async () => {
     await davanti(corpo);
     giocatore.attackEntity(corpo);
     if (!(await aspettaFinche(() => !corpo.isValid, 40))) throw new Error("colpito, il corpo del Mutato doveva essere assorbito e sparire");
-    // Regola 24: con 5 di Sangue si compra Rapidità 1 (velocità ×1,3).
+    // Regola 24: con 5 di Sangue (4 dai cadaveri dell'inizio e 1 dal corpo) si compra Rapidità 1 (velocità ×1,3).
     const movimento = () => giocatore.getComponent("minecraft:movement")?.currentValue ?? 0;
-    giocatore.runCommand("scriptevent coop:ev_sangue 4");
     giocatore.runCommand("scriptevent coop:ev_compra rapidita");
     if (!(await aspettaFinche(() => Math.abs(movimento() - 0.13) < 0.002, 40))) throw new Error(`con Rapidità 1 la velocità doveva essere 0,13, è ${movimento()}`);
     // Regola 29: con il Braccio-spada arriva il Grumo di sangue; usandolo, 3 Sangue = 3 cuori.

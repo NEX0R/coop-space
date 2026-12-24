@@ -24,7 +24,7 @@ Le dimensioni personalizzate sono nelle API stabili (`system.beforeEvents.startu
 ## Il prologo (primo livello)
 
 1. Schermo nero: *"Anno 412 dell'Eclissi."*
-2. Lo Scarto si sveglia sopra un cumulo di Mutati non riusciti nella **Discarica**.
+2. Lo Scarto si sveglia nella **Discarica** tra gli altri Scarti morti: umani trasformati solo a metà, quelli che erano in fila con lui. Lui è l'esperimento fallito: non si è trasformato per niente e l'hanno buttato (i Ricordi sparsi nel livello sono suoi).
 3. Arriva il **Boia degli Scarti**, il demone che finisce i sopravvissuti.
 4. Da uno dei cadaveri lo Scarto strappa un **braccio-spada**: è la sua prima arma (non c'è nessuna spada spezzata). Scritta: *"OBIETTIVO: uccidi tutti i demoni e scappa"*.
 5. Un **vicolo** tra i cumuli, con gruppi di Mutati che dormono finché non ti avvicini, porta al **portale** verso il Rifugio (la prima volta si arriva così, a piedi). Davanti al portale c'è il **Boia** come boss: il suo avambraccio è una mannaia, e morendo lascia il **Braccio-mannaia**. Il vicolo è lungo circa 400 blocchi in cinque zone (Radura, Vicolo delle ossa, Fossa di scarico, Gola delle costole, Macello del Boia: `piano-prologo.md`, regola 20).

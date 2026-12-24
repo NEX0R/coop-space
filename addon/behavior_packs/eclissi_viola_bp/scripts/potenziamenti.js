@@ -12,7 +12,7 @@ import { progresso } from "./discarica_dati.js";
 import { DISCARICA } from "./discarica.js";
 import { leggiStato, salvaStato } from "./statistiche.js";
 import { fissaRipresa, rimettiGruppiLontani } from "./mutati.js";
-import { MUTATI, tipoDemone } from "./demoni.js";
+import { ASPETTO_CORPO, MUTATI, tipoDemone } from "./demoni.js";
 import { inFrenesia } from "./frenesia.js";
 import { avvisa } from "./barra.js";
 
@@ -91,6 +91,7 @@ world.afterEvents.entityDie.subscribe(
       const opzioni = { initialRotation: deadEntity.getRotation().y, ...(tipo === "bruto" ? { spawnEvent: "coop:grande" } : {}) };
       const corpo = deadEntity.dimension.spawnEntity(CORPO, deadEntity.location, opzioni);
       corpo.setDynamicProperty(SANGUE_CORPO, quanto);
+      corpo.setProperty("coop:tipo", ASPETTO_CORPO.indexOf(tipo));
     } catch {
       // entità già sparita o zona non caricata
     }

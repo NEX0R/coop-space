@@ -1,9 +1,11 @@
 // Eclissi Viola: il prologo nella Discarica (regole 9, 10 e 13 della scheda, cambiate il 07/12).
-// Scena d'apertura (il Boia degli Scarti uccide il protagonista: non si gioca), risveglio tra i cadaveri dei
-// Mutati, uno solo con le Braccia-spada; usandolo o colpendolo si prende il Braccio-spada.
+// Scena d'apertura (il Boia degli Scarti arriva dal vicolo e uccide il protagonista: non si gioca), risveglio tra
+// i cadaveri degli altri Scarti, mezzi umani; uno solo ha le Braccia-spada: usandolo o colpendolo si prende il
+// Braccio-spada. Tutti si assorbono, una volta per giocatore (regola 22).
 import { EntityComponentTypes, EquipmentSlot, InputPermissionCategory, ItemStack, Player, system, world } from "@minecraft/server";
-import { ARRIVO_BOIA, CAMERA_SCENA, CENTRO_RADURA, PARTENZA, cima, postiCadaveri } from "./discarica_dati.js";
-import { DISCARICA } from "./discarica.js";
+import { CAMERA_SCENA, CENTRO_RADURA, IMBOCCO, PARTENZA, cima, passoBoiaScena, postiCadaveri, S_BOIA_SCENA, S_BOIA_VISIBILE, stradaBoia } from "./discarica_dati.js";
+import { chunkCostruito, DISCARICA } from "./discarica.js";
+import { assorbiCadavere } from "./potenziamenti.js";
 import { avvisa } from "./barra.js";
 
 export const PROLOGO = "coop:ev_prologo"; // proprietà del giocatore: assente, "discarica", "fatto"
@@ -12,9 +14,10 @@ const IN_SCENA = "coop:ev_scena"; // true durante la scena d'apertura
 const SCENA_DI = "coop:ev_scena_di"; // sul Boia della scena: l'id del giocatore
 const BRACCIO = "coop:braccio_spada";
 export const BOIA = "coop:boia_scarti";
-const CADAVERE = "coop:cadavere_braccio"; // il Mutato morto: uno solo ha le Braccia-spada
+const CADAVERE = "coop:cadavere_braccio"; // uno Scarto morto, mezzo umano: uno solo ha le Braccia-spada
 const BRACCIA = "coop:braccia"; // quante Braccia-spada si vedono sul cadavere (0-2)
 const ARMATO = "coop:armato"; // true sul cadavere con le Braccia-spada
+const ASPETTO = "coop:aspetto"; // quale dei 3 Scarti si vede (0-2); quello con le Braccia-spada è sempre lo 0
 const NERO = { red: 0, green: 0, blue: 0 };
 const BRILLA_DOPO = 600; // tick dal risveglio (30 secondi) prima che il cadavere giusto brilli
 
@@ -62,14 +65,14 @@ export function inizioRisveglio(player) {
   blocca(player, true);
 }
 
-// Quando è posato sul cumulo parte la scena: titolo, poi il Boia arriva dal vicolo.
+// Quando è posato sul cumulo parte la scena: titolo, e intanto il Boia si mette in cammino in fondo al vicolo.
 export function fineRisveglio(player) {
   preparaCadaveri(player, true);
-  player.teleport(PARTENZA, { dimension: player.dimension, facingLocation: { ...ARRIVO_BOIA, y: PARTENZA.y + 1.6 } });
-  inquadra(player, { location: CAMERA_SCENA, facingLocation: { ...ARRIVO_BOIA, y: ARRIVO_BOIA.y + 1 } });
+  player.teleport(PARTENZA, { dimension: player.dimension, facingLocation: { ...IMBOCCO, y: PARTENZA.y + 1.6 } });
+  inquadra(player, { location: CAMERA_SCENA, facingLocation: { ...IMBOCCO, y: IMBOCCO.y + 1 } });
   player.onScreenDisplay.setTitle("§5Anno 412 dell'Eclissi", { subtitle: { rawtext: [{ text: "§7" }, { translate: "coop.ev.discarica" }] }, fadeInDuration: 30, stayDuration: 60, fadeOutDuration: 30 });
   const numero = scene.get(player.id);
-  system.runTimeout(() => scenaBoia(player, numero), 110);
+  system.runTimeout(() => scenaBoia(player, numero), 20);
 }
 
 function togliBoiaDellaScena(player) {
@@ -80,26 +83,27 @@ function togliBoiaDellaScena(player) {
   }
 }
 
-// Il Boia della scena si trascina fino al giocatore (lo muove lo script: la scena va uguale con ogni
-// difficoltà, anche pacifica) e lo colpisce.
-function scenaBoia(player, numero, tentativi = 20) {
+// Il Boia della scena arriva dal vicolo fino al giocatore (lo muove lo script: la scena va uguale con ogni
+// difficoltà, anche pacifica) e lo colpisce. Nasce dove la telecamera non arriva (regola 42), appena quel pezzo di
+// vicolo è costruito; se dopo 10 secondi non lo è, parte da più vicino, comunque dentro la nebbia.
+function scenaBoia(player, numero, tentativi = 80) {
   const attuale = () => inScena(player) && scene.get(player.id) === numero;
   if (!attuale() || !nelPrologo(player)) return;
   const dim = player.dimension;
   let boia;
+  let s = tentativi > 40 ? S_BOIA_SCENA : S_BOIA_SCENA - 18; // quanto gli manca per uscire dal vicolo
   try {
-    boia = dim.spawnEntity(BOIA, ARRIVO_BOIA, { spawnEvent: "coop:in_scena" });
+    const da = stradaBoia(s);
+    if (!chunkCostruito(dim, da.x, da.z)) throw new Error("vicolo non ancora costruito");
+    boia = dim.spawnEntity(BOIA, da, { spawnEvent: "coop:in_scena" });
   } catch {
-    if (tentativi > 0) system.runTimeout(() => scenaBoia(player, numero, tentativi - 1), 20); // zona non ancora pronta
+    if (tentativi > 0) system.runTimeout(() => scenaBoia(player, numero, tentativi - 1), 5); // zona non ancora pronta
     else fineScena(player);
     return;
   }
   boia.setDynamicProperty(SCENA_DI, player.id);
   boia.playAnimation("animation.coop.boia.trascina", { controller: "coop_scena", stopExpression: "0" });
-  dim.spawnParticle("minecraft:huge_explosion_emitter", ARRIVO_BOIA);
-  player.playSound("mob.ravager.roar", { pitch: 0.6 });
-  avvisa(player, "§7Qualcosa si trascina fuori dal vicolo...");
-  inquadra(player, { location: CAMERA_SCENA, facingEntity: boia, easeOptions: { easeTime: 1 } });
+  let visto = false;
   let giri = 0;
   const id = system.runInterval(() => {
     giri++;
@@ -108,14 +112,25 @@ function scenaBoia(player, numero, tentativi = 20) {
       if (boia.isValid) boia.remove();
       return;
     }
+    if (s > 0) {
+      s = Math.max(0, s - passoBoiaScena(s));
+      boia.teleport(stradaBoia(s), { facingLocation: { ...stradaBoia(s - 1), ...(s < 1 ? player.location : {}), y: IMBOCCO.y + 1 } });
+      if (!visto && s <= S_BOIA_VISIBILE) {
+        visto = true;
+        player.playSound("mob.ravager.roar", { pitch: 0.6 });
+        avvisa(player, "§7Qualcosa si trascina fuori dal vicolo...");
+        inquadra(player, { location: CAMERA_SCENA, facingEntity: boia, easeOptions: { easeTime: 1 } });
+      }
+      return;
+    }
     const p = player.location;
     const b = boia.location;
     const dx = p.x - b.x;
     const dz = p.z - b.z;
     const d = Math.hypot(dx, dz);
-    if (d > 2 && giri < 300) {
-      const x = b.x + (dx / d) * 0.1;
-      const z = b.z + (dz / d) * 0.1;
+    if (d > 2 && giri < 600) {
+      const x = b.x + (dx / d) * passoBoiaScena(0);
+      const z = b.z + (dz / d) * passoBoiaScena(0);
       boia.teleport({ x, y: cima(x, z), z }, { facingLocation: { x: p.x, y: p.y + 1, z: p.z } });
       return;
     }
@@ -157,7 +172,7 @@ export function fineScena(player) {
   }, 60);
 }
 
-// Regola 10: i cadaveri dei Mutati nella radura, uno solo con le Braccia-spada. Ricominciando il prologo
+// Regola 10: i cadaveri degli Scarti nella radura, uno solo con le Braccia-spada. Ricominciando il prologo
 // (`rimetti`) si rimettono tutti, con il cadavere giusto scelto di nuovo a caso.
 function preparaCadaveri(player, rimetti, tentativi = 30) {
   system.runTimeout(() => {
@@ -172,6 +187,7 @@ function preparaCadaveri(player, rimetti, tentativi = 30) {
         const cadavere = dim.spawnEntity(CADAVERE, posto, { initialRotation: posto.giro });
         cadavere.setProperty(ARMATO, i === armato);
         cadavere.setProperty(BRACCIA, i === armato ? 2 : 0);
+        cadavere.setProperty(ASPETTO, i === armato ? 0 : i % 3);
       });
     } catch {
       if (tentativi > 0) preparaCadaveri(player, true, tentativi - 1); // zona non ancora pronta
@@ -230,9 +246,14 @@ export function ridaiBraccio(player) {
   if (player.getDynamicProperty(HA_BRACCIO)) prendiBraccio(player);
 }
 
-// Dal cadavere giusto: la prima volta per ogni giocatore sparisce una delle due lame.
-function strappa(cadavere, player) {
-  if (!cadavere.isValid || !cadavere.getProperty(ARMATO) || inScena(player)) return;
+// Dal cadavere giusto, a chi non ha il Braccio-spada: la prima volta per ogni giocatore sparisce una delle due lame.
+// Gli altri cadaveri (e quello giusto, una volta preso il braccio) si assorbono: +1 Sangue, una volta per giocatore.
+function usaCadavere(cadavere, player) {
+  if (!cadavere.isValid || inScena(player)) return;
+  if (!cadavere.getProperty(ARMATO) || haBraccio(player)) {
+    assorbiCadavere(player, cadavere);
+    return;
+  }
   if (!player.getDynamicProperty(HA_BRACCIO)) {
     const braccia = Number(cadavere.getProperty(BRACCIA) ?? 0);
     if (braccia > 0) cadavere.setProperty(BRACCIA, braccia - 1);
@@ -247,14 +268,14 @@ world.afterEvents.dataDrivenEntityTrigger.subscribe(
   ({ entity }) => {
     if (!entity.isValid || entity.dimension.id !== DISCARICA) return;
     const [player] = entity.dimension.getPlayers({ location: entity.location, closest: 1, maxDistance: 5 });
-    if (player) strappa(entity, player);
+    if (player) usaCadavere(entity, player);
   },
   { entityTypes: [CADAVERE], eventTypes: ["coop:usato"] },
 );
 
 // Colpirlo vale come usarlo (sul telefono toccare = colpire). Il cadavere non si rompe (damage_sensor).
 world.afterEvents.entityHitEntity.subscribe(({ damagingEntity, hitEntity }) => {
-  if (hitEntity.typeId === CADAVERE && damagingEntity instanceof Player) strappa(hitEntity, damagingEntity);
+  if (hitEntity.typeId === CADAVERE && damagingEntity instanceof Player) usaCadavere(hitEntity, damagingEntity);
 });
 
 // Rientrando nel gioco a metà prologo: la scena rimasta a metà finisce, i cadaveri ci sono.

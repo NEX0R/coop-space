@@ -328,6 +328,34 @@ prova("arena delle ondate: lontana dal sentiero, chiusa dai muri, nemici in pied
   assert.ok(!D.nelPortale(D.CENTRO_ONDE, D.PORTA_ONDE));
   for (let z = D.ONDE.z; z <= D.PORTA_ONDE.z; z++) assert.equal(pavimento(D.ONDE.x, z), D.FONDO);
 });
+prova("scena d'apertura: il Boia nasce dove la telecamera non lo vede e arriva a piedi dal vicolo", () => {
+  const c = D.CAMERA_SCENA;
+  for (const s of [D.S_BOIA_SCENA, D.S_BOIA_SCENA - 18]) {
+    const b = D.stradaBoia(s);
+    assert.ok(Math.hypot(b.x - c.x, b.z - c.z) > 26, `a ${s} è dentro la nebbia (24 blocchi)`);
+  }
+  // Dal punto di partenza vero, un muro copre la vista della testa e dei piedi.
+  const b = D.stradaBoia(D.S_BOIA_SCENA);
+  for (const alto of [0.2, 2.8]) {
+    let coperto = false;
+    for (let f = 0; f < 1; f += 0.005) if (D.cima(c.x + (b.x - c.x) * f, c.z + (b.z - c.z) * f) > c.y + (b.y + alto - c.y) * f) coperto = true;
+    assert.ok(coperto, `la telecamera lo vede a ${alto} blocchi da terra`);
+  }
+  // Cammina senza salti, sempre sul sentiero, fino all'imbocco; in tutto la scena resta corta.
+  let s = D.S_BOIA_SCENA;
+  let prima = D.stradaBoia(s);
+  let tick = 0;
+  while (s > 0) {
+    s = Math.max(0, s - D.passoBoiaScena(s));
+    const q = D.stradaBoia(s);
+    assert.ok(Math.hypot(q.x - prima.x, q.z - prima.z) < 0.3 && Math.abs(q.y - prima.y) <= 1, `salto a ${s}`);
+    assert.ok(D.eAperta(Math.floor(q.x), Math.floor(q.z)), `fuori dal sentiero a ${s}`);
+    prima = q;
+    tick++;
+  }
+  assert.ok(tick < 220, `${tick} tick nel vicolo`);
+  assert.ok(Math.abs(prima.x - 0.5) < 0.01 && Math.abs(prima.z - 6.5) < 0.01);
+});
 prova("Rifugio: si arriva a piedi a Custode, altare, Fucina, varco, manichini e cancello; il guscio è chiuso", () => {
   const visti = new Set(["0,-13"]);
   const coda = [[0, -13]];

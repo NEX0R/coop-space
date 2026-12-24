@@ -1,0 +1,36 @@
+{
+  "format_version": "1.10.0",
+  "render_controllers": {
+    "controller.render.coop.corpo_mutato": {
+      "arrays": {
+        "geometries": {
+          "Array.forme": [
+            "Geometry.default",
+            "Geometry.default",
+            "Geometry.default",
+            "Geometry.sputatore",
+            "Geometry.strisciante"
+          ]
+        },
+        "textures": {
+          "Array.pelli": [
+            "Texture.default",
+            "Texture.bruto",
+            "Texture.sentinella",
+            "Texture.sputatore",
+            "Texture.strisciante"
+          ]
+        }
+      },
+      "geometry": "Array.forme[q.property('coop:tipo')]",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Array.pelli[q.property('coop:tipo')]"
+      ]
+    }
+  }
+}

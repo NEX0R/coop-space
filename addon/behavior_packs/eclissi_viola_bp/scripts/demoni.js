@@ -7,6 +7,10 @@ export const BOIA = "coop:boia_scarti";
 export const MUTATI = [MUTATO, SPUTATORE, STRISCIANTE];
 export const DEMONI = [...MUTATI, BOIA];
 
+// Il corpo a terra ha l'aspetto di chi è morto: la proprietà coop:tipo è il posto in questo elenco (lo stesso
+// ordine sta in render_controllers/corpo_mutato.render_controllers.json).
+export const ASPETTO_CORPO = ["mutato", "bruto", "sentinella", "sputatore", "strisciante"];
+
 const ENTITA = { sputatore: SPUTATORE, strisciante: STRISCIANTE, boia: BOIA };
 export const entitaDi = (tipo) => ENTITA[tipo] ?? MUTATO;
 
