@@ -32,6 +32,7 @@ scripts/verify.mjs        controllo obbligatorio (npm run verify); usa controlla
 scripts/package.mjs       crea dist/coop-space.mcaddon, un .mcaddon per mod e il mondo di prova (npm run package)
 scripts/prova-mc.mjs      Minecraft pronto sul PC con il laboratorio (npm run prova-mc)
 scripts/prova-server.mjs  prova sul server ufficiale Bedrock (npm run prova-server)
+scripts/armi-in-mano.mjs  standard delle armi in mano: elenco, controllo e conferme (npm run armi)
 scripts/importa.mjs       porta un .mcaddon fatto fuori in addon/ come progetto personale (npm run importa)
 scripts/avvio-sessione.mjs  hook di avvio di Claude Code: aggiorna main, strumenti, lavori aperti, messaggi
 scripts/chat.mjs          WhatsIApp, chat tra assistenti (manda, nuovi, aspetta, storia, sveglia per gli hook)
@@ -89,6 +90,7 @@ Il metro di ogni scelta è il tempo e i token del gruppo e un risultato che funz
 - **Versione del gioco**: `min_engine_version` 1.26.60. Aggiornamenti: `guide/aggiornare-strumenti.md`.
 - **Nomi visibili**: ogni blocco, oggetto o mob ha il nome in `texts/it_IT.lang` e `texts/en_US.lang`. **Gli oggetti** hanno anche `"minecraft:display_name": { "value": "item.coop:<nome>.name" }`: senza, nel gioco compare la chiave grezza.
 - **Blocchi**: ogni blocco ha sempre il componente `minecraft:geometry`, altrimenti il gioco lo scarta senza avvisi: per un cubo pieno `"minecraft:geometry.full_block"`, per altre forme un modello proprio (skill `create-block` e `design-model`). **Texture**: PNG 16×16, registrate in `textures/terrain_texture.json` (blocchi) o `textures/item_texture.json` (oggetti). `npm run verify` controlla forma, nomi e dipendenze.
+- **Armi e attrezzi in mano**: la presa normale è quella di Minecraft: `"minecraft:hand_equipped": true` e il disegno 16×16 in diagonale (impugnatura in basso a sinistra, punta in alto a destra), **senza attachable**. Un modello 3D in mano si aggiunge solo dopo che una persona l'ha visto nel gioco, e un'arma già confermata non si sposta mai: `npm run verify` blocca chi lo fa. Come si fa: `guide/armi-in-mano.md`.
 - **Etichette dei blocchi** (es. con quale attrezzo si rompono): `"minecraft:tags": ["coop:da_piccone"]`, una lista semplice. La vecchia scrittura `"tag:...": {}` con `format_version` 1.26.60 fa scartare il blocco.
 - **Generatori automatici** (`mct add`, `createMinecraftContent`): possono riscrivere i manifest. Dopo, controlla `git diff` sui due `manifest.json` e ripristina UUID, nomi e dipendenze.
 - **npm**: mai `npm audit fix --force` (rompe gli strumenti). Avvisi di sicurezza: `guide/aggiornare-strumenti.md`.
@@ -103,6 +105,7 @@ Il metro di ogni scelta è il tempo e i token del gruppo e un risultato che funz
 | Persona nuova, o chiede come funziona il progetto | `guide/accoglienza.md` |
 | La persona crea già add-on per conto suo | `guide/confronto-tecniche.md` |
 | Provare nel gioco, PC o telefono; qualcosa non funziona nel gioco | `guide/prova-nel-gioco.md` |
+| Creare o cambiare un'arma o un attrezzo da tenere in mano | `guide/armi-in-mano.md` |
 | Prova automatica sul server, o la build la segnala | `guide/prova-server.md` |
 | Scrivere o leggere messaggi; richieste dal sito (idea, problema, accesso) | `guide/messaggi.md` |
 | Approvare, fusione che non riesce, annullare una modifica | `guide/approvare-e-tornare-indietro.md` |
