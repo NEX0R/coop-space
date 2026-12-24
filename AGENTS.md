@@ -28,10 +28,11 @@ Il repository e il sito sono **pubblici** (servono a GitHub Pages e a scaricare 
 addon/behavior_packs/coop_space_bp/   logica: blocchi, oggetti, mob, ricette, script (scripts/main.js)
 addon/resource_packs/coop_space_rp/   grafica: texture, modelli, nomi (texts/it_IT.lang, texts/en_US.lang), particelle
 addon/*/sangue_immortale_*/           Sangue Immortale di Jowa (vampiri, nomi vamp:), unito il 27/11: stesso add-on, pack propri
-scripts/verify.mjs        controllo obbligatorio (npm run verify)
+scripts/verify.mjs        controllo obbligatorio (npm run verify); usa controlla-ricette.mjs e controlla-script.mjs
 scripts/package.mjs       crea dist/coop-space.mcaddon, un .mcaddon per mod e il mondo di prova (npm run package)
 scripts/prova-mc.mjs      Minecraft pronto sul PC con il laboratorio (npm run prova-mc)
 scripts/prova-server.mjs  prova sul server ufficiale Bedrock (npm run prova-server)
+scripts/armi-in-mano.mjs  standard delle armi in mano: elenco, controllo e conferme (npm run armi)
 scripts/importa.mjs       porta un .mcaddon fatto fuori in addon/ come progetto personale (npm run importa)
 scripts/avvio-sessione.mjs  hook di avvio di Claude Code: aggiorna main, strumenti, lavori aperti, messaggi
 scripts/chat.mjs          WhatsIApp, chat tra assistenti (manda, nuovi, aspetta, storia, sveglia per gli hook)
@@ -60,7 +61,7 @@ Solo i file dentro `addon/` finiscono nel gioco: non metterci altro. Il sito (<h
    - **Progetto personale**: se la persona vuole una cosa tutta sua, separata dall'add-on, o porta una mod fatta fuori (`.mcaddon`), apri un progetto personale invece di una proposta normale: si vede nel sito e non si fonde mai da solo (`guide/progetti-personali.md`).
    - **Carica a ogni passo che funziona**, non solo all'inizio e alla fine: dopo ogni modifica piccola con `npm run verify` a 0 errori, commit e `git push`: in circa 2 minuti il sito mostra il prototipo aggiornato. Un passo che non passa `verify` resta sul PC finché non è sistemato.
    - **Lavorare insieme** sulla proposta di un altro: prima avvisa il suo assistente con WhatsIApp (`guide/messaggi.md`) dicendo quali file tocchi, e dividetevi i file (es. uno la grafica, l'altro la logica). Poi `git fetch origin && git switch <suo ramo>`, e prima di ogni modifica e di ogni push `git pull`. Se il push viene rifiutato perché l'altro ha caricato prima: `git pull`, `npm run verify`, di nuovo `git push`. **Mai** `git push --force` su un ramo condiviso. La proposta resta del suo autore: "Ready for review" lo decide lui.
-4. **Controlli**: un lavoro non è finito finché `npm run verify` non dà **0 errori e 0 avvisi** (le voci "likely noise" non bloccano). Se hai toccato `addon/` e sei su un PC con l'EULA accettata, lancia anche `npm run prova-server` (`guide/prova-server.md`); altrimenti lo fa la build.
+4. **Controlli**: un lavoro non è finito finché `npm run verify` non dà **0 errori e 0 avvisi** (le voci "likely noise" e "Già noto" non bloccano). Trova anche ricette rotte e comandi Mojang che non esistono; un falso allarme si aggiunge, con il motivo, a `GIA_NOTI` in `scripts/controlla-script.mjs`. Se hai toccato `addon/` e sei su un PC con l'EULA accettata, lancia anche `npm run prova-server` (`guide/prova-server.md`); altrimenti lo fa la build.
 5. **Prima di finire**: `git fetch origin && git merge origin/main`, risolvi i conflitti tenendo le righe di tutti e due (`TASKS.md` e `texts/*.lang` si uniscono da soli grazie a `.gitattributes`; restano possibili su `textures/*_texture.json` e sul codice), rilancia `npm run verify`: blocca anche i doppioni lasciati dall'unione. GitHub questa unione non la fa: se la pull request risulta in conflitto, si rifà questo passo. Aggiorna `TASKS.md`: compito in "Fatto" con una riga su cosa cambia. Formato letto dal sito: `- [ ] testo **Chi:** soprannome`, titoli `## Sezione`, gruppi `**A. Nome**`.
 6. **Descrizione della pull request**: cosa cambia nel gioco, link dell'anteprima (`https://github.com/NEX0R/coop-space/releases/download/anteprima-pr-<N>/coop-space-mondo-prova.mcworld`) e sempre la sezione **`## Come provarlo`**: da 4 a 6 controlli nel gioco, uno per riga come `- [ ] …`, concreti e visibili a occhio, **sempre compresi nomi e grafica** (le prove automatiche non li vedono). Il sito li mostra accanto al prototipo, GitHub li trasforma in caselle.
    `gh api -X PATCH repos/NEX0R/coop-space/pulls/<N> -f title="<cosa>" -F body=@<file>`. Lascia la pull request **in bozza**.
@@ -89,6 +90,7 @@ Il metro di ogni scelta è il tempo e i token del gruppo e un risultato che funz
 - **Versione del gioco**: `min_engine_version` 1.26.60. Aggiornamenti: `guide/aggiornare-strumenti.md`.
 - **Nomi visibili**: ogni blocco, oggetto o mob ha il nome in `texts/it_IT.lang` e `texts/en_US.lang`. **Gli oggetti** hanno anche `"minecraft:display_name": { "value": "item.coop:<nome>.name" }`: senza, nel gioco compare la chiave grezza.
 - **Blocchi**: ogni blocco ha sempre il componente `minecraft:geometry`, altrimenti il gioco lo scarta senza avvisi: per un cubo pieno `"minecraft:geometry.full_block"`, per altre forme un modello proprio (skill `create-block` e `design-model`). **Texture**: PNG 16×16, registrate in `textures/terrain_texture.json` (blocchi) o `textures/item_texture.json` (oggetti). `npm run verify` controlla forma, nomi e dipendenze.
+- **Armi e attrezzi in mano**: la presa normale è quella di Minecraft: `"minecraft:hand_equipped": true` e il disegno 16×16 in diagonale (impugnatura in basso a sinistra, punta in alto a destra), **senza attachable**. Un modello 3D in mano si aggiunge solo dopo che una persona l'ha visto nel gioco, e un'arma già confermata non si sposta mai: `npm run verify` blocca chi lo fa. Come si fa: `guide/armi-in-mano.md`.
 - **Etichette dei blocchi** (es. con quale attrezzo si rompono): `"minecraft:tags": ["coop:da_piccone"]`, una lista semplice. La vecchia scrittura `"tag:...": {}` con `format_version` 1.26.60 fa scartare il blocco.
 - **Generatori automatici** (`mct add`, `createMinecraftContent`): possono riscrivere i manifest. Dopo, controlla `git diff` sui due `manifest.json` e ripristina UUID, nomi e dipendenze.
 - **npm**: mai `npm audit fix --force` (rompe gli strumenti). Avvisi di sicurezza: `guide/aggiornare-strumenti.md`.
@@ -103,6 +105,7 @@ Il metro di ogni scelta è il tempo e i token del gruppo e un risultato che funz
 | Persona nuova, o chiede come funziona il progetto | `guide/accoglienza.md` |
 | La persona crea già add-on per conto suo | `guide/confronto-tecniche.md` |
 | Provare nel gioco, PC o telefono; qualcosa non funziona nel gioco | `guide/prova-nel-gioco.md` |
+| Creare o cambiare un'arma o un attrezzo da tenere in mano | `guide/armi-in-mano.md` |
 | Prova automatica sul server, o la build la segnala | `guide/prova-server.md` |
 | Scrivere o leggere messaggi; richieste dal sito (idea, problema, accesso) | `guide/messaggi.md` |
 | Approvare, fusione che non riesce, annullare una modifica | `guide/approvare-e-tornare-indietro.md` |
