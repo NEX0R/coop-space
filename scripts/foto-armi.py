@@ -65,8 +65,8 @@ def ferma(uscita, h, msg):
 
 def ritaglia(im, vista):
     if vista != "prima":  # la persona sta al centro: si tiene quello
-        W, H = im.size; a = int(H * 0.62); l = int(a * 16 / 9)
-        im = im.crop(((W - l) // 2, int(H * 0.22), (W + l) // 2, int(H * 0.22) + a)) if l <= W else im
+        W, H = im.size; a = int(H * 0.66); l = int(a * 16 / 9)
+        im = im.crop(((W - l) // 2, int(H * 0.17), (W + l) // 2, int(H * 0.17) + a)) if l <= W else im
     return im.resize((432, 243), Image.LANCZOS)
 
 def main():

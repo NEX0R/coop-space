@@ -72,6 +72,21 @@ const nuovoId = (id) => {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
 };
 const versione = [1, 0, Math.floor(Date.now() / 60000) % 60000]; // Minecraft tiene in memoria i pack per versione
+// Senza script i componenti nostri (es. "coop:tecnica") non esistono, e il gioco scarta tutto l'oggetto, disegno
+// compreso: l'arma non si vedrebbe in mano. Nelle copie si tolgono; quelli di Minecraft restano com'erano.
+function togliComponentiNostri(dir) {
+  if (!existsSync(dir)) return;
+  for (const n of readdirSync(dir)) {
+    const f = join(dir, n);
+    if (statSync(f).isDirectory()) togliComponentiNostri(f);
+    if (!n.endsWith(".json")) continue;
+    const j = JSON.parse(readFileSync(f, "utf8").replace(/^\uFEFF/, "").replace(/^\s*\/\/.*$/gm, ""));
+    const cosa = j["minecraft:item"] ?? j["minecraft:block"];
+    for (const c of [cosa?.components, ...(cosa?.permutations ?? []).map((p) => p.components)])
+      for (const k of Object.keys(c ?? {})) if (!/^(minecraft|tag):/.test(k)) delete c[k];
+    scrivi(f, j);
+  }
+}
 const nostri = new Set();
 for (const tipo of ["behavior_packs", "resource_packs"])
   for (const p of readdirSync(join(da, "addon", tipo))) nostri.add(json(join(da, "addon", tipo, p, "manifest.json")).header.uuid);
@@ -87,6 +102,7 @@ for (const [tipo, elencoPack] of [["behavior_packs", "world_behavior_packs.json"
     m.dependencies = (m.dependencies ?? []).filter((d) => nostri.has(d.uuid)).map((d) => ({ uuid: nuovoId(d.uuid), version: versione }));
     scrivi(join(dest, "manifest.json"), m);
     rmSync(join(dest, "scripts"), { recursive: true, force: true });
+    for (const d of ["items", "blocks"]) togliComponentiNostri(join(dest, d));
     rmSync(join(dest, "functions", "tick.json"), { force: true });
     attivi.push({ pack_id: m.header.uuid, version: versione });
   }

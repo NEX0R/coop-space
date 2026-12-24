@@ -4,10 +4,12 @@
 import { ItemStack, system, world } from "@minecraft/server";
 import { ARMI } from "./armi.js";
 
+// Le due viste da fuori stanno dal lato della mano destra (il personaggio guarda verso +z): da dritto l'arma si
+// vedrebbe di taglio. I numeri sono la posizione della telecamera rispetto ai piedi.
 const VISTE = [
   { camera: null, colore: { red: 1, green: 0, blue: 1 } },
-  { camera: "minecraft:third_person", colore: { red: 0, green: 1, blue: 1 } },
-  { camera: "minecraft:third_person_front", colore: { red: 1, green: 1, blue: 0 } },
+  { camera: { x: -2.3, y: 1.4, z: -1.7 }, colore: { red: 0, green: 1, blue: 1 } },
+  { camera: { x: -2.1, y: 1.4, z: 2 }, colore: { red: 1, green: 1, blue: 0 } },
 ];
 const NON_ESISTE = { red: 1, green: 0, blue: 0 };
 const FINE = { red: 0, green: 1, blue: 0 };
@@ -16,6 +18,7 @@ const Z = 5000.5;
 
 const lampo = (player, fadeColor, tenuto = 0.5) => player.camera.fade({ fadeColor, fadeTime: { fadeInTime: 0, holdTime: tenuto, fadeOutTime: 0 } });
 
+let posto;
 async function posa(player) {
   const dim = world.getDimension("overworld");
   player.setGameMode("Creative");
@@ -27,9 +30,10 @@ async function posa(player) {
   await system.waitTicks(100);
   const terra = dim.getTopmostBlock({ x: X, z: Z })?.location.y ?? 99;
   for (let x = -3; x <= 3; x++) for (let z = -3; z <= 3; z++) dim.setBlockType({ x: X + x, y: terra + 1, z: Z + z }, "minecraft:smooth_stone");
-  player.teleport({ x: X, y: terra + 2, z: Z }, { dimension: dim, rotation: { x: 0, y: 0 } });
+  posto = { x: X, y: terra + 2, z: Z };
+  player.teleport(posto, { dimension: dim, rotation: { x: 0, y: 0 } });
   player.onScreenDisplay.hideAllExcept([]);
-  await system.waitTicks(60);
+  await system.waitTicks(100); // la visuale smette di oscillare dopo lo spostamento
 }
 
 async function giro(player) {
@@ -48,7 +52,9 @@ async function giro(player) {
     await system.waitTicks(20); // l'animazione di quando si cambia oggetto
     for (const v of VISTE) {
       lampo(player, esiste ? v.colore : NON_ESISTE);
-      if (v.camera) player.camera.setCamera(v.camera);
+      const p = posto;
+      player.teleport(p, { rotation: { x: 0, y: 0 } }); // sempre dritto, anche se qualcuno ha mosso il mouse
+      if (v.camera) player.camera.setCamera("minecraft:free", { location: { x: p.x + v.camera.x, y: p.y + v.camera.y, z: p.z + v.camera.z }, facingLocation: { x: p.x - 0.2, y: p.y + 0.95, z: p.z + 0.2 } });
       else player.camera.clear();
       await system.waitTicks(50);
     }
