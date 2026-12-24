@@ -185,6 +185,11 @@
             "coop:boss",
             "coop:vita_1"
           ]
+        },
+        "remove": {
+          "component_groups": [
+            "coop:scena"
+          ]
         }
       },
       "coop:boss_2": {
@@ -193,6 +198,11 @@
             "coop:combatte",
             "coop:boss",
             "coop:vita_2"
+          ]
+        },
+        "remove": {
+          "component_groups": [
+            "coop:scena"
           ]
         }
       },
@@ -203,6 +213,11 @@
             "coop:boss",
             "coop:vita_3"
           ]
+        },
+        "remove": {
+          "component_groups": [
+            "coop:scena"
+          ]
         }
       },
       "coop:boss_4": {
@@ -211,6 +226,11 @@
             "coop:combatte",
             "coop:boss",
             "coop:vita_4"
+          ]
+        },
+        "remove": {
+          "component_groups": [
+            "coop:scena"
           ]
         }
       },

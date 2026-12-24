@@ -27,6 +27,9 @@
     },
     "coop_ricordo": {
       "textures": "textures/blocks/ricordo"
+    },
+    "coop_velo": {
+      "textures": "textures/blocks/velo"
     }
   }
 }

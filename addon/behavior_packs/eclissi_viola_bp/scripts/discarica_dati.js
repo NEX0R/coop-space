@@ -35,7 +35,15 @@ export const PARTENZA = { x: 0.5, y: FONDO + 3, z: -9.5 }; // in piedi sul cumul
 export const CENTRO_RADURA = { x: 0.5, y: FONDO + 1, z: -5.5 };
 export const IMBOCCO = { x: 0.5, y: FONDO + 1, z: 4.5 }; // l'imbocco del vicolo: lì guarda la telecamera della scena
 export const ARENA_BOIA = { x: ARENA.x + 0.5, y: FONDO + 1, z: ARENA.z + 0.5 }; // il Boia boss, in mezzo all'arena
+// Il Boia boss è già davanti al portale quando si arriva: ci si mette quando un giocatore è a PREPARA_BOIA dal centro
+// dell'arena (la nebbia, 24 blocchi, lo nasconde) e aspetta fermo; ad ARRIVO_ARENA si sveglia.
+export const PREPARA_BOIA = ARENA.r + 20;
+export const ARRIVO_ARENA = ARENA.r + 10;
 export const CAMERA_SCENA = { x: 2.5, y: FONDO + 5.5, z: -14.5 }; // la telecamera della scena d'apertura: alle spalle del giocatore, verso il vicolo
+// Quando il Boia è a DISTANZA_COLPO dal giocatore la telecamera gira di lato: da dietro, il giocatore copriva il colpo.
+export const CAMERA_COLPO = { x: 4.8, y: FONDO + 4.2, z: -6.6 };
+export const MIRA_COLPO = { x: 0.5, y: FONDO + 3.5, z: -8.3 };
+export const DISTANZA_COLPO = 7;
 export const NUM_CADAVERI = 12;
 export const ALTEZZA_MAX = 14; // cumuli fuori dai muri
 export const ARIA_LIBERA = 20; // sopra le zone aperte: sempre aria per tanti blocchi
@@ -251,6 +259,7 @@ export const TERRA = "minecraft:packed_mud";
 export const SANGUE = "minecraft:nether_wart_block";
 export const LUCE = "minecraft:crying_obsidian";
 export const CORNICE = "minecraft:obsidian";
+export const VELO = "coop:velo"; // il velo viola di un varco acceso; "coop:asse" 0 = varco lungo x, 1 = lungo z
 
 // Numero "casuale" in [0, 1) che dipende solo da x, z e sale.
 export function caso(x, z, sale) {
@@ -312,12 +321,16 @@ export const RICORDI = [{ s: 15 }, { s: 95 }, { s: 245 }, { s: 50, via: 1 }, { s
 const DOVE_RICORDI = new Set(RICORDI.map((r) => `${r.x},${r.z}`));
 const DOVE_ALTARI = new Set(ALTARI.map((a) => `${a.x},${a.z}`));
 
-// La cornice di un varco (larga 5, alta 6, varco 3x5) nella colonna (x, z), con la soglia che fa luce.
-function cornice(porta, x, z, pezzi, singoli) {
+// La cornice di un varco (larga 5, alta 6, varco 3x5) nella colonna (x, z), con la soglia che fa luce. Con `velo`
+// il varco è sempre acceso (quello del portale lo accende portale.js quando il Boia è morto).
+function cornice(porta, x, z, pezzi, singoli, velo = false) {
   if (z !== porta.z || Math.abs(x - porta.x) > 2) return;
   pezzi[pezzi.length - 1].blocco = LUCE;
   if (Math.abs(x - porta.x) === 2) pezzi.push({ da: FONDO + 1, a: FONDO + 6, blocco: CORNICE });
-  else singoli.push({ y: FONDO + 6, blocco: CORNICE });
+  else {
+    singoli.push({ y: FONDO + 6, blocco: CORNICE });
+    if (velo) for (let y = FONDO + 1; y <= FONDO + 5; y++) singoli.push({ y, blocco: VELO, stati: { "coop:asse": 0 } });
+  }
 }
 
 // Una colonna: `pezzi` da riempire ({ da, a, blocco }, y compresi), `singoli` da mettere dopo
@@ -401,7 +414,7 @@ export function colonna(x, z) {
       const a = ((60 * k) * Math.PI) / 180;
       if (Math.abs(x - Math.round(ONDE.x + 12 * Math.cos(a))) + Math.abs(z - Math.round(ONDE.z + 12 * Math.sin(a))) <= 1) pezzi.push({ da: FONDO + 1, a: FONDO + 3 + (k % 2), blocco: OSSA });
     }
-    cornice(PORTA_ONDE, x, z, pezzi, singoli);
+    cornice(PORTA_ONDE, x, z, pezzi, singoli, true);
   }
   return { pezzi, singoli, aria };
 }
@@ -415,10 +428,10 @@ export function puntoSicuro(s) {
 }
 
 // Regola 42: il Boia della scena arriva a piedi dal vicolo. Parte al progresso S_BOIA_SCENA, dietro la curva e oltre
-// la nebbia (la telecamera non lo vede comparire), va svelto finché è nascosto, poi si trascina.
+// la nebbia (la telecamera non lo vede comparire), corre finché è nascosto (si aspetta meno), poi si trascina.
 export const S_BOIA_SCENA = 34;
 export const S_BOIA_VISIBILE = 4; // qui esce dalla nebbia: ruggito e telecamera su di lui
-export const passoBoiaScena = (s) => (s > 8 ? 0.25 : 0.12); // blocchi per tick
+export const passoBoiaScena = (s) => (s > 8 ? 0.5 : 0.12); // blocchi per tick
 export function stradaBoia(s) {
   const p = puntoA(s);
   const x = p.x + 0.5;

@@ -7,4 +7,6 @@ export function avvisa(player, messaggio, tick = 50) {
   occupata.set(player.id, system.currentTick + tick);
   player.onScreenDisplay.setActionBar(messaggio);
 }
+// Per qualche istante niente riga di Sangue e Frenesia, senza scrivere niente.
+export const riposaBarra = (player, tick) => occupata.set(player.id, system.currentTick + tick);
 export const barraLibera = (player) => system.currentTick >= (occupata.get(player.id) ?? 0);

@@ -17,5 +17,8 @@
   },
   "coop:ricordo": {
     "sound": "amethyst_block"
+  },
+  "coop:velo": {
+    "sound": "amethyst_block"
   }
 }

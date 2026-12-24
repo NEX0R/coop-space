@@ -1,9 +1,9 @@
 // Eclissi Viola: fine del prologo (regole 14 e 16). Il Boia degli Scarti, boss davanti al Portale della
 // Discarica; il portale si accende quando il Boia è morto e porta al Rifugio nella Prigione (rifugio.js).
-import { ItemStack, MolangVariableMap, Player, system, world } from "@minecraft/server";
+import { BlockVolume, ItemStack, MolangVariableMap, Player, system, world } from "@minecraft/server";
 import { GRUPPI, giocatoriBoss, SANGUE_DA } from "./logica.js";
-import { ARENA, ARENA_BOIA, FONDO, PORTALE, nelPortale, progresso, SENTIERO } from "./discarica_dati.js";
-import { DISCARICA } from "./discarica.js";
+import { ARENA_BOIA, ARRIVO_ARENA, FONDO, PORTALE, nelPortale, PREPARA_BOIA, progresso, SENTIERO, VELO } from "./discarica_dati.js";
+import { chunkCostruito, DISCARICA } from "./discarica.js";
 import { vaiAlRifugio } from "./rifugio.js";
 import { aggiungiSangue } from "./potenziamenti.js";
 import { BOIA, PROLOGO } from "./prologo.js";
@@ -11,7 +11,7 @@ import { avvisa } from "./barra.js";
 
 const BATTUTO = "coop:ev_battuto"; // true quando il Boia boss è morto con il giocatore nel vicolo
 export const BOSS = "coop:ev_boss"; // sul Boia boss: true
-const ARRIVO_ARENA = ARENA.r + 10; // a questa distanza dal centro dell'arena il Boia si fa vedere
+export const DESTO = "coop:ev_desto"; // sul Boia boss: true da quando si è svegliato (prima aspetta fermo)
 const INGRESSO = SENTIERO[SENTIERO.length - 2]; // da dove si entra nell'arena: il Boia guarda lì
 const distanza = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const MANNAIA = "coop:mannaia_boia";
@@ -27,30 +27,30 @@ export function bossVivi() {
   }
 }
 
-// Il boss torna davanti al portale a vita piena (chi muore lo ritrova così).
-function rimettiBoss(boss) {
-  boss.getComponent("minecraft:health")?.resetToMaxValue();
-  boss.teleport(ARENA_BOIA, { facingLocation: { x: INGRESSO.x + 0.5, y: ARENA_BOIA.y, z: INGRESSO.z + 0.5 } });
-}
-
-// Via il Boia boss (il vicolo ricomincia da capo).
+// Via il Boia boss: chi torna nell'arena lo ritrova davanti al portale, a vita piena e calmo.
 export function togliBoss() {
   for (const b of bossVivi()) b.remove();
 }
 // Ricominciando il prologo il portale torna spento.
 export const azzeraFine = (player) => player.setDynamicProperty(BATTUTO, undefined);
 
-function chiamaBoss(player) {
-  const dim = player.dimension;
-  // Regola 28: 120 di vita, 40 in più per ogni altro giocatore nel prologo (eventi coop:boss_1 ... coop:boss_4).
-  const quanti = giocatoriBoss(world.getPlayers().filter(nelPrologo).length);
+// Davanti al portale, girato verso l'ingresso, fermo: la nebbia lo nasconde ancora (regola 48, niente nuvola di fumo).
+function mettiBoss(dim) {
+  if (!chunkCostruito(dim, ARENA_BOIA.x, ARENA_BOIA.z)) return undefined; // senza pavimento cadrebbe nel vuoto
   try {
-    const boss = dim.spawnEntity(BOIA, ARENA_BOIA, { spawnEvent: `coop:boss_${quanti}` });
+    const boss = dim.spawnEntity(BOIA, ARENA_BOIA, { spawnEvent: "coop:in_scena" });
     boss.setDynamicProperty(BOSS, true);
-    dim.spawnParticle("minecraft:huge_explosion_emitter", ARENA_BOIA);
+    boss.teleport(ARENA_BOIA, { facingLocation: { x: INGRESSO.x + 0.5, y: ARENA_BOIA.y, z: INGRESSO.z + 0.5 } });
+    return boss;
   } catch {
-    return; // zona non ancora pronta: si riprova al prossimo giro
+    return undefined; // zona non ancora pronta: si riprova al prossimo giro
   }
+}
+function svegliaBoss(boss) {
+  // Regola 28: 120 di vita, 40 in più per ogni altro giocatore nel prologo (eventi coop:boss_1 ... coop:boss_4).
+  boss.triggerEvent(`coop:boss_${giocatoriBoss(world.getPlayers().filter(nelPrologo).length)}`);
+  boss.setDynamicProperty(DESTO, true);
+  system.runTimeout(() => boss.isValid && boss.getComponent("minecraft:health")?.resetToMaxValue(), 2);
   for (const p of world.getPlayers()) {
     if (!nelPrologo(p)) continue;
     p.playSound("mob.ravager.roar", { pitch: 0.5 });
@@ -58,13 +58,33 @@ function chiamaBoss(player) {
   }
 }
 
+// Il velo viola nel varco: acceso solo quando il Boia è morto per qualcuno che è lì vicino.
+function velo(dim, acceso) {
+  try {
+    const mezzo = dim.getBlock({ x: PORTALE.x, y: FONDO + 3, z: PORTALE.z });
+    if (!mezzo || (mezzo.typeId === VELO) === acceso) return;
+    dim.fillBlocks(new BlockVolume({ x: PORTALE.x - 1, y: FONDO + 1, z: PORTALE.z }, { x: PORTALE.x + 1, y: FONDO + 5, z: PORTALE.z }), acceso ? VELO : "minecraft:air");
+  } catch {
+    // zona non caricata
+  }
+}
+
 system.runInterval(() => {
-  const boss = bossVivi();
+  // Rientrando nel mondo vicino all'arena, il Boia salvato può caricarsi dopo che se n'è messo uno nuovo: ne resta uno.
+  const tutti = bossVivi().sort((a, b) => Number(b.getDynamicProperty(DESTO) === true) - Number(a.getDynamicProperty(DESTO) === true));
+  let boss = tutti.shift();
+  for (const b of tutti) b.remove();
+  const vicini = world.getPlayers().filter((p) => nelPrologo(p) && distanza(p.location, PORTALE) < 48);
+  if (vicini.length > 0) velo(vicini[0].dimension, vicini.some((p) => p.getDynamicProperty(BATTUTO) === true));
   for (const player of world.getPlayers()) {
     if (!nelPrologo(player) || !vivo(player)) continue;
     const battuto = player.getDynamicProperty(BATTUTO) === true;
-    // Regola 16: nel Macello (regola 20) arriva il Boia (uno solo per tutti).
-    if (!battuto && boss.length === 0 && distanza(player.location, ARENA_BOIA) <= ARRIVO_ARENA) chiamaBoss(player);
+    // Regola 16: nel Macello (regola 20) c'è il Boia (uno solo per tutti).
+    if (!battuto) {
+      const d = distanza(player.location, ARENA_BOIA);
+      if (!boss && d <= PREPARA_BOIA) boss = mettiBoss(player.dimension);
+      if (boss?.isValid && d <= ARRIVO_ARENA && boss.getDynamicProperty(DESTO) !== true) svegliaBoss(boss);
+    }
     // Il portale acceso: particelle nel varco.
     if (battuto && distanza(player.location, PORTALE) < 48) {
       for (let k = 0; k < 4; k++) {
@@ -91,7 +111,7 @@ world.afterEvents.entityDie.subscribe(({ deadEntity }) => {
   if (deadEntity instanceof Player) {
     if (deadEntity.getDynamicProperty(PROLOGO) !== "discarica") return;
     const restaVivo = world.getPlayers().some((p) => p.id !== deadEntity.id && nelPrologo(p) && vivo(p));
-    if (!restaVivo) for (const b of bossVivi()) rimettiBoss(b);
+    if (!restaVivo) togliBoss();
     return;
   }
   let boss = false;

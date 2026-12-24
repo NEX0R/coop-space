@@ -5,10 +5,10 @@
 //   entro 4,5 blocchi, lanciati in alto.
 // - FURIA: sotto metà vita ruggisce, diventa più veloce e fa le mosse più spesso.
 // Le mosse si annunciano (suono e particelle) prima di colpire, così chi è bravo le schiva.
-import { system, world } from "@minecraft/server";
+import { system } from "@minecraft/server";
 import { arrabbiato, DANNO_BOIA } from "./logica.js";
 import { ARENA } from "./discarica_dati.js";
-import { BOSS, bossVivi } from "./portale.js";
+import { bossVivi, DESTO } from "./portale.js";
 import { avvisa } from "./barra.js";
 
 const FURIA = "coop:ev_furia";
@@ -60,7 +60,7 @@ function carica(boss, p) {
   }
 }
 
-function colpoATerra(boss) {
+export function colpoATerra(boss) {
   const dim = boss.dimension;
   dim.playSound("mob.irongolem.throw", boss.location, { pitch: 0.5, volume: 2 });
   system.runTimeout(() => {
@@ -69,7 +69,7 @@ function colpoATerra(boss) {
     dim.playSound("random.explode", c, { pitch: 0.6 });
     for (let k = 0; k < 12; k++) {
       const a = (k / 12) * Math.PI * 2;
-      dim.spawnParticle("minecraft:huge_explosion_emitter", { x: c.x + Math.cos(a) * 3, y: c.y, z: c.z + Math.sin(a) * 3 });
+      dim.spawnParticle("minecraft:large_explosion", { x: c.x + Math.cos(a) * 3, y: c.y, z: c.z + Math.sin(a) * 3 });
     }
     for (const chi of dim.getPlayers({ location: c, maxDistance: 4.5 })) {
       if (!vivo(chi)) continue;
@@ -81,7 +81,9 @@ function colpoATerra(boss) {
 
 system.runInterval(() => {
   for (const boss of bossVivi()) {
-    if (!boss.isValid || boss.getDynamicProperty(BOSS) !== true) continue;
+    if (!boss.isValid || boss.getDynamicProperty(DESTO) !== true) continue;
+    // Appena sveglio, 3 secondi di respiro prima della prima mossa.
+    if (!prossima.has(boss.id)) prossima.set(boss.id, system.currentTick + 60);
     const vita = boss.getComponent("minecraft:health");
     if (!vita) continue;
     const furia = boss.getDynamicProperty(FURIA) === true;
@@ -105,8 +107,3 @@ system.runInterval(() => {
     }
   }
 }, 10);
-
-// Un boss nuovo comincia con un attimo di respiro.
-world.afterEvents.entitySpawn.subscribe(({ entity }) => {
-  if (entity.typeId === "coop:boia_scarti") prossima.set(entity.id, system.currentTick + 60);
-});

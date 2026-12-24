@@ -15,6 +15,11 @@ export const VARCO = { x: 13, z: 0 }; // la soglia del varco: x fissa, z da -1 a
 export const CANCELLO = { z: 14 };
 export const CARTELLO = { x: 3, y: PIANO + 1, z: 12 };
 
+export const VELO = "coop:velo"; // il velo viola del varco: si attraversa
+// Luce senza lampada, 3 blocchi sopra il pavimento: con le sole lanterne la Custode e il cancello non si vedevano (24/12).
+const CHIARORE = "minecraft:light_block_14";
+export const LUCI = [[0, -5], [0, 1], [0, 7], [0, 12], [-9, 0], [9, 0], [0, -11], [-6, 10], [-8, -8], [8, -8], [7, 9]];
+
 const ROCCIA = "minecraft:deepslate";
 // Quello che sta sul pavimento: { x, z, da, a (altezze sopra il pavimento), blocco }.
 const riempi = (x0, x1, z0, z1, da, a, blocco) => {
@@ -58,7 +63,7 @@ const caso = (x, z) => {
 };
 export const soffitto = (x, z) => PIANO + 7 + Math.round(5 * Math.sqrt(Math.max(0, 1 - (x * x + z * z) / (RAGGIO + 1) ** 2)));
 
-// { pezzi: [{ da, a, blocco }], singoli: [{ y, blocco }] }, dal basso in alto; null = fuori dal Rifugio.
+// { pezzi: [{ da, a, blocco }], singoli: [{ y, blocco, stati? }] }, dal basso in alto; null = fuori dal Rifugio.
 export function colonnaRifugio(x, z) {
   const r = Math.hypot(x, z);
   if (r > GUSCIO) return null;
@@ -83,6 +88,8 @@ export function colonnaRifugio(x, z) {
     pezzi.push({ da: PIANO + 1, a: PIANO + 2, blocco: "minecraft:polished_blackstone_bricks" });
     singoli.push({ y: PIANO + 3, blocco: "minecraft:soul_lantern" });
   }
+  if (LUCI.some(([lx, lz]) => lx === x && lz === z)) singoli.push({ y: PIANO + 4, blocco: CHIARORE });
+  if (x === VARCO.x && Math.abs(z) <= 1) for (let y = PIANO + 1; y <= PIANO + 5; y++) singoli.push({ y, blocco: VELO, stati: { "coop:asse": 1 } });
   return { pezzi, singoli };
 }
 // Si può stare in piedi nella colonna (x, z), sul pavimento?

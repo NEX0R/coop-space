@@ -106,4 +106,12 @@ png("ricordo.png", 16, 16, (x, y) => {
   if (x < 9) return rgba(n > 0.85 ? [150, 138, 112] : mix([204, 194, 168], [232, 226, 210], n));
   return rgba(x - y === 9 || n > 0.85 ? [244, 220, 255] : mix([140, 70, 210], [196, 130, 250], n));
 });
+// Velo di un varco acceso: viola che scorre, 8 fotogrammi uno sotto l'altro (flipbook_textures.json). Continua da un
+// blocco all'altro in tutte le direzioni, e dall'ultimo fotogramma al primo.
+png("velo.png", 16, 16 * 8, (x, y0) => {
+  const y = y0 % 16, t = (Math.floor(y0 / 16) / 8) * 2 * Math.PI, g = (v) => (v / 16) * 2 * Math.PI;
+  const onda = Math.sin(g(x) + 1.6 * Math.sin(g(y) + t)) + Math.sin(g(y) * 2 - t + 1.2 * Math.sin(g(x) + t));
+  const v = Math.round(((onda + 2) / 4) * 5) / 5; // sei toni, da pixel art
+  return [...mix([52, 12, 104], [206, 134, 255], v), Math.round(150 + 80 * v)];
+});
 console.log("ok");

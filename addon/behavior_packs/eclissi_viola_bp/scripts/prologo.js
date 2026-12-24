@@ -2,11 +2,11 @@
 // Scena d'apertura (il Boia degli Scarti arriva dal vicolo e uccide il protagonista: non si gioca), risveglio tra
 // i cadaveri degli altri Scarti, mezzi umani; uno solo ha le Braccia-spada: usandolo o colpendolo si prende il
 // Braccio-spada. Tutti si assorbono, una volta per giocatore (regola 22).
-import { EntityComponentTypes, EquipmentSlot, InputPermissionCategory, ItemStack, Player, system, world } from "@minecraft/server";
-import { CAMERA_SCENA, CENTRO_RADURA, IMBOCCO, PARTENZA, cima, passoBoiaScena, postiCadaveri, S_BOIA_SCENA, S_BOIA_VISIBILE, stradaBoia } from "./discarica_dati.js";
+import { EasingType, EntityComponentTypes, EquipmentSlot, InputPermissionCategory, ItemStack, Player, system, world } from "@minecraft/server";
+import { CAMERA_COLPO, CAMERA_SCENA, CENTRO_RADURA, DISTANZA_COLPO, IMBOCCO, MIRA_COLPO, PARTENZA, cima, passoBoiaScena, postiCadaveri, S_BOIA_SCENA, S_BOIA_VISIBILE, stradaBoia } from "./discarica_dati.js";
 import { chunkCostruito, DISCARICA } from "./discarica.js";
 import { assorbiCadavere } from "./potenziamenti.js";
-import { avvisa } from "./barra.js";
+import { avvisa, riposaBarra } from "./barra.js";
 
 export const PROLOGO = "coop:ev_prologo"; // proprietà del giocatore: assente, "discarica", "fatto"
 const HA_BRACCIO = "coop:ev_braccio"; // true quando ha preso il Braccio-spada dal cadavere
@@ -52,6 +52,16 @@ function inquadra(player, opzioni) {
   }
 }
 
+// Durante la scena niente cuori, oggetti e mirino: è un filmato. Titoli e messaggi si vedono lo stesso.
+function mostraBarre(player, si) {
+  try {
+    if (si) player.onScreenDisplay.resetHudElementsVisibility();
+    else player.onScreenDisplay.hideAllExcept([]);
+  } catch {
+    // giocatore appena uscito
+  }
+}
+
 // Appena entra: schermo nero, inventario vuoto (anche armatura e mano sinistra), giocatore fermo.
 export function inizioRisveglio(player) {
   sfuma(player, NERO, 0, 3, 2);
@@ -63,6 +73,7 @@ export function inizioRisveglio(player) {
   player.setDynamicProperty(IN_SCENA, true);
   scene.set(player.id, (scene.get(player.id) ?? 0) + 1);
   blocca(player, true);
+  mostraBarre(player, false);
 }
 
 // Quando è posato sul cumulo parte la scena: titolo, e intanto il Boia si mette in cammino in fondo al vicolo.
@@ -104,6 +115,7 @@ function scenaBoia(player, numero, tentativi = 80) {
   boia.setDynamicProperty(SCENA_DI, player.id);
   boia.playAnimation("animation.coop.boia.trascina", { controller: "coop_scena", stopExpression: "0" });
   let visto = false;
+  let diLato = false;
   let giri = 0;
   const id = system.runInterval(() => {
     giri++;
@@ -128,10 +140,16 @@ function scenaBoia(player, numero, tentativi = 80) {
     const dx = p.x - b.x;
     const dz = p.z - b.z;
     const d = Math.hypot(dx, dz);
+    if (!diLato && d <= DISTANZA_COLPO) {
+      diLato = true;
+      inquadra(player, { location: CAMERA_COLPO, facingLocation: MIRA_COLPO, easeOptions: { easeTime: 1.4, easeType: EasingType.InOutSine } });
+    }
     if (d > 2 && giri < 600) {
       const x = b.x + (dx / d) * passoBoiaScena(0);
       const z = b.z + (dz / d) * passoBoiaScena(0);
-      boia.teleport({ x, y: cima(x, z), z }, { facingLocation: { x: p.x, y: p.y + 1, z: p.z } });
+      // Sul cumulo sale piano, non di scatto.
+      const y = b.y + Math.max(-0.2, Math.min(0.2, cima(x, z) - b.y));
+      boia.teleport({ x, y, z }, { facingLocation: { x: p.x, y: y + 1, z: p.z } });
       return;
     }
     system.clearRun(id);
@@ -147,7 +165,8 @@ function colpo(player, boia, attuale) {
     player.playSound("game.player.hurt", { pitch: 0.8 });
     player.playSound("random.anvil_land", { pitch: 0.5, volume: 0.6 });
     sfuma(player, { red: 0.55, green: 0, blue: 0 }, 0.05, 0.25, 0.1);
-    system.runTimeout(() => sfuma(player, NERO, 0.3, 3.5, 2.5), 8);
+    // Il nero parte a lampo finito: mandato prima, il gioco teneva il rosso per tutti e 4 i secondi (visto il 24/12).
+    system.runTimeout(() => sfuma(player, NERO, 0.1, 3.7, 2.5), 11);
     system.runTimeout(() => attuale() && fineScena(player), 30);
   }, 10);
 }
@@ -162,8 +181,11 @@ export function fineScena(player) {
     // niente telecamera da togliere
   }
   blocca(player, false);
-  if (!inScena(player)) return;
+  if (!inScena(player)) return mostraBarre(player, true);
   player.setDynamicProperty(IN_SCENA, undefined);
+  // Cuori, oggetti e riga del Sangue tornano quando il nero comincia a schiarire.
+  riposaBarra(player, 70);
+  system.runTimeout(() => player.isValid && !inScena(player) && mostraBarre(player, true), 60);
   risvegli.set(player.id, system.currentTick);
   player.addEffect("slowness", 120, { amplifier: 1, showParticles: false });
   system.runTimeout(() => {

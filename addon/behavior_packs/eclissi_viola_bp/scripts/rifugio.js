@@ -10,7 +10,7 @@ import { scriviLivelli } from "./fucina.js";
 export const PRIGIONE = "coop:prigione";
 export const IN_ONDE = "coop:ev_onde"; // sul giocatore: true nella Discarica senza fine
 const COSTRUITO = "coop:ev_rifugio"; // sul mondo: la versione del Rifugio costruito
-const VERSIONE = 2; // alzarla quando cambia rifugio_dati.js: il Rifugio si ricostruisce
+const VERSIONE = 3; // alzarla quando cambia rifugio_dati.js: il Rifugio si ricostruisce
 const TORNA = "coop:ev_torna"; // sul giocatore morto nel Rifugio o nella Discarica senza fine: rinasce qui
 const AVVENTURA = "coop:ev_avventura"; // sul giocatore: l'avventura l'abbiamo messa noi, uscendo torna la sopravvivenza
 const CUSTODE = "coop:custode";
@@ -36,7 +36,7 @@ function* costruisci(dim) {
         const c = colonnaRifugio(x, z);
         if (!c) continue;
         for (const p of c.pezzi) dim.fillBlocks(new BlockVolume({ x, y: p.da, z }, { x, y: p.a, z }), p.blocco);
-        for (const s of c.singoli) dim.setBlockType({ x, y: s.y, z }, s.blocco);
+        for (const s of c.singoli) dim.setBlockPermutation({ x, y: s.y, z }, BlockPermutation.resolve(s.blocco, s.stati));
         if (z % 8 === 0) yield;
       }
     }

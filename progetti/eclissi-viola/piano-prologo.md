@@ -98,9 +98,18 @@ Scheda del compito (AGENTS.md, Metodo 1). Storia e decisioni: `documento-di-gioc
 44. **Corpi di chi si uccide**: hanno l'aspetto di chi è morto (Mutato, Bruto, Sentinella, Sputatore, Strisciante), a terra, con le lame distese e mai verso l'alto.
 45. **I Ricordi sono dello Scarto**, cioè del protagonista (nome nuovo del blocco: Ricordo dello Scarto), e seguono la trama: ha mangiato la carne dei demoni, **non si è trasformato** (esperimento fallito) e l'hanno buttato nella Discarica. Nessun Ricordo dice che gli hanno messo una lama al posto della mano: il Braccio-spada lo strappa a un cadavere. I 12 cadaveri sono quelli che erano in fila con lui.
 
+**Rivisto nel gioco vero il 25/12** (foto fatte con `foto/scatta.mjs`; difetti che le prove automatiche non vedono):
+
+46. **Scena d'apertura come un filmato**: cuori, oggetti e mirino nascosti finché il nero non schiarisce. Il Boia corre solo dove la nebbia lo copre ancora, poi cammina; a 7 blocchi la telecamera gira di lato, così si vedono lui e il colpo (prima finiva nascosto dietro al protagonista). Lampo rosso di un terzo di secondo, poi **nero**: la dissolvenza nera va mandata quando quella rossa è finita, altrimenti il gioco tiene il rosso. In tutto circa 12 secondi prima del colpo.
+47. **I corpi a terra si colpiscono dove si vedono**: il modello sdraiato è centrato sul punto del corpo (prima era spostato di circa un blocco: mirando al petto si poteva mancare) e la zona sensibile è larga 2 blocchi (`minecraft:custom_hit_test`). La scia viola dell'assorbimento si ferma a metà strada, non copre la vista.
+48. **Il Boia boss non compare in una nuvola di fumo**: è già in mezzo all'arena, fermo e girato verso chi arriva, da quando si è a 34 blocchi (la nebbia chiude a 24), e si sveglia a 24 con il ruggito. Se muoiono tutti se ne va, e tornando se ne ritrova uno a vita piena e calmo (prima restava in furia).
+49. **Rifugio leggibile e varchi accesi**: 11 luci invisibili (`minecraft:light_block_14`) perché Custode, manichini, Fucina e cancello si vedano; nei varchi che funzionano c'è il **Velo del varco** (`coop:velo`, Rift veil), viola e animato. Quello del portale della Discarica si accende quando il Boia muore.
+
 **Nomi (it / en)**: Discarica degli Scarti / Dump of the Discarded; Boia degli Scarti / Executioner of the Discarded; Mutato / Mutant; Braccio-spada / Arm Blade; Braccio-mannaia / Cleaver Arm (prima Mannaia del Boia); Ammasso di carne / Flesh Heap; Mucchio d'ossa / Bone Heap; Cadavere mutato / Mutant Corpse; Portale della Discarica / Dump Portal; Rifugio / Refuge; Custode / Keeper; Sputatore / Spitter; Strisciante / Crawler; Fucina di carne / Flesh Forge; Ricordo dello Scarto / Memory of the Discarded One; Cadavere di uno Scarto / Corpse of a Discarded; Manichino / Training Dummy.
 
 **Ricette**: nessuna in questa fase.
+
+**Foto nel gioco vero** (Windows, Minecraft chiuso, circa 5 minuti): `node progetti/eclissi-viola/foto/scatta.mjs` fotografa la scena d'apertura e tutto quello che si vede, in un mondo suo che poi toglie; con `radura`, `nemici`, `boia` o `rifugio` fa solo quel gruppo. I fogli da guardare sono in `out/foto-eclissi/`. Va lanciato ogni volta che cambia qualcosa che si vede.
 
 **Prove automatiche**
 - `scripts/prove.js` (o prove del pack): mondo nuovo sì/no dal tempo assoluto; danno ridotto per restare a 1; numero di Mutati per ondata e tetto di 12.

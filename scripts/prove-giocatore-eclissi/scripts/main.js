@@ -22,6 +22,7 @@ const RIPRESA_3 = { x: -11.5, y: FONDO + 7, z: 109.5 }; // in cima al vicolo del
 const NELLA_FOSSA = { x: 19.5, y: FONDO + 1, z: 125.5 }; // lontano da tutti i gruppi
 const RIPRESA_10 = { x: 55.5, y: FONDO + 1, z: 321.5 }; // l'ultimo, nel cimitero prima dell'arena
 const VICINO_PREMIO = { x: 65.5, y: FONDO + 1, z: 128.5 }; // accanto al piedistallo del bivio
+const PRIMA_ARENA = { x: 29.5, y: FONDO + 1, z: 353.5 }; // sul sentiero, a 27 blocchi dal centro dell'arena
 const INGRESSO_ARENA = { x: 24.5, y: FONDO + 1, z: 360.5 }; // regola 26: l'arena è più avanti, dopo cunicoli e cimitero
 const VARCO = { x: 18.5, y: FONDO + 1, z: 390.5 }; // il portale, in fondo all'arena
 
@@ -46,7 +47,7 @@ const oggetti = (giocatore) => {
   return tipi;
 };
 const ARRIVO_RIFUGIO = { x: 0.5, y: 65, z: -12.5 }; // rifugio_dati.js
-const rifugioPronto = (dim) => tipo(dim, 0, 64, 0) === "minecraft:stone_bricks" && tipo(dim, 0, 65, 4) === "coop:altare_carne" && tipo(dim, -11, 65, 0) === "coop:fucina_carne" && tipo(dim, 3, 65, 12) === "minecraft:standing_sign";
+const rifugioPronto = (dim) => tipo(dim, 13, 67, 0) === "coop:velo" && tipo(dim, 0, 68, -5) === "minecraft:light_block_14" && tipo(dim, 0, 64, 0) === "minecraft:stone_bricks" && tipo(dim, 0, 65, 4) === "coop:altare_carne" && tipo(dim, -11, 65, 0) === "coop:fucina_carne" && tipo(dim, 3, 65, 12) === "minecraft:standing_sign";
 const inventario = (p) => p.getComponent("minecraft:inventory")?.container;
 const testo = (p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)} ${p.z.toFixed(1)}`;
 
@@ -127,6 +128,19 @@ prova("discarica", async () => {
       giocatore.lookAtEntity(entita);
       await attesa(2);
     };
+    // Regola 47: mirando alla testa o ai piedi si prende il cadavere, non il pavimento.
+    // Il cadavere si gira lungo z e ci si mette in piedi accanto alla testa, poi ai piedi, guardando in giù: di fianco
+    // al centro lo sguardo sfiorava comunque la zona vecchia e la prova passava anche senza quella nuova.
+    altro.teleport(altro.location, { rotation: { x: 0, y: 0 } });
+    for (const lontano of [-0.92, 0.92]) {
+      const punto = { x: altro.location.x, y: altro.location.y + 0.25, z: altro.location.z + lontano };
+      giocatore.teleport({ x: punto.x + (punto.x > 0 ? -1.2 : 1.2), y: FONDO + 1, z: punto.z }, { dimension: dim });
+      await attesa(5);
+      giocatore.lookAtLocation(punto);
+      await attesa(4);
+      const visti = giocatore.getEntitiesFromViewDirection({ maxDistance: 6 }).map((v) => v.entity.id);
+      if (!visti.includes(altro.id)) throw new Error(`mirando a ${testo(punto)} il cadavere a ${testo(altro.location)} non si prende (visti: ${visti.length})`);
+    }
     // Colpendo un cadavere qualsiasi non arriva niente e il cadavere resta.
     await davanti(altro);
     const colpitoAltro = giocatore.attackEntity(altro);
@@ -286,9 +300,17 @@ prova("discarica", async () => {
       if (tra(20, 60).length !== 0) throw new Error("con un giocatore già nel prologo, il compagno che comincia non doveva rimettere i Mutati uccisi");
       compagno.teleport(NELLA_FOSSA, { dimension: dim }); // a più di 20 blocchi da tutti i gruppi: non li sveglia
       await caricaZona("ev_arena", { x: 0, y: FONDO, z: 312 }, { x: 63, y: FONDO, z: 399 });
-      // Regola 28: entrando nel Macello arriva il Boia boss, 120 di vita e 40 in più per il secondo giocatore.
+      // Regola 48: il Boia boss è già davanti al portale prima che lo si veda (nebbia a 24 blocchi), fermo.
+      giocatore.addEffect("resistance", 200, { amplifier: 4, showParticles: false });
+      giocatore.teleport(PRIMA_ARENA, { dimension: dim });
+      if (!(await aspettaFinche(() => boie().length === 1, 100))) throw new Error(`a 27 blocchi dall'arena il Boia boss doveva essere già al suo posto (Boia: ${boie().length})`);
+      await attesa(30);
+      const fermo = boie()[0];
+      if (!vicino(fermo.location, { x: 18.5, y: FONDO + 1, z: 378.5 }, 0.5) || fermo.getComponent("minecraft:health")?.effectiveMax === 160) throw new Error(`il Boia boss doveva aspettare fermo davanti al portale; è a ${testo(fermo.location)}`);
+      // Regola 28: entrando nel Macello si sveglia, 120 di vita e 40 in più per il secondo giocatore.
       giocatore.teleport(INGRESSO_ARENA, { dimension: dim });
-      if (!(await aspettaFinche(() => boie().length === 1, 100))) throw new Error(`entrando nel Macello doveva arrivare il Boia boss (Boia: ${boie().length})`);
+      await attesa(10);
+      if (boie().length !== 1) throw new Error(`entrando nel Macello doveva esserci un solo Boia boss (Boia: ${boie().length})`);
       await attesa(20); // il punto di ripresa dopo il ponte si segna stando sul sentiero
       giocatore.teleport(VARCO, { dimension: dim });
       const boss = boie()[0];
@@ -312,17 +334,24 @@ prova("discarica", async () => {
       await attesa(20);
       giocatore.respawn();
       if (!(await aspettaFinche(() => giocatore.dimension.id === DISCARICA && vicino(giocatore.location, RIPRESA_10), 300))) throw new Error(`morto da solo contro il Boia, doveva ripartire dall'ultimo punto di ripresa, nel cimitero (${testo(RIPRESA_10)}); è in ${giocatore.dimension.id} a ${testo(giocatore.location)}`);
-      if (vitaBoss() !== boss.getComponent("minecraft:health")?.effectiveMax) throw new Error(`morti tutti, il Boia doveva tornare a vita piena, ha ${vitaBoss()}`);
+      if (boss.isValid) throw new Error("morti tutti, il Boia ferito doveva andarsene (se ne ritrova uno a vita piena)");
       // Morto il Boia: cade il Braccio-mannaia, il portale si accende e porta al Rifugio, in sopravvivenza.
       giocatore.teleport(INGRESSO_ARENA, { dimension: dim });
+      if (!(await aspettaFinche(() => boie().length === 1, 100))) throw new Error("tornando nell'arena il Boia boss doveva esserci di nuovo");
+      const nuovo = boie()[0];
       await attesa(10);
-      boss.kill();
+      const vita = nuovo.getComponent("minecraft:health");
+      if (vita?.effectiveMax !== 120 || vita.currentValue !== 120) throw new Error(`tornando da solo il Boia doveva avere 120 di vita piena, ha ${vita?.currentValue} su ${vita?.effectiveMax}`);
+      const velo = () => tipo(dim, 18, FONDO + 3, 390);
+      if (velo() !== "minecraft:air") throw new Error(`con il Boia vivo il portale doveva essere spento, dentro c'è ${velo()}`);
+      nuovo.kill();
       const mannaie = () => dim.getEntities({ type: "minecraft:item" }).filter((i) => i.getComponent("minecraft:item")?.itemStack.typeId === "coop:mannaia_boia");
       if (!(await aspettaFinche(() => mannaie().length === 1, 60))) throw new Error(`morto il Boia doveva cadere un Braccio-mannaia (una per il giocatore rimasto), ce ne sono ${mannaie().length}`);
     } finally {
       if (compagno.isValid) compagno.remove();
     }
     await caricaZona("ev_rifugio", { x: -24, y: 64, z: -24 }, { x: 24, y: 64, z: 24 }, "coop:prigione");
+    if (!(await aspettaFinche(() => tipo(dim, 18, FONDO + 3, 390) === "coop:velo", 60))) throw new Error(`morto il Boia, nel portale doveva accendersi il velo; c'è ${tipo(dim, 18, FONDO + 3, 390)}`);
     giocatore.teleport(VARCO, { dimension: dim });
     if (!(await aspettaFinche(() => giocatore.dimension.id === "coop:prigione", 100))) throw new Error(`morto il Boia, il portale doveva portare al Rifugio; il giocatore è in ${giocatore.dimension.id} a ${testo(giocatore.location)}`);
     const prigione = world.getDimension("coop:prigione");

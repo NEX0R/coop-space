@@ -33,10 +33,10 @@ export function aggiungiSangue(player, quanto, da) {
   player.playSound("random.orb", { pitch: 0.5 });
   avvisa(player, { rawtext: [{ text: "§5" }, { translate: "coop.ev.sangue_preso", with: [String(quanto), String(stato.sangue)] }] });
   if (!da) return;
-  // Una scia di particelle viola dal corpo al giocatore.
+  // Una scia di particelle viola dal corpo verso il giocatore: si ferma prima, se no gli copre la vista.
   const a = da;
   const b = player.location;
-  for (let k = 0; k <= 8; k++) {
+  for (let k = 0; k <= 4; k++) {
     try {
       player.dimension.spawnParticle("minecraft:dragon_breath_trail", { x: a.x + ((b.x - a.x) * k) / 8, y: a.y + 0.6 + ((b.y + 1 - a.y) * k) / 8, z: a.z + ((b.z - a.z) * k) / 8 });
     } catch {

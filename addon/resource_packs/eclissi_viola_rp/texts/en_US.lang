@@ -49,6 +49,7 @@ coop.ev.grumo_pieno=Your health is already full.
 coop.ev.grumo_poco=You need %s Blood to heal.
 tile.coop:fucina_carne.name=Flesh Forge
 tile.coop:ricordo.name=Memory of the Discarded One
+tile.coop:velo.name=Rift veil
 entity.coop:sputatore.name=Spitter
 item.spawn_egg.entity.coop:sputatore.name=Spitter Spawn Egg
 entity.coop:strisciante.name=Crawler

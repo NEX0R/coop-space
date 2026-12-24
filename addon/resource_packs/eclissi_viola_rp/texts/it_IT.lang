@@ -49,6 +49,7 @@ coop.ev.grumo_pieno=Hai già tutta la vita.
 coop.ev.grumo_poco=Ti servono %s Sangue per rigenerarti.
 tile.coop:fucina_carne.name=Fucina di carne
 tile.coop:ricordo.name=Ricordo dello Scarto
+tile.coop:velo.name=Velo del varco
 entity.coop:sputatore.name=Sputatore
 item.spawn_egg.entity.coop:sputatore.name=Uovo dello Sputatore
 entity.coop:strisciante.name=Strisciante

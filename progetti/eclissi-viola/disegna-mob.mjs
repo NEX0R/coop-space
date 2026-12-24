@@ -90,6 +90,9 @@ function disegnaMob({ nome, cubi, ossa, limiti, geometrie, cartella = "entity", 
   console.log(`${nome}: texture ${LARGO}x${ALTO}, ${cubi.length} cubi, ${modelli.length} modelli.`);
 }
 
+// Un corpo sdraiato, alto `alto` da terra e con il centro (a `meta` dai piedi) sul punto dell'entità: è quello che
+// si colpisce. Girando intorno ai piedi il petto finiva a un blocco di distanza, fuori dalla zona sensibile (24/12).
+const sdraiato = (alto, meta, prono) => ({ pivot: [0, (alto + meta) / 2, ((meta - alto) / 2) * (prono ? 1 : -1)], rotation: [prono ? 90 : -90, 0, 0] });
 const OSSA_UMANOIDE = (y, braccio, gamba) => ({
   body: { pivot: [0, y, 0] },
   head: { parent: "body", pivot: [0, y, 0] },
@@ -260,7 +263,7 @@ disegnaMob({
     {
       // Caduto a faccia in giù: tutto ruota intorno a un punto vicino a terra, testa di lato, braccia aperte.
       id: "geometry.coop.mutato_corpo",
-      radice: { pivot: [0, 2, 0], rotation: [90, 0, 0] },
+      radice: sdraiato(2, 16, true),
       rotazioni: { head: [0, 90, 0], rightArm: [0, 0, 35], leftArm: [0, 0, -55], filo_d: [90, 0, 0], filo_s: [90, 0, 0], rightLeg: [0, 0, 10], leftLeg: [0, 0, -14] },
     },
   ],
@@ -400,7 +403,7 @@ disegnaMob({
   geometrie: [
     { id: "geometry.coop.sputatore" },
     // Morto: sulla schiena, con la sacca all'aria e le spine piantate a terra.
-    { id: "geometry.coop.sputatore_corpo", radice: { pivot: [0, 3.5, 0], rotation: [-90, 0, 0] }, rotazioni: { head: [0, 0, 20], rightArm: [0, 0, 70], leftArm: [0, 0, -45], rightLeg: [0, 0, 12], leftLeg: [0, 0, -16] } },
+    { id: "geometry.coop.sputatore_corpo", radice: sdraiato(3.5, 16, false), rotazioni: { head: [0, 0, 20], rightArm: [0, 0, 70], leftArm: [0, 0, -45], rightLeg: [0, 0, 12], leftLeg: [0, 0, -16] } },
   ],
 });
 // ---------------------------------------------------------------------------------------------
@@ -487,11 +490,11 @@ SCARTI.forEach(({ pelle, capelli: chioma, meta, iride }, n) => {
     geometrie: [
       [
         // sulla schiena, braccia un po' aperte
-        { radice: { pivot: [0, 2, 0], rotation: [-90, 0, 0] }, rotazioni: { head: [0, 0, 15], rightArm: [0, 0, 30], leftArm: [0, 0, -22], rightLeg: [0, 0, 9], leftLeg: [0, 0, -6] } },
+        { radice: sdraiato(2, 17, false), rotazioni: { head: [0, 0, 15], rightArm: [0, 0, 30], leftArm: [0, 0, -22], rightLeg: [0, 0, 9], leftLeg: [0, 0, -6] } },
         // a faccia in giù, un braccio in avanti come se si trascinasse
-        { radice: { pivot: [0, 2, 0], rotation: [90, 0, 0] }, rotazioni: { head: [0, -90, 0], rightArm: [0, 0, 150], leftArm: [0, 0, -30], rightLeg: [0, 0, 14], leftLeg: [0, 0, -4] } },
+        { radice: sdraiato(2, 17, true), rotazioni: { head: [0, -90, 0], rightArm: [0, 0, 150], leftArm: [0, 0, -30], rightLeg: [0, 0, 14], leftLeg: [0, 0, -4] } },
         // sulla schiena, scomposto
-        { radice: { pivot: [0, 2, 0], rotation: [-90, 0, 0] }, rotazioni: { head: [0, 0, -22], rightArm: [0, 0, 100], leftArm: [0, 0, -60], rightLeg: [0, 0, 20], leftLeg: [0, 0, -18] } },
+        { radice: sdraiato(2, 17, false), rotazioni: { head: [0, 0, -22], rightArm: [0, 0, 100], leftArm: [0, 0, -60], rightLeg: [0, 0, 20], leftLeg: [0, 0, -18] } },
       ][n],
     ].map((g) => ({ id: `geometry.coop.scarto_${n}`, ...g })),
   });

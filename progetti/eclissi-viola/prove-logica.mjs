@@ -1,6 +1,7 @@
 // Prove automatiche delle regole pure di Eclissi Viola (logica.js, discarica_dati.js), senza Minecraft.
 // Uso: node progetti/eclissi-viola/prove-logica.mjs  (esce con 1 se una prova fallisce)
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 const L = await import("../../addon/behavior_packs/eclissi_viola_bp/scripts/logica.js");
 const D = await import("../../addon/behavior_packs/eclissi_viola_bp/scripts/discarica_dati.js");
 const R = await import("../../addon/behavior_packs/eclissi_viola_bp/scripts/rifugio_dati.js");
@@ -348,13 +349,27 @@ prova("scena d'apertura: il Boia nasce dove la telecamera non lo vede e arriva a
   while (s > 0) {
     s = Math.max(0, s - D.passoBoiaScena(s));
     const q = D.stradaBoia(s);
-    assert.ok(Math.hypot(q.x - prima.x, q.z - prima.z) < 0.3 && Math.abs(q.y - prima.y) <= 1, `salto a ${s}`);
+    const passo = Math.hypot(q.x - prima.x, q.z - prima.z);
+    assert.ok(passo < 0.6 && Math.abs(q.y - prima.y) <= 1, `salto a ${s}`);
+    // Corre solo dove la nebbia (24 blocchi) lo nasconde.
+    if (passo > 0.13) assert.ok(Math.hypot(prima.x - c.x, prima.z - c.z) > 26, `corre a ${s}, dove si vede`);
     assert.ok(D.eAperta(Math.floor(q.x), Math.floor(q.z)), `fuori dal sentiero a ${s}`);
     prima = q;
     tick++;
   }
-  assert.ok(tick < 220, `${tick} tick nel vicolo`);
+  assert.ok(tick < 130, `${tick} tick nel vicolo`);
   assert.ok(Math.abs(prima.x - 0.5) < 0.01 && Math.abs(prima.z - 6.5) < 0.01);
+  // Il colpo si guarda di lato: la telecamera sta nella radura, vicina, e niente copre il giocatore o il Boia.
+  const t = D.CAMERA_COLPO;
+  assert.ok(D.eAperta(Math.floor(t.x), Math.floor(t.z)) && t.y > D.cima(t.x, t.z) + 1, "la telecamera del colpo è dentro un blocco");
+  for (const chi of [D.PARTENZA, { x: 0.5, y: D.cima(0.5, D.PARTENZA.z + 2), z: D.PARTENZA.z + 2 }]) {
+    const dove = { x: chi.x, y: chi.y + 1, z: chi.z };
+    assert.ok(Math.hypot(dove.x - t.x, dove.z - t.z) < 6, "troppo lontana dal colpo");
+    for (let f = 0; f < 1; f += 0.01) assert.ok(D.cima(t.x + (dove.x - t.x) * f, t.z + (dove.z - t.z) * f) < t.y + (dove.y - t.y) * f, "qualcosa copre il colpo");
+  }
+  // Da lì i due stanno uno accanto all'altro, non uno dietro l'altro.
+  const verso = (z) => Math.atan2(z - t.z, 0.5 - t.x);
+  assert.ok(Math.abs(verso(D.PARTENZA.z) - verso(D.PARTENZA.z + 2)) > 0.3, "uno copre l'altro");
 });
 prova("Rifugio: si arriva a piedi a Custode, altare, Fucina, varco, manichini e cancello; il guscio è chiuso", () => {
   const visti = new Set(["0,-13"]);
@@ -378,6 +393,58 @@ prova("Rifugio: si arriva a piedi a Custode, altare, Fucina, varco, manichini e 
   for (const k of visti) assert.ok(Math.hypot(...k.split(",").map(Number)) <= R.RAGGIO, `si esce dal guscio a ${k}`);
   for (const p of [R.POSTO_CUSTODE, ...R.POSTI_MANICHINI]) assert.ok(R.libera(f(p.x), f(p.z)));
   for (let x = -R.GUSCIO; x <= R.GUSCIO; x++) for (let z = -R.GUSCIO; z <= R.GUSCIO; z++) for (const p of R.colonnaRifugio(x, z)?.pezzi ?? []) assert.ok(p.da <= p.a, `pezzo rovesciato a ${x},${z}`);
+});
+
+// Regola 47: i corpi si colpiscono dove si vedono. Le rotazioni sono quelle del gioco (x e y negate).
+const PACK = new URL("../../addon/", import.meta.url);
+const leggi = (f) => JSON.parse(readFileSync(new URL(f, PACK), "utf8"));
+function ruota([x, y, z], [px, py, pz], [gx, gy, gz]) {
+  const [a, b, c] = [-gx, -gy, gz].map((g) => (g * Math.PI) / 180);
+  [x, y, z] = [x - px, y - py, z - pz];
+  [y, z] = [y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a)];
+  [x, z] = [x * Math.cos(b) + z * Math.sin(b), -x * Math.sin(b) + z * Math.cos(b)];
+  [x, y] = [x * Math.cos(c) - y * Math.sin(c), x * Math.sin(c) + y * Math.cos(c)];
+  return [x + px, y + py, z + pz];
+}
+// I centri dei cubi di un osso (in blocchi), con tutte le rotazioni fino alla radice.
+function centri(file, id, osso) {
+  const ossa = Object.fromEntries(leggi(file)["minecraft:geometry"].find((g) => g.description.identifier === id).bones.map((b) => [b.name, b]));
+  return ossa[osso].cubes.map(({ origin, size }) => {
+    let p = origin.map((o, i) => o + size[i] / 2);
+    for (let b = ossa[osso]; b; b = ossa[b.parent]) p = ruota(p, b.pivot, b.rotation ?? [0, 0, 0]);
+    return p.map((v) => (v / 16) * 1.1);
+  });
+}
+prova("corpi a terra: petto, testa e gambe stanno dentro la zona che si colpisce", () => {
+  const M = "resource_packs/eclissi_viola_rp/models/entity/";
+  const corpi = [["cadavere_braccio", "scarto_0"], ["cadavere_braccio", "scarto_1"], ["cadavere_braccio", "scarto_2"], ["corpo_mutato", "mutato_corpo", "mutato"], ["corpo_mutato", "sputatore_corpo", "sputatore"], ["corpo_mutato", "strisciante_corpo", "strisciante"]];
+  for (const [entita, id, file = id] of corpi) {
+    const [zona] = leggi(`behavior_packs/eclissi_viola_bp/entities/${entita}.json`)["minecraft:entity"].components["minecraft:custom_hit_test"].hitboxes;
+    for (const osso of ["body", "head", ...(id.startsWith("strisciante") ? [] : ["rightLeg", "leftLeg"])]) {
+      const [x, y, z] = centri(`${M}${file}.geo.json`, `geometry.coop.${id}`, osso)[0];
+      assert.ok(Math.abs(x) <= zona.width / 2 && Math.abs(z) <= zona.width / 2, `${id}: ${osso} a ${x.toFixed(2)}, ${z.toFixed(2)} dal centro, la zona arriva a ${zona.width / 2}`);
+      assert.ok(y >= -0.1 && y <= zona.height, `${id}: ${osso} alto ${y.toFixed(2)}`);
+    }
+  }
+});
+prova("nessuno compare in una nuvola di fumo: il Boia boss è già al suo posto, nascosto dalla nebbia", () => {
+  const S = new URL("behavior_packs/eclissi_viola_bp/scripts/", PACK);
+  for (const f of readdirSync(S)) assert.ok(!readFileSync(new URL(f, S), "utf8").includes("huge_explosion"), `${f} usa ancora la nuvola`);
+  assert.ok(D.PREPARA_BOIA > 24 + 6, "si mette al suo posto dove lo si vede (nebbia a 24 blocchi)");
+  assert.ok(D.ARRIVO_ARENA <= 24 && D.ARRIVO_ARENA > D.ARENA.r, "si sveglia prima che si entri nell'arena, quando si comincia a vederlo");
+});
+prova("Rifugio: si vede tutto (luce) e i varchi accesi hanno il velo", () => {
+  // La luce di un punto cala di 1 a blocco (contati lungo gli assi). Qui basta la più vicina, senza ostacoli.
+  const f = Math.floor;
+  const luce = (x, z) => Math.max(...R.LUCI.map(([lx, lz]) => 14 - Math.abs(lx - f(x)) - Math.abs(lz - f(z)) - 2));
+  for (const [n, p] of Object.entries({ arrivo: R.ARRIVO, custode: R.POSTO_CUSTODE, altare: R.ALTARE, fucina: R.FUCINA, varco: R.VARCO, cancello: { x: 0, z: R.CANCELLO.z }, manichino1: R.POSTI_MANICHINI[0], manichino2: R.POSTI_MANICHINI[1], memoria: { x: 8, z: -8 } })) {
+    assert.ok(luce(p.x, p.z) >= 8, `${n}: luce ${luce(p.x, p.z)}`);
+  }
+  for (const [x, z] of R.LUCI) assert.ok(R.colonnaRifugio(x, z).pezzi.every((p) => p.blocco === "minecraft:air" || p.a < R.PIANO + 4 || p.da > R.PIANO + 4), `la luce a ${x},${z} è dentro un blocco`);
+  const veli = (c) => c.singoli.filter((s) => s.blocco === R.VELO).map((s) => s.y);
+  for (const z of [-1, 0, 1]) assert.deepEqual(veli(R.colonnaRifugio(R.VARCO.x, z)), [1, 2, 3, 4, 5].map((k) => R.PIANO + k));
+  for (const x of [-1, 0, 1]) assert.deepEqual(veli(D.colonna(D.PORTA_ONDE.x + x, D.PORTA_ONDE.z)), [1, 2, 3, 4, 5].map((k) => D.FONDO + k));
+  assert.deepEqual(veli(D.colonna(D.PORTALE.x, D.PORTALE.z)), [], "il portale del Boia nasce spento");
 });
 
 let falliti = 0;
