@@ -7,7 +7,7 @@
 //   e il menu per comprare i livelli. Le statistiche valgono ovunque.
 import { Player, system, world } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
-import { allaMorte, amplificatoreVigore, bottino, compra, COSTO_CURA, CURA, cura, RICARICA_CURA, costoLivello, DISTANZA_MACCHIA, fattoreVelocita, livelliPresi, NOMI_STATISTICHE, SANGUE_DA, STATISTICHE, VELOCITA_BASE } from "./logica.js";
+import { allaMorte, amplificatoreVigore, bottino, compra, COSTO_CURA, CURA, cura, RICARICA_CURA, costoLivello, DISTANZA_MACCHIA, fattoreVelocita, livelliPresi, NOMI_STATISTICHE, SANGUE_DA, sfama, STATISTICHE, VELOCITA_BASE } from "./logica.js";
 import { progresso } from "./discarica_dati.js";
 import { DISCARICA } from "./discarica.js";
 import { leggiStato, salvaStato } from "./statistiche.js";
@@ -17,7 +17,6 @@ import { inFrenesia } from "./frenesia.js";
 import { avvisa } from "./barra.js";
 
 const CORPO = "coop:corpo_mutato";
-const SANGUE_CORPO = "coop:ev_sangue_corpo"; // sul corpo: quanto Sangue dà
 const ASSORBITI = "coop:ev_assorbiti"; // sul giocatore: gli id dei cadaveri della radura già assorbiti
 const MACCHIA = "coop:ev_macchia"; // sul giocatore: { x, y, z, q } dove ha lasciato il Sangue morendo
 const PROLOGO = "coop:ev_prologo";
@@ -26,12 +25,26 @@ const vivo = (e) => e.isValid && (e.getComponent("minecraft:health")?.currentVal
 const testo = (chiave, ...con) => ({ rawtext: [{ translate: chiave, with: con.map(String) }] });
 
 // ---------------------------------------------------------------- Sangue e assorbimento
-export function aggiungiSangue(player, quanto, da) {
+// Regola 50: assorbendo un demone ci si sfama, secondo il suo grado. Risponde con i punti fame presi davvero.
+function nutri(player, tipo) {
+  const fame = player.getComponent("minecraft:player.hunger");
+  const sazieta = player.getComponent("minecraft:player.saturation");
+  if (!fame || !sazieta) return 0;
+  const r = sfama(fame.currentValue, sazieta.currentValue, tipo, fame.effectiveMax);
+  fame.setCurrentValue(r.fame);
+  sazieta.setCurrentValue(r.sazieta);
+  return r.presi;
+}
+
+// tipo: il demone da cui viene il Sangue, se lo si sta assorbendo (dà anche fame).
+export function aggiungiSangue(player, quanto, da, tipo) {
   const stato = leggiStato(player);
   stato.sangue += quanto;
   salvaStato(player, stato);
   player.playSound("random.orb", { pitch: 0.5 });
-  avvisa(player, { rawtext: [{ text: "§5" }, { translate: "coop.ev.sangue_preso", with: [String(quanto), String(stato.sangue)] }] });
+  const fame = tipo ? nutri(player, tipo) : 0;
+  if (fame > 0) player.playSound("random.eat", { pitch: 0.7 });
+  avvisa(player, { rawtext: [{ text: "§5" }, { translate: "coop.ev.sangue_preso", with: [String(quanto), String(stato.sangue)] }, ...(fame > 0 ? [{ text: "  §6" }, { translate: "coop.ev.fame_presa", with: [String(fame)] }] : [])] });
   if (!da) return;
   // Una scia di particelle viola dal corpo verso il giocatore: si ferma prima, se no gli copre la vista.
   const a = da;
@@ -46,12 +59,12 @@ export function aggiungiSangue(player, quanto, da) {
 }
 
 // Il Sangue di un corpo: l'Avidità lo aumenta, la Frenesia lo raddoppia (regole 32 e 33).
-function prendiBottino(player, base, da) {
+function prendiBottino(player, tipo, da) {
   const stato = leggiStato(player);
-  const b = bottino(base, stato.livelli.avidita, stato.resto, inFrenesia(player));
+  const b = bottino(SANGUE_DA[tipo], stato.livelli.avidita, stato.resto, inFrenesia(player));
   stato.resto = b.resto;
   salvaStato(player, stato);
-  aggiungiSangue(player, b.quanto, da);
+  aggiungiSangue(player, b.quanto, da, tipo);
 }
 
 // Un cadavere della radura: una volta per giocatore.
@@ -68,17 +81,17 @@ export function assorbiCadavere(player, cadavere) {
   }
   presi.push(cadavere.id);
   player.setDynamicProperty(ASSORBITI, JSON.stringify(presi.slice(-40)));
-  prendiBottino(player, SANGUE_DA.cadavere, cadavere.location);
+  prendiBottino(player, "cadavere", cadavere.location);
 }
 // Ricominciando il prologo i cadaveri sono nuovi: si possono riassorbire.
 export const azzeraAssorbiti = (player) => player.setDynamicProperty(ASSORBITI, undefined);
 
 function assorbiCorpo(corpo, player) {
   if (!corpo.isValid || !vivo(player)) return;
-  const quanto = Number(corpo.getDynamicProperty(SANGUE_CORPO)) || SANGUE_DA.mutato;
+  const tipo = ASPETTO_CORPO[corpo.getProperty("coop:tipo")] ?? "mutato";
   const dove = corpo.location;
   corpo.remove();
-  prendiBottino(player, quanto, dove);
+  prendiBottino(player, tipo, dove);
 }
 
 // Un Mutato muore: resta il suo corpo (60 secondi, poi sparisce da solo: minecraft:timer nel suo file).
@@ -87,10 +100,8 @@ world.afterEvents.entityDie.subscribe(
     try {
       if (deadEntity.dimension.id !== DISCARICA) return;
       const tipo = tipoDemone(deadEntity);
-      const quanto = SANGUE_DA[tipo];
       const opzioni = { initialRotation: deadEntity.getRotation().y, ...(tipo === "bruto" ? { spawnEvent: "coop:grande" } : {}) };
       const corpo = deadEntity.dimension.spawnEntity(CORPO, deadEntity.location, opzioni);
-      corpo.setDynamicProperty(SANGUE_CORPO, quanto);
       corpo.setProperty("coop:tipo", ASPETTO_CORPO.indexOf(tipo));
     } catch {
       // entità già sparita o zona non caricata

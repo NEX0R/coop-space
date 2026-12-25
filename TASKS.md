@@ -51,6 +51,7 @@ Diviso per add-on. I lavori già iniziati si vedono nel sito, tra le proposte e 
 
 ## Fatto
 
+- [x] Eclissi Viola: assorbendo un demone ci si sfama secondo il suo grado (da mezza coscia per uno Scarto a tutta la barra per il Boia); nei testi i nemici si chiamano demoni e non più Mutati **Chi:** Nexor
 - [x] Eclissi Viola, tutto riguardato nel gioco vero con le foto: scena d'apertura come un filmato (niente cuori né oggetti, telecamera di lato sul colpo, poi nero); i corpi a terra si colpiscono dove si vedono; il Boia boss è già al suo posto nella nebbia, senza nuvola di fumo; Rifugio più luminoso e varchi con un velo viola **Chi:** Nexor
 - [x] Eclissi Viola, correzioni dopo la prova: nella scena d'apertura il Boia arriva camminando dal vicolo; i cadaveri dell'inizio sono Scarti mezzi umani e si assorbono; i nemici uccisi restano a terra con le lame distese; i Ricordi raccontano la storia giusta del protagonista **Chi:** Nexor
 - [x] Eclissi Viola, il Rifugio vero: caverna nella Crepa con la Custode con cui parlare, Fucina di carne (armi da +1 a +5 pagando Sangue), manichini che dicono il danno e il varco per la Discarica senza fine (ondate sempre più dure, con il record); Frenesia (uccidendo di seguito si diventa più veloci e forti); statistiche Sete e Avidità; 8 Ricordi degli Scarti da trovare; due nemici nuovi, Sputatore e Strisciante (53 nemici in tutto); il Braccio-mannaia ridisegnato in diagonale perché in mano stava storto. **Chi:** Nexor

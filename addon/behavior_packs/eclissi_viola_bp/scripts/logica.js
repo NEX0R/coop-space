@@ -90,6 +90,14 @@ export const NUM_RICORDI = 8; // regola 38
 
 // Quanto Sangue dà ogni corpo assorbito.
 export const SANGUE_DA = { mutato: 1, bruto: 3, sentinella: 1, sputatore: 2, strisciante: 1, cadavere: 1, boia: 15 };
+// Regola 50: quanti punti fame dà assorbirlo, secondo il grado del demone (20 = barra piena, 2 = una coscia).
+export const FAME_DA = { cadavere: 1, strisciante: 1, mutato: 2, sentinella: 3, sputatore: 3, bruto: 6, boia: 20 };
+// Assorbendo: la fame sale fino al massimo; la sazietà (la riserva nascosta) di metà, mai oltre la fame.
+export function sfama(fame, sazieta, tipo, massimo = 20) {
+  const punti = FAME_DA[tipo] ?? 0;
+  const nuova = Math.min(massimo, fame + punti);
+  return { fame: nuova, sazieta: Math.max(sazieta, Math.min(nuova, sazieta + punti / 2)), presi: Math.ceil(nuova - fame) };
+}
 
 // Le statistiche e il loro livello massimo. Vigore: +2 cuori a livello (l'effetto Salute aumentata va a passi
 // di 2 cuori: niente API stabile per la vita massima), 5 livelli = +10 cuori.

@@ -105,6 +105,11 @@ Scheda del compito (AGENTS.md, Metodo 1). Storia e decisioni: `documento-di-gioc
 48. **Il Boia boss non compare in una nuvola di fumo**: è già in mezzo all'arena, fermo e girato verso chi arriva, da quando si è a 34 blocchi (la nebbia chiude a 24), e si sveglia a 24 con il ruggito. Se muoiono tutti se ne va, e tornando se ne ritrova uno a vita piena e calmo (prima restava in furia).
 49. **Rifugio leggibile e varchi accesi**: 11 luci invisibili (`minecraft:light_block_14`) perché Custode, manichini, Fucina e cancello si vedano; nei varchi che funzionano c'è il **Velo del varco** (`coop:velo`, Rift veil), viola e animato. Quello del portale della Discarica si accende quando il Boia muore.
 
+**Richieste di Nexor del 25/12** (dopo la prova):
+
+50. **Assorbire sfama**: nel momento in cui si assorbe un corpo, oltre al Sangue arrivano punti fame secondo il grado del demone (`FAME_DA` in `logica.js`; 20 = barra piena): Scarto 1, Strisciante 1, Demone minore 2, Sentinella 3, Sputatore 3, Bruto 6, Boia 20. In più una riserva di sazietà pari alla metà. Avidità e Frenesia aumentano solo il Sangue. I numeri sono (C).
+51. **I nemici sono demoni**: "Mutato" non è una parola di Nexor. Nei testi: Demone minore / Lesser Demon, Corpo di demone / Demon Body, Cadavere deforme / Deformed Corpse, "punti liberi" al posto di "punti mutazione" (lo Scarto non è mutato). Restano `coop:mutato` e gli altri nomi interni: cambiarli romperebbe i mondi. Dove questa scheda dice "Mutato" si intende il demone minore.
+
 **Nomi (it / en)**: Discarica degli Scarti / Dump of the Discarded; Boia degli Scarti / Executioner of the Discarded; Mutato / Mutant; Braccio-spada / Arm Blade; Braccio-mannaia / Cleaver Arm (prima Mannaia del Boia); Ammasso di carne / Flesh Heap; Mucchio d'ossa / Bone Heap; Cadavere mutato / Mutant Corpse; Portale della Discarica / Dump Portal; Rifugio / Refuge; Custode / Keeper; Sputatore / Spitter; Strisciante / Crawler; Fucina di carne / Flesh Forge; Ricordo dello Scarto / Memory of the Discarded One; Cadavere di uno Scarto / Corpse of a Discarded; Manichino / Training Dummy.
 
 **Ricette**: nessuna in questa fase.

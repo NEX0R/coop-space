@@ -6,7 +6,7 @@ Mod di Nexor, **separata** da Coop Space (pacchetti suoi, `.mcaddon` suo, mondo 
 
 - Secoli fa gli umani hanno perso la guerra contro i **demoni**. I demoni hanno eretto la loro **Capitale** (molto grande) nell'overworld vero e oscurato il sole con un'**eclissi viola eterna**, che aumenta il loro potere.
 - Gli umani sono chiusi nella **Prigione**: una dimensione costruita dai demoni che sembra l'overworld ma **non è infinita**. Lì vengono allevati per il sangue (sedie del prelievo) o macellati.
-- I demoni combattono anche altre creature, in altre dimensioni. Per avere soldati **trasformano gli umani** facendogli mangiare carne demoniaca. Chi viene trasformato diventa un **Mutato**: un mostro con le armi al posto degli arti (braccia-ascia, braccia-spada, gambe-falce).
+- I demoni combattono anche altre creature, in altre dimensioni. Per avere soldati **trasformano gli umani** facendogli mangiare carne demoniaca. Chi viene trasformato diventa un **demone** mostruoso, spesso con le armi al posto degli arti (braccia-ascia, braccia-spada, gambe-falce). I nemici del gioco sono **tutti demoni**, di gradi diversi (Demone minore, Sentinella, Bruto, Boia…): mai chiamarli "Mutati" (precisato da Nexor il 25/12).
 - Il protagonista, **lo Scarto**: la trasformazione con lui va storta. **Resta umano d'aspetto** e tiene la coscienza, ma assorbe il sangue dei demoni e ne diventa più forte. I demoni lo credono morto e lo buttano nella **Discarica degli Scarti**.
 - Obiettivo della storia: liberare la Prigione, passare nell'overworld, distruggere la Capitale (fine dell'eclissi), poi la parte finale del gioco.
 
@@ -14,7 +14,7 @@ Mod di Nexor, **separata** da Coop Space (pacchetti suoi, `.mcaddon` suo, mondo 
 
 | Dimensione | Com'è | Quando |
 | --- | --- | --- |
-| **Discarica** (`coop:discarica`) | infinita, montagne di Mutati non riusciti, nebbia fitta | prologo; più avanti modalità infinita (ondate senza fine, record) |
+| **Discarica** (`coop:discarica`) | infinita, montagne di demoni non riusciti, nebbia fitta | prologo; più avanti modalità infinita (ondate senza fine, record) |
 | **Prigione** (`coop:prigione`) | finita, finto overworld; dentro c'è il **Rifugio** (la Crepa) e le 6 zone | la parte principale |
 | Overworld vero | casuale come sempre, eclissi viola, avamposti, Capitale | dopo la Prigione |
 | Dimensioni bonus | dei rivali dei demoni | parte finale, col portale ricalibrato |
@@ -27,7 +27,7 @@ Le dimensioni personalizzate sono nelle API stabili (`system.beforeEvents.startu
 2. Lo Scarto si sveglia nella **Discarica** tra gli altri Scarti morti: umani trasformati solo a metà, quelli che erano in fila con lui. Lui è l'esperimento fallito: non si è trasformato per niente e l'hanno buttato (i Ricordi sparsi nel livello sono suoi).
 3. Arriva il **Boia degli Scarti**, il demone che finisce i sopravvissuti.
 4. Da uno dei cadaveri lo Scarto strappa un **braccio-spada**: è la sua prima arma (non c'è nessuna spada spezzata). Scritta: *"OBIETTIVO: uccidi tutti i demoni e scappa"*.
-5. Un **vicolo** tra i cumuli, con gruppi di Mutati che dormono finché non ti avvicini, porta al **portale** verso il Rifugio (la prima volta si arriva così, a piedi). Davanti al portale c'è il **Boia** come boss: il suo avambraccio è una mannaia, e morendo lascia il **Braccio-mannaia**. Il vicolo è lungo circa 400 blocchi in cinque zone (Radura, Vicolo delle ossa, Fossa di scarico, Gola delle costole, Macello del Boia: `piano-prologo.md`, regola 20).
+5. Un **vicolo** tra i cumuli, con gruppi di demoni che dormono finché non ti avvicini, porta al **portale** verso il Rifugio (la prima volta si arriva così, a piedi). Davanti al portale c'è il **Boia** come boss: il suo avambraccio è una mannaia, e morendo lascia il **Braccio-mannaia**. Il vicolo è lungo circa 400 blocchi in cinque zone (Radura, Vicolo delle ossa, Fossa di scarico, Gola delle costole, Macello del Boia: `piano-prologo.md`, regola 20).
 6. Si muore davvero: si riparte accanto al compagno vivo o dall'ultimo punto di ripresa (cambiato il 07/12 e il 09/12, dettagli in `piano-prologo.md`).
 7. Dall'altra parte, la **Custode** (anziana umana) e il **Rifugio** nella Crepa, un buco della Prigione che i demoni non vedono.
 
@@ -36,6 +36,7 @@ Le dimensioni personalizzate sono nelle API stabili (`system.beforeEvents.startu
 Rifugio → scegli una zona → la combatti → torni col sangue → ti potenzi → zona successiva. Deve essere **frenetico**.
 
 - **Sangue**: a ogni uccisione vola da solo dal demone al giocatore (niente da raccogliere); il totale si vede sopra la barra degli oggetti.
+- **Fame**: assorbire un demone sfama, di più se il suo grado è alto (Nexor, 25/12).
 - **Frenesia**: uccisioni rapide caricano una barra; piena = 10 secondi più veloce e più forte, sangue doppio, schermo rosso. Se smetti di uccidere si svuota.
 - **Zone liberate**: gli umani liberati vanno nel Rifugio e aprono servizi (fabbro, guaritrice, allenatore).
 - **Statistiche** (si comprano col sangue, costo crescente): Vigore (cuori), Forza (danno), Rapidità (velocità), Sete (ti curi colpendo), Scatto (scatto in avanti tenendo premuto con l'arma), Avidità (più sangue).
@@ -43,7 +44,7 @@ Rifugio → scegli una zona → la combatti → torni col sangue → ti potenzi 
 
 ## Le armi
 
-Le armi sono **arti strappati ai Mutati e ai capi**: solo lo Scarto, "mezzo demone", riesce a usarli. Ogni capo lascia il suo arto, la **fucina** del Rifugio lo trasforma in arma col sangue, ogni arma si migliora da +1 a +5. **Nessuna arma si consuma.** In mano l'arma si vede attaccata al braccio dello Scarto. Ogni arma ha due **tecniche**: tasto Usa, e Shift + tasto Usa (deciso il 20/12: un'arma per casella della barra, niente oggetto unico che le contiene tutte).
+Le armi sono **arti strappati ai demoni e ai capi**: solo lo Scarto, "mezzo demone", riesce a usarli. Ogni capo lascia il suo arto, la **fucina** del Rifugio lo trasforma in arma col sangue, ogni arma si migliora da +1 a +5. **Nessuna arma si consuma.** In mano l'arma si vede attaccata al braccio dello Scarto. Ogni arma ha due **tecniche**: tasto Usa, e Shift + tasto Usa (deciso il 20/12: un'arma per casella della barra, niente oggetto unico che le contiene tutte).
 
 | Zona della Prigione | Capo | Arma |
 | --- | --- | --- |

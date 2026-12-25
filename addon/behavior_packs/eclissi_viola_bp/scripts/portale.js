@@ -131,7 +131,7 @@ world.afterEvents.entityDie.subscribe(({ deadEntity }) => {
   for (const p of world.getPlayers()) {
     if (!nelPrologo(p) || progresso(p.location.x, p.location.z).s < GRUPPI[0].s) continue;
     p.setDynamicProperty(BATTUTO, true);
-    aggiungiSangue(p, SANGUE_DA.boia, dove); // regola 34
+    aggiungiSangue(p, SANGUE_DA.boia, dove, "boia"); // regole 34 e 50
     try {
       const mannaia = new ItemStack(MANNAIA);
       mannaia.keepOnDeath = true;

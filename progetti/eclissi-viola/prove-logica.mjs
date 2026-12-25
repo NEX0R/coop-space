@@ -163,6 +163,20 @@ prova("Sangue e livelli: 5, 6, 7... punti liberi prima del Sangue, massimi", () 
   assert.deepEqual(L.compra(st, "volo"), { errore: "nome" });
   assert.equal(L.SANGUE_DA.bruto, 3);
 });
+prova("fame: assorbire sfama secondo il grado del demone, mai oltre il massimo", () => {
+  assert.deepEqual(Object.keys(L.FAME_DA).sort(), Object.keys(L.SANGUE_DA).sort());
+  const f = L.FAME_DA;
+  assert.ok(f.cadavere <= f.mutato && f.mutato < f.sentinella && f.sentinella < f.bruto && f.bruto < f.boia);
+  assert.deepEqual(L.sfama(10, 0, "mutato"), { fame: 12, sazieta: 1, presi: 2 });
+  assert.deepEqual(L.sfama(19, 19, "bruto"), { fame: 20, sazieta: 20, presi: 1 });
+  assert.deepEqual(L.sfama(20, 5, "strisciante"), { fame: 20, sazieta: 5.5, presi: 0 });
+});
+prova("nei testi del gioco i nemici sono demoni: niente Mutati né punti mutazione", () => {
+  for (const f of ["it_IT", "en_US"]) {
+    const testi = readFileSync(new URL(`../../addon/resource_packs/eclissi_viola_rp/texts/${f}.lang`, import.meta.url), "utf8");
+    for (const r of testi.split(/\r?\n/)) assert.doesNotMatch(r.slice(r.indexOf("=") + 1), /mutat|mutant|mutazion/i);
+  }
+});
 prova("statistiche: Rapidità fino a 4 volte, Concentrazione fino a −60%, Vigore +10 cuori, Forza +5", () => {
   assert.equal(L.fattoreVelocita(0), 1);
   assert.equal(L.fattoreVelocita(10), 4);

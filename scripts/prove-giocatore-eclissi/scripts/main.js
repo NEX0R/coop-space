@@ -143,20 +143,30 @@ prova("discarica", async () => {
     }
     // Colpendo un cadavere qualsiasi non arriva niente e il cadavere resta.
     await davanti(altro);
+    const fame = giocatore.getComponent("minecraft:player.hunger");
+    dim.runCommand("difficulty easy"); // in Pacifica la fame si ricarica da sola
+    fame.setCurrentValue(10);
     const colpitoAltro = giocatore.attackEntity(altro);
     await attesa(10);
+    const dopoPrimo = fame.currentValue;
     if (!altro.isValid) throw new Error(`colpito, un cadavere senza Braccia-spada è sparito (colpo riuscito: ${colpitoAltro})`);
     if (oggetti(giocatore).includes("coop:braccio_spada")) throw new Error("colpendo un cadavere senza Braccia-spada non doveva arrivare il Braccio-spada");
     // Regola 22: i cadaveri dell'inizio si assorbono, una volta ciascuno: 4 diversi (il primo colpito due volte)
     // danno 4 Sangue, che non basta per un livello (ne servono 5); il quinto è il corpo del Mutato, più avanti.
     await attesa(10);
+    // Regola 50: assorbendo ci si sfama secondo il grado (Scarto 1, demone minore 2), e una volta sola a cadavere.
     giocatore.attackEntity(altro);
+    await attesa(10);
+    if (Math.abs(dopoPrimo - 11) > 0.01 || Math.abs(fame.currentValue - 11) > 0.01) throw new Error(`un cadavere doveva dare 1 punto fame una volta sola: da 10 a ${dopoPrimo}, ricolpito ${fame.currentValue} (colpo riuscito: ${colpitoAltro})`);
+    fame.setCurrentValue(10);
     for (const c of cadaveri().filter((q) => !q.getProperty("coop:armato") && q.id !== altro.id).slice(0, 3)) {
       await attesa(10);
       await davanti(c);
       if (!giocatore.attackEntity(c)) throw new Error(`cadavere a ${testo(c.location)} non colpito`);
     }
     await attesa(10);
+    if (Math.abs(fame.currentValue - 13) > 0.01) throw new Error(`3 cadaveri dovevano dare 3 punti fame: da 10 a ${fame.currentValue}`);
+    dim.runCommand("difficulty peaceful");
     const veloce = () => giocatore.getComponent("minecraft:movement")?.currentValue ?? 0;
     giocatore.runCommand("scriptevent coop:ev_compra rapidita");
     await attesa(10);
@@ -230,8 +240,13 @@ prova("discarica", async () => {
     if (!(await aspettaFinche(() => corpi().length >= 2, 60))) throw new Error(`uccisi 2 Mutati, dovevano restare 2 corpi; ce ne sono ${corpi().length}`);
     const corpo = corpi()[0];
     await davanti(corpo);
+    dim.runCommand("difficulty easy");
+    await attesa(5);
+    fame.setCurrentValue(10);
     giocatore.attackEntity(corpo);
     if (!(await aspettaFinche(() => !corpo.isValid, 40))) throw new Error("colpito, il corpo del Mutato doveva essere assorbito e sparire");
+    if (Math.abs(fame.currentValue - 12) > 0.01) throw new Error(`il corpo di un demone minore doveva dare 2 punti fame: da 10 a ${fame.currentValue}`);
+    dim.runCommand("difficulty peaceful");
     // Regola 24: con 5 di Sangue (4 dai cadaveri dell'inizio e 1 dal corpo) si compra Rapidità 1 (velocità ×1,3).
     const movimento = () => giocatore.getComponent("minecraft:movement")?.currentValue ?? 0;
     giocatore.runCommand("scriptevent coop:ev_compra rapidita");
