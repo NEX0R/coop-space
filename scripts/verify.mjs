@@ -119,6 +119,15 @@ doppioni(
   (r) => (r.match(/^- \[[ xX]\] (.+)$/) || [])[1]?.trim(),
   (k) => `in TASKS.md il compito "${k.slice(0, 70)}" compare due volte: tieni una sola riga (di solito quella con [x]).`,
 );
+// Una riga nuova in cima a "Fatto" manda in conflitto tutte le altre proposte a ogni fusione, perché su GitHub
+// merge=union non vale. Solo sul computer: nella build fermerebbe le proposte aperte prima di questa regola.
+const primaFatta = (testo) => testo.split(/^## Fatto\s*$/m)[1]?.split(/\r?\n/).find((r) => /^- \[[xX]\] /.test(r));
+const compitiMain = process.env.CI ? null : spawnSync("git", ["show", "origin/main:TASKS.md"], { cwd: root, encoding: "utf8" });
+if (compitiMain?.status === 0 && existsSync(join(root, "TASKS.md"))) {
+  const prima = primaFatta(readFileSync(join(root, "TASKS.md"), "utf8"));
+  if (prima && !compitiMain.stdout.includes(prima))
+    problema(`in TASKS.md la riga nuova "${prima.slice(6, 66)}…" è la prima di "Fatto": spostala subito sotto una riga dello stesso argomento, altrimenti a ogni fusione le altre proposte vanno in conflitto.`);
+}
 let contenuti = 0;
 for (const bp of bpDirs) {
   for (const file of elencaJson(join(bp, "blocks"))) {

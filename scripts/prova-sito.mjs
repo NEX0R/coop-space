@@ -1,6 +1,8 @@
 // Prova del sito del team: costruisce out/sito, lo apre con Chrome automatico come PC e come telefono
 // e controlla gli adesivi delle mod (sito/adesivi.js). GitHub è simulato: nessuna lettura vera, niente limiti.
-//   npm run prova-sito      foto in out/prova-sito/ (pc.png, telefono.png)
+// Poi apre ogni scheda in ogni vista del menu e si ferma se una finestra resta vuota.
+//   npm run prova-sito                         foto in out/prova-sito/ (pc.png, telefono.png, viste/)
+//   npm run prova-sito -- --prima <cartella>   dice quali viste sono cambiate rispetto alle foto di un giro precedente
 import fs from "node:fs";
 import path from "node:path";
 import http from "node:http";
@@ -11,6 +13,17 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const sito = path.join(root, "out", "sito");
 const foto = path.join(root, "out", "prova-sito");
+// --prima: si controlla subito, così una cartella sbagliata non diventa "tutte le viste sono nuove".
+// Va bene la copia di out/prova-sito/ o solo la sua viste/, non quella vera: questo giro la riscrive.
+const iPrima = process.argv.indexOf("--prima");
+const conFoto = (d) => fs.existsSync(d) && fs.readdirSync(d).some((f) => f.endsWith(".png"));
+const data = iPrima > 0 ? path.resolve(process.argv[iPrima + 1] || "") : null;
+const prima = data && [path.join(data, "viste"), data].find(conFoto);
+const daFoto = prima ? path.relative(foto, prima) : "";
+if (data && !(daFoto.startsWith("..") || path.isAbsolute(daFoto))) {
+  console.error(prima ? `${prima} viene riscritta da questo giro: copiala prima altrove e passa la copia.` : `Con --prima serve una cartella con le foto di un giro precedente: in ${data} non ce ne sono.`);
+  process.exit(1);
+}
 const errori = [];
 const ok = (testo) => console.log("  ok  " + testo);
 const prova = async (nome, fn) => {
@@ -19,7 +32,8 @@ const prova = async (nome, fn) => {
     ok(nome);
   } catch (e) {
     errori.push(nome);
-    console.log("  NO  " + nome + "\n      " + String(e.message || e).split("\n")[0]);
+    const testo = String(e.message || e);
+    console.log("  NO  " + nome + "\n      " + (e.generatedMessage === false ? testo : testo.split("\n")[0]));
   }
 };
 
@@ -146,6 +160,122 @@ async function pagina(opzioni) {
   await prova("Telefono: la pagina non scorre di lato", () => assert.ok(!m.larga));
   await p.screenshot({ path: path.join(foto, "telefono.png") });
   await prova("Telefono: nessun errore nella pagina", () => assert.deepEqual(problemi, []));
+  await ctx.close();
+}
+
+// ---------- 3. ogni scheda, ogni vista ----------
+// Apre tutte le schede e tutte le viste e misura l'immagine del riquadro 3D: una vista vuota, o con
+// l'oggetto così piccolo che non si capisce cos'è, per chi guarda è una finestra rotta.
+// Salva una foto per vista in out/prova-sito/viste/. Con --prima <cartella> (le foto di un giro
+// fatto su main) elenca le viste nuove e quelle cambiate: sono quelle da guardare a occhio.
+console.log("Ogni scheda, ogni vista:");
+// Rotta = oggetto piccolo e rado: meno del 2% del riquadro E tutto dentro un rettangolo sotto il 5%
+// (un puntino, un bastoncino, niente). Una piantina sottile ma grande passa.
+const MIN_PIENO = 0.02, MIN_INGOMBRO = 0.05;
+const cartellaViste = path.join(foto, "viste");
+fs.rmSync(cartellaViste, { recursive: true, force: true });
+fs.mkdirSync(cartellaViste, { recursive: true });
+{
+  const { p, ctx, problemi } = await pagina({ viewport: { width: 1280, height: 900 } });
+  // Parte del riquadro diversa dallo sfondo (colore dell'angolo) e, se c'è, parte diversa dalla foto di prima.
+  const misura = (png, vecchia) => p.evaluate(async ([a, b]) => {
+    const pixel = async (b64) => {
+      const img = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), (x) => x.charCodeAt(0))], { type: "image/png" }));
+      const c = new OffscreenCanvas(img.width, img.height);
+      c.getContext("2d").drawImage(img, 0, 0);
+      return c.getContext("2d").getImageData(0, 0, img.width, img.height);
+    };
+    const d = await pixel(a);
+    const lontano = (x, y, i, j) => Math.max(Math.abs(x[i] - y[j]), Math.abs(x[i + 1] - y[j + 1]), Math.abs(x[i + 2] - y[j + 2])) > 24;
+    // Lo sfondo è il colore del riquadro, lo stesso che usa il visore (sito/visore.js, coloreSfondo).
+    const sfondo = getComputedStyle(document.getElementById("tela-box")).backgroundColor.match(/\d+/g).map(Number);
+    // Senza i 3 pixel del bordo; ingombro = rettangolo che contiene tutto l'oggetto.
+    let pieni = 0, x0 = d.width, y0 = d.height, x1 = -1, y1 = -1;
+    for (let y = 3; y < d.height - 3; y++)
+      for (let x = 3; x < d.width - 3; x++)
+        if (lontano(d.data, sfondo, (y * d.width + x) * 4, 0)) {
+          pieni++;
+          x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+        }
+    const area = (d.width - 6) * (d.height - 6);
+    const r = { pieno: pieni / area, ingombro: x1 < 0 ? 0 : ((x1 - x0 + 1) * (y1 - y0 + 1)) / area };
+    if (b) {
+      const v = await pixel(b);
+      let diversi = 0;
+      if (v.width !== d.width || v.height !== d.height) diversi = d.width * d.height;
+      else for (let i = 0; i < d.data.length; i += 4) if (lontano(d.data, v.data, i, i)) diversi++;
+      r.cambiato = diversi / (d.width * d.height);
+    }
+    return r;
+  }, [png.toString("base64"), vecchia ? vecchia.toString("base64") : null]);
+
+  const rotte = [], nuove = [], cambiate = [], siMuovono = [], misure = [], fatte = new Set();
+  let quante = 0;
+  const n = await p.locator("#contenuti .scheda").count();
+  for (let i = 0; i < n; i++) {
+    const scheda = p.locator("#contenuti .scheda").nth(i);
+    await scheda.scrollIntoViewIfNeeded();
+    await scheda.click();
+    await p.waitForSelector("dialog#finestra[open]", { timeout: 5000 });
+    const id = (await p.locator("#finestra code").first().textContent().catch(() => "")) || `scheda-${i}`;
+    const viste = await p.evaluate(() => [...document.querySelectorAll("#scelta-vista option")].map((o) => o.value));
+    for (const vista of viste.length ? viste : [""]) {
+      if (vista) await p.selectOption("#scelta-vista", vista);
+      const nome = `${id}${vista ? " · " + vista : ""}`;
+      const file = `${id.replace(/[^a-z0-9_]/gi, "_")}${vista ? "__" + vista : ""}.png`;
+      quante++;
+      let s = "";
+      for (let k = 0; k < 60 && (!s || /Caricamento/.test(s)); k++) {
+        await p.waitForTimeout(250);
+        s = await p.locator("#visore-stato").textContent();
+      }
+      await p.waitForTimeout(250);
+      if (/Caricamento/.test(s)) { rotte.push(`${nome}: ferma su "Caricamento…" dopo 15 s`); continue; }
+      if (/Non riesco/.test(s)) { rotte.push(`${nome}: ${s.slice(0, 90)}`); continue; }
+      if (await p.locator("#tela").isHidden()) {
+        // Solo una scritta: va bene per una scheda senza scelte (es. entità invisibile), non per una
+        // vista che si sceglie dal menu (es. "In mano" di un oggetto invisibile in mano).
+        if (vista) rotte.push(`${nome}: vista senza immagine, solo la scritta "${s.slice(0, 60)}"`);
+        if (prima && vista && !fs.existsSync(path.join(prima, file))) nuove.push(nome + " (solo scritta)");
+        if (prima && fs.existsSync(path.join(prima, file))) cambiate.push(`${nome} (ora solo la scritta "${s.slice(0, 50)}")`);
+        fatte.add(file);
+        continue;
+      }
+      // La foto senza la scritta sopra il riquadro.
+      await p.locator("#visore-stato").evaluate((e) => (e.style.visibility = "hidden"));
+      const png = await p.locator("#tela").screenshot({ path: path.join(cartellaViste, file) });
+      await p.locator("#visore-stato").evaluate((e) => (e.style.visibility = ""));
+      const vecchia = prima && fs.existsSync(path.join(prima, file)) ? fs.readFileSync(path.join(prima, file)) : null;
+      const m = await misura(png, vecchia);
+      misure.push([m.pieno, nome, m.ingombro]);
+      fatte.add(file);
+      if (m.pieno < MIN_PIENO && m.ingombro < MIN_INGOMBRO)
+        rotte.push(`${nome}: riquadro ${m.pieno === 0 ? "vuoto" : `quasi vuoto (oggetto su ${(m.pieno * 100).toFixed(2)}% del riquadro, dentro un rettangolo del ${(m.ingombro * 100).toFixed(1)}%)`}`);
+      if (prima && !vecchia) nuove.push(nome);
+      else if (prima && m.cambiato > 0.002) {
+        // Se si muove (animazione), due foto di fila sono già diverse: il confronto con prima non dice niente.
+        await p.locator("#visore-stato").evaluate((e) => (e.style.visibility = "hidden"));
+        await p.waitForTimeout(500);
+        const dopo = await p.locator("#tela").screenshot();
+        await p.locator("#visore-stato").evaluate((e) => (e.style.visibility = ""));
+        if ((await misura(png, dopo)).cambiato > 0.002) siMuovono.push(nome);
+        else cambiate.push(`${nome} (${(m.cambiato * 100).toFixed(1)}% diverso)`);
+      }
+    }
+    await p.locator("#chiudi").click();
+  }
+  await prova(`${n} schede, ${quante} viste: nessuna vuota, ferma o in errore`, () => assert.ok(!rotte.length, `${rotte.length} viste rotte:${rotte.map((x) => "\n        " + x).join("")}`));
+  await prova("Visore: nessun errore nella pagina", () => assert.deepEqual(problemi, []));
+  misure.sort((a, b) => a[0] - b[0]);
+  console.log(`      le più piccole: ${misure.slice(0, 3).map(([x, nome, r]) => `${nome} ${(x * 100).toFixed(1)}% (rettangolo ${(r * 100).toFixed(1)}%)`).join(", ")}`);
+  if (prima) {
+    const sparite = fs.readdirSync(prima).filter((f) => f.endsWith(".png") && !fatte.has(f));
+    console.log(`  Confronto con ${prima}: guarda a occhio queste foto in out/prova-sito/viste/`);
+    console.log(`    viste nuove (${nuove.length}):${nuove.map((x) => "\n      " + x).join("") || " nessuna"}`);
+    console.log(`    viste sparite (${sparite.length}):${sparite.map((x) => "\n      " + x).join("") || " nessuna"}`);
+    if (siMuovono.length) console.log(`    si muovono, confronto non affidabile (${siMuovono.length}): ${siMuovono.join(", ")}`);
+    console.log(`    viste cambiate (${cambiate.length}):${cambiate.map((x) => "\n      " + x).join("") || " nessuna"}`);
+  }
   await ctx.close();
 }
 
