@@ -58,6 +58,11 @@ const problema = (testo) => {
   failed = true;
   console.error(`  ERRORE: ${testo}`);
 };
+// Il repository è pubblico: niente percorsi del PC, numeri di account o email (regola "Privacy" di AGENTS.md).
+const { controllaPrivacy } = await importa("./controlla-privacy.mjs");
+const privacy = controllaPrivacy(root);
+for (const e of privacy.errori) problema(`${e.file}, riga ${e.riga}: ${e.tipo}. Il repository è pubblico: togli il dato o usa un segnaposto (%USERPROFILE%, $HOME, <nome>).`);
+console.log(`  ${privacy.controllati} file controllati per i dati personali.`);
 // I file Bedrock possono avere commenti // e il BOM: li togliamo prima di leggere il JSON.
 const leggiJson = (file) => {
   try {
