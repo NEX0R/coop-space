@@ -1,0 +1,242 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.coop_falce_maledetta.tp_right": {
+      "loop": true,
+      "bones": {
+        "falce": {
+          "rotation": [
+            90,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            13,
+            -3
+          ]
+        },
+        "falce_x": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0.0,
+            7.603,
+            -2.06
+          ],
+          "scale": [
+            0.965,
+            0.965,
+            0.965
+          ]
+        },
+        "falce_y": {
+          "rotation": [
+            0,
+            90,
+            0
+          ]
+        },
+        "falce_z": {
+          "rotation": [
+            0,
+            0,
+            55
+          ]
+        }
+      }
+    },
+    "animation.coop_falce_maledetta.tp_left": {
+      "loop": true,
+      "bones": {
+        "falce": {
+          "rotation": [
+            90,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            13,
+            -3
+          ]
+        },
+        "falce_x": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0.0,
+            5.173,
+            -3.761
+          ],
+          "scale": [
+            0.965,
+            0.965,
+            0.965
+          ]
+        },
+        "falce_y": {
+          "rotation": [
+            0,
+            -90,
+            0
+          ]
+        },
+        "falce_z": {
+          "rotation": [
+            0,
+            0,
+            -55
+          ]
+        }
+      }
+    },
+    "animation.coop_falce_maledetta.fp_right": {
+      "loop": true,
+      "bones": {
+        "falce": {
+          "rotation": [
+            90,
+            60,
+            -40
+          ],
+          "position": [
+            4,
+            10,
+            4
+          ],
+          "scale": 1.5
+        },
+        "falce_x": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            -1.13,
+            5.175,
+            -0.514
+          ],
+          "scale": [
+            0.638,
+            0.638,
+            0.638
+          ]
+        },
+        "falce_y": {
+          "rotation": [
+            0,
+            90,
+            0
+          ]
+        },
+        "falce_z": {
+          "rotation": [
+            0,
+            0,
+            25
+          ]
+        }
+      }
+    },
+    "animation.coop_falce_maledetta.fp_left": {
+      "loop": true,
+      "bones": {
+        "falce": {
+          "rotation": [
+            90,
+            60,
+            -40
+          ],
+          "position": [
+            4,
+            10,
+            4
+          ],
+          "scale": 1.5
+        },
+        "falce_x": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            1.13,
+            4.941,
+            -0.013
+          ],
+          "scale": [
+            0.638,
+            0.638,
+            0.638
+          ]
+        },
+        "falce_y": {
+          "rotation": [
+            0,
+            -90,
+            0
+          ]
+        },
+        "falce_z": {
+          "rotation": [
+            0,
+            0,
+            -25
+          ]
+        }
+      }
+    },
+    "animation.coop_falce_maledetta.head": {
+      "loop": true,
+      "bones": {
+        "falce": {
+          "position": [
+            0,
+            19.9,
+            0
+          ]
+        },
+        "falce_x": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0.0,
+            8.125,
+            4.375
+          ],
+          "scale": [
+            0.625,
+            0.625,
+            0.625
+          ]
+        },
+        "falce_y": {
+          "rotation": [
+            0,
+            -180,
+            0
+          ]
+        },
+        "falce_z": {
+          "rotation": [
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    }
+  }
+}

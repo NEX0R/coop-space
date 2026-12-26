@@ -28,6 +28,9 @@
     },
     "coop_libretto_compattatore": {
       "textures": "textures/items/libretto_compattatore"
+    },
+    "coop_falce_maledetta": {
+      "textures": "textures/items/falce_maledetta"
     }
   }
 }
