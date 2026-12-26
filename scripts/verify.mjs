@@ -1,8 +1,9 @@
 // Controllo obbligatorio: nessun lavoro è "finito" finché questo script non esce con codice 0.
 // 1) Controlla la sintassi degli script JavaScript del behavior pack.
 // 2) Controlli del progetto che il validatore Mojang non fa (errori trovati provando nel gioco):
-//    forma dei blocchi, dipendenza circolare tra i pack, nomi italiano e inglese.
-// 3) Lancia il validatore ufficiale Mojang (Minecraft Creator Tools) tramite lo script
+//    forma dei blocchi, dipendenza circolare tra i pack, nomi italiano e inglese, armi in mano (armi-in-mano.mjs).
+// 3) Ricette rotte (controlla-ricette.mjs) e 4) comandi che non esistono negli script (controlla-script.mjs).
+// 5) Lancia il validatore ufficiale Mojang (Minecraft Creator Tools) tramite lo script
 //    della skill "debug-addon", che filtra i falsi positivi e controlla le dipendenze tra pack.
 import { spawnSync } from "node:child_process";
 import { readdirSync, statSync, existsSync, readFileSync, mkdtempSync, openSync, closeSync } from "node:fs";
@@ -24,7 +25,18 @@ function listJs(dir) {
   });
 }
 
-console.log("1/3 Controllo sintassi degli script...");
+// Gli strumenti nuovi arrivano con package.json: chi ha aggiornato il progetto ma non gli strumenti riceve un messaggio chiaro.
+async function importa(modulo) {
+  try {
+    return await import(modulo);
+  } catch (e) {
+    if (e.code !== "ERR_MODULE_NOT_FOUND") throw e;
+    console.error(`  Manca uno strumento del progetto: esegui prima \`npm install\`. (${e.message.split("\n")[0]})`);
+    process.exit(2);
+  }
+}
+
+console.log("1/5 Controllo sintassi degli script...");
 const bpRoot = join(addonDir, "behavior_packs");
 const jsFiles = existsSync(bpRoot)
   ? readdirSync(bpRoot).flatMap((pack) => listJs(join(bpRoot, pack, "scripts")))
@@ -39,7 +51,7 @@ for (const file of jsFiles) {
 }
 console.log(`  ${jsFiles.length} file controllati.`);
 
-console.log("2/3 Controlli del progetto (quello che il validatore Mojang non vede)...");
+console.log("2/5 Controlli del progetto (quello che il validatore Mojang non vede)...");
 let projectErrors = 0;
 const problema = (testo) => {
   projectErrors++;
@@ -147,9 +159,43 @@ for (const rp of rpDirs) {
   const deps = leggiJson(join(rp, "manifest.json"))?.dependencies || [];
   if (deps.some((d) => uuidBp.has(d.uuid))) problema(`il resource pack ${rp.slice(addonDir.length + 1)} dipende dal behavior pack: dipendenza circolare. Togli quella dipendenza (deve dipendere solo il behavior pack dal resource pack).`);
 }
+// Standard delle armi in mano (guide/armi-in-mano.md): un aggiornamento non deve spostare un'arma che si vedeva bene.
+// Sul PC le armi nuove con la presa di Minecraft entrano da sole nel registro; nella build di GitHub no (non può salvarlo).
+const { controllaArmi, registraPrese, COME_CONFERMARE } = await importa("./armi-in-mano.mjs");
+const registrate = process.env.CI ? [] : registraPrese(addonDir);
+if (registrate.length) console.log(`  Armi nuove aggiunte a scripts/armi-in-mano.json (va caricato con il lavoro): ${registrate.join(", ")}`);
+const armi = controllaArmi(addonDir);
+for (const e of armi.errori) problema(e);
+if (armi.errori.length) console.error(`  ${COME_CONFERMARE}`);
+for (const n of armi.note) console.log(`  Nota, non blocca: ${n}`);
+console.log(`  ${armi.armi.length} armi e attrezzi in mano controllati.`);
 console.log(`  ${contenuti} contenuti controllati, ${projectErrors} problemi.`);
 
-console.log("3/3 Validatore ufficiale Mojang...");
+console.log("3/5 Ricette...");
+let recipeErrors = 0;
+const { controllaRicette, idNoti } = await importa("./controlla-ricette.mjs");
+const ricette = controllaRicette(bpRoot, idNoti(bpRoot));
+for (const e of ricette.errori) {
+  recipeErrors++;
+  failed = true;
+  console.error(`  ERRORE: ricetta ${e.file.replace(/\\/g, "/")}: ${e.testo}`);
+}
+console.log(`  ${ricette.controllate} ricette controllate, ${recipeErrors} problemi.`);
+
+console.log("4/5 Comandi usati negli script...");
+let scriptErrors = 0;
+const { controllaScript } = await importa("./controlla-script.mjs");
+const comandi = controllaScript(bpRoot, join(root, "node_modules"));
+for (const e of comandi.errori) {
+  scriptErrors++;
+  failed = true;
+  console.error(`  ERRORE: ${e.file}, riga ${e.riga}: ${e.testo}`);
+}
+for (const e of comandi.noti) console.log(`  Già noto, non blocca: ${e.file}, riga ${e.riga}: ${e.testo} (${e.nota})`);
+if (scriptErrors) console.error("  Se è un falso allarme, aggiungilo con il motivo a GIA_NOTI in scripts/controlla-script.mjs.");
+console.log(`  ${comandi.controllati} script controllati, ${scriptErrors} problemi.`);
+
+console.log("5/5 Validatore ufficiale Mojang...");
 const summary = join(
   root,
   "node_modules/@minecraft/creator-tools/skills/debug-addon/scripts/validate-summary.mjs",
@@ -178,7 +224,7 @@ if (counts.errors > 0 || counts.warnings > 0) failed = true;
 
 if (failed) {
   console.error(
-    `\nVERIFICA FALLITA (${counts.errors} errori e ${counts.warnings} avvisi Mojang, ${projectErrors} problemi del progetto, ${syntaxErrors} script con errori di sintassi): correggi prima di considerare il lavoro finito.`,
+    `\nVERIFICA FALLITA (${counts.errors} errori e ${counts.warnings} avvisi Mojang, ${projectErrors} problemi del progetto, ${recipeErrors} nelle ricette, ${scriptErrors} nei comandi degli script, ${syntaxErrors} script con errori di sintassi): correggi prima di considerare il lavoro finito.`,
   );
   process.exit(1);
 }

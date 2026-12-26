@@ -12,13 +12,17 @@
     "prova-sito": "node scripts/prova-sito.mjs",
     "prova-server": "node scripts/prova-server.mjs",
     "prova-mc": "node scripts/prova-mc.mjs",
-    "importa": "node scripts/importa.mjs"
+    "importa": "node scripts/importa.mjs",
+    "armi": "node scripts/armi-in-mano.mjs",
+    "foto-armi": "node scripts/foto-armi.mjs"
   },
   "devDependencies": {
     "@minecraft/creator-tools": "0.23.0",
     "@minecraft/server": "2.11.0",
     "@minecraft/server-gametest": "1.0.0-beta.1.26.66-stable",
-    "@minecraft/server-ui": "^2.3.0"
+    "@minecraft/server-ui": "^2.3.0",
+    "@minecraft/vanilla-data": "1.26.60",
+    "typescript": "6.0.3"
   },
   "engines": {
     "node": ">=20"
