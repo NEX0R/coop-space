@@ -1,0 +1,22 @@
+{
+  "format_version": "1.8.0",
+  "render_controllers": {
+    "controller.render.coop.creeper_zombie": {
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ],
+      "overlay_color": {
+        "r": "variable.flash",
+        "g": "variable.flash",
+        "b": "variable.flash",
+        "a": "variable.flash * 0.5"
+      }
+    }
+  }
+}

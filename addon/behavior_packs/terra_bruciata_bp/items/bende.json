@@ -1,0 +1,26 @@
+{
+  "format_version": "1.26.60",
+  "minecraft:item": {
+    "description": {
+      "identifier": "coop:bende",
+      "menu_category": {
+        "category": "items"
+      }
+    },
+    "components": {
+      "minecraft:icon": "coop_bende",
+      "minecraft:display_name": {
+        "value": "item.coop:bende.name"
+      },
+      "minecraft:max_stack_size": {
+        "value": 16
+      },
+      "minecraft:use_modifiers": {
+        "use_duration": 1,
+        "movement_modifier": 0.5
+      },
+      "coop:bende": {},
+      "minecraft:use_animation": "brush"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "format_version": "1.16.100",
+  "minecraft:fog_settings": {
+    "description": { "identifier": "coop:nebbia_terra" },
+    "distance": {
+      "air": { "fog_start": 24, "fog_end": 110, "fog_color": "#8A6E48", "render_distance_type": "fixed" },
+      "weather": { "fog_start": 12, "fog_end": 60, "fog_color": "#6E5638", "render_distance_type": "fixed" },
+      "water": { "fog_start": 0, "fog_end": 10, "fog_color": "#4A4428", "render_distance_type": "fixed" }
+    }
+  }
+}

@@ -12,6 +12,7 @@ import "./scavo.js";
 import "./sangue.js";
 import "./tubi.js";
 import "./compattatore.js";
+import "./terra_bruciata.js";
 // Per ultima: il tutorial di Sangue Immortale sposta il giocatore e costruisce piazza e villaggi.
 import "./tutorial.js";
 

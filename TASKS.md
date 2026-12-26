@@ -47,9 +47,9 @@ Diviso per add-on. I lavori già iniziati si vedono nel sito, tra le proposte e 
 
 ## In corso
 
-
 ## Fatto
 
+- [x] Terra Bruciata, il prologo (idea di Lepsy): mod zombie a parte con patina marrone, bunker costruito dal codice con portone 5x4, 9 stanze, pannelli con gradi e Migliora, armi, armature, infermiere golem, minimappa, pick-up, zombie, auto abbandonate, strada, primo insediamento e le missioni "Ruba la benzina" e "Ripara l'estrattore". **Chi:** Lepsy, Nexor
 - [x] `npm run verify` ferma i dati personali prima che finiscano nel repository pubblico: percorsi di un PC con il nome dell'utente, numero dell'account di Minecraft, email private. Dice file e riga, mai il dato trovato. I nomi veri non li riconosce: restano da guardare. Nel gioco non cambia niente. **Chi:** Nexor
 - [x] La prova da giocatore del compattatore tocca il Nucleo a mani vuote davvero. Prima usava un oggetto, e il gioco rifiuta un secondo tocco con un oggetto entro mezzo secondo dal primo: dal 9/12 aveva fermato a torto 17 build su quattro proposte. Ora, se la macchina non si monta, la build scrive quale blocco è fuori posto e cosa ha in mano il giocatore. Nel gioco non cambia niente. **Chi:** Nexor, Jowa
 - [x] Standard delle armi in mano, seconda parte: le armi nuove entrano da sole nel registro, così anche nei rami in lavorazione un modello 3D mai guardato nel gioco ferma `npm run verify`. Nella guida: quale presa per spade, falci e armi da fuoco. **Chi:** Nexor

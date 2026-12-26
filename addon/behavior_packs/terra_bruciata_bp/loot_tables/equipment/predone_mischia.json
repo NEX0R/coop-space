@@ -1,0 +1,14 @@
+{
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
+          "name": "coop:tubo_ferro",
+          "weight": 1
+        }
+      ]
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 {
+  "coop:ascia_pompiere": {"presa":"gioco","registrata":"2026-12-26"},
   "coop:bacchetta_diamante": {"presa":"gioco","confermata":"già in uso prima dello standard","da":"tutti"},
   "coop:bacchetta_ferro": {"presa":"gioco","confermata":"già in uso prima dello standard","da":"tutti"},
   "coop:bacchetta_legno": {"presa":"gioco","confermata":"già in uso prima dello standard","da":"tutti"},
@@ -7,6 +8,11 @@
   "coop:bacchetta_pietra": {"presa":"gioco","confermata":"già in uso prima dello standard","da":"tutti"},
   "coop:bacchetta_rame": {"presa":"gioco","confermata":"già in uso prima dello standard","da":"tutti"},
   "coop:chiave_inglese": {"presa":"gioco","confermata":"già in uso prima dello standard","da":"tutti"},
+  "coop:lama_dentata": {"presa":"gioco","registrata":"2026-12-26"},
+  "coop:machete": {"presa":"gioco","registrata":"2026-12-26"},
+  "coop:mazza": {"presa":"gioco","registrata":"2026-12-26"},
+  "coop:tubo_chiodato": {"presa":"gioco","registrata":"2026-12-26"},
+  "coop:tubo_ferro": {"presa":"gioco","registrata":"2026-12-26"},
   "vamp:paletto": {"presa":"gioco","confermata":"già in uso prima dello standard","da":"tutti"},
   "vamp:paletto_argento": {"presa":"gioco","confermata":"già in uso prima dello standard","da":"tutti"},
   "vamp:paletto_argento_quercia": {"presa":"gioco","confermata":"già in uso prima dello standard","da":"tutti"},
