@@ -26,43 +26,41 @@ function costruisci(dim, quante = CELLE.length) {
 const progetto = (dim) => dim.getEntities({ type: "coop:progetto_compattatore", location: CENTRO_CAMERA, maxDistance: 1.5 });
 const macchina = (dim) => dim.getEntities({ type: "coop:compattatore", location: CENTRO_CAMERA, maxDistance: 1.5 });
 
+// Tocca il Nucleo a mani vuote davvero, finché la macchina non si monta (al massimo 5 volte).
+// useItemInSlotOnBlock qui non va bene (misurato sul server il 26/12): con la casella vuota restituisce false e non fa niente,
+// e rifiuta ogni tocco che arriva a meno di 10 tick dal precedente. La prova di prima usava il libro che Sangue Immortale
+// regala a chi entra e, quando il progetto appariva in fretta, toccava dopo 9 tick: falliva a torto. interactWithBlock non ha quel limite.
+// Quanti tocchi sono serviti si legge nel risultato: più di uno vuol dire che il gioco ne ha perso qualcuno.
+async function toccaAManiVuote(giocatore, dim) {
+  giocatore.getComponent("minecraft:inventory").container.setItem(1, undefined);
+  giocatore.selectedSlotIndex = 1;
+  let tocchi = 0;
+  while (tocchi < 5 && macchina(dim).length !== 1) {
+    tocchi++;
+    giocatore.lookAtBlock(NUCLEO);
+    await attesa(5);
+    giocatore.interactWithBlock(NUCLEO, Direction.North);
+    await aspettaFinche(() => macchina(dim).length === 1, 20);
+  }
+  return tocchi;
+}
+
 async function tocca(giocatore, slot) {
   giocatore.lookAtBlock(NUCLEO);
   await attesa(5);
   giocatore.useItemInSlotOnBlock(slot, NUCLEO, Direction.North);
 }
 
-// Tocca il Nucleo a mani vuote davvero, finché la macchina non si monta (al massimo 5 volte).
-// useItemInSlotOnBlock qui non va bene: con la casella vuota restituisce false e non fa niente. Fino al 26/12 la prova
-// passava solo perché nella casella 1 c'era il libro che Sangue Immortale regala a chi entra, e ogni tanto falliva a torto.
-// Quanti tocchi sono serviti si legge nel risultato: più di uno vuol dire che il gioco ne ha perso qualcuno.
-async function toccaAManiVuote(giocatore, dim) {
-  giocatore.getComponent("minecraft:inventory").container.setItem(1, undefined);
-  giocatore.selectedSlotIndex = 1;
-  let tocchi = 0;
-  let accettati = 0;
-  while (tocchi < 5 && macchina(dim).length !== 1) {
-    tocchi++;
-    giocatore.lookAtBlock(NUCLEO);
-    await attesa(5);
-    if (giocatore.interactWithBlock(NUCLEO, Direction.North)) accettati++;
-    await aspettaFinche(() => macchina(dim).length === 1, 20);
-  }
-  return { tocchi, accettati };
-}
-
-// La scena in una riga, per l'errore: la build di GitHub mostra solo il testo della prova, non il registro del server.
+// Se il montaggio non riesce, dice com'era la scena: dov'è il giocatore, cosa ha in mano, quali blocchi non sono quelli giusti.
 function situazione(dim, giocatore) {
   try {
     const l = giocatore.location;
-    const mano = giocatore.getComponent("minecraft:inventory").container.getItem(giocatore.selectedSlotIndex)?.typeId ?? "niente";
-    const diversi = CELLE.map((c) => [c[3] === "nucleo" ? "coop:nucleo_compattatore" : `minecraft:${c[3]}`, dim.getBlock(cella(c))?.typeId])
-      .filter(([atteso, vero]) => vero !== atteso)
-      .map(([atteso, vero]) => `${atteso} -> ${vero}`);
-    const vista = giocatore.getBlockFromViewDirection({ maxDistance: 6 })?.block?.typeId ?? "niente";
+    const mano = giocatore.getComponent("minecraft:inventory")?.container?.getItem(giocatore.selectedSlotIndex)?.typeId ?? "niente";
+    const nomi = { nucleo: "coop:nucleo_compattatore" };
+    const diversi = CELLE.map((c) => [c[3], dim.getBlock(cella(c))?.typeId]).filter(([atteso, vero]) => vero !== (nomi[atteso] ?? `minecraft:${atteso}`)).map(([atteso, vero]) => `${atteso}->${vero}`);
+    const vista = giocatore.getBlockFromViewDirection({ maxDistance: 6 })?.block;
     const vicini = dim.getEntities({ location: CENTRO_CAMERA, maxDistance: 8 }).map((e) => e.typeId);
-    return `giocatore a ${(l.x - ZONA.x).toFixed(1)} ${(l.y - ZONA.y).toFixed(1)} ${(l.z - ZONA.z).toFixed(1)}, in mano ${mano}, guarda ${vista}; ` +
-      `blocchi diversi: ${diversi.join(", ") || "nessuno"}; vicini: ${vicini.join(", ")}`;
+    return `giocatore a ${(l.x - ZONA.x).toFixed(1)} ${(l.y - ZONA.y).toFixed(1)} ${(l.z - ZONA.z).toFixed(1)}, casella ${giocatore.selectedSlotIndex} con ${mano}, guarda ${vista?.typeId}; blocchi diversi: ${diversi.join(", ") || "nessuno"}; vicini: ${vicini.join(", ")}`;
   } catch (e) {
     return `scena non leggibile: ${e}`;
   }
@@ -87,10 +85,9 @@ prova("compattatore_libretto_e_montaggio", async ({ dim }) => {
     await aspettaFinche(() => p.getProperty("coop:mancanti_a") === 0 && p.getProperty("coop:mancanti_b") === 0, 60);
     if (p.getProperty("coop:mancanti_a") !== 0 || p.getProperty("coop:mancanti_b") !== 0) throw new Error("a macchina completa il progetto mostra ancora blocchi mancanti");
     // a mani vuote tocco il Nucleo: la macchina si monta
-    const { tocchi, accettati } = await toccaAManiVuote(giocatore, dim);
-    if (macchina(dim).length !== 1) {
-      throw new Error(`toccando il Nucleo a mani vuote la macchina non si è montata (${accettati} tocchi accettati su ${tocchi}; ${situazione(dim, giocatore)})`);
-    }
+    const tocchi = await toccaAManiVuote(giocatore, dim);
+    await aspettaFinche(() => macchina(dim).length === 1, 60);
+    if (macchina(dim).length !== 1) throw new Error(`toccando il Nucleo a mani vuote la macchina non si è montata (${situazione(dim, giocatore)})`);
     const ferro = dim.getBlock(cella(CELLE[3]))?.typeId;
     if (ferro !== "coop:compattatore_parte") throw new Error(`il ferro doveva diventare una parte, è ${ferro}`);
     if (dim.getBlock(cella(CELLE[0]))?.typeId !== "minecraft:barrel") throw new Error("il barile d'ingresso doveva restare un barile");
