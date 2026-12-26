@@ -1,0 +1,46 @@
+{
+  "format_version": "1.10.0",
+  "render_controllers": {
+    "controller.render.coop.cadavere_braccio": {
+      "arrays": {
+        "geometries": {
+          "Array.forme": [
+            "Geometry.default",
+            "Geometry.scarto_1",
+            "Geometry.scarto_2"
+          ]
+        },
+        "textures": {
+          "Array.pelli": [
+            "Texture.default",
+            "Texture.scarto_1",
+            "Texture.scarto_2"
+          ]
+        }
+      },
+      "geometry": "Array.forme[q.property('coop:aspetto')]",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Array.pelli[q.property('coop:aspetto')]"
+      ],
+      "part_visibility": [
+        {
+          "*": true
+        },
+        {
+          "lama_d": "q.property('coop:braccia') >= 1"
+        },
+        {
+          "lama_s": "q.property('coop:braccia') >= 2"
+        },
+        {
+          "mano_*": "!q.property('coop:armato')"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "format_version": "1.26.60",
+  "minecraft:block": {
+    "description": {
+      "identifier": "coop:cadavere_mutato",
+      "menu_category": { "category": "nature" },
+      "states": {
+        "coop:variante": [0, 1],
+        "coop:giro": [0, 1, 2, 3]
+      }
+    },
+    "components": {
+      "minecraft:geometry": {
+        "identifier": "geometry.coop.cadavere_mutato",
+        "bone_visibility": {
+          "variante_a": "q.block_state('coop:variante') == 0",
+          "variante_b": "q.block_state('coop:variante') == 1"
+        }
+      },
+      "minecraft:material_instances": {
+        "*": { "texture": "coop_cadavere_mutato", "render_method": "opaque" }
+      },
+      "minecraft:collision_box": [{ "origin": [-8, 0, -8], "size": [16, 4, 16] }],
+      "minecraft:selection_box": { "origin": [-8, 0, -8], "size": [16, 6, 16] },
+      "minecraft:light_dampening": 0,
+      "minecraft:destructible_by_mining": { "seconds_to_destroy": 0.8 },
+      "minecraft:destructible_by_explosion": { "explosion_resistance": 1 },
+      "minecraft:map_color": "#6E7668"
+    },
+    "permutations": [
+      { "condition": "q.block_state('coop:giro') == 1", "components": { "minecraft:transformation": { "rotation": [0, 90, 0] } } },
+      { "condition": "q.block_state('coop:giro') == 2", "components": { "minecraft:transformation": { "rotation": [0, 180, 0] } } },
+      { "condition": "q.block_state('coop:giro') == 3", "components": { "minecraft:transformation": { "rotation": [0, 270, 0] } } }
+    ]
+  }
+}

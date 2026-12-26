@@ -1,0 +1,24 @@
+{
+  "format_version": "1.21.40",
+  "coop:ammasso_carne": {
+    "sound": "mud"
+  },
+  "coop:mucchio_ossa": {
+    "sound": "bone_block"
+  },
+  "coop:cadavere_mutato": {
+    "sound": "mud"
+  },
+  "coop:altare_carne": {
+    "sound": "mud"
+  },
+  "coop:fucina_carne": {
+    "sound": "mud"
+  },
+  "coop:ricordo": {
+    "sound": "amethyst_block"
+  },
+  "coop:velo": {
+    "sound": "amethyst_block"
+  }
+}

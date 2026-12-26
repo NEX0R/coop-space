@@ -1,0 +1,28 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "coop:scheggia_ossa",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/scheggia_ossa"
+      },
+      "geometry": {
+        "default": "geometry.coop.scheggia_ossa"
+      },
+      "animations": {
+        "gira": "animation.coop.scheggia_ossa.gira"
+      },
+      "scripts": {
+        "animate": [
+          "gira"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.default"
+      ]
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "format_version": "1.26.60",
+  "minecraft:block": {
+    "description": {
+      "identifier": "coop:velo",
+      "menu_category": {
+        "category": "none"
+      },
+      "states": {
+        "coop:asse": [
+          0,
+          1
+        ]
+      }
+    },
+    "components": {
+      "minecraft:geometry": {
+        "identifier": "geometry.coop.velo"
+      },
+      "minecraft:material_instances": {
+        "*": {
+          "texture": "coop_velo",
+          "render_method": "blend",
+          "face_dimming": false
+        }
+      },
+      "minecraft:collision_box": false,
+      "minecraft:selection_box": false,
+      "minecraft:light_emission": 11,
+      "minecraft:light_dampening": 0,
+      "minecraft:destructible_by_mining": false,
+      "minecraft:destructible_by_explosion": false,
+      "minecraft:map_color": "#7A32C8"
+    },
+    "permutations": [
+      {
+        "condition": "q.block_state('coop:asse') == 1",
+        "components": {
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              90,
+              0
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

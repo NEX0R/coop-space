@@ -1,0 +1,35 @@
+{
+  "resource_pack_name": "eclissi_viola_rp",
+  "texture_name": "atlas.terrain",
+  "padding": 8,
+  "num_mip_levels": 4,
+  "texture_data": {
+    "coop_ammasso_carne": {
+      "textures": "textures/blocks/ammasso_carne"
+    },
+    "coop_mucchio_ossa": {
+      "textures": "textures/blocks/mucchio_ossa"
+    },
+    "coop_cadavere_mutato": {
+      "textures": "textures/blocks/cadavere_mutato"
+    },
+    "coop_altare_carne_lato": {
+      "textures": "textures/blocks/altare_carne_lato"
+    },
+    "coop_altare_carne_sopra": {
+      "textures": "textures/blocks/altare_carne_sopra"
+    },
+    "coop_fucina_carne_lato": {
+      "textures": "textures/blocks/fucina_carne_lato"
+    },
+    "coop_fucina_carne_sopra": {
+      "textures": "textures/blocks/fucina_carne_sopra"
+    },
+    "coop_ricordo": {
+      "textures": "textures/blocks/ricordo"
+    },
+    "coop_velo": {
+      "textures": "textures/blocks/velo"
+    }
+  }
+}

@@ -1,0 +1,462 @@
+{
+  "format_version": "1.12.0",
+  "minecraft:geometry": [
+    {
+      "description": {
+        "identifier": "geometry.coop.strisciante",
+        "texture_width": 128,
+        "texture_height": 32,
+        "visible_bounds_width": 3,
+        "visible_bounds_height": 1.5,
+        "visible_bounds_offset": [
+          0,
+          0.5,
+          0
+        ]
+      },
+      "bones": [
+        {
+          "name": "body",
+          "pivot": [
+            0,
+            4,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -4,
+                2,
+                -5
+              ],
+              "size": [
+                8,
+                5,
+                10
+              ],
+              "uv": [
+                24,
+                0
+              ]
+            },
+            {
+              "origin": [
+                -3,
+                2,
+                5
+              ],
+              "size": [
+                6,
+                4,
+                2
+              ],
+              "uv": [
+                60,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "name": "head",
+          "parent": "body",
+          "pivot": [
+            0,
+            6,
+            -5
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -3,
+                4,
+                -11
+              ],
+              "size": [
+                6,
+                6,
+                6
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "name": "rightArm",
+          "parent": "body",
+          "pivot": [
+            -5.5,
+            4,
+            -4
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -7,
+                1,
+                -6
+              ],
+              "size": [
+                3,
+                4,
+                4
+              ],
+              "uv": [
+                106,
+                0
+              ]
+            },
+            {
+              "origin": [
+                -6,
+                0,
+                -15
+              ],
+              "size": [
+                1,
+                3,
+                9
+              ],
+              "uv": [
+                14,
+                15
+              ]
+            }
+          ]
+        },
+        {
+          "name": "leftArm",
+          "parent": "body",
+          "pivot": [
+            5.5,
+            4,
+            -4
+          ],
+          "cubes": [
+            {
+              "origin": [
+                4,
+                1,
+                -6
+              ],
+              "size": [
+                3,
+                4,
+                4
+              ],
+              "uv": [
+                0,
+                15
+              ]
+            },
+            {
+              "origin": [
+                5,
+                0,
+                -15
+              ],
+              "size": [
+                1,
+                3,
+                9
+              ],
+              "uv": [
+                34,
+                15
+              ]
+            }
+          ]
+        },
+        {
+          "name": "budella",
+          "parent": "body",
+          "pivot": [
+            0,
+            1,
+            7
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -2,
+                0,
+                7
+              ],
+              "size": [
+                2,
+                2,
+                7
+              ],
+              "uv": [
+                76,
+                0
+              ]
+            },
+            {
+              "origin": [
+                1,
+                0,
+                7
+              ],
+              "size": [
+                1,
+                1,
+                5
+              ],
+              "uv": [
+                94,
+                0
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "description": {
+        "identifier": "geometry.coop.strisciante_corpo",
+        "texture_width": 128,
+        "texture_height": 32,
+        "visible_bounds_width": 3,
+        "visible_bounds_height": 1.5,
+        "visible_bounds_offset": [
+          0,
+          0.5,
+          0
+        ]
+      },
+      "bones": [
+        {
+          "name": "radice",
+          "pivot": [
+            0,
+            3.5,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            172
+          ]
+        },
+        {
+          "name": "body",
+          "parent": "radice",
+          "pivot": [
+            0,
+            4,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -4,
+                2,
+                -5
+              ],
+              "size": [
+                8,
+                5,
+                10
+              ],
+              "uv": [
+                24,
+                0
+              ]
+            },
+            {
+              "origin": [
+                -3,
+                2,
+                5
+              ],
+              "size": [
+                6,
+                4,
+                2
+              ],
+              "uv": [
+                60,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "name": "head",
+          "parent": "body",
+          "pivot": [
+            0,
+            6,
+            -5
+          ],
+          "rotation": [
+            0,
+            0,
+            18
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -3,
+                4,
+                -11
+              ],
+              "size": [
+                6,
+                6,
+                6
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "name": "rightArm",
+          "parent": "body",
+          "pivot": [
+            -5.5,
+            4,
+            -4
+          ],
+          "rotation": [
+            0,
+            40,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -7,
+                1,
+                -6
+              ],
+              "size": [
+                3,
+                4,
+                4
+              ],
+              "uv": [
+                106,
+                0
+              ]
+            },
+            {
+              "origin": [
+                -6,
+                0,
+                -15
+              ],
+              "size": [
+                1,
+                3,
+                9
+              ],
+              "uv": [
+                14,
+                15
+              ]
+            }
+          ]
+        },
+        {
+          "name": "leftArm",
+          "parent": "body",
+          "pivot": [
+            5.5,
+            4,
+            -4
+          ],
+          "rotation": [
+            0,
+            -55,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                4,
+                1,
+                -6
+              ],
+              "size": [
+                3,
+                4,
+                4
+              ],
+              "uv": [
+                0,
+                15
+              ]
+            },
+            {
+              "origin": [
+                5,
+                0,
+                -15
+              ],
+              "size": [
+                1,
+                3,
+                9
+              ],
+              "uv": [
+                34,
+                15
+              ]
+            }
+          ]
+        },
+        {
+          "name": "budella",
+          "parent": "body",
+          "pivot": [
+            0,
+            1,
+            7
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -2,
+                0,
+                7
+              ],
+              "size": [
+                2,
+                2,
+                7
+              ],
+              "uv": [
+                76,
+                0
+              ]
+            },
+            {
+              "origin": [
+                1,
+                0,
+                7
+              ],
+              "size": [
+                1,
+                1,
+                5
+              ],
+              "uv": [
+                94,
+                0
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

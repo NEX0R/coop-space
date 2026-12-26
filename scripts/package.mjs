@@ -82,13 +82,19 @@ const packs = manifest.map((m) => ({
   uuid: m.dati.header.uuid,
   versione: m.dati.header.version,
 }));
-writeFileSync(out, scriviZip(packs.flatMap((p) => vociDi(p.cartella, `${p.nome}/`))));
+// Le mod "separata": true di mods.json (es. Eclissi Viola) restano fuori dall'add-on completo e dal mondo di prova
+// del gruppo: hanno il loro .mcaddon e il loro mondo di prova (più sotto).
+const mods = JSON.parse(readFileSync(join(root, "mods.json"), "utf8")).mods;
+const separate = mods.filter((m) => m.separata);
+const diSeparate = new Set(separate.flatMap((m) => [m.behavior_pack, m.resource_pack]));
+const packsGruppo = packs.filter((p) => !diSeparate.has(p.nome));
+writeFileSync(out, scriviZip(packsGruppo.flatMap((p) => vociDi(p.cartella, `${p.nome}/`))));
 
 // Un .mcaddon anche per ogni mod di mods.json (solo i suoi pack), per chi ne vuole una sola.
 // Nella copia del manifest si tolgono le dipendenze dai pack di altre mod (il BP di Coop Space dipende
 // da quello di Sangue Immortale): altrimenti Minecraft non attiverebbe la mod da sola. UUID invariati.
 const fileMods = [];
-for (const mod of JSON.parse(readFileSync(join(root, "mods.json"), "utf8")).mods) {
+for (const mod of mods) {
   const suoi = packs.filter((p) => p.nome === mod.behavior_pack || p.nome === mod.resource_pack);
   if (!mod.file || suoi.length < 2) continue;
   const uuidSuoi = new Set(suoi.map((p) => p.uuid));
@@ -117,7 +123,6 @@ if (rw.status !== 0 || !existsSync(mondo)) {
   console.error("Mondo di prova non creato.");
   process.exit(1);
 }
-const nomeMondo = `Coop Space ${nomeVersione}`;
 const u16 = (n) => {
   const b = Buffer.alloc(2);
   b.writeUInt16LE(n);
@@ -144,7 +149,8 @@ const IMPOSTAZIONI_TUTORIAL = [
   [1, "doweathercycle", 0],
 ];
 const tagNbt = (tipo, nome) => Buffer.concat([Buffer.from([tipo]), u16(Buffer.byteLength(nome)), Buffer.from(nome)]);
-function sistemaLevelDat(buf) {
+// tutorial = true: mondo del gruppo (copia del tutorial di Jowa); false: mondo di una mod separata, generazione normale.
+function sistemaLevelDat(buf, nomeMondo, tutorial) {
   const i = buf.indexOf(tagNbt(8, "LevelName"));
   if (i >= 0) {
     const s = i + tagNbt(8, "LevelName").length;
@@ -153,6 +159,16 @@ function sistemaLevelDat(buf) {
   }
   const g = buf.indexOf(tagNbt(1, "gametest"));
   if (g >= 0) buf[g + tagNbt(1, "gametest").length] = 0;
+  if (!tutorial) {
+    // Mondo nuovo vero: terreno casuale ("Generator" 1 = infinito; quello esportato è piatto). Nessun blocco salvato
+    // dentro (niente db/): al primo ingresso il tempo parte da 0, ed è così che la mod capisce che il mondo è nuovo.
+    const t = buf.indexOf(tagNbt(3, "Generator"));
+    if (t >= 0) buf.writeInt32LE(1, t + tagNbt(3, "Generator").length);
+    const g = buf.indexOf(tagNbt(3, "GameType")); // sopravvivenza (quello esportato è in creativa)
+    if (g >= 0) buf.writeInt32LE(0, g + tagNbt(3, "GameType").length);
+    buf.writeInt32LE(buf.length - 8, 4);
+    return buf;
+  }
   // Il mondo di prova è una copia del mondo "Tutorial Sangue Immortale" di Jowa: stesso terreno piatto
   // con uno strato di ardesia profonda (è il segno da cui i due tutorial capiscono dove sono e si
   // costruiscono da soli), sopravvivenza, inventario che resta, coordinate, niente mob spontanei né meteo.
@@ -174,19 +190,33 @@ function sistemaLevelDat(buf) {
 // Dal mondo esportato teniamo solo impostazioni e nome: i pack (anche qui ne metterebbe una coppia sola)
 // e gli elenchi dei pack attivi li scriviamo noi, con tutti e quattro.
 const json = (d) => Buffer.from(JSON.stringify(d, null, 2), "utf8");
-const voci = leggiZip(readFileSync(mondo)).filter((v) => !/^(behavior_packs|resource_packs)\//.test(v.nome) && !/^world_(behavior|resource)_pack/.test(v.nome));
-for (const v of voci) {
-  if (v.nome === "level.dat" || v.nome === "level.dat_old") v.dati = sistemaLevelDat(v.dati);
-  if (v.nome === "levelname.txt") v.dati = Buffer.from(nomeMondo, "utf8");
+const base = leggiZip(readFileSync(mondo)).filter((v) => !/^(behavior_packs|resource_packs)\//.test(v.nome) && !/^world_(behavior|resource)_pack/.test(v.nome));
+function scriviMondo(file, nomeMondo, lista, tutorial) {
+  const voci = base.map((v) => {
+    if (v.nome === "level.dat" || v.nome === "level.dat_old") return { nome: v.nome, dati: sistemaLevelDat(Buffer.from(v.dati), nomeMondo, tutorial) };
+    if (v.nome === "levelname.txt") return { nome: v.nome, dati: Buffer.from(nomeMondo, "utf8") };
+    return v;
+  });
+  for (const [tipo, chiave] of [["behavior_packs", "behavior"], ["resource_packs", "resource"]]) {
+    const questi = lista.filter((p) => p.tipo === tipo);
+    voci.push({ nome: `${tipo}/`, dati: Buffer.alloc(0) }, ...questi.flatMap((p) => vociDi(p.cartella, `${tipo}/${p.nome}/`)));
+    voci.push({ nome: `world_${chiave}_packs.json`, dati: json(questi.map((p) => ({ pack_id: p.uuid, version: p.versione }))) });
+    voci.push({ nome: `world_${chiave}_pack_history.json`, dati: json({ packs: questi.map((p) => ({ uuid: p.uuid, version: p.versione, name: p.nome, can_be_redownloaded: false })) }) });
+  }
+  writeFileSync(file, scriviZip(voci));
 }
-for (const [tipo, chiave] of [["behavior_packs", "behavior"], ["resource_packs", "resource"]]) {
-  const questi = packs.filter((p) => p.tipo === tipo);
-  voci.push({ nome: `${tipo}/`, dati: Buffer.alloc(0) }, ...questi.flatMap((p) => vociDi(p.cartella, `${tipo}/${p.nome}/`)));
-  voci.push({ nome: `world_${chiave}_packs.json`, dati: json(questi.map((p) => ({ pack_id: p.uuid, version: p.versione }))) });
-  voci.push({ nome: `world_${chiave}_pack_history.json`, dati: json({ packs: questi.map((p) => ({ uuid: p.uuid, version: p.versione, name: p.nome, can_be_redownloaded: false })) }) });
+const nomeMondo = `Coop Space ${nomeVersione}`;
+scriviMondo(mondo, nomeMondo, packsGruppo, true);
+const mondiSeparati = [];
+for (const mod of separate.filter((m) => m.mondo)) {
+  const suoi = packs.filter((p) => p.nome === mod.behavior_pack || p.nome === mod.resource_pack);
+  if (suoi.length < 2) continue;
+  const nome = `${mod.nome} ${nomeVersione}`;
+  scriviMondo(join(dist, mod.mondo), nome, suoi, false);
+  mondiSeparati.push(`Pronto: ${join(dist, mod.mondo)} (mondo "${nome}", mondo nuovo)`);
 }
-writeFileSync(mondo, scriviZip(voci));
 
 console.log(`\nPronto: ${out} (versione ${versione})`);
 for (const f of fileMods) console.log(`Pronto: ${f} (una mod sola)`);
 console.log(`Pronto: ${mondo} (mondo "${nomeMondo}")`);
+for (const r of mondiSeparati) console.log(r);

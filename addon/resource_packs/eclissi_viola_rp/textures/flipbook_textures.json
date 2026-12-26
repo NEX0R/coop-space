@@ -1,0 +1,7 @@
+[
+  {
+    "flipbook_texture": "textures/blocks/velo",
+    "atlas_tile": "coop_velo",
+    "ticks_per_frame": 3
+  }
+]

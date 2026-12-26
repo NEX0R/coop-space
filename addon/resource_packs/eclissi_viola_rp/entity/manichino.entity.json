@@ -1,0 +1,28 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "coop:manichino",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/manichino"
+      },
+      "geometry": {
+        "default": "geometry.coop.manichino"
+      },
+      "animations": {
+        "colpito": "animation.coop.manichino.colpito"
+      },
+      "scripts": {
+        "animate": [
+          "colpito"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.default"
+      ]
+    }
+  }
+}

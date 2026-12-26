@@ -1,0 +1,100 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.coop.strisciante.striscia": {
+      "loop": true,
+      "bones": {
+        "rightArm": {
+          "rotation": [
+            "math.sin(q.life_time * 720) * 28",
+            0,
+            0
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "-math.sin(q.life_time * 720) * 28",
+            0,
+            0
+          ]
+        },
+        "body": {
+          "rotation": [
+            0,
+            "math.sin(q.life_time * 720) * 9",
+            0
+          ]
+        },
+        "budella": {
+          "rotation": [
+            0,
+            "-math.sin(q.life_time * 720) * 16",
+            0
+          ]
+        }
+      }
+    },
+    "animation.coop.strisciante.fermo": {
+      "loop": true,
+      "bones": {
+        "head": {
+          "rotation": [
+            "q.target_x_rotation * 0.6",
+            "q.target_y_rotation * 0.6",
+            "math.sin(q.life_time * 90) * 6"
+          ]
+        }
+      }
+    },
+    "animation.coop.custode.guarda": {
+      "loop": true,
+      "bones": {
+        "head": {
+          "rotation": [
+            "q.target_x_rotation",
+            "q.target_y_rotation",
+            0
+          ]
+        },
+        "rightArm": {
+          "rotation": [
+            "-34 + math.sin(q.life_time * 60) * 2",
+            0,
+            0
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "math.sin(q.life_time * 60 + 90) * 3",
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "animation.coop.manichino.colpito": {
+      "loop": true,
+      "bones": {
+        "palo": {
+          "rotation": [
+            "q.hurt_time * math.sin(q.life_time * 1800) * 1.4",
+            0,
+            "q.hurt_time * math.cos(q.life_time * 1500) * 0.8"
+          ]
+        }
+      }
+    },
+    "animation.coop.scheggia_ossa.gira": {
+      "loop": true,
+      "bones": {
+        "scheggia": {
+          "rotation": [
+            "-q.target_x_rotation",
+            "-q.target_y_rotation",
+            "q.life_time * 900"
+          ]
+        }
+      }
+    }
+  }
+}

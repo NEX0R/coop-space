@@ -378,6 +378,8 @@ export async function leggiContenuti(root, addon) {
       descrizione: mod.descrizione || "",
       autori: mod.autori || [],
       file: mod.file || "",
+      mondo: mod.mondo || "",
+      separata: !!mod.separata,
       versione: (manifest?.header?.version || []).join("."),
       rp: rpNome,
     });

@@ -1,0 +1,24 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "coop:cadavere_braccio",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/scarto_0",
+        "scarto_1": "textures/entity/scarto_1",
+        "scarto_2": "textures/entity/scarto_2"
+      },
+      "geometry": {
+        "default": "geometry.coop.scarto_0",
+        "scarto_1": "geometry.coop.scarto_1",
+        "scarto_2": "geometry.coop.scarto_2"
+      },
+      "render_controllers": [
+        "controller.render.coop.cadavere_braccio"
+      ]
+    }
+  }
+}
