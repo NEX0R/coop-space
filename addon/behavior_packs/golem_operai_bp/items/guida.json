@@ -1,0 +1,31 @@
+{
+ "format_version": "1.21.60",
+ "minecraft:item": {
+  "description": {
+   "identifier": "operai:guida",
+   "menu_category": {
+    "category": "items"
+   }
+  },
+  "components": {
+   "minecraft:icon": "operai_guida",
+   "minecraft:display_name": {
+    "value": "§6Guida dei Golem Operai"
+   },
+   "minecraft:max_stack_size": {
+    "value": 1
+   },
+   "minecraft:food": {
+    "nutrition": 0,
+    "saturation_modifier": 0,
+    "can_always_eat": true,
+    "using_converts_to": "operai:guida"
+   },
+   "minecraft:use_modifiers": {
+    "use_duration": 30,
+    "movement_modifier": 1.0
+   },
+   "minecraft:use_animation": "bow"
+  }
+ }
+}

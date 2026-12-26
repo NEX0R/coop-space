@@ -1,0 +1,9 @@
+{
+ "resource_pack_name": "operai",
+ "texture_name": "atlas.items",
+ "texture_data": {
+  "operai_guida": {
+   "textures": "textures/items/operai/guida"
+  }
+ }
+}

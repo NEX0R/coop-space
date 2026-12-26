@@ -1,0 +1,59 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "operai:operaio",
+   "materials": {
+    "default": "copper_golem",
+    "eyes": "copper_golem_eyes",
+    "flower": "copper_golem_flower"
+   },
+   "textures": {
+    "default": "textures/entity/copper_golem/copper_golem",
+    "exposed": "textures/entity/copper_golem/copper_golem_exposed",
+    "weathered": "textures/entity/copper_golem/copper_golem_weathered",
+    "oxidized": "textures/entity/copper_golem/copper_golem_oxidized",
+    "eyes_default": "textures/entity/copper_golem/copper_golem_eyes",
+    "eyes_exposed": "textures/entity/copper_golem/copper_golem_eyes_exposed",
+    "eyes_weathered": "textures/entity/copper_golem/copper_golem_eyes_weathered",
+    "eyes_oxidized": "textures/entity/copper_golem/copper_golem_eyes_oxidized",
+    "flower": "textures/entity/copper_golem/copper_golem_flower"
+   },
+   "geometry": {
+    "default": "geometry.copper_golem",
+    "flower": "geometry.copper_golem.flower"
+   },
+   "animations": {
+    "walk_holding_item": "animation.copper_golem.walk_holding_item",
+    "hold_item": "animation.copper_golem.hold_item",
+    "put_item": "animation.copper_golem.chest_interaction.put_item",
+    "put_item_fail": "animation.copper_golem.chest_interaction.put_item_fail",
+    "take_item": "animation.copper_golem.chest_interaction.take_item",
+    "take_item_fail": "animation.copper_golem.chest_interaction.take_item_fail",
+    "colpo": "animation.operai.colpo",
+    "c_cammina": "controller.animation.operai.cammina",
+    "c_azione": "controller.animation.operai.azione"
+   },
+   "scripts": {
+    "pre_animation": [
+     "v.index = q.property('operai:ossidazione');",
+     "v.walking = q.property('operai:cammina');",
+     "v.azione = q.property('operai:azione');"
+    ],
+    "animate": [
+     {
+      "c_cammina": "v.azione == 0 || v.azione == 5"
+     },
+     "c_azione"
+    ],
+    "should_update_effects_offscreen": "1.0"
+   },
+   "render_controllers": [
+    "controller.render.operai.fiore",
+    "controller.render.operai.corpo",
+    "controller.render.operai.occhi"
+   ],
+   "enable_attachables": true
+  }
+ }
+}
