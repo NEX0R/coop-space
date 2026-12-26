@@ -19,6 +19,16 @@
       "file": "sangue-immortale.mcaddon",
       "autori": ["Jowa"],
       "importata": ["0b972c6"]
+    },
+    {
+      "id": "katana",
+      "nome": "Katana",
+      "descrizione": "Katana a due mani con fodero: guardia, corsa, combo, tecniche dell'iaido e il corvo che avvisa dei nemici.",
+      "behavior_pack": "katana_bp",
+      "resource_pack": "katana_rp",
+      "file": "katana.mcaddon",
+      "autori": ["Jowa"],
+      "importata": ["6b2766e"]
     }
   ],
   "anteprime": {

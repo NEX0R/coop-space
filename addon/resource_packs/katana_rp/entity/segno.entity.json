@@ -1,0 +1,29 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "katana:segno",
+   "materials": {
+    "default": "katana_attraverso"
+   },
+   "textures": {
+    "default": "textures/entity/katana/segno",
+    "scelto": "textures/entity/katana/segno_scelto"
+   },
+   "geometry": {
+    "default": "geometry.katana.segno"
+   },
+   "animations": {
+    "misura": "animation.katana.segno"
+   },
+   "scripts": {
+    "animate": [
+     "misura"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.katana.segno"
+   ]
+  }
+ }
+}

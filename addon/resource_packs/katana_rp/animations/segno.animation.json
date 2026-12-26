@@ -1,0 +1,17 @@
+{
+ "format_version": "1.10.0",
+ "animations": {
+  "animation.katana.segno": {
+   "loop": true,
+   "bones": {
+    "riquadro": {
+     "scale": [
+      "q.property('katana:larghezza') + 0.15",
+      "q.property('katana:altezza') + 0.1",
+      "q.property('katana:larghezza') + 0.15"
+     ]
+    }
+   }
+  }
+ }
+}

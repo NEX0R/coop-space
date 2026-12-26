@@ -47,6 +47,7 @@ Diviso per add-on. I lavori già iniziati si vedono nel sito, tra le proposte e 
 
 ## In corso
 
+- [ ] Katana (la mod di Jowa) nel repository come mod a sé stante, dal suo file .mcaddon 0.15.6: pack propri, nomi `katana:` e codici dei pack invariati; tolta la dipendenza della grafica dalla logica, script su `@minecraft/server` 2.11.0, ricetta della Katana di ferro in diagonale (prima era uguale alla spada di ferro). **Chi:** Nexor
 
 ## Fatto
 
