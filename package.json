@@ -13,6 +13,8 @@
     "prova-server": "node scripts/prova-server.mjs",
     "prova-mc": "node scripts/prova-mc.mjs",
     "importa": "node scripts/importa.mjs",
+    "anteprima": "node scripts/anteprima.mjs",
+    "guarda": "node scripts/sito.mjs --diretta",
     "armi": "node scripts/armi-in-mano.mjs",
     "foto-armi": "node scripts/foto-armi.mjs"
   },
