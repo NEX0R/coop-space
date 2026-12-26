@@ -1,0 +1,17 @@
+{
+ "format_version": "1.13.0",
+ "minecraft:ore_feature": {
+  "description": {
+   "identifier": "dino:roccia_ambra"
+  },
+  "count": 3,
+  "replace_rules": [
+   {
+    "places_block": "dino:roccia_ambra",
+    "may_replace": [
+     "minecraft:stone"
+    ]
+   }
+  ]
+ }
+}

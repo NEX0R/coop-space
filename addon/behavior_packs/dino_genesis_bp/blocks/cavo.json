@@ -1,0 +1,339 @@
+{
+ "format_version": "1.21.90",
+ "minecraft:block": {
+  "description": {
+   "identifier": "dino:cavo",
+   "menu_category": {
+    "category": "items"
+   },
+   "states": {
+    "dino:b1": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "dino:b2": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "dino:su": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "traits": {
+    "minecraft:placement_position": {
+     "enabled_states": [
+      "minecraft:block_face"
+     ]
+    }
+   }
+  },
+  "components": {
+   "minecraft:display_name": "tile.dino:cavo.name",
+   "minecraft:geometry": {
+    "identifier": "geometry.dino.cavo_up",
+    "bone_visibility": {
+     "palo": "q.block_state('dino:su') == 1 || q.block_state('dino:b1') == 2 || q.block_state('dino:b1') == 5 || q.block_state('dino:b1') == 8 || q.block_state('dino:b1') == 6 || q.block_state('dino:b1') == 7 || q.block_state('dino:b1') == 8 || q.block_state('dino:b2') == 2 || q.block_state('dino:b2') == 5 || q.block_state('dino:b2') == 8 || q.block_state('dino:b2') == 6 || q.block_state('dino:b2') == 7 || q.block_state('dino:b2') == 8",
+     "palo_su": "q.block_state('dino:su') == 1",
+     "dritto0": "(q.block_state('dino:b2') == 0 && ((q.block_state('dino:b1') == 4 && (q.block_state('dino:su') == 0 || q.block_state('dino:su') == 2 || q.block_state('dino:su') == 3)) || (q.block_state('dino:b1') == 3 && q.block_state('dino:su') == 2) || (q.block_state('dino:b1') == 1 && q.block_state('dino:su') == 3))) || (q.block_state('dino:b1') == 0 && q.block_state('dino:b2') == 0 && q.block_state('dino:su') == 0)",
+     "dritto1": "(q.block_state('dino:b1') == 0 && ((q.block_state('dino:b2') == 4 && (q.block_state('dino:su') == 0 || q.block_state('dino:su') == 4 || q.block_state('dino:su') == 5)) || (q.block_state('dino:b2') == 3 && q.block_state('dino:su') == 4) || (q.block_state('dino:b2') == 1 && q.block_state('dino:su') == 5)))",
+     "centro": "!((q.block_state('dino:b2') == 0 && ((q.block_state('dino:b1') == 4 && (q.block_state('dino:su') == 0 || q.block_state('dino:su') == 2 || q.block_state('dino:su') == 3)) || (q.block_state('dino:b1') == 3 && q.block_state('dino:su') == 2) || (q.block_state('dino:b1') == 1 && q.block_state('dino:su') == 3))) || (q.block_state('dino:b1') == 0 && ((q.block_state('dino:b2') == 4 && (q.block_state('dino:su') == 0 || q.block_state('dino:su') == 4 || q.block_state('dino:su') == 5)) || (q.block_state('dino:b2') == 3 && q.block_state('dino:su') == 4) || (q.block_state('dino:b2') == 1 && q.block_state('dino:su') == 5))) || (q.block_state('dino:b1') == 0 && q.block_state('dino:b2') == 0 && q.block_state('dino:su') == 0))",
+     "raso_n": "q.block_state('dino:b1') == 1 || q.block_state('dino:b1') == 4 || q.block_state('dino:b1') == 7 || q.block_state('dino:su') == 2",
+     "alto_n": "q.block_state('dino:b1') == 2 || q.block_state('dino:b1') == 5 || q.block_state('dino:b1') == 8",
+     "sale_n": "q.block_state('dino:su') == 2",
+     "raso_s": "q.block_state('dino:b1') == 3 || q.block_state('dino:b1') == 4 || q.block_state('dino:b1') == 5 || q.block_state('dino:su') == 3",
+     "alto_s": "q.block_state('dino:b1') == 6 || q.block_state('dino:b1') == 7 || q.block_state('dino:b1') == 8",
+     "sale_s": "q.block_state('dino:su') == 3",
+     "raso_e": "q.block_state('dino:b2') == 1 || q.block_state('dino:b2') == 4 || q.block_state('dino:b2') == 7 || q.block_state('dino:su') == 4",
+     "alto_e": "q.block_state('dino:b2') == 2 || q.block_state('dino:b2') == 5 || q.block_state('dino:b2') == 8",
+     "sale_e": "q.block_state('dino:su') == 4",
+     "raso_w": "q.block_state('dino:b2') == 3 || q.block_state('dino:b2') == 4 || q.block_state('dino:b2') == 5 || q.block_state('dino:su') == 5",
+     "alto_w": "q.block_state('dino:b2') == 6 || q.block_state('dino:b2') == 7 || q.block_state('dino:b2') == 8",
+     "sale_w": "q.block_state('dino:su') == 5"
+    }
+   },
+   "minecraft:material_instances": {
+    "*": {
+     "texture": "dino_cavo",
+     "render_method": "alpha_test",
+     "ambient_occlusion": false
+    }
+   },
+   "minecraft:collision_box": false,
+   "minecraft:selection_box": {
+    "origin": [
+     -8,
+     0,
+     -8
+    ],
+    "size": [
+     16,
+     2,
+     16
+    ]
+   },
+   "minecraft:destructible_by_mining": {
+    "seconds_to_destroy": 0.2
+   },
+   "minecraft:destructible_by_explosion": {
+    "explosion_resistance": 1
+   },
+   "minecraft:light_dampening": 0,
+   "minecraft:map_color": "#30302e"
+  },
+  "permutations": [
+   {
+    "condition": "q.block_state('minecraft:block_face') == 'up'",
+    "components": {
+     "minecraft:geometry": {
+      "identifier": "geometry.dino.cavo_up",
+      "bone_visibility": {
+       "palo": "q.block_state('dino:su') == 1 || q.block_state('dino:b1') == 2 || q.block_state('dino:b1') == 5 || q.block_state('dino:b1') == 8 || q.block_state('dino:b1') == 6 || q.block_state('dino:b1') == 7 || q.block_state('dino:b1') == 8 || q.block_state('dino:b2') == 2 || q.block_state('dino:b2') == 5 || q.block_state('dino:b2') == 8 || q.block_state('dino:b2') == 6 || q.block_state('dino:b2') == 7 || q.block_state('dino:b2') == 8",
+       "palo_su": "q.block_state('dino:su') == 1",
+       "dritto0": "(q.block_state('dino:b2') == 0 && ((q.block_state('dino:b1') == 4 && (q.block_state('dino:su') == 0 || q.block_state('dino:su') == 2 || q.block_state('dino:su') == 3)) || (q.block_state('dino:b1') == 3 && q.block_state('dino:su') == 2) || (q.block_state('dino:b1') == 1 && q.block_state('dino:su') == 3))) || (q.block_state('dino:b1') == 0 && q.block_state('dino:b2') == 0 && q.block_state('dino:su') == 0)",
+       "dritto1": "(q.block_state('dino:b1') == 0 && ((q.block_state('dino:b2') == 4 && (q.block_state('dino:su') == 0 || q.block_state('dino:su') == 4 || q.block_state('dino:su') == 5)) || (q.block_state('dino:b2') == 3 && q.block_state('dino:su') == 4) || (q.block_state('dino:b2') == 1 && q.block_state('dino:su') == 5)))",
+       "centro": "!((q.block_state('dino:b2') == 0 && ((q.block_state('dino:b1') == 4 && (q.block_state('dino:su') == 0 || q.block_state('dino:su') == 2 || q.block_state('dino:su') == 3)) || (q.block_state('dino:b1') == 3 && q.block_state('dino:su') == 2) || (q.block_state('dino:b1') == 1 && q.block_state('dino:su') == 3))) || (q.block_state('dino:b1') == 0 && ((q.block_state('dino:b2') == 4 && (q.block_state('dino:su') == 0 || q.block_state('dino:su') == 4 || q.block_state('dino:su') == 5)) || (q.block_state('dino:b2') == 3 && q.block_state('dino:su') == 4) || (q.block_state('dino:b2') == 1 && q.block_state('dino:su') == 5))) || (q.block_state('dino:b1') == 0 && q.block_state('dino:b2') == 0 && q.block_state('dino:su') == 0))",
+       "raso_n": "q.block_state('dino:b1') == 1 || q.block_state('dino:b1') == 4 || q.block_state('dino:b1') == 7 || q.block_state('dino:su') == 2",
+       "alto_n": "q.block_state('dino:b1') == 2 || q.block_state('dino:b1') == 5 || q.block_state('dino:b1') == 8",
+       "sale_n": "q.block_state('dino:su') == 2",
+       "raso_s": "q.block_state('dino:b1') == 3 || q.block_state('dino:b1') == 4 || q.block_state('dino:b1') == 5 || q.block_state('dino:su') == 3",
+       "alto_s": "q.block_state('dino:b1') == 6 || q.block_state('dino:b1') == 7 || q.block_state('dino:b1') == 8",
+       "sale_s": "q.block_state('dino:su') == 3",
+       "raso_e": "q.block_state('dino:b2') == 1 || q.block_state('dino:b2') == 4 || q.block_state('dino:b2') == 7 || q.block_state('dino:su') == 4",
+       "alto_e": "q.block_state('dino:b2') == 2 || q.block_state('dino:b2') == 5 || q.block_state('dino:b2') == 8",
+       "sale_e": "q.block_state('dino:su') == 4",
+       "raso_w": "q.block_state('dino:b2') == 3 || q.block_state('dino:b2') == 4 || q.block_state('dino:b2') == 5 || q.block_state('dino:su') == 5",
+       "alto_w": "q.block_state('dino:b2') == 6 || q.block_state('dino:b2') == 7 || q.block_state('dino:b2') == 8",
+       "sale_w": "q.block_state('dino:su') == 5"
+      }
+     },
+     "minecraft:selection_box": {
+      "origin": [
+       -8,
+       0,
+       -8
+      ],
+      "size": [
+       16,
+       2,
+       16
+      ]
+     }
+    }
+   },
+   {
+    "condition": "q.block_state('minecraft:block_face') == 'down'",
+    "components": {
+     "minecraft:geometry": {
+      "identifier": "geometry.dino.cavo_down",
+      "bone_visibility": {
+       "palo": "q.block_state('dino:su') == 1 || q.block_state('dino:b1') == 2 || q.block_state('dino:b1') == 5 || q.block_state('dino:b1') == 8 || q.block_state('dino:b1') == 6 || q.block_state('dino:b1') == 7 || q.block_state('dino:b1') == 8 || q.block_state('dino:b2') == 2 || q.block_state('dino:b2') == 5 || q.block_state('dino:b2') == 8 || q.block_state('dino:b2') == 6 || q.block_state('dino:b2') == 7 || q.block_state('dino:b2') == 8",
+       "palo_su": "q.block_state('dino:su') == 1",
+       "dritto0": "(q.block_state('dino:b2') == 0 && ((q.block_state('dino:b1') == 4 && (q.block_state('dino:su') == 0 || q.block_state('dino:su') == 2 || q.block_state('dino:su') == 3)) || (q.block_state('dino:b1') == 3 && q.block_state('dino:su') == 2) || (q.block_state('dino:b1') == 1 && q.block_state('dino:su') == 3))) || (q.block_state('dino:b1') == 0 && q.block_state('dino:b2') == 0 && q.block_state('dino:su') == 0)",
+       "dritto1": "(q.block_state('dino:b1') == 0 && ((q.block_state('dino:b2') == 4 && (q.block_state('dino:su') == 0 || q.block_state('dino:su') == 4 || q.block_state('dino:su') == 5)) || (q.block_state('dino:b2') == 3 && q.block_state('dino:su') == 4) || (q.block_state('dino:b2') == 1 && q.block_state('dino:su') == 5)))",
+       "centro": "!((q.block_state('dino:b2') == 0 && ((q.block_state('dino:b1') == 4 && (q.block_state('dino:su') == 0 || q.block_state('dino:su') == 2 || q.block_state('dino:su') == 3)) || (q.block_state('dino:b1') == 3 && q.block_state('dino:su') == 2) || (q.block_state('dino:b1') == 1 && q.block_state('dino:su') == 3))) || (q.block_state('dino:b1') == 0 && ((q.block_state('dino:b2') == 4 && (q.block_state('dino:su') == 0 || q.block_state('dino:su') == 4 || q.block_state('dino:su') == 5)) || (q.block_state('dino:b2') == 3 && q.block_state('dino:su') == 4) || (q.block_state('dino:b2') == 1 && q.block_state('dino:su') == 5))) || (q.block_state('dino:b1') == 0 && q.block_state('dino:b2') == 0 && q.block_state('dino:su') == 0))",
+       "raso_n": "q.block_state('dino:b1') == 1 || q.block_state('dino:b1') == 4 || q.block_state('dino:b1') == 7 || q.block_state('dino:su') == 2",
+       "alto_n": "q.block_state('dino:b1') == 2 || q.block_state('dino:b1') == 5 || q.block_state('dino:b1') == 8",
+       "sale_n": "q.block_state('dino:su') == 2",
+       "raso_s": "q.block_state('dino:b1') == 3 || q.block_state('dino:b1') == 4 || q.block_state('dino:b1') == 5 || q.block_state('dino:su') == 3",
+       "alto_s": "q.block_state('dino:b1') == 6 || q.block_state('dino:b1') == 7 || q.block_state('dino:b1') == 8",
+       "sale_s": "q.block_state('dino:su') == 3",
+       "raso_e": "q.block_state('dino:b2') == 1 || q.block_state('dino:b2') == 4 || q.block_state('dino:b2') == 7 || q.block_state('dino:su') == 4",
+       "alto_e": "q.block_state('dino:b2') == 2 || q.block_state('dino:b2') == 5 || q.block_state('dino:b2') == 8",
+       "sale_e": "q.block_state('dino:su') == 4",
+       "raso_w": "q.block_state('dino:b2') == 3 || q.block_state('dino:b2') == 4 || q.block_state('dino:b2') == 5 || q.block_state('dino:su') == 5",
+       "alto_w": "q.block_state('dino:b2') == 6 || q.block_state('dino:b2') == 7 || q.block_state('dino:b2') == 8",
+       "sale_w": "q.block_state('dino:su') == 5"
+      }
+     },
+     "minecraft:selection_box": {
+      "origin": [
+       -8,
+       14,
+       -8
+      ],
+      "size": [
+       16,
+       2,
+       16
+      ]
+     }
+    }
+   },
+   {
+    "condition": "q.block_state('minecraft:block_face') == 'north'",
+    "components": {
+     "minecraft:geometry": {
+      "identifier": "geometry.dino.cavo_north",
+      "bone_visibility": {
+       "palo": "q.block_state('dino:su') == 1 || q.block_state('dino:b1') == 2 || q.block_state('dino:b1') == 5 || q.block_state('dino:b1') == 8 || q.block_state('dino:b1') == 6 || q.block_state('dino:b1') == 7 || q.block_state('dino:b1') == 8 || q.block_state('dino:b2') == 2 || q.block_state('dino:b2') == 5 || q.block_state('dino:b2') == 8 || q.block_state('dino:b2') == 6 || q.block_state('dino:b2') == 7 || q.block_state('dino:b2') == 8",
+       "palo_su": "q.block_state('dino:su') == 1",
+       "dritto0": "(q.block_state('dino:b2') == 0 && ((q.block_state('dino:b1') == 4 && (q.block_state('dino:su') == 0 || q.block_state('dino:su') == 2 || q.block_state('dino:su') == 3)) || (q.block_state('dino:b1') == 3 && q.block_state('dino:su') == 2) || (q.block_state('dino:b1') == 1 && q.block_state('dino:su') == 3))) || (q.block_state('dino:b1') == 0 && q.block_state('dino:b2') == 0 && q.block_state('dino:su') == 0)",
+       "dritto1": "(q.block_state('dino:b1') == 0 && ((q.block_state('dino:b2') == 4 && (q.block_state('dino:su') == 0 || q.block_state('dino:su') == 4 || q.block_state('dino:su') == 5)) || (q.block_state('dino:b2') == 3 && q.block_state('dino:su') == 4) || (q.block_state('dino:b2') == 1 && q.block_state('dino:su') == 5)))",
+       "centro": "!((q.block_state('dino:b2') == 0 && ((q.block_state('dino:b1') == 4 && (q.block_state('dino:su') == 0 || q.block_state('dino:su') == 2 || q.block_state('dino:su') == 3)) || (q.block_state('dino:b1') == 3 && q.block_state('dino:su') == 2) || (q.block_state('dino:b1') == 1 && q.block_state('dino:su') == 3))) || (q.block_state('dino:b1') == 0 && ((q.block_state('dino:b2') == 4 && (q.block_state('dino:su') == 0 || q.block_state('dino:su') == 4 || q.block_state('dino:su') == 5)) || (q.block_state('dino:b2') == 3 && q.block_state('dino:su') == 4) || (q.block_state('dino:b2') == 1 && q.block_state('dino:su') == 5))) || (q.block_state('dino:b1') == 0 && q.block_state('dino:b2') == 0 && q.block_state('dino:su') == 0))",
+       "raso_e": "q.block_state('dino:b1') == 1 || q.block_state('dino:b1') == 4 || q.block_state('dino:b1') == 7 || q.block_state('dino:su') == 2",
+       "alto_e": "q.block_state('dino:b1') == 2 || q.block_state('dino:b1') == 5 || q.block_state('dino:b1') == 8",
+       "sale_e": "q.block_state('dino:su') == 2",
+       "raso_w": "q.block_state('dino:b1') == 3 || q.block_state('dino:b1') == 4 || q.block_state('dino:b1') == 5 || q.block_state('dino:su') == 3",
+       "alto_w": "q.block_state('dino:b1') == 6 || q.block_state('dino:b1') == 7 || q.block_state('dino:b1') == 8",
+       "sale_w": "q.block_state('dino:su') == 3",
+       "raso_u": "q.block_state('dino:b2') == 1 || q.block_state('dino:b2') == 4 || q.block_state('dino:b2') == 7 || q.block_state('dino:su') == 4",
+       "alto_u": "q.block_state('dino:b2') == 2 || q.block_state('dino:b2') == 5 || q.block_state('dino:b2') == 8",
+       "sale_u": "q.block_state('dino:su') == 4",
+       "raso_d": "q.block_state('dino:b2') == 3 || q.block_state('dino:b2') == 4 || q.block_state('dino:b2') == 5 || q.block_state('dino:su') == 5",
+       "alto_d": "q.block_state('dino:b2') == 6 || q.block_state('dino:b2') == 7 || q.block_state('dino:b2') == 8",
+       "sale_d": "q.block_state('dino:su') == 5"
+      }
+     },
+     "minecraft:selection_box": {
+      "origin": [
+       -8,
+       0,
+       6
+      ],
+      "size": [
+       16,
+       16,
+       2
+      ]
+     }
+    }
+   },
+   {
+    "condition": "q.block_state('minecraft:block_face') == 'south'",
+    "components": {
+     "minecraft:geometry": {
+      "identifier": "geometry.dino.cavo_south",
+      "bone_visibility": {
+       "palo": "q.block_state('dino:su') == 1 || q.block_state('dino:b1') == 2 || q.block_state('dino:b1') == 5 || q.block_state('dino:b1') == 8 || q.block_state('dino:b1') == 6 || q.block_state('dino:b1') == 7 || q.block_state('dino:b1') == 8 || q.block_state('dino:b2') == 2 || q.block_state('dino:b2') == 5 || q.block_state('dino:b2') == 8 || q.block_state('dino:b2') == 6 || q.block_state('dino:b2') == 7 || q.block_state('dino:b2') == 8",
+       "palo_su": "q.block_state('dino:su') == 1",
+       "dritto0": "(q.block_state('dino:b2') == 0 && ((q.block_state('dino:b1') == 4 && (q.block_state('dino:su') == 0 || q.block_state('dino:su') == 2 || q.block_state('dino:su') == 3)) || (q.block_state('dino:b1') == 3 && q.block_state('dino:su') == 2) || (q.block_state('dino:b1') == 1 && q.block_state('dino:su') == 3))) || (q.block_state('dino:b1') == 0 && q.block_state('dino:b2') == 0 && q.block_state('dino:su') == 0)",
+       "dritto1": "(q.block_state('dino:b1') == 0 && ((q.block_state('dino:b2') == 4 && (q.block_state('dino:su') == 0 || q.block_state('dino:su') == 4 || q.block_state('dino:su') == 5)) || (q.block_state('dino:b2') == 3 && q.block_state('dino:su') == 4) || (q.block_state('dino:b2') == 1 && q.block_state('dino:su') == 5)))",
+       "centro": "!((q.block_state('dino:b2') == 0 && ((q.block_state('dino:b1') == 4 && (q.block_state('dino:su') == 0 || q.block_state('dino:su') == 2 || q.block_state('dino:su') == 3)) || (q.block_state('dino:b1') == 3 && q.block_state('dino:su') == 2) || (q.block_state('dino:b1') == 1 && q.block_state('dino:su') == 3))) || (q.block_state('dino:b1') == 0 && ((q.block_state('dino:b2') == 4 && (q.block_state('dino:su') == 0 || q.block_state('dino:su') == 4 || q.block_state('dino:su') == 5)) || (q.block_state('dino:b2') == 3 && q.block_state('dino:su') == 4) || (q.block_state('dino:b2') == 1 && q.block_state('dino:su') == 5))) || (q.block_state('dino:b1') == 0 && q.block_state('dino:b2') == 0 && q.block_state('dino:su') == 0))",
+       "raso_e": "q.block_state('dino:b1') == 1 || q.block_state('dino:b1') == 4 || q.block_state('dino:b1') == 7 || q.block_state('dino:su') == 2",
+       "alto_e": "q.block_state('dino:b1') == 2 || q.block_state('dino:b1') == 5 || q.block_state('dino:b1') == 8",
+       "sale_e": "q.block_state('dino:su') == 2",
+       "raso_w": "q.block_state('dino:b1') == 3 || q.block_state('dino:b1') == 4 || q.block_state('dino:b1') == 5 || q.block_state('dino:su') == 3",
+       "alto_w": "q.block_state('dino:b1') == 6 || q.block_state('dino:b1') == 7 || q.block_state('dino:b1') == 8",
+       "sale_w": "q.block_state('dino:su') == 3",
+       "raso_u": "q.block_state('dino:b2') == 1 || q.block_state('dino:b2') == 4 || q.block_state('dino:b2') == 7 || q.block_state('dino:su') == 4",
+       "alto_u": "q.block_state('dino:b2') == 2 || q.block_state('dino:b2') == 5 || q.block_state('dino:b2') == 8",
+       "sale_u": "q.block_state('dino:su') == 4",
+       "raso_d": "q.block_state('dino:b2') == 3 || q.block_state('dino:b2') == 4 || q.block_state('dino:b2') == 5 || q.block_state('dino:su') == 5",
+       "alto_d": "q.block_state('dino:b2') == 6 || q.block_state('dino:b2') == 7 || q.block_state('dino:b2') == 8",
+       "sale_d": "q.block_state('dino:su') == 5"
+      }
+     },
+     "minecraft:selection_box": {
+      "origin": [
+       -8,
+       0,
+       -8
+      ],
+      "size": [
+       16,
+       16,
+       2
+      ]
+     }
+    }
+   },
+   {
+    "condition": "q.block_state('minecraft:block_face') == 'east'",
+    "components": {
+     "minecraft:geometry": {
+      "identifier": "geometry.dino.cavo_east",
+      "bone_visibility": {
+       "palo": "q.block_state('dino:su') == 1 || q.block_state('dino:b1') == 2 || q.block_state('dino:b1') == 5 || q.block_state('dino:b1') == 8 || q.block_state('dino:b1') == 6 || q.block_state('dino:b1') == 7 || q.block_state('dino:b1') == 8 || q.block_state('dino:b2') == 2 || q.block_state('dino:b2') == 5 || q.block_state('dino:b2') == 8 || q.block_state('dino:b2') == 6 || q.block_state('dino:b2') == 7 || q.block_state('dino:b2') == 8",
+       "palo_su": "q.block_state('dino:su') == 1",
+       "dritto0": "(q.block_state('dino:b2') == 0 && ((q.block_state('dino:b1') == 4 && (q.block_state('dino:su') == 0 || q.block_state('dino:su') == 2 || q.block_state('dino:su') == 3)) || (q.block_state('dino:b1') == 3 && q.block_state('dino:su') == 2) || (q.block_state('dino:b1') == 1 && q.block_state('dino:su') == 3))) || (q.block_state('dino:b1') == 0 && q.block_state('dino:b2') == 0 && q.block_state('dino:su') == 0)",
+       "dritto1": "(q.block_state('dino:b1') == 0 && ((q.block_state('dino:b2') == 4 && (q.block_state('dino:su') == 0 || q.block_state('dino:su') == 4 || q.block_state('dino:su') == 5)) || (q.block_state('dino:b2') == 3 && q.block_state('dino:su') == 4) || (q.block_state('dino:b2') == 1 && q.block_state('dino:su') == 5)))",
+       "centro": "!((q.block_state('dino:b2') == 0 && ((q.block_state('dino:b1') == 4 && (q.block_state('dino:su') == 0 || q.block_state('dino:su') == 2 || q.block_state('dino:su') == 3)) || (q.block_state('dino:b1') == 3 && q.block_state('dino:su') == 2) || (q.block_state('dino:b1') == 1 && q.block_state('dino:su') == 3))) || (q.block_state('dino:b1') == 0 && ((q.block_state('dino:b2') == 4 && (q.block_state('dino:su') == 0 || q.block_state('dino:su') == 4 || q.block_state('dino:su') == 5)) || (q.block_state('dino:b2') == 3 && q.block_state('dino:su') == 4) || (q.block_state('dino:b2') == 1 && q.block_state('dino:su') == 5))) || (q.block_state('dino:b1') == 0 && q.block_state('dino:b2') == 0 && q.block_state('dino:su') == 0))",
+       "raso_n": "q.block_state('dino:b1') == 1 || q.block_state('dino:b1') == 4 || q.block_state('dino:b1') == 7 || q.block_state('dino:su') == 2",
+       "alto_n": "q.block_state('dino:b1') == 2 || q.block_state('dino:b1') == 5 || q.block_state('dino:b1') == 8",
+       "sale_n": "q.block_state('dino:su') == 2",
+       "raso_s": "q.block_state('dino:b1') == 3 || q.block_state('dino:b1') == 4 || q.block_state('dino:b1') == 5 || q.block_state('dino:su') == 3",
+       "alto_s": "q.block_state('dino:b1') == 6 || q.block_state('dino:b1') == 7 || q.block_state('dino:b1') == 8",
+       "sale_s": "q.block_state('dino:su') == 3",
+       "raso_u": "q.block_state('dino:b2') == 1 || q.block_state('dino:b2') == 4 || q.block_state('dino:b2') == 7 || q.block_state('dino:su') == 4",
+       "alto_u": "q.block_state('dino:b2') == 2 || q.block_state('dino:b2') == 5 || q.block_state('dino:b2') == 8",
+       "sale_u": "q.block_state('dino:su') == 4",
+       "raso_d": "q.block_state('dino:b2') == 3 || q.block_state('dino:b2') == 4 || q.block_state('dino:b2') == 5 || q.block_state('dino:su') == 5",
+       "alto_d": "q.block_state('dino:b2') == 6 || q.block_state('dino:b2') == 7 || q.block_state('dino:b2') == 8",
+       "sale_d": "q.block_state('dino:su') == 5"
+      }
+     },
+     "minecraft:selection_box": {
+      "origin": [
+       6,
+       0,
+       -8
+      ],
+      "size": [
+       2,
+       16,
+       16
+      ]
+     }
+    }
+   },
+   {
+    "condition": "q.block_state('minecraft:block_face') == 'west'",
+    "components": {
+     "minecraft:geometry": {
+      "identifier": "geometry.dino.cavo_west",
+      "bone_visibility": {
+       "palo": "q.block_state('dino:su') == 1 || q.block_state('dino:b1') == 2 || q.block_state('dino:b1') == 5 || q.block_state('dino:b1') == 8 || q.block_state('dino:b1') == 6 || q.block_state('dino:b1') == 7 || q.block_state('dino:b1') == 8 || q.block_state('dino:b2') == 2 || q.block_state('dino:b2') == 5 || q.block_state('dino:b2') == 8 || q.block_state('dino:b2') == 6 || q.block_state('dino:b2') == 7 || q.block_state('dino:b2') == 8",
+       "palo_su": "q.block_state('dino:su') == 1",
+       "dritto0": "(q.block_state('dino:b2') == 0 && ((q.block_state('dino:b1') == 4 && (q.block_state('dino:su') == 0 || q.block_state('dino:su') == 2 || q.block_state('dino:su') == 3)) || (q.block_state('dino:b1') == 3 && q.block_state('dino:su') == 2) || (q.block_state('dino:b1') == 1 && q.block_state('dino:su') == 3))) || (q.block_state('dino:b1') == 0 && q.block_state('dino:b2') == 0 && q.block_state('dino:su') == 0)",
+       "dritto1": "(q.block_state('dino:b1') == 0 && ((q.block_state('dino:b2') == 4 && (q.block_state('dino:su') == 0 || q.block_state('dino:su') == 4 || q.block_state('dino:su') == 5)) || (q.block_state('dino:b2') == 3 && q.block_state('dino:su') == 4) || (q.block_state('dino:b2') == 1 && q.block_state('dino:su') == 5)))",
+       "centro": "!((q.block_state('dino:b2') == 0 && ((q.block_state('dino:b1') == 4 && (q.block_state('dino:su') == 0 || q.block_state('dino:su') == 2 || q.block_state('dino:su') == 3)) || (q.block_state('dino:b1') == 3 && q.block_state('dino:su') == 2) || (q.block_state('dino:b1') == 1 && q.block_state('dino:su') == 3))) || (q.block_state('dino:b1') == 0 && ((q.block_state('dino:b2') == 4 && (q.block_state('dino:su') == 0 || q.block_state('dino:su') == 4 || q.block_state('dino:su') == 5)) || (q.block_state('dino:b2') == 3 && q.block_state('dino:su') == 4) || (q.block_state('dino:b2') == 1 && q.block_state('dino:su') == 5))) || (q.block_state('dino:b1') == 0 && q.block_state('dino:b2') == 0 && q.block_state('dino:su') == 0))",
+       "raso_n": "q.block_state('dino:b1') == 1 || q.block_state('dino:b1') == 4 || q.block_state('dino:b1') == 7 || q.block_state('dino:su') == 2",
+       "alto_n": "q.block_state('dino:b1') == 2 || q.block_state('dino:b1') == 5 || q.block_state('dino:b1') == 8",
+       "sale_n": "q.block_state('dino:su') == 2",
+       "raso_s": "q.block_state('dino:b1') == 3 || q.block_state('dino:b1') == 4 || q.block_state('dino:b1') == 5 || q.block_state('dino:su') == 3",
+       "alto_s": "q.block_state('dino:b1') == 6 || q.block_state('dino:b1') == 7 || q.block_state('dino:b1') == 8",
+       "sale_s": "q.block_state('dino:su') == 3",
+       "raso_u": "q.block_state('dino:b2') == 1 || q.block_state('dino:b2') == 4 || q.block_state('dino:b2') == 7 || q.block_state('dino:su') == 4",
+       "alto_u": "q.block_state('dino:b2') == 2 || q.block_state('dino:b2') == 5 || q.block_state('dino:b2') == 8",
+       "sale_u": "q.block_state('dino:su') == 4",
+       "raso_d": "q.block_state('dino:b2') == 3 || q.block_state('dino:b2') == 4 || q.block_state('dino:b2') == 5 || q.block_state('dino:su') == 5",
+       "alto_d": "q.block_state('dino:b2') == 6 || q.block_state('dino:b2') == 7 || q.block_state('dino:b2') == 8",
+       "sale_d": "q.block_state('dino:su') == 5"
+      }
+     },
+     "minecraft:selection_box": {
+      "origin": [
+       -8,
+       0,
+       -8
+      ],
+      "size": [
+       2,
+       16,
+       16
+      ]
+     }
+    }
+   }
+  ]
+ }
+}

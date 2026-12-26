@@ -1,0 +1,128 @@
+{
+ "format_version": "1.21.90",
+ "minecraft:block": {
+  "description": {
+   "identifier": "dino:recinto_elettrico",
+   "menu_category": {
+    "category": "construction",
+    "group": "minecraft:itemGroup.name.fence"
+   },
+   "states": {
+    "dino:c_n": [
+     false,
+     true
+    ],
+    "dino:c_s": [
+     false,
+     true
+    ],
+    "dino:c_e": [
+     false,
+     true
+    ],
+    "dino:c_w": [
+     false,
+     true
+    ],
+    "dino:attiva": [
+     false,
+     true
+    ],
+    "dino:alto": [
+     false,
+     true
+    ],
+    "dino:k_n": [
+     false,
+     true
+    ],
+    "dino:k_s": [
+     false,
+     true
+    ],
+    "dino:k_e": [
+     false,
+     true
+    ],
+    "dino:k_w": [
+     false,
+     true
+    ]
+   }
+  },
+  "components": {
+   "minecraft:display_name": "tile.dino:recinto_elettrico.name",
+   "minecraft:geometry": {
+    "identifier": "geometry.dino.recinto_elettrico",
+    "bone_visibility": {
+     "lato_n": "q.block_state('dino:c_n')",
+     "lato_s": "q.block_state('dino:c_s')",
+     "lato_e": "q.block_state('dino:c_e')",
+     "lato_w": "q.block_state('dino:c_w')",
+     "cavo_n": "q.block_state('dino:k_n') && !q.block_state('dino:alto')",
+     "cavoalto_n": "q.block_state('dino:k_n') && q.block_state('dino:alto')",
+     "cavo_s": "q.block_state('dino:k_s') && !q.block_state('dino:alto')",
+     "cavoalto_s": "q.block_state('dino:k_s') && q.block_state('dino:alto')",
+     "cavo_e": "q.block_state('dino:k_e') && !q.block_state('dino:alto')",
+     "cavoalto_e": "q.block_state('dino:k_e') && q.block_state('dino:alto')",
+     "cavo_w": "q.block_state('dino:k_w') && !q.block_state('dino:alto')",
+     "cavoalto_w": "q.block_state('dino:k_w') && q.block_state('dino:alto')"
+    }
+   },
+   "minecraft:material_instances": {
+    "*": {
+     "texture": "dino_recinto_elettrico_off",
+     "render_method": "alpha_test",
+     "ambient_occlusion": false
+    }
+   },
+   "minecraft:collision_box": {
+    "origin": [
+     -8,
+     0,
+     -8
+    ],
+    "size": [
+     16,
+     16,
+     16
+    ]
+   },
+   "minecraft:selection_box": {
+    "origin": [
+     -8,
+     0,
+     -8
+    ],
+    "size": [
+     16,
+     16,
+     16
+    ]
+   },
+   "minecraft:destructible_by_mining": {
+    "seconds_to_destroy": 3
+   },
+   "minecraft:destructible_by_explosion": {
+    "explosion_resistance": 30
+   },
+   "minecraft:light_dampening": 0,
+   "minecraft:map_color": "#40c8f0"
+  },
+  "permutations": [
+   {
+    "condition": "q.block_state('dino:attiva')",
+    "components": {
+     "minecraft:light_emission": 4,
+     "minecraft:material_instances": {
+      "*": {
+       "texture": "dino_recinto_elettrico_on",
+       "render_method": "alpha_test",
+       "ambient_occlusion": false
+      }
+     }
+    }
+   }
+  ]
+ }
+}

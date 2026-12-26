@@ -1,0 +1,42 @@
+{
+ "format_version": "1.20.10",
+ "minecraft:recipe_shaped": {
+  "description": {
+   "identifier": "dino:generatore"
+  },
+  "tags": [
+   "crafting_table"
+  ],
+  "pattern": [
+   "TRT",
+   "TFT",
+   "QCQ"
+  ],
+  "key": {
+   "T": {
+    "item": "dino:lingotto_titanio"
+   },
+   "R": {
+    "item": "minecraft:redstone_block"
+   },
+   "F": {
+    "item": "minecraft:blast_furnace"
+   },
+   "Q": {
+    "item": "minecraft:quartz_block"
+   },
+   "C": {
+    "item": "minecraft:copper_block"
+   }
+  },
+  "unlock": [
+   {
+    "item": "dino:lingotto_titanio"
+   }
+  ],
+  "result": {
+   "item": "dino:generatore",
+   "count": 1
+  }
+ }
+}

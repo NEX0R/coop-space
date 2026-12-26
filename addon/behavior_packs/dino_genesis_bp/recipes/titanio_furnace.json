@@ -1,0 +1,18 @@
+{
+ "format_version": "1.20.10",
+ "minecraft:recipe_furnace": {
+  "description": {
+   "identifier": "dino:titanio_furnace"
+  },
+  "tags": [
+   "furnace"
+  ],
+  "unlock": [
+   {
+    "item": "dino:titanio_grezzo"
+   }
+  ],
+  "input": "dino:titanio_grezzo",
+  "output": "dino:lingotto_titanio"
+ }
+}

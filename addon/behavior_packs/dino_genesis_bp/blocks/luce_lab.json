@@ -1,0 +1,61 @@
+{
+ "format_version": "1.21.90",
+ "minecraft:block": {
+  "description": {
+   "identifier": "dino:luce_lab",
+   "menu_category": {
+    "category": "construction"
+   },
+   "states": {
+    "dino:spenta": [
+     false,
+     true
+    ]
+   }
+  },
+  "components": {
+   "minecraft:geometry": "minecraft:geometry.full_block",
+   "minecraft:display_name": "tile.dino:luce_lab.name",
+   "minecraft:material_instances": {
+    "*": {
+     "texture": "dino_luce_lab",
+     "render_method": "opaque",
+     "ambient_occlusion": true,
+     "face_dimming": true
+    }
+   },
+   "minecraft:destructible_by_mining": {
+    "seconds_to_destroy": 1.0
+   },
+   "minecraft:destructible_by_explosion": {
+    "explosion_resistance": 6
+   },
+   "minecraft:map_color": "#fafcff",
+   "minecraft:light_emission": 15,
+   "minecraft:tick": {
+    "interval_range": [
+     40,
+     40
+    ],
+    "looping": true
+   },
+   "dino:luce": {}
+  },
+  "permutations": [
+   {
+    "condition": "q.block_state('dino:spenta')",
+    "components": {
+     "minecraft:light_emission": 0,
+     "minecraft:material_instances": {
+      "*": {
+       "texture": "dino_luce_lab_spenta",
+       "render_method": "opaque",
+       "ambient_occlusion": true,
+       "face_dimming": true
+      }
+     }
+    }
+   }
+  ]
+ }
+}

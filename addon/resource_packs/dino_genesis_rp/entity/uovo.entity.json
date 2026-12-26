@@ -1,0 +1,33 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "dino:uovo",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "t0": "textures/entity/dino/uovo_0",
+    "t1": "textures/entity/dino/uovo_1",
+    "t2": "textures/entity/dino/uovo_2",
+    "t3": "textures/entity/dino/uovo_3"
+   },
+   "geometry": {
+    "default": "geometry.dino.uovo"
+   },
+   "animations": {
+    "dondola": "animation.dino.uovo.dondola",
+    "schiusa": "animation.dino.uovo.schiusa",
+    "c": "controller.animation.dino.uovo"
+   },
+   "scripts": {
+    "animate": [
+     "c"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.dino.uovo"
+   ]
+  }
+ }
+}

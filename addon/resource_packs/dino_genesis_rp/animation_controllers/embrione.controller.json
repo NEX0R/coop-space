@@ -1,0 +1,22 @@
+{
+ "format_version": "1.10.0",
+ "animation_controllers": {
+  "controller.animation.dino.embrione": {
+   "initial_state": "vasca",
+   "states": {
+    "vasca": {
+     "transitions": [
+      {
+       "scarico": "q.property('dino:scarico')"
+      }
+     ]
+    },
+    "scarico": {
+     "animations": [
+      "scarico"
+     ]
+    }
+   }
+  }
+ }
+}

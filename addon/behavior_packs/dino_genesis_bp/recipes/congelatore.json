@@ -1,0 +1,36 @@
+{
+ "format_version": "1.20.10",
+ "minecraft:recipe_shaped": {
+  "description": {
+   "identifier": "dino:congelatore"
+  },
+  "tags": [
+   "crafting_table"
+  ],
+  "pattern": [
+   "TQT",
+   "QIQ",
+   "TQT"
+  ],
+  "key": {
+   "T": {
+    "item": "dino:lingotto_titanio"
+   },
+   "Q": {
+    "item": "minecraft:quartz_block"
+   },
+   "I": {
+    "item": "minecraft:blue_ice"
+   }
+  },
+  "unlock": [
+   {
+    "item": "dino:lingotto_titanio"
+   }
+  ],
+  "result": {
+   "item": "dino:congelatore",
+   "count": 1
+  }
+ }
+}

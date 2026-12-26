@@ -1,0 +1,32 @@
+{
+ "format_version": "1.20.10",
+ "minecraft:recipe_shaped": {
+  "description": {
+   "identifier": "dino:recinto_titanio"
+  },
+  "tags": [
+   "crafting_table"
+  ],
+  "pattern": [
+   "TBT",
+   "TBT"
+  ],
+  "key": {
+   "T": {
+    "item": "dino:lingotto_titanio"
+   },
+   "B": {
+    "item": "minecraft:iron_bars"
+   }
+  },
+  "unlock": [
+   {
+    "item": "dino:lingotto_titanio"
+   }
+  ],
+  "result": {
+   "item": "dino:recinto_titanio",
+   "count": 6
+  }
+ }
+}

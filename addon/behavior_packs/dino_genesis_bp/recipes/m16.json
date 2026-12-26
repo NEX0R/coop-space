@@ -1,0 +1,39 @@
+{
+ "format_version": "1.20.10",
+ "minecraft:recipe_shaped": {
+  "description": {
+   "identifier": "dino:m16"
+  },
+  "tags": [
+   "crafting_table"
+  ],
+  "pattern": [
+   "TTT",
+   "LGF",
+   " F "
+  ],
+  "key": {
+   "T": {
+    "item": "dino:lingotto_titanio"
+   },
+   "L": {
+    "item": "minecraft:dried_kelp_block"
+   },
+   "G": {
+    "item": "minecraft:flint_and_steel"
+   },
+   "F": {
+    "item": "minecraft:iron_ingot"
+   }
+  },
+  "unlock": [
+   {
+    "item": "dino:lingotto_titanio"
+   }
+  ],
+  "result": {
+   "item": "dino:m16",
+   "count": 1
+  }
+ }
+}

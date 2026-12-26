@@ -1,0 +1,31 @@
+{
+ "format_version": "1.21.90",
+ "minecraft:block": {
+  "description": {
+   "identifier": "dino:fossile_profondo",
+   "menu_category": {
+    "category": "nature"
+   }
+  },
+  "components": {
+   "minecraft:geometry": "minecraft:geometry.full_block",
+   "minecraft:display_name": "tile.dino:fossile_profondo.name",
+   "minecraft:material_instances": {
+    "*": {
+     "texture": "dino_fossile_profondo",
+     "render_method": "opaque",
+     "ambient_occlusion": true,
+     "face_dimming": true
+    }
+   },
+   "minecraft:destructible_by_mining": {
+    "seconds_to_destroy": 4.5
+   },
+   "minecraft:destructible_by_explosion": {
+    "explosion_resistance": 6
+   },
+   "minecraft:map_color": "#505058",
+   "minecraft:loot": "loot_tables/blocks/fossile_profondo.json"
+  }
+ }
+}

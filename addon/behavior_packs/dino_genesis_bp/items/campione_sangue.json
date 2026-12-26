@@ -1,0 +1,18 @@
+{
+ "format_version": "1.21.40",
+ "minecraft:item": {
+  "description": {
+   "identifier": "dino:campione_sangue",
+   "menu_category": {
+    "category": "items"
+   }
+  },
+  "components": {
+   "minecraft:icon": "dino_campione_sangue",
+   "minecraft:max_stack_size": 16,
+   "minecraft:display_name": {
+    "value": "item.dino:campione_sangue"
+   }
+  }
+ }
+}

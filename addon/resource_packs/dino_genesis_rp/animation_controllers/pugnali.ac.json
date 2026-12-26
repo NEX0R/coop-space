@@ -1,0 +1,79 @@
+{
+ "format_version": "1.10.0",
+ "animation_controllers": {
+  "controller.animation.dino.pugnale": {
+   "initial_state": "libero",
+   "states": {
+    "libero": {
+     "transitions": [
+      {
+       "guardia": "!(!variable.dino_parma || variable.is_first_person || query.is_swimming || query.is_gliding || query.is_sleeping)"
+      }
+     ],
+     "blend_transition": 0.15
+    },
+    "guardia": {
+     "animations": [
+      "dino_pugnale_braccia",
+      "dino_pugnale_corpo",
+      "dino_fucile_passo"
+     ],
+     "transitions": [
+      {
+       "libero": "(!variable.dino_parma || variable.is_first_person || query.is_swimming || query.is_gliding || query.is_sleeping)"
+      }
+     ],
+     "blend_transition": 0.15
+    }
+   }
+  },
+  "controller.animation.dino.pugnale_suoni": {
+   "initial_state": "zitto",
+   "states": {
+    "zitto": {
+     "transitions": [
+      {
+       "colpo1": "variable.dino_pini && variable.dino_pn == 1.0"
+      },
+      {
+       "colpo2": "variable.dino_pini && variable.dino_pn == 2.0"
+      },
+      {
+       "colpo3": "variable.dino_pini && variable.dino_pn == 3.0"
+      }
+     ]
+    },
+    "colpo1": {
+     "animations": [
+      "dino_pugnale_suono1"
+     ],
+     "transitions": [
+      {
+       "zitto": "query.any_animation_finished"
+      }
+     ]
+    },
+    "colpo2": {
+     "animations": [
+      "dino_pugnale_suono2"
+     ],
+     "transitions": [
+      {
+       "zitto": "query.any_animation_finished"
+      }
+     ]
+    },
+    "colpo3": {
+     "animations": [
+      "dino_pugnale_suono3"
+     ],
+     "transitions": [
+      {
+       "zitto": "query.any_animation_finished"
+      }
+     ]
+    }
+   }
+  }
+ }
+}
