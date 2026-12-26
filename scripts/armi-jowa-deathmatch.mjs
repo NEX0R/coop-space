@@ -101,19 +101,22 @@ const desc = giocatore["minecraft:client_entity"].description;
 // Mira "finché tieni premuto" (tasto destro, LT, o il dito tenuto sullo schermo): dopo 0,15 s di uso dell'arma si mira,
 // senza scambiare l'oggetto (lo scambio interromperebbe l'uso). Un tocco veloce (sparo dal telefono) resta più corto.
 const menu = (...nomi) => Array.from({ length: 9 }, (_, i) => `query.is_item_name_any('slot.hotbar', ${i}, ${nomi.map((n) => `'coop:dm_menu_${n}'`).join(", ")})`).join(" || ");
+// Nell'inventario e nella pausa Minecraft disegna un pupazzetto del giocatore (variable.is_paperdoll) che non ha una mano né una
+// barra: lì queste domande danno errore a ogni fotogramma e riempiono il registro. Valgono 0 senza chiedere, come nelle righe di Jowa.
+const fuoriDaiMenu = (formula) => `variable.is_paperdoll ? 0.0 : (${formula})`;
 desc.scripts.pre_animation.unshift(
   // Colpo col calcio (tasto sinistro con la mira a Shift): lo fa partire lo script mettendo per un attimo nella barra il Menù
   // "_calcio" (realistiche.js, calcio). Il movimento del braccio (variable.attack_time) NON si usa: è uguale anche per "Lascia
   // oggetto" (Q, la ricarica), e le animazioni non possono distinguerli; lo script invece sa perché il braccio si è mosso.
-  `variable.dm_ccolpo = ${menu("calcio", "calcio_mira")};`,
-  `variable.dm_carma = query.is_item_name_any('slot.weapon.mainhand', 0, ${tutte});`,
+  `variable.dm_ccolpo = ${fuoriDaiMenu(menu("calcio", "calcio_mira"))};`,
+  `variable.dm_carma = ${fuoriDaiMenu(`query.is_item_name_any('slot.weapon.mainhand', 0, ${tutte})`)};`,
   "variable.dm_cvista = variable.dm_carma ? query.life_time : variable.dm_cvista;",
   // Niente "pugno" con l'arma in mano, e nemmeno con la mano vuota per un attimo mentre si ricarica con Q.
   "variable.attack_time = (variable.dm_carma || (!query.is_item_equipped('main_hand') && query.life_time - variable.dm_cvista < 0.5)) ? 0.0 : variable.attack_time;",
-  `variable.dm_uso = (query.is_using_item && query.is_item_name_any('slot.weapon.mainhand', 0, ${tutte})) ? variable.dm_uso + query.delta_time : 0.0;`,
+  `variable.dm_uso = ${fuoriDaiMenu(`(query.is_using_item && query.is_item_name_any('slot.weapon.mainhand', 0, ${tutte})) ? variable.dm_uso + query.delta_time : 0.0`)};`,
   // Mira col destro su PC e controller: l'arma in mano non si cambia (cambiarla interrompe il destro tenuto premuto); lo script
   // segnala la mira cambiando il Menù della barra con "coop:dm_menu_mira", uguale da vedere (realistiche.js).
-  `variable.dm_segnale = ${menu("mira", "calcio_mira")};`,
+  `variable.dm_segnale = ${fuoriDaiMenu(menu("mira", "calcio_mira"))};`,
 );
 // Un colpo nuovo è il segnale che si accende (dm_ccolpo da 0 a 1); da lì v.dm_ct conta i secondi. Lo leggono anche le armi in
 // mano. Se l'arma lascia la mano o parte la ricarica (dm_wrc, secondi dalla ricarica) il colpo si interrompe.
@@ -133,6 +136,10 @@ for (const [nome, arma, persona] of [["pistola_mani", PISTOLA, "variable.is_firs
 }
 desc.scripts.variables["variable.dm_mirato"] = "public";
 const pre = desc.scripts.pre_animation;
+// Anche l'attesa della ricarica (riga di Jowa) si chiede solo fuori dai menu.
+const iAttesa = pre.findIndex((r) => r.startsWith("variable.dm_attesa = "));
+if (iAttesa < 0) throw new Error("manca variable.dm_attesa nel giocatore di Jowa");
+pre[iAttesa] = pre[iAttesa].replace(/= (.*);$/, (_, formula) => `= ${fuoriDaiMenu(formula)};`);
 for (const nome of ["variable.dm_mirato", "variable.dm_wmirato"]) {
   const i = pre.findIndex((r) => r.startsWith(`${nome} = `));
   if (i < 0) throw new Error(`manca ${nome} nel giocatore di Jowa`);

@@ -61,6 +61,23 @@ function simulaCalcio(fotogrammi) {
     return { calcio: mano !== "" && v.dm_ct < 0.5, pugno: v.attack_time > 0, vista: v.dm_wvista, mirato: Boolean(v.dm_mirato) };
   });
 }
+// Il giocatore disegnato nei menu (inventario, pausa: variable.is_paperdoll). Lì chiedere che oggetto ha in mano o quanto manca
+// alla ricarica dà errore, e Minecraft scrive nel registro circa 28 KB per ogni domanda, a ogni fotogramma (4 GB in mezz'ora il 20/12).
+// Esegue tutte le formule del Deathmatch come nel menu e dà quelle che fanno una di queste domande.
+function domandeNelMenu() {
+  const { pre_animation } = JSON.parse(readFileSync(FILE_GIOCATORE, "utf8"))["minecraft:client_entity"].description.scripts;
+  const colpevoli = new Set();
+  let formula = "";
+  // Ogni altra domanda vale 1, così si passa anche dove di solito ci si ferma prima (es. query.is_using_item && ...).
+  const query = new Proxy({}, { get: (_, nome) => Object.assign(() => (/^(is_item_name_any|cooldown_time_remaining)$/.test(nome) ? (colpevoli.add(formula), 0) : 1), { valueOf: () => 1 }) });
+  const math = new Proxy({}, { get: (_, nome) => (...a) => Math[nome]?.(...a) ?? 0 });
+  const v = { is_paperdoll: 1 };
+  for (const riga of pre_animation.filter((r) => /^variable\.dm_/.test(r))) {
+    formula = riga.slice("variable.".length).split(" ")[0];
+    new Function("v", "query", "math", riga.replace(/\bvariable\./g, "v."))(v, query, math);
+  }
+  return [...colpevoli];
+}
 // Il braccio di Minecraft: 0,3 secondi da 0 a 1 (15 fotogrammi a 50 al secondo), poi fermo.
 const fotogrammi = (n, f) => Array.from({ length: n }, (_, i) => ({ mano: "coop:dm_assalto", braccio: i < 15 ? (i + 1) / 16 : 0, ...f(i) }));
 const fermo = (mano, n = 20) => Array.from({ length: n }, () => ({ mano }));
@@ -159,6 +176,10 @@ const controlli = [
       assert.ok(aperto(tocco(`coop:dm_${arma}_mira_tasto`)), `${arma}: con la copia la mira resta`);
       assert.ok(!aperto(tocco("")), `${arma}: con la casella vuota la mira si chiudeva (il difetto di prima)`);
     }
+    return true;
+  }],
+  ["giocatore disegnato nei menu: nessuna domanda sugli oggetti in mano (riempirebbe il registro di errori)", () => {
+    assert.deepEqual(domandeNelMenu(), [], "formule da proteggere con variable.is_paperdoll");
     return true;
   }],
   ["bot: avanza finché è lontano o non vede, da vicino si sposta; la forza di ogni colpo è quella delle armi", () =>
