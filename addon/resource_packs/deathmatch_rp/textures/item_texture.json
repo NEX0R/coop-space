@@ -1,0 +1,42 @@
+{
+  "resource_pack_name": "deathmatch_rp",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "dm_menu": {
+      "textures": "textures/items/dm_menu"
+    },
+    "coop_dm_carabina": {
+      "textures": "textures/items/dm_carabina"
+    },
+    "coop_dm_fucile_caccia": {
+      "textures": "textures/items/dm_fucile_caccia"
+    },
+    "coop_dm_fucile_aurora": {
+      "textures": "textures/items/dm_fucile_aurora"
+    },
+    "coop_dm_pistola_revisionata": {
+      "textures": "textures/items/dm_pistola_revisionata"
+    },
+    "coop_dm_revolver": {
+      "textures": "textures/items/dm_revolver"
+    },
+    "coop_dm_machete": {
+      "textures": "textures/items/dm_machete"
+    },
+    "coop_dm_militare_elmo": {
+      "textures": "textures/items/dm_militare_elmo"
+    },
+    "coop_dm_militare_corpetto": {
+      "textures": "textures/items/dm_militare_corpetto"
+    },
+    "coop_dm_militare_gambali": {
+      "textures": "textures/items/dm_militare_gambali"
+    },
+    "coop_dm_militare_stivali": {
+      "textures": "textures/items/dm_militare_stivali"
+    },
+    "dm_bacchetta_mappa": {
+      "textures": "textures/items/dm_bacchetta_mappa"
+    }
+  }
+}

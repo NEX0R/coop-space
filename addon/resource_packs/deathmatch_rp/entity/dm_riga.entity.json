@@ -1,0 +1,44 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "coop:dm_riga",
+      "materials": {
+        "default": "conduit_wind"
+      },
+      "textures": {
+        "default": "textures/entity/dm_carattere"
+      },
+      "geometry": {
+        "default": "geometry.coop.dm_riga",
+        "grande": "geometry.coop.dm_riga_grande"
+      },
+      "render_controllers": [
+        "controller.render.coop.dm_riga_0",
+        "controller.render.coop.dm_riga_1",
+        "controller.render.coop.dm_riga_2",
+        "controller.render.coop.dm_riga_3",
+        "controller.render.coop.dm_riga_4",
+        "controller.render.coop.dm_riga_5",
+        "controller.render.coop.dm_riga_6",
+        "controller.render.coop.dm_riga_7",
+        "controller.render.coop.dm_riga_8",
+        "controller.render.coop.dm_riga_9",
+        "controller.render.coop.dm_riga_10",
+        "controller.render.coop.dm_riga_11",
+        "controller.render.coop.dm_riga_12",
+        "controller.render.coop.dm_riga_13",
+        "controller.render.coop.dm_riga_14",
+        "controller.render.coop.dm_riga_15",
+        "controller.render.coop.dm_riga_16",
+        "controller.render.coop.dm_riga_17",
+        "controller.render.coop.dm_riga_18",
+        "controller.render.coop.dm_riga_19",
+        "controller.render.coop.dm_riga_20",
+        "controller.render.coop.dm_riga_21",
+        "controller.render.coop.dm_riga_22",
+        "controller.render.coop.dm_riga_23"
+      ]
+    }
+  }
+}

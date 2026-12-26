@@ -1,0 +1,1048 @@
+{
+  "format_version": "1.10.0",
+  "render_controllers": {
+    "controller.render.coop.dm_tabellone": {
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ]
+    },
+    "controller.render.coop.dm_riga_0": {
+      "arrays": {
+        "geometries": {
+          "Array.forme": [
+            "Geometry.default",
+            "Geometry.grande"
+          ]
+        }
+      },
+      "geometry": "Array.forme[q.property('coop:grande') ? 1 : 0]",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "c0": true
+        }
+      ],
+      "uv_anim": {
+        "offset": [
+          "math.mod(q.property('coop:c0'), 8) / 8",
+          "math.floor(q.property('coop:c0') / 8) / 8"
+        ],
+        "scale": [
+          1,
+          1
+        ]
+      },
+      "overlay_color": {
+        "r": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 0.33 : ((q.property('coop:colore') == 3) ? 1 : ((q.property('coop:colore') == 4) ? 0.4 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 1 : (1)))))))",
+        "g": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 0.55 : ((q.property('coop:colore') == 5) ? 1 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0.67 : (1)))))))",
+        "b": "(q.property('coop:colore') == 1) ? 0.33 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 1 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0 : (1)))))))",
+        "a": 1
+      }
+    },
+    "controller.render.coop.dm_riga_1": {
+      "arrays": {
+        "geometries": {
+          "Array.forme": [
+            "Geometry.default",
+            "Geometry.grande"
+          ]
+        }
+      },
+      "geometry": "Array.forme[q.property('coop:grande') ? 1 : 0]",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "c1": true
+        }
+      ],
+      "uv_anim": {
+        "offset": [
+          "math.mod(q.property('coop:c1'), 8) / 8",
+          "math.floor(q.property('coop:c1') / 8) / 8"
+        ],
+        "scale": [
+          1,
+          1
+        ]
+      },
+      "overlay_color": {
+        "r": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 0.33 : ((q.property('coop:colore') == 3) ? 1 : ((q.property('coop:colore') == 4) ? 0.4 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 1 : (1)))))))",
+        "g": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 0.55 : ((q.property('coop:colore') == 5) ? 1 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0.67 : (1)))))))",
+        "b": "(q.property('coop:colore') == 1) ? 0.33 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 1 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0 : (1)))))))",
+        "a": 1
+      }
+    },
+    "controller.render.coop.dm_riga_2": {
+      "arrays": {
+        "geometries": {
+          "Array.forme": [
+            "Geometry.default",
+            "Geometry.grande"
+          ]
+        }
+      },
+      "geometry": "Array.forme[q.property('coop:grande') ? 1 : 0]",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "c2": true
+        }
+      ],
+      "uv_anim": {
+        "offset": [
+          "math.mod(q.property('coop:c2'), 8) / 8",
+          "math.floor(q.property('coop:c2') / 8) / 8"
+        ],
+        "scale": [
+          1,
+          1
+        ]
+      },
+      "overlay_color": {
+        "r": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 0.33 : ((q.property('coop:colore') == 3) ? 1 : ((q.property('coop:colore') == 4) ? 0.4 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 1 : (1)))))))",
+        "g": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 0.55 : ((q.property('coop:colore') == 5) ? 1 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0.67 : (1)))))))",
+        "b": "(q.property('coop:colore') == 1) ? 0.33 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 1 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0 : (1)))))))",
+        "a": 1
+      }
+    },
+    "controller.render.coop.dm_riga_3": {
+      "arrays": {
+        "geometries": {
+          "Array.forme": [
+            "Geometry.default",
+            "Geometry.grande"
+          ]
+        }
+      },
+      "geometry": "Array.forme[q.property('coop:grande') ? 1 : 0]",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "c3": true
+        }
+      ],
+      "uv_anim": {
+        "offset": [
+          "math.mod(q.property('coop:c3'), 8) / 8",
+          "math.floor(q.property('coop:c3') / 8) / 8"
+        ],
+        "scale": [
+          1,
+          1
+        ]
+      },
+      "overlay_color": {
+        "r": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 0.33 : ((q.property('coop:colore') == 3) ? 1 : ((q.property('coop:colore') == 4) ? 0.4 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 1 : (1)))))))",
+        "g": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 0.55 : ((q.property('coop:colore') == 5) ? 1 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0.67 : (1)))))))",
+        "b": "(q.property('coop:colore') == 1) ? 0.33 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 1 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0 : (1)))))))",
+        "a": 1
+      }
+    },
+    "controller.render.coop.dm_riga_4": {
+      "arrays": {
+        "geometries": {
+          "Array.forme": [
+            "Geometry.default",
+            "Geometry.grande"
+          ]
+        }
+      },
+      "geometry": "Array.forme[q.property('coop:grande') ? 1 : 0]",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "c4": true
+        }
+      ],
+      "uv_anim": {
+        "offset": [
+          "math.mod(q.property('coop:c4'), 8) / 8",
+          "math.floor(q.property('coop:c4') / 8) / 8"
+        ],
+        "scale": [
+          1,
+          1
+        ]
+      },
+      "overlay_color": {
+        "r": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 0.33 : ((q.property('coop:colore') == 3) ? 1 : ((q.property('coop:colore') == 4) ? 0.4 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 1 : (1)))))))",
+        "g": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 0.55 : ((q.property('coop:colore') == 5) ? 1 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0.67 : (1)))))))",
+        "b": "(q.property('coop:colore') == 1) ? 0.33 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 1 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0 : (1)))))))",
+        "a": 1
+      }
+    },
+    "controller.render.coop.dm_riga_5": {
+      "arrays": {
+        "geometries": {
+          "Array.forme": [
+            "Geometry.default",
+            "Geometry.grande"
+          ]
+        }
+      },
+      "geometry": "Array.forme[q.property('coop:grande') ? 1 : 0]",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "c5": true
+        }
+      ],
+      "uv_anim": {
+        "offset": [
+          "math.mod(q.property('coop:c5'), 8) / 8",
+          "math.floor(q.property('coop:c5') / 8) / 8"
+        ],
+        "scale": [
+          1,
+          1
+        ]
+      },
+      "overlay_color": {
+        "r": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 0.33 : ((q.property('coop:colore') == 3) ? 1 : ((q.property('coop:colore') == 4) ? 0.4 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 1 : (1)))))))",
+        "g": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 0.55 : ((q.property('coop:colore') == 5) ? 1 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0.67 : (1)))))))",
+        "b": "(q.property('coop:colore') == 1) ? 0.33 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 1 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0 : (1)))))))",
+        "a": 1
+      }
+    },
+    "controller.render.coop.dm_riga_6": {
+      "arrays": {
+        "geometries": {
+          "Array.forme": [
+            "Geometry.default",
+            "Geometry.grande"
+          ]
+        }
+      },
+      "geometry": "Array.forme[q.property('coop:grande') ? 1 : 0]",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "c6": true
+        }
+      ],
+      "uv_anim": {
+        "offset": [
+          "math.mod(q.property('coop:c6'), 8) / 8",
+          "math.floor(q.property('coop:c6') / 8) / 8"
+        ],
+        "scale": [
+          1,
+          1
+        ]
+      },
+      "overlay_color": {
+        "r": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 0.33 : ((q.property('coop:colore') == 3) ? 1 : ((q.property('coop:colore') == 4) ? 0.4 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 1 : (1)))))))",
+        "g": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 0.55 : ((q.property('coop:colore') == 5) ? 1 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0.67 : (1)))))))",
+        "b": "(q.property('coop:colore') == 1) ? 0.33 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 1 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0 : (1)))))))",
+        "a": 1
+      }
+    },
+    "controller.render.coop.dm_riga_7": {
+      "arrays": {
+        "geometries": {
+          "Array.forme": [
+            "Geometry.default",
+            "Geometry.grande"
+          ]
+        }
+      },
+      "geometry": "Array.forme[q.property('coop:grande') ? 1 : 0]",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "c7": true
+        }
+      ],
+      "uv_anim": {
+        "offset": [
+          "math.mod(q.property('coop:c7'), 8) / 8",
+          "math.floor(q.property('coop:c7') / 8) / 8"
+        ],
+        "scale": [
+          1,
+          1
+        ]
+      },
+      "overlay_color": {
+        "r": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 0.33 : ((q.property('coop:colore') == 3) ? 1 : ((q.property('coop:colore') == 4) ? 0.4 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 1 : (1)))))))",
+        "g": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 0.55 : ((q.property('coop:colore') == 5) ? 1 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0.67 : (1)))))))",
+        "b": "(q.property('coop:colore') == 1) ? 0.33 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 1 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0 : (1)))))))",
+        "a": 1
+      }
+    },
+    "controller.render.coop.dm_riga_8": {
+      "arrays": {
+        "geometries": {
+          "Array.forme": [
+            "Geometry.default",
+            "Geometry.grande"
+          ]
+        }
+      },
+      "geometry": "Array.forme[q.property('coop:grande') ? 1 : 0]",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "c8": true
+        }
+      ],
+      "uv_anim": {
+        "offset": [
+          "math.mod(q.property('coop:c8'), 8) / 8",
+          "math.floor(q.property('coop:c8') / 8) / 8"
+        ],
+        "scale": [
+          1,
+          1
+        ]
+      },
+      "overlay_color": {
+        "r": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 0.33 : ((q.property('coop:colore') == 3) ? 1 : ((q.property('coop:colore') == 4) ? 0.4 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 1 : (1)))))))",
+        "g": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 0.55 : ((q.property('coop:colore') == 5) ? 1 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0.67 : (1)))))))",
+        "b": "(q.property('coop:colore') == 1) ? 0.33 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 1 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0 : (1)))))))",
+        "a": 1
+      }
+    },
+    "controller.render.coop.dm_riga_9": {
+      "arrays": {
+        "geometries": {
+          "Array.forme": [
+            "Geometry.default",
+            "Geometry.grande"
+          ]
+        }
+      },
+      "geometry": "Array.forme[q.property('coop:grande') ? 1 : 0]",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "c9": true
+        }
+      ],
+      "uv_anim": {
+        "offset": [
+          "math.mod(q.property('coop:c9'), 8) / 8",
+          "math.floor(q.property('coop:c9') / 8) / 8"
+        ],
+        "scale": [
+          1,
+          1
+        ]
+      },
+      "overlay_color": {
+        "r": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 0.33 : ((q.property('coop:colore') == 3) ? 1 : ((q.property('coop:colore') == 4) ? 0.4 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 1 : (1)))))))",
+        "g": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 0.55 : ((q.property('coop:colore') == 5) ? 1 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0.67 : (1)))))))",
+        "b": "(q.property('coop:colore') == 1) ? 0.33 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 1 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0 : (1)))))))",
+        "a": 1
+      }
+    },
+    "controller.render.coop.dm_riga_10": {
+      "arrays": {
+        "geometries": {
+          "Array.forme": [
+            "Geometry.default",
+            "Geometry.grande"
+          ]
+        }
+      },
+      "geometry": "Array.forme[q.property('coop:grande') ? 1 : 0]",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "c10": true
+        }
+      ],
+      "uv_anim": {
+        "offset": [
+          "math.mod(q.property('coop:c10'), 8) / 8",
+          "math.floor(q.property('coop:c10') / 8) / 8"
+        ],
+        "scale": [
+          1,
+          1
+        ]
+      },
+      "overlay_color": {
+        "r": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 0.33 : ((q.property('coop:colore') == 3) ? 1 : ((q.property('coop:colore') == 4) ? 0.4 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 1 : (1)))))))",
+        "g": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 0.55 : ((q.property('coop:colore') == 5) ? 1 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0.67 : (1)))))))",
+        "b": "(q.property('coop:colore') == 1) ? 0.33 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 1 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0 : (1)))))))",
+        "a": 1
+      }
+    },
+    "controller.render.coop.dm_riga_11": {
+      "arrays": {
+        "geometries": {
+          "Array.forme": [
+            "Geometry.default",
+            "Geometry.grande"
+          ]
+        }
+      },
+      "geometry": "Array.forme[q.property('coop:grande') ? 1 : 0]",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "c11": true
+        }
+      ],
+      "uv_anim": {
+        "offset": [
+          "math.mod(q.property('coop:c11'), 8) / 8",
+          "math.floor(q.property('coop:c11') / 8) / 8"
+        ],
+        "scale": [
+          1,
+          1
+        ]
+      },
+      "overlay_color": {
+        "r": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 0.33 : ((q.property('coop:colore') == 3) ? 1 : ((q.property('coop:colore') == 4) ? 0.4 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 1 : (1)))))))",
+        "g": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 0.55 : ((q.property('coop:colore') == 5) ? 1 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0.67 : (1)))))))",
+        "b": "(q.property('coop:colore') == 1) ? 0.33 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 1 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0 : (1)))))))",
+        "a": 1
+      }
+    },
+    "controller.render.coop.dm_riga_12": {
+      "arrays": {
+        "geometries": {
+          "Array.forme": [
+            "Geometry.default",
+            "Geometry.grande"
+          ]
+        }
+      },
+      "geometry": "Array.forme[q.property('coop:grande') ? 1 : 0]",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "c12": true
+        }
+      ],
+      "uv_anim": {
+        "offset": [
+          "math.mod(q.property('coop:c12'), 8) / 8",
+          "math.floor(q.property('coop:c12') / 8) / 8"
+        ],
+        "scale": [
+          1,
+          1
+        ]
+      },
+      "overlay_color": {
+        "r": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 0.33 : ((q.property('coop:colore') == 3) ? 1 : ((q.property('coop:colore') == 4) ? 0.4 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 1 : (1)))))))",
+        "g": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 0.55 : ((q.property('coop:colore') == 5) ? 1 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0.67 : (1)))))))",
+        "b": "(q.property('coop:colore') == 1) ? 0.33 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 1 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0 : (1)))))))",
+        "a": 1
+      }
+    },
+    "controller.render.coop.dm_riga_13": {
+      "arrays": {
+        "geometries": {
+          "Array.forme": [
+            "Geometry.default",
+            "Geometry.grande"
+          ]
+        }
+      },
+      "geometry": "Array.forme[q.property('coop:grande') ? 1 : 0]",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "c13": true
+        }
+      ],
+      "uv_anim": {
+        "offset": [
+          "math.mod(q.property('coop:c13'), 8) / 8",
+          "math.floor(q.property('coop:c13') / 8) / 8"
+        ],
+        "scale": [
+          1,
+          1
+        ]
+      },
+      "overlay_color": {
+        "r": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 0.33 : ((q.property('coop:colore') == 3) ? 1 : ((q.property('coop:colore') == 4) ? 0.4 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 1 : (1)))))))",
+        "g": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 0.55 : ((q.property('coop:colore') == 5) ? 1 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0.67 : (1)))))))",
+        "b": "(q.property('coop:colore') == 1) ? 0.33 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 1 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0 : (1)))))))",
+        "a": 1
+      }
+    },
+    "controller.render.coop.dm_riga_14": {
+      "arrays": {
+        "geometries": {
+          "Array.forme": [
+            "Geometry.default",
+            "Geometry.grande"
+          ]
+        }
+      },
+      "geometry": "Array.forme[q.property('coop:grande') ? 1 : 0]",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "c14": true
+        }
+      ],
+      "uv_anim": {
+        "offset": [
+          "math.mod(q.property('coop:c14'), 8) / 8",
+          "math.floor(q.property('coop:c14') / 8) / 8"
+        ],
+        "scale": [
+          1,
+          1
+        ]
+      },
+      "overlay_color": {
+        "r": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 0.33 : ((q.property('coop:colore') == 3) ? 1 : ((q.property('coop:colore') == 4) ? 0.4 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 1 : (1)))))))",
+        "g": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 0.55 : ((q.property('coop:colore') == 5) ? 1 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0.67 : (1)))))))",
+        "b": "(q.property('coop:colore') == 1) ? 0.33 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 1 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0 : (1)))))))",
+        "a": 1
+      }
+    },
+    "controller.render.coop.dm_riga_15": {
+      "arrays": {
+        "geometries": {
+          "Array.forme": [
+            "Geometry.default",
+            "Geometry.grande"
+          ]
+        }
+      },
+      "geometry": "Array.forme[q.property('coop:grande') ? 1 : 0]",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "c15": true
+        }
+      ],
+      "uv_anim": {
+        "offset": [
+          "math.mod(q.property('coop:c15'), 8) / 8",
+          "math.floor(q.property('coop:c15') / 8) / 8"
+        ],
+        "scale": [
+          1,
+          1
+        ]
+      },
+      "overlay_color": {
+        "r": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 0.33 : ((q.property('coop:colore') == 3) ? 1 : ((q.property('coop:colore') == 4) ? 0.4 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 1 : (1)))))))",
+        "g": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 0.55 : ((q.property('coop:colore') == 5) ? 1 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0.67 : (1)))))))",
+        "b": "(q.property('coop:colore') == 1) ? 0.33 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 1 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0 : (1)))))))",
+        "a": 1
+      }
+    },
+    "controller.render.coop.dm_riga_16": {
+      "arrays": {
+        "geometries": {
+          "Array.forme": [
+            "Geometry.default",
+            "Geometry.grande"
+          ]
+        }
+      },
+      "geometry": "Array.forme[q.property('coop:grande') ? 1 : 0]",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "c16": "!q.property('coop:grande')"
+        }
+      ],
+      "uv_anim": {
+        "offset": [
+          "math.mod(q.property('coop:c16'), 8) / 8",
+          "math.floor(q.property('coop:c16') / 8) / 8"
+        ],
+        "scale": [
+          1,
+          1
+        ]
+      },
+      "overlay_color": {
+        "r": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 0.33 : ((q.property('coop:colore') == 3) ? 1 : ((q.property('coop:colore') == 4) ? 0.4 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 1 : (1)))))))",
+        "g": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 0.55 : ((q.property('coop:colore') == 5) ? 1 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0.67 : (1)))))))",
+        "b": "(q.property('coop:colore') == 1) ? 0.33 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 1 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0 : (1)))))))",
+        "a": 1
+      }
+    },
+    "controller.render.coop.dm_riga_17": {
+      "arrays": {
+        "geometries": {
+          "Array.forme": [
+            "Geometry.default",
+            "Geometry.grande"
+          ]
+        }
+      },
+      "geometry": "Array.forme[q.property('coop:grande') ? 1 : 0]",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "c17": "!q.property('coop:grande')"
+        }
+      ],
+      "uv_anim": {
+        "offset": [
+          "math.mod(q.property('coop:c17'), 8) / 8",
+          "math.floor(q.property('coop:c17') / 8) / 8"
+        ],
+        "scale": [
+          1,
+          1
+        ]
+      },
+      "overlay_color": {
+        "r": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 0.33 : ((q.property('coop:colore') == 3) ? 1 : ((q.property('coop:colore') == 4) ? 0.4 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 1 : (1)))))))",
+        "g": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 0.55 : ((q.property('coop:colore') == 5) ? 1 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0.67 : (1)))))))",
+        "b": "(q.property('coop:colore') == 1) ? 0.33 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 1 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0 : (1)))))))",
+        "a": 1
+      }
+    },
+    "controller.render.coop.dm_riga_18": {
+      "arrays": {
+        "geometries": {
+          "Array.forme": [
+            "Geometry.default",
+            "Geometry.grande"
+          ]
+        }
+      },
+      "geometry": "Array.forme[q.property('coop:grande') ? 1 : 0]",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "c18": "!q.property('coop:grande')"
+        }
+      ],
+      "uv_anim": {
+        "offset": [
+          "math.mod(q.property('coop:c18'), 8) / 8",
+          "math.floor(q.property('coop:c18') / 8) / 8"
+        ],
+        "scale": [
+          1,
+          1
+        ]
+      },
+      "overlay_color": {
+        "r": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 0.33 : ((q.property('coop:colore') == 3) ? 1 : ((q.property('coop:colore') == 4) ? 0.4 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 1 : (1)))))))",
+        "g": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 0.55 : ((q.property('coop:colore') == 5) ? 1 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0.67 : (1)))))))",
+        "b": "(q.property('coop:colore') == 1) ? 0.33 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 1 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0 : (1)))))))",
+        "a": 1
+      }
+    },
+    "controller.render.coop.dm_riga_19": {
+      "arrays": {
+        "geometries": {
+          "Array.forme": [
+            "Geometry.default",
+            "Geometry.grande"
+          ]
+        }
+      },
+      "geometry": "Array.forme[q.property('coop:grande') ? 1 : 0]",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "c19": "!q.property('coop:grande')"
+        }
+      ],
+      "uv_anim": {
+        "offset": [
+          "math.mod(q.property('coop:c19'), 8) / 8",
+          "math.floor(q.property('coop:c19') / 8) / 8"
+        ],
+        "scale": [
+          1,
+          1
+        ]
+      },
+      "overlay_color": {
+        "r": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 0.33 : ((q.property('coop:colore') == 3) ? 1 : ((q.property('coop:colore') == 4) ? 0.4 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 1 : (1)))))))",
+        "g": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 0.55 : ((q.property('coop:colore') == 5) ? 1 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0.67 : (1)))))))",
+        "b": "(q.property('coop:colore') == 1) ? 0.33 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 1 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0 : (1)))))))",
+        "a": 1
+      }
+    },
+    "controller.render.coop.dm_riga_20": {
+      "arrays": {
+        "geometries": {
+          "Array.forme": [
+            "Geometry.default",
+            "Geometry.grande"
+          ]
+        }
+      },
+      "geometry": "Array.forme[q.property('coop:grande') ? 1 : 0]",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "c20": "!q.property('coop:grande')"
+        }
+      ],
+      "uv_anim": {
+        "offset": [
+          "math.mod(q.property('coop:c20'), 8) / 8",
+          "math.floor(q.property('coop:c20') / 8) / 8"
+        ],
+        "scale": [
+          1,
+          1
+        ]
+      },
+      "overlay_color": {
+        "r": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 0.33 : ((q.property('coop:colore') == 3) ? 1 : ((q.property('coop:colore') == 4) ? 0.4 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 1 : (1)))))))",
+        "g": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 0.55 : ((q.property('coop:colore') == 5) ? 1 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0.67 : (1)))))))",
+        "b": "(q.property('coop:colore') == 1) ? 0.33 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 1 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0 : (1)))))))",
+        "a": 1
+      }
+    },
+    "controller.render.coop.dm_riga_21": {
+      "arrays": {
+        "geometries": {
+          "Array.forme": [
+            "Geometry.default",
+            "Geometry.grande"
+          ]
+        }
+      },
+      "geometry": "Array.forme[q.property('coop:grande') ? 1 : 0]",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "c21": "!q.property('coop:grande')"
+        }
+      ],
+      "uv_anim": {
+        "offset": [
+          "math.mod(q.property('coop:c21'), 8) / 8",
+          "math.floor(q.property('coop:c21') / 8) / 8"
+        ],
+        "scale": [
+          1,
+          1
+        ]
+      },
+      "overlay_color": {
+        "r": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 0.33 : ((q.property('coop:colore') == 3) ? 1 : ((q.property('coop:colore') == 4) ? 0.4 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 1 : (1)))))))",
+        "g": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 0.55 : ((q.property('coop:colore') == 5) ? 1 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0.67 : (1)))))))",
+        "b": "(q.property('coop:colore') == 1) ? 0.33 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 1 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0 : (1)))))))",
+        "a": 1
+      }
+    },
+    "controller.render.coop.dm_riga_22": {
+      "arrays": {
+        "geometries": {
+          "Array.forme": [
+            "Geometry.default",
+            "Geometry.grande"
+          ]
+        }
+      },
+      "geometry": "Array.forme[q.property('coop:grande') ? 1 : 0]",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "c22": "!q.property('coop:grande')"
+        }
+      ],
+      "uv_anim": {
+        "offset": [
+          "math.mod(q.property('coop:c22'), 8) / 8",
+          "math.floor(q.property('coop:c22') / 8) / 8"
+        ],
+        "scale": [
+          1,
+          1
+        ]
+      },
+      "overlay_color": {
+        "r": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 0.33 : ((q.property('coop:colore') == 3) ? 1 : ((q.property('coop:colore') == 4) ? 0.4 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 1 : (1)))))))",
+        "g": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 0.55 : ((q.property('coop:colore') == 5) ? 1 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0.67 : (1)))))))",
+        "b": "(q.property('coop:colore') == 1) ? 0.33 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 1 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0 : (1)))))))",
+        "a": 1
+      }
+    },
+    "controller.render.coop.dm_riga_23": {
+      "arrays": {
+        "geometries": {
+          "Array.forme": [
+            "Geometry.default",
+            "Geometry.grande"
+          ]
+        }
+      },
+      "geometry": "Array.forme[q.property('coop:grande') ? 1 : 0]",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "c23": "!q.property('coop:grande')"
+        }
+      ],
+      "uv_anim": {
+        "offset": [
+          "math.mod(q.property('coop:c23'), 8) / 8",
+          "math.floor(q.property('coop:c23') / 8) / 8"
+        ],
+        "scale": [
+          1,
+          1
+        ]
+      },
+      "overlay_color": {
+        "r": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 0.33 : ((q.property('coop:colore') == 3) ? 1 : ((q.property('coop:colore') == 4) ? 0.4 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 1 : (1)))))))",
+        "g": "(q.property('coop:colore') == 1) ? 1 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 0.55 : ((q.property('coop:colore') == 5) ? 1 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0.67 : (1)))))))",
+        "b": "(q.property('coop:colore') == 1) ? 0.33 : ((q.property('coop:colore') == 2) ? 1 : ((q.property('coop:colore') == 3) ? 0.33 : ((q.property('coop:colore') == 4) ? 1 : ((q.property('coop:colore') == 5) ? 0.33 : ((q.property('coop:colore') == 6) ? 0.6 : ((q.property('coop:colore') == 7) ? 0 : (1)))))))",
+        "a": 1
+      }
+    }
+  }
+}

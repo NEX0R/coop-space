@@ -36,7 +36,7 @@ async function importa(modulo) {
   }
 }
 
-console.log("1/5 Controllo sintassi degli script...");
+console.log("1/6 Controllo sintassi degli script...");
 const bpRoot = join(addonDir, "behavior_packs");
 const jsFiles = existsSync(bpRoot)
   ? readdirSync(bpRoot).flatMap((pack) => listJs(join(bpRoot, pack, "scripts")))
@@ -51,7 +51,7 @@ for (const file of jsFiles) {
 }
 console.log(`  ${jsFiles.length} file controllati.`);
 
-console.log("2/5 Controlli del progetto (quello che il validatore Mojang non vede)...");
+console.log("2/6 Controlli del progetto (quello che il validatore Mojang non vede)...");
 let projectErrors = 0;
 const problema = (testo) => {
   projectErrors++;
@@ -173,6 +173,34 @@ for (const rp of rpDirs) {
   const deps = leggiJson(join(rp, "manifest.json"))?.dependencies || [];
   if (deps.some((d) => uuidBp.has(d.uuid))) problema(`il resource pack ${rp.slice(addonDir.length + 1)} dipende dal behavior pack: dipendenza circolare. Togli quella dipendenza (deve dipendere solo il behavior pack dal resource pack).`);
 }
+// Armi da fuoco in prima persona: la canna (asse +z del modello) deve puntare verso il mirino.
+// Stessa catena di scripts/anteprima-prima-persona.py: braccio destro di Minecraft -> osso "arma"
+// -> osso "corpo" (figlio di "arma"). Il 13/12 una rotazione Y del "corpo" aveva girato la canna di
+// lato (98 gradi per le pistole, 51 per i fucili; dritte = sotto i 9): il controllo lo ferma senza foto.
+const rotazione = ([x, y, z]) => {
+  const r = (a) => (a * Math.PI) / 180;
+  const per = (A, B) => A.map((riga) => B[0].map((_, j) => riga.reduce((s, v, k) => s + v * B[k][j], 0)));
+  const Rx = [[1, 0, 0], [0, Math.cos(r(x)), -Math.sin(r(x))], [0, Math.sin(r(x)), Math.cos(r(x))]];
+  const Ry = [[Math.cos(r(-y)), 0, Math.sin(r(-y))], [0, 1, 0], [-Math.sin(r(-y)), 0, Math.cos(r(-y))]];
+  const Rz = [[Math.cos(r(z)), -Math.sin(r(z)), 0], [Math.sin(r(z)), Math.cos(r(z)), 0], [0, 0, 1]];
+  return per(per(Rx, Ry), Rz);
+};
+const ANGOLO_MAX_CANNA = 25;
+for (const rp of rpDirs)
+  for (const file of elencaJson(join(rp, "animations")))
+    for (const [nome, anim] of Object.entries(leggiJson(file)?.animations || {})) {
+      const ossa = anim.bones || {};
+      if (!nome.endsWith(".prima_persona") || !ossa.arma) continue;
+      let M = rotazione([95, -45, 115]);
+      for (const osso of ["arma", "corpo"]) {
+        const rot = ossa[osso]?.rotation;
+        if (Array.isArray(rot) && rot.every((v) => typeof v === "number")) M = M.map((riga) => rotazione(rot)[0].map((_, j) => riga.reduce((s, v, k) => s + v * rotazione(rot)[k][j], 0)));
+      }
+      const canna = [M[0][2], M[1][2], M[2][2]];
+      const angolo = (Math.acos(canna[2] / Math.hypot(...canna)) * 180) / Math.PI;
+      if (angolo > ANGOLO_MAX_CANNA)
+        problema(`in prima persona ${nome} (${file.slice(addonDir.length + 1)}) gira la canna di ${angolo.toFixed(0)} gradi rispetto al mirino (massimo ${ANGOLO_MAX_CANNA}): l'arma si vede storta, di lato. Non ruotare l'osso "corpo"; aggiusta solo rotazione e posizione dell'osso "arma".`);
+    }
 // Standard delle armi in mano (guide/armi-in-mano.md): un aggiornamento non deve spostare un'arma che si vedeva bene.
 // Sul PC le armi nuove con la presa di Minecraft entrano da sole nel registro; nella build di GitHub no (non può salvarlo).
 const { controllaArmi, registraPrese, COME_CONFERMARE } = await importa("./armi-in-mano.mjs");
@@ -185,7 +213,7 @@ for (const n of armi.note) console.log(`  Nota, non blocca: ${n}`);
 console.log(`  ${armi.armi.length} armi e attrezzi in mano controllati.`);
 console.log(`  ${contenuti} contenuti controllati, ${projectErrors} problemi.`);
 
-console.log("3/5 Ricette...");
+console.log("3/6 Ricette...");
 let recipeErrors = 0;
 const { controllaRicette, idNoti } = await importa("./controlla-ricette.mjs");
 const ricette = controllaRicette(bpRoot, idNoti(bpRoot));
@@ -196,7 +224,7 @@ for (const e of ricette.errori) {
 }
 console.log(`  ${ricette.controllate} ricette controllate, ${recipeErrors} problemi.`);
 
-console.log("4/5 Comandi usati negli script...");
+console.log("4/6 Comandi usati negli script...");
 let scriptErrors = 0;
 const { controllaScript } = await importa("./controlla-script.mjs");
 const comandi = controllaScript(bpRoot, join(root, "node_modules"));
@@ -209,7 +237,11 @@ for (const e of comandi.noti) console.log(`  Già noto, non blocca: ${e.file}, r
 if (scriptErrors) console.error("  Se è un falso allarme, aggiungilo con il motivo a GIA_NOTI in scripts/controlla-script.mjs.");
 console.log(`  ${comandi.controllati} script controllati, ${scriptErrors} problemi.`);
 
-console.log("5/5 Validatore ufficiale Mojang...");
+console.log("5/6 Prove automatiche della logica Deathmatch...");
+const proveDeathmatch = spawnSync(process.execPath, [join(root, "scripts/prove-deathmatch.mjs")], { stdio: "inherit" });
+if (proveDeathmatch.status !== 0) problema("una prova automatica Deathmatch non è passata (vedi i dettagli sopra).");
+
+console.log("6/6 Validatore ufficiale Mojang...");
 const summary = join(
   root,
   "node_modules/@minecraft/creator-tools/skills/debug-addon/scripts/validate-summary.mjs",
