@@ -33,7 +33,7 @@ const ATTRAVERSABILI = /grass|fern|flower|sapling|bush|vine|torch|snow_layer|car
 
 // regole del fendente (vedi SPECIFICA.md)
 const F = {
-  danno: 10, ricaricaTick: 0,   // nessun tempo di ricarica (Giovanni, 30/11): solo il costo in Respiro
+  danno: 10, ricaricaTick: 0,   // nessun tempo di ricarica (Jowa, 30/11): solo il costo in Respiro
   tenutaTick: 8,        // quanto tenere premuto prima che parta (0,4 s): il tocco veloce non lo lancia
   tickLancio: 4,        // la scia parte quando la lama passa davanti (animazione: 0,21 s)
   velocita: 1.0,        // blocchi per tick
