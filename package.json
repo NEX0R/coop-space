@@ -13,7 +13,8 @@
     "prova-server": "node scripts/prova-server.mjs",
     "prova-mc": "node scripts/prova-mc.mjs",
     "importa": "node scripts/importa.mjs",
-    "armi": "node scripts/armi-in-mano.mjs"
+    "armi": "node scripts/armi-in-mano.mjs",
+    "foto-armi": "node scripts/foto-armi.mjs"
   },
   "devDependencies": {
     "@minecraft/creator-tools": "0.23.0",
