@@ -1,7 +1,7 @@
 # Seconda prova alla cieca dell'occhio locale (11/12 sera) con le foto vere della sessione delle pose e delle armature.
 # Uso: python occhio-prova2.py <cartella delle foto> <modello> [modello...]
 import sys, os, time
-sys.path.insert(0, r"C:/Users/ASUS/coop-space/progetti/terra-bruciata/schermo")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import occhio
 from PIL import Image
 S = sys.argv.pop(1)  # cartella con le foto della sessione (s1, a_*, fp1...)
