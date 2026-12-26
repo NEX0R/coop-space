@@ -7,6 +7,45 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+import zlib from "node:zlib";
+
+// Vero se il PNG è tutto trasparente (nel gioco non si vede niente). Legge solo PNG a 8 bit con
+// trasparenza per pixel (RGBA o grigio+alfa); per gli altri risponde falso.
+export function pngTuttoTrasparente(file) {
+  try {
+    const b = fs.readFileSync(file);
+    if (b.readUInt32BE(0) !== 0x89504e47) return false;
+    let p = 8, w = 0, h = 0, tipo = 0, prof = 0, interlacciato = 0;
+    const dati = [];
+    while (p < b.length) {
+      const n = b.readUInt32BE(p), t = b.toString("ascii", p + 4, p + 8);
+      if (t === "IHDR") { w = b.readUInt32BE(p + 8); h = b.readUInt32BE(p + 12); prof = b[p + 16]; tipo = b[p + 17]; interlacciato = b[p + 20]; }
+      if (t === "IDAT") dati.push(b.subarray(p + 8, p + 8 + n));
+      p += 12 + n;
+    }
+    const canali = { 6: 4, 4: 2 }[tipo];
+    if (!canali || prof !== 8 || interlacciato) return false;
+    const raw = zlib.inflateSync(Buffer.concat(dati));
+    const riga = w * canali;
+    let prec = Buffer.alloc(riga);
+    for (let y = 0; y < h; y++) {
+      const filtro = raw[y * (riga + 1)];
+      const r = Buffer.from(raw.subarray(y * (riga + 1) + 1, (y + 1) * (riga + 1)));
+      for (let i = 0; i < riga; i++) {
+        const a = i >= canali ? r[i - canali] : 0, su = prec[i], c = i >= canali ? prec[i - canali] : 0;
+        const pa = Math.abs(su - c), pb = Math.abs(a - c), pc = Math.abs(a + su - 2 * c);
+        const pred = [0, a, su, (a + su) >> 1, pa <= pb && pa <= pc ? a : pb <= pc ? su : c][filtro];
+        r[i] = (r[i] + pred) & 255;
+      }
+      for (let x = canali - 1; x < riga; x += canali) if (r[x] !== 0) return false;
+      prec = r;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 
 const SAMPLES = "https://raw.githubusercontent.com/Mojang/bedrock-samples/main/resource_pack";
 const SUONI_BASE = ["metal", "stone", "wood", "gravel", "sand", "grass"]; // quelli imitati se manca la rete
@@ -257,6 +296,8 @@ export async function leggiContenuti(root, addon) {
         }
       }
       const texture = facce.north || facce.up || Object.values(facce)[0] || null;
+      // Blocco tecnico invisibile nel gioco: forma di cubo e tutte le texture trasparenti.
+      const invisibile = fileTex.length > 0 && (!forma || String(forma).startsWith("minecraft:")) && fileTex.every((t) => pngTuttoTrasparente(path.join(root, t)));
       // Texture per istanza di materiale ("*", "sopra"...): i modelli 3D le usano faccia per faccia, come il gioco.
       const istanze = {};
       for (const [k, v] of Object.entries(mi)) {
@@ -280,6 +321,7 @@ export async function leggiContenuti(root, addon) {
         texture,
         facce,
         trasparente: metodo !== "opaque",
+        invisibile: invisibile || undefined,
         forma: forma || null,
         modello: geo ? { geo, animazioni: {} } : null,
         istanze: geo && Object.keys(istanze).length > 1 ? istanze : undefined,
