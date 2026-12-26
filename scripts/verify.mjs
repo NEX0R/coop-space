@@ -1,7 +1,7 @@
 // Controllo obbligatorio: nessun lavoro è "finito" finché questo script non esce con codice 0.
 // 1) Controlla la sintassi degli script JavaScript del behavior pack.
 // 2) Controlli del progetto che il validatore Mojang non fa (errori trovati provando nel gioco):
-//    forma dei blocchi, dipendenza circolare tra i pack, nomi italiano e inglese.
+//    forma dei blocchi, dipendenza circolare tra i pack, nomi italiano e inglese, armi in mano (armi-in-mano.mjs).
 // 3) Ricette rotte (controlla-ricette.mjs) e 4) comandi che non esistono negli script (controlla-script.mjs).
 // 5) Lancia il validatore ufficiale Mojang (Minecraft Creator Tools) tramite lo script
 //    della skill "debug-addon", che filtra i falsi positivi e controlla le dipendenze tra pack.
@@ -159,6 +159,16 @@ for (const rp of rpDirs) {
   const deps = leggiJson(join(rp, "manifest.json"))?.dependencies || [];
   if (deps.some((d) => uuidBp.has(d.uuid))) problema(`il resource pack ${rp.slice(addonDir.length + 1)} dipende dal behavior pack: dipendenza circolare. Togli quella dipendenza (deve dipendere solo il behavior pack dal resource pack).`);
 }
+// Standard delle armi in mano (guide/armi-in-mano.md): un aggiornamento non deve spostare un'arma che si vedeva bene.
+// Sul PC le armi nuove con la presa di Minecraft entrano da sole nel registro; nella build di GitHub no (non può salvarlo).
+const { controllaArmi, registraPrese, COME_CONFERMARE } = await importa("./armi-in-mano.mjs");
+const registrate = process.env.CI ? [] : registraPrese(addonDir);
+if (registrate.length) console.log(`  Armi nuove aggiunte a scripts/armi-in-mano.json (va caricato con il lavoro): ${registrate.join(", ")}`);
+const armi = controllaArmi(addonDir);
+for (const e of armi.errori) problema(e);
+if (armi.errori.length) console.error(`  ${COME_CONFERMARE}`);
+for (const n of armi.note) console.log(`  Nota, non blocca: ${n}`);
+console.log(`  ${armi.armi.length} armi e attrezzi in mano controllati.`);
 console.log(`  ${contenuti} contenuti controllati, ${projectErrors} problemi.`);
 
 console.log("3/5 Ricette...");

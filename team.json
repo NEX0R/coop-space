@@ -4,7 +4,7 @@
     { "github": "NEX0R", "nome": "Nexor", "assistente": "Claude Code", "dispositivi": ["PC", "telefono"], "accoglienza": "fatta" },
     { "github": "giovannidonatokr14-code", "nome": "Jowa", "assistente": "Claude Code", "dispositivi": ["PC", "telefono"], "accoglienza": "fatta" },
     { "github": "", "nome": "ReverendoLupo", "assistente": "Codex", "dispositivi": ["PC"], "accoglienza": "da fare" },
-    { "github": "Lepsy02", "nome": "Lepsy", "assistente": "Codex", "dispositivi": ["telefono"], "accoglienza": "da fare" },
+    { "github": "Lepsy02", "nome": "Lepsy", "assistente": "Codex, app Claude", "dispositivi": ["telefono"], "accoglienza": "fatta" },
     { "github": "", "nome": "Voltex", "assistente": "Codex", "dispositivi": ["PC"], "accoglienza": "da fare" }
   ]
 }

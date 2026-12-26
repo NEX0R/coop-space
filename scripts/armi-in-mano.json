@@ -1,0 +1,16 @@
+{
+  "coop:bacchetta_diamante": {"presa":"gioco","confermata":"già in uso prima dello standard","da":"tutti"},
+  "coop:bacchetta_ferro": {"presa":"gioco","confermata":"già in uso prima dello standard","da":"tutti"},
+  "coop:bacchetta_legno": {"presa":"gioco","confermata":"già in uso prima dello standard","da":"tutti"},
+  "coop:bacchetta_netherite": {"presa":"gioco","confermata":"già in uso prima dello standard","da":"tutti"},
+  "coop:bacchetta_oro": {"presa":"gioco","confermata":"già in uso prima dello standard","da":"tutti"},
+  "coop:bacchetta_pietra": {"presa":"gioco","confermata":"già in uso prima dello standard","da":"tutti"},
+  "coop:bacchetta_rame": {"presa":"gioco","confermata":"già in uso prima dello standard","da":"tutti"},
+  "coop:chiave_inglese": {"presa":"gioco","confermata":"già in uso prima dello standard","da":"tutti"},
+  "vamp:paletto": {"presa":"gioco","confermata":"già in uso prima dello standard","da":"tutti"},
+  "vamp:paletto_argento": {"presa":"gioco","confermata":"già in uso prima dello standard","da":"tutti"},
+  "vamp:paletto_argento_quercia": {"presa":"gioco","confermata":"già in uso prima dello standard","da":"tutti"},
+  "vamp:paletto_quercia": {"presa":"gioco","confermata":"già in uso prima dello standard","da":"tutti"},
+  "vamp:pugnale": {"presa":"gioco","confermata":"già in uso prima dello standard","da":"tutti"},
+  "vamp:pugnale_cenere": {"presa":"gioco","confermata":"già in uso prima dello standard","da":"tutti"}
+}

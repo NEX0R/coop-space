@@ -1,0 +1,14 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Coop Space - foto delle armi",
+    "description": "Solo per il mondo delle foto (npm run foto-armi): mette in mano le armi una alla volta. Mai in addon/.",
+    "uuid": "5b0c8e52-3b0e-4c53-9a55-0f7f6d1c2a41",
+    "version": [1, 0, 0],
+    "min_engine_version": [1, 26, 60]
+  },
+  "modules": [
+    { "type": "script", "language": "javascript", "uuid": "c1f3a7d8-6a0b-4e0e-8a53-2c9d4a7be913", "entry": "scripts/main.js", "version": [1, 0, 0] }
+  ],
+  "dependencies": [{ "module_name": "@minecraft/server", "version": "2.11.0" }]
+}
