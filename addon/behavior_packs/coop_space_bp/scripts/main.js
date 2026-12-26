@@ -18,10 +18,10 @@ import "./tutorial.js";
 const VERSIONE = "__VERSIONE_COOP__";
 
 // Appena un giocatore entra nel mondo scriviamo in chat quale versione è attiva.
-// Se il messaggio non compare, la logica di Coop Space non è attiva nel mondo.
+// Se il messaggio non compare, la logica di Sem1 Utilities non è attiva nel mondo.
 world.afterEvents.playerSpawn.subscribe((event) => {
   if (event.initialSpawn) {
-    event.player.sendMessage(`§aCoop Space ${VERSIONE} attivo.`);
+    event.player.sendMessage(`§aSem1 Utilities ${VERSIONE} attivo.`);
   }
 });
 
@@ -29,6 +29,6 @@ world.afterEvents.playerSpawn.subscribe((event) => {
 // Serve a confermare che gli script dell'add-on sono attivi.
 world.afterEvents.playerPlaceBlock.subscribe((event) => {
   if (event.block.typeId === "coop:blocco_prova") {
-    event.player.sendMessage("§aCoop Space funziona! Gli script sono attivi.");
+    event.player.sendMessage("§aSem1 Utilities funziona! Gli script sono attivi.");
   }
 });
