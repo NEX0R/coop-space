@@ -5,7 +5,7 @@ Lo scopo è che ogni lavoro lo faccia chi lo fa costando meno. L'IA scrive file 
 **L'IA non usa questi programmi e non li comanda guardando lo schermo**: crea tutto scrivendo i file. Blockbench, il visore del sito e l'Editor servono a controllare a occhio un lavoro fatto con il codice. Il giro è:
 
 1. La persona descrive la cosa a voce o per scritto.
-2. L'IA fa il **primo prototipo** il più fedele possibile alla descrizione, scrivendo i file come sempre. Non guarda immagini e non carica skill per vederlo: i controlli suoi restano testuali (`npm run verify`, prove).
+2. L'IA fa il **primo prototipo** il più fedele possibile alla descrizione, scrivendo i file come sempre. Non guarda immagini e non carica skill per vederlo: i controlli suoi restano testuali (`npm run verify`, prove). **Unica eccezione: armi e attrezzi in mano**, che l'IA guarda sempre in foto nel gioco e mostra alla persona prima di dire "fatto" (`npm run foto-armi`, `guide/armi-in-mano.md`).
 3. La persona lo guarda nel **sito in diretta** (`npm run guarda`), che si aggiorna da solo mentre l'IA salva i file. Blockbench e l'Editor si aprono solo per ritoccare o costruire.
 4. Le correzioni arrivano a parole, oppure la persona ritocca il modello in Blockbench e salva: il file salvato è il **riferimento dalla persona all'IA**, che lo rilegge come testo e continua da lì.
 
