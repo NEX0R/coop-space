@@ -491,8 +491,8 @@ function sceltaAttrezzi(c) {
 function cartellino(c, i) {
   const problemi = (c.controlli || []).filter((k) => !k.ok).map((k) => k.nome);
   const genere = c.tipo === "entita" && c.genere !== "creatura" ? ` · ${GENERI[c.genere] || c.genere}` : "";
-  const mini3d = (c.tipo === "blocco" || (c.tipo === "entita" && c.modello && !c.invisibile && !c.sprite)) ? " data-mini" : "";
-  const icona = c.tipo === "entita" && !c.sprite ? "" : c.texture ? `<img src="${esc(c.texture)}" alt="">` : "";
+  const mini3d = ((c.tipo === "blocco" && !c.invisibile) || (c.tipo === "entita" && c.modello && !c.invisibile && !c.sprite)) ? " data-mini" : "";
+  const icona = (c.tipo === "entita" && !c.sprite) || (c.tipo === "blocco" && c.invisibile) ? "" : c.texture ? `<img src="${esc(c.texture)}" alt="">` : "";
   return `<button class="scheda" type="button" data-indice="${i}">
     <span class="mini"${mini3d}>${icona}${c.invisibile ? '<span class="fantasma" title="Invisibile nel gioco">?</span>' : ""}</span>
     <span class="corpo"><span class="tipo">${TIPI[c.tipo] || c.tipo}${genere}</span>
@@ -619,6 +619,7 @@ const trova = (id, tipo) => DATI?.contenuti.find((x) => x.id === id && (!tipo ||
 async function scenaDi(c, scelte = {}) {
   const v = await apriVisore();
   if (c.tipo === "blocco") {
+    if (c.invisibile) return { scena: null, messaggio: "Nel gioco è invisibile: è un blocco tecnico che serve al funzionamento della mod (per esempio una parte di una macchina più grande)." };
     const base = c.modello ? (await conIstanze(c.modello.geo, c.istanze)) || { geo: c.modello.geo, texture: c.texture } : await v.geoBlocco(c.facce || { "*": c.texture });
     return { scena: { ...base, tipo: "blocco", durezza: c.durezza ?? 1.5, materiale: c.suono, suoni: DATI?.suoni?.[c.suono], particelle: c.texture } };
   }
