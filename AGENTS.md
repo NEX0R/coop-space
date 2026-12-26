@@ -11,7 +11,7 @@ Questo file è la fonte di verità del progetto. Lo leggono Claude Code (tramite
 
 ## Privacy
 
-Il repository e il sito sono **pubblici** (servono a GitHub Pages e a scaricare le prove dal telefono). In file, sito, pull request, issue, messaggi di commit e messaggi del team scrivi **solo i soprannomi**. Mai nomi veri, email, numeri di telefono, indirizzi, scuole, età, foto o percorsi di cartelle personali, anche se la persona li scrive in chat. Se trovi un dato personale già pubblicato, avvisa la persona.
+Il repository e il sito sono **pubblici** (servono a GitHub Pages e a scaricare le prove dal telefono). In file, sito, pull request, issue, messaggi di commit e messaggi del team scrivi **solo i soprannomi**. Mai nomi veri, email, numeri di telefono, indirizzi, scuole, età, foto o percorsi di cartelle personali, anche se la persona li scrive in chat. Se trovi un dato personale già pubblicato, avvisa la persona. `npm run verify` ferma da solo percorsi del PC, numeri di account ed email; i nomi veri non li riconosce: guardaci tu.
 
 ## Come parlare con la persona
 
